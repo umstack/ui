@@ -19,80 +19,6 @@
   max-width: 68ch;
 }
 
-.real-apps__stats {
-  margin-block-start: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-3);
-}
-
-.real-apps__privacy {
-  padding: 14px 16px;
-  border-inline-start: 3px solid var(--accent);
-  border-radius: 0 var(--radius) var(--radius) 0;
-  background: var(--accent-dim);
-  color: var(--text-1);
-  font-size: 0.86rem;
-  margin-block-end: 20px;
-}
-
-.app-shot__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-block-end: 20px;
-}
-
-.app-shot__toggle-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.app-shot__filter-btn {
-  min-block-size: 40px;
-  padding: 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-surface);
-  color: var(--text-2);
-  font: 600 0.8rem var(--font-body);
-  cursor: pointer;
-}
-
-.app-shot__filter-btn.is-active {
-  border-color: var(--accent);
-  background: var(--accent-dim);
-  color: var(--text-1);
-}
-
-.app-shot__select-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.app-shot__select {
-  min-block-size: 40px;
-  padding: 6px 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-surface);
-  color: var(--text-1);
-  font: 500 0.82rem var(--font-body);
-}
-
-.app-shot__strip {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .app-shot__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
@@ -115,8 +41,7 @@
   border-block-end: 1px solid var(--border-subtle);
 }
 
-.app-shot__svg,
-.app-shot__img {
+.app-shot__svg {
   display: block;
   width: 100%;
   height: auto;
@@ -153,16 +78,6 @@
   border: 1px solid var(--border);
 }
 
-.app-shot__badge--placeholder {
-  background: var(--bg-raised);
-  color: var(--text-2);
-}
-
-.app-shot__badge--provided {
-  border-color: var(--green);
-  color: var(--green);
-}
-
 .app-shot__title {
   font-family: var(--font-display);
   font-weight: 700;
@@ -173,28 +88,6 @@
   font-size: 0.82rem;
   color: var(--text-2);
   line-height: 1.45;
-}
-
-.app-shot__slot-info {
-  margin-block-start: 4px;
-  font-size: 0.74rem;
-  color: var(--text-3);
-  overflow-wrap: anywhere;
-}
-
-.app-shot__file {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--bg-raised);
-  color: var(--text-1);
-}
-
-.app-shot__capture {
-  font-size: 0.76rem;
-  color: var(--text-3);
-  line-height: 1.4;
 }
 
 .app-shot__link {
@@ -210,7 +103,11 @@
   text-decoration: underline;
 }
 
-.real-apps-page :is(.app-shot__filter-btn, .app-shot__select, .app-shot__link):focus-visible {
+.app-shot__link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.real-apps__pictures {
+  margin-block-start: 32px;
 }

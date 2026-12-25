@@ -1,15 +1,15 @@
-# Real-App Screenshots Checklist
+# Pictures from real applications
 
-The playground reserves an **In real apps** section on every component page (`#<slug>/section-in-apps`) and an overview checklist at `#real-apps`.
+No picture from a real application is in the repository yet. A component page shows the section **In real apps** only after a picture of that component is added, so there are no empty places on the site.
 
-To keep personal data out of the repository, all current slots display **invented sample mockups**. Replace them with sanitized captures from your own applications when ready.
+The page `#real-apps` shows invented screens, marked as invented. It lists real pictures below them once there are some.
 
 ## Privacy rules before capturing
 
 1. Use synthetic test accounts and invented course, organization, and financial data.
 2. Remove or blur real names, email addresses, phone numbers, student IDs, and tokens.
 3. Capture at `1280×720` (or cropped tightly around the component and its surrounding context) in PNG or WebP.
-4. Place each file in `playground/public/app-shots/` and update its slot in `playground/src/app-showcase-model.ts` (`status: 'provided'`, `imageSrc: '/app-shots/<file>'`).
+4. Put each file in `playground/public/app-shots/` and add it to `appPictures` in `playground/src/app-pictures.ts` with its size, an alternative text and a caption, both in English and Ukrainian.
 
 ## Priority pictures to provide first
 
@@ -31,4 +31,4 @@ To keep personal data out of the repository, all current slots display **invente
 | `toast` | `playground/public/app-shots/toast-save-confirmation.png` | Screen corner showing an active Toast notification with Undo |
 | `sidebar-nav` | `playground/public/app-shots/sidebar-nav-workspace-shell.png` | Application sidebar navigation next to a sample workspace page |
 
-Every other component in `playground/src/registry.ts` automatically receives a placeholder slot at `playground/public/app-shots/<slug>-usage.png` and appears under **All components** on `#real-apps`.
+Pictures of other components are welcome too. Name a file after the component slug, such as `playground/public/app-shots/<slug>-usage.png`.

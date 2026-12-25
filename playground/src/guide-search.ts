@@ -1,3 +1,4 @@
+import { BUILTIN_DOCS_PAGES, type BuiltInDocsPage } from './docs-pages'
 import { createSectionSlugger } from './section-anchors'
 
 export interface GuideDocument {
@@ -7,15 +8,6 @@ export interface GuideDocument {
   readonly title: string
   readonly summary: string
   readonly markdown: string
-}
-
-export interface BuiltInDocsPage {
-  readonly route: string
-  readonly titleEn: string
-  readonly titleUk: string
-  readonly summaryEn: string
-  readonly summaryUk: string
-  readonly keywords: readonly string[]
 }
 
 export interface GuideSearchEntry {
@@ -40,73 +32,6 @@ export interface GuideSearchMatch {
   readonly excerpt: string
 }
 
-export const BUILTIN_DOCS_PAGES: readonly BuiltInDocsPage[] = [
-  {
-    route: 'getting-started',
-    titleEn: 'Getting started',
-    titleUk: 'Початок роботи',
-    summaryEn: 'Install an adapter, load shared CSS and theme tokens, connect MCP, and run the CLI.',
-    summaryUk: 'Встановіть адаптер, підключіть спільний CSS і токени теми, налаштуйте MCP та CLI.',
-    keywords: ['install', 'setup', 'css', 'mcp', 'cli', 'skills', 'pnpm', 'встановлення', 'налаштування', 'стилі'],
-  },
-  {
-    route: 'theme-builder',
-    titleEn: 'Theme builder',
-    titleUk: 'Конструктор теми',
-    summaryEn: 'Tune --um-* colours, contrast, corner radius, and font family for light and dark themes.',
-    summaryUk: 'Налаштуйте кольори --um-*, контрастність, заокруглення та шрифт для світлої й темної тем.',
-    keywords: ['theme', 'tokens', 'contrast', 'wcag', 'colors', 'radius', 'font', 'тема', 'кольори', 'контраст'],
-  },
-  {
-    route: 'which-component',
-    titleEn: 'Which component do I need?',
-    titleUk: 'Який компонент мені потрібен?',
-    summaryEn: 'Answer a few plain questions to pick the right umstack component for your task.',
-    summaryUk: 'Дайте відповідь на кілька простих запитань, щоб підібрати потрібний компонент umstack.',
-    keywords: ['chooser', 'wizard', 'decision', 'pick', 'choose', 'help', 'вибір', 'підбір', 'порада'],
-  },
-  {
-    route: 'changelog',
-    titleEn: 'Changes by component',
-    titleUk: 'Зміни за компонентами',
-    summaryEn: 'Browse unreleased changesets and released versions grouped by component or release.',
-    summaryUk: 'Переглядайте неопубліковані зміни та випущені версії, згруповані за компонентами або релізами.',
-    keywords: ['changelog', 'changes', 'changeset', 'releases', 'breaking', 'history', 'зміни', 'релізи', 'історія'],
-  },
-  {
-    route: 'migration',
-    titleEn: 'Migrate from HeroUI & React Aria',
-    titleUk: 'Перехід із HeroUI та React Aria',
-    summaryEn: 'Component mappings, prop renames, native HTML differences, and before/after examples from HeroUI and React Aria Components.',
-    summaryUk: 'Відповідність компонентів, перейменування властивостей, відмінності нативного HTML та приклади переходу з HeroUI і React Aria Components.',
-    keywords: ['migration', 'heroui', 'nextui', 'react-aria', 'rac', 'onPress', 'isDisabled', 'перехід', 'міграція'],
-  },
-  {
-    route: 'real-apps',
-    titleEn: 'In real apps',
-    titleUk: 'У реальних застосунках',
-    summaryEn: 'Real-application screenshot slots with invented mockups and the owner capture checklist.',
-    summaryUk: 'Місця для знімків із реальних застосунків із вигаданими прикладами та списком знімків.',
-    keywords: ['screenshots', 'pictures', 'real apps', 'examples', 'showcase', 'знімки', 'скріншоти', 'застосунки'],
-  },
-  {
-    route: 'frameworks-compare',
-    titleEn: 'Same screen in 7 frameworks',
-    titleUk: 'Один екран у 7 фреймворках',
-    summaryEn: 'Compare the same live interactive form screen across Web Components, Remix 3, React, Vue, Svelte, Solid, and Angular.',
-    summaryUk: 'Порівняйте однаковий інтерактивний екран форми у Web Components, Remix 3, React, Vue, Svelte, Solid та Angular.',
-    keywords: ['frameworks', 'compare', 'seven', 'web', 'remix', 'react', 'vue', 'svelte', 'solid', 'angular', 'фреймворки', 'порівняння'],
-  },
-  {
-    route: 'guides',
-    titleEn: 'All guides',
-    titleUk: 'Усі посібники',
-    summaryEn: 'Browse and search every architecture, accessibility, native HTML, hooks, and component contract guide.',
-    summaryUk: 'Переглядайте та шукайте в усіх посібниках з архітектури, доступності, нативного HTML, хуків і контрактів.',
-    keywords: ['guides', 'docs', 'documentation', 'contracts', 'accessibility', 'hooks', 'посібники', 'документація'],
-  },
-]
-
 function normalize(value: string): string {
   return value.normalize('NFKC').toLocaleLowerCase().trim()
 }
@@ -125,6 +50,9 @@ export function stripMarkdown(markdown: string): string {
     .replace(/\s+/g, ' ')
     .trim()
 }
+
+/** Text of a heading. The reader and the search index build section ids from it, so links always meet. */
+export const guideHeadingText = stripMarkdown
 
 export function extractGuideTitle(markdown: string, fallbackId: string): string {
   const heading = /^#\s+(.+)$/m.exec(markdown)
@@ -164,13 +92,13 @@ export function extractGuideSummary(markdown: string): string {
 
 export function guideIdFromPath(path: string): { id: string; group: 'core' | 'component' } | null {
   const normalized = path.replace(/\\/g, '/')
-  const compGuide = /\/docs\/components\/([^/]+)\.md$/i.exec(normalized)
+  const compGuide = /(?:^|\/)docs\/components\/([^/]+)\.md$/i.exec(normalized)
   if (compGuide?.[1]) {
     const stem = compGuide[1].toLowerCase()
     if (stem === 'agents' || stem === 'claude') return null
     return { id: `components-${stem}`, group: 'component' }
   }
-  const rootGuide = /\/docs\/([^/]+)\.md$/i.exec(normalized)
+  const rootGuide = /(?:^|\/)docs\/([^/]+)\.md$/i.exec(normalized)
   if (rootGuide?.[1]) {
     const stem = rootGuide[1].toLowerCase()
     if (stem === 'agents' || stem === 'claude') return null
@@ -217,7 +145,7 @@ export function splitGuideSections(markdown: string): ParsedGuideSection[] {
       const headingMatch = /^(#{2,3})\s+(.+)$/.exec(trimmed)
       if (headingMatch?.[1] && headingMatch[2]) {
         if (current.lines.length > 0 || current.heading) sections.push(current)
-        const headingText = stripMarkdown(headingMatch[2])
+        const headingText = guideHeadingText(headingMatch[2])
         const sectionId = slugger(headingText, 'section')
         current = { sectionId, heading: headingText, level: headingMatch[1].length, lines: [] }
         continue
@@ -402,27 +330,36 @@ export function searchGuides(
   return deduped
 }
 
-export function resolveMarkdownHref(rawHref: string, currentGuidePath: string, knownGuideIds: ReadonlySet<string>): string | null {
+export interface MarkdownLinkTargets {
+  /** Path of the open guide from the repository root. */
+  readonly guidePath: string
+  readonly knownGuideIds: ReadonlySet<string>
+  /** Route of the page that shows a component from `docs/components/<slug>/`, when the catalog has one. */
+  readonly componentRoute?: (docSlug: string) => string | null
+}
+
+/** Turns a link of a guide into a page of this site. Links to anything else return null and are shown as text. */
+export function resolveMarkdownHref(rawHref: string, links: MarkdownLinkTargets): string | null {
   const href = rawHref.trim()
-  if (!href) return null
-  if (/^(javascript|data|vbscript):/i.test(href)) return null
   if (/^https?:\/\//i.test(href)) return href
-  if (href.startsWith('#')) return null
+  if (/^[a-z][a-z\d+.-]*:/i.test(href) || href.startsWith('//')) return null
 
   const [pathPart = '', hashPart = ''] = href.split('#')
-  if (!pathPart.endsWith('.md')) return null
-
-  const normalizedCurrent = currentGuidePath.replace(/\\/g, '/')
-  const baseDir = normalizedCurrent.slice(0, normalizedCurrent.lastIndexOf('/') + 1)
-  const segments = `${baseDir}${pathPart}`.split('/')
-  const resolved: string[] = []
-  for (const segment of segments) {
-    if (!segment || segment === '.') continue
-    if (segment === '..') resolved.pop()
-    else resolved.push(segment)
+  if (pathPart && !pathPart.endsWith('.md')) return null
+  const segments: string[] = []
+  const source = pathPart ? links.guidePath.replace(/[^/]*$/, pathPart) : links.guidePath
+  for (const segment of source.split('/')) {
+    if (segment === '..') segments.pop()
+    else if (segment && segment !== '.') segments.push(segment)
   }
-  const targetPath = `/${resolved.join('/')}`
-  const meta = guideIdFromPath(targetPath)
-  if (!meta || !knownGuideIds.has(meta.id)) return null
-  return hashPart ? `#guide/${meta.id}/${hashPart}` : `#guide/${meta.id}`
+  const target = segments.join('/')
+  const component = /^docs\/components\/([\w-]+)\/AGENTS\.md$/.exec(target)?.[1]
+  if (component) {
+    const route = links.componentRoute?.(component)
+    return route ? `#${route}` : null
+  }
+  const id = guideIdFromPath(target)?.id
+  if (!id || !links.knownGuideIds.has(id)) return null
+  // Headings carry a prefix on the page, so ids of a guide never meet ids of the site.
+  return hashPart ? `#guide/${id}/section-${hashPart}` : `#guide/${id}`
 }

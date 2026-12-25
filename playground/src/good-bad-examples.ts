@@ -5,15 +5,15 @@ export interface BilingualCopy {
   readonly uk: string
 }
 
-export interface PracticeCase {
+export interface ExampleSide {
   readonly title: BilingualCopy
   readonly reason: BilingualCopy
   readonly code: string
 }
 
 export interface GoodBadExample {
-  readonly good: PracticeCase
-  readonly bad: PracticeCase
+  readonly good: ExampleSide
+  readonly bad: ExampleSide
 }
 
 function pair(

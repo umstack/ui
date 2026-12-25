@@ -3,8 +3,8 @@ import { registry } from '../registry'
 import { catalogUk, categoryNamesUk } from '../catalog-uk'
 import { categoryLabel, componentCount, getLocale, t, translateDescription } from '../i18n'
 import { buildSearchIndex, searchComponents } from '../shell-search'
+import { BUILTIN_DOCS_PAGES } from '../docs-pages'
 import {
-  BUILTIN_DOCS_PAGES,
   buildGuideSearchIndex,
   searchGuides,
   type GuideSearchEntry,

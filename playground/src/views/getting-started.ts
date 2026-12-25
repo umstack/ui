@@ -89,10 +89,6 @@ function messages() {
   return document.documentElement.lang.startsWith('uk') ? uk : en
 }
 
-export function gettingStartedLabel(): string {
-  return messages().title
-}
-
 function paragraph(text: string): HTMLElement {
   return el('p', null, text)
 }

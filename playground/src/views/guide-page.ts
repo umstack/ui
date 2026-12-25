@@ -1,54 +1,53 @@
 import { getAllGuides, getGuideById, getGuideSearchIndex, getKnownGuideIds } from '../guide-loader'
 import { renderMarkdownToDom } from '../guide-markdown'
-import {
-  BUILTIN_DOCS_PAGES,
-  searchGuides,
-  type GuideDocument,
-} from '../guide-search'
+import { componentSlugForDoc } from '../component-docs'
+import { BUILTIN_DOCS_PAGES, docsPageTitle } from '../docs-pages'
+import { searchGuides, type GuideDocument } from '../guide-search'
 import { getLocale } from '../i18n'
+import { getBySlug } from '../registry'
 import { clear, el } from '../ui'
 import './guide-page.css'
 
 const en = {
-  guidesTitle: 'Guides & documentation',
-  guidesIntro: 'Search across every repository guide, accessibility contract, native HTML audit, and interactive docs tool.',
+  guidesIntro: 'Guides about accessibility, native HTML, hooks and single components. The search looks inside the text too.',
   searchLabel: 'Search inside guides',
-  searchPlaceholder: 'Search topics, e.g. popover, FormData, reduced motion, RTL, HeroUI…',
-  resultsCount: '{count} matching sections',
-  noResults: 'No guide sections match “{query}”.',
-  interactivePages: 'Interactive guides & tools',
-  coreGuides: 'Architecture & workflow guides',
-  componentGuides: 'Component contracts',
+  searchPlaceholder: 'For example: popover, FormData, reduced motion…',
+  resultsCount: 'Sections found: {count}',
+  noResults: 'No guide mentions “{query}”.',
+  interactivePages: 'Pages and tools',
+  coreGuides: 'General guides',
+  componentGuides: 'Guides to components',
   backToGuides: 'All guides',
   backHome: 'Back to catalog',
   notFoundTitle: 'Guide not found',
-  notFoundBody: 'No documentation guide matches this address. Pick one of the guides below.',
+  notFoundBody: 'There is no guide at this address.',
   tocTitle: 'On this page',
   copy: 'Copy',
   copied: 'Copied',
-  guideLanguageNote: 'Repository guides are written in English; search works in English and Ukrainian for playground pages.',
-  openSection: 'Open section',
+  codeExample: 'Code example',
+  table: 'Table',
+  guideLanguageNote: '',
 } as const
 
 const uk: Record<keyof typeof en, string> = {
-  guidesTitle: 'Посібники та документація',
-  guidesIntro: 'Шукайте в усіх посібниках репозиторію, контрактах доступності, аудиті нативного HTML та інтерактивних сторінках.',
-  searchLabel: 'Пошук усередині посібників',
-  searchPlaceholder: 'Шукайте теми: popover, FormData, reduced motion, RTL, HeroUI…',
+  guidesIntro: 'Посібники про доступність, нативний HTML, хуки та окремі компоненти. Пошук охоплює і їхній текст.',
+  searchLabel: 'Пошук у посібниках',
+  searchPlaceholder: 'Наприклад: popover, FormData, reduced motion…',
   resultsCount: 'Знайдено розділів: {count}',
-  noResults: 'За запитом «{query}» розділів не знайдено.',
-  interactivePages: 'Інтерактивні посібники та інструменти',
-  coreGuides: 'Посібники з архітектури та процесів',
-  componentGuides: 'Контракти компонентів',
+  noResults: 'У посібниках немає згадок про «{query}».',
+  interactivePages: 'Сторінки та інструменти',
+  coreGuides: 'Загальні посібники',
+  componentGuides: 'Посібники про компоненти',
   backToGuides: 'Усі посібники',
   backHome: 'До каталогу',
   notFoundTitle: 'Посібник не знайдено',
-  notFoundBody: 'За цією адресою немає посібника. Оберіть один із наведених нижче.',
+  notFoundBody: 'За цією адресою немає посібника.',
   tocTitle: 'На цій сторінці',
   copy: 'Копіювати',
   copied: 'Скопійовано',
-  guideLanguageNote: 'Посібники репозиторію написані англійською; пошук працює англійською та українською для сторінок майданчика.',
-  openSection: 'Відкрити розділ',
+  codeExample: 'Приклад коду',
+  table: 'Таблиця',
+  guideLanguageNote: 'Самі посібники написані англійською, тому й шукайте в них англійськими словами.',
 }
 
 function msg(key: keyof typeof en, params: Record<string, string | number> = {}): string {
@@ -58,12 +57,18 @@ function msg(key: keyof typeof en, params: Record<string, string | number> = {})
   )
 }
 
-export function guidesLabel(): string {
-  return msg('guidesTitle')
-}
+const linkTargets = (guidePath: string) => ({
+  guidePath,
+  knownGuideIds: getKnownGuideIds(),
+  componentRoute: (docSlug: string) => componentSlugForDoc(docSlug, slug => getBySlug(slug) !== undefined),
+})
 
-export function getGuideTitle(id: string): string | undefined {
-  return getGuideById(id)?.title
+function focusHeading(id: string) {
+  const target = document.getElementById(id)
+  if (!target) return
+  target.scrollIntoView({ behavior: 'auto', block: 'start' })
+  target.setAttribute('tabindex', '-1')
+  target.focus({ preventScroll: true })
 }
 
 export function renderGuidesIndex(container: HTMLElement): void {
@@ -156,7 +161,7 @@ export function renderGuidesIndex(container: HTMLElement): void {
         ...items.map(doc =>
           el(
             'a',
-            { className: 'guides__card', href: `#guide/${doc.id}` },
+            { className: 'guides__card', href: `#guide/${doc.id}`, lang: 'en' },
             el('span', { className: 'guides__card-title' }, doc.title),
             doc.summary ? el('p', { className: 'guides__card-desc' }, doc.summary) : null,
           ),
@@ -186,9 +191,9 @@ export function renderGuidesIndex(container: HTMLElement): void {
         'header',
         { className: 'guides__header' },
         el('a', { className: 'getting-started-link', href: '#' }, `← ${msg('backHome')}`),
-        el('h1', { className: 'guides__title' }, msg('guidesTitle')),
+        el('h1', { className: 'guides__title' }, docsPageTitle('guides')),
         el('p', { className: 'guides__intro' }, msg('guidesIntro')),
-        el('p', { className: 'guides__note' }, msg('guideLanguageNote')),
+        msg('guideLanguageNote') ? el('p', { className: 'guides__note' }, msg('guideLanguageNote')) : null,
       ),
       el(
         'div',
@@ -203,7 +208,8 @@ export function renderGuidesIndex(container: HTMLElement): void {
   )
 }
 
-export function renderGuidePage(container: HTMLElement, id: string, section?: string): void {
+/** Draws a guide and returns its title. */
+export function renderGuidePage(container: HTMLElement, id: string, section?: string): string {
   clear(container)
   const doc = getGuideById(id)
   if (!doc) {
@@ -216,13 +222,16 @@ export function renderGuidePage(container: HTMLElement, id: string, section?: st
         el('p', { className: 'guides__intro' }, msg('notFoundBody')),
       ),
     )
-    return
+    return msg('notFoundTitle')
   }
 
-  const { content, toc } = renderMarkdownToDom(doc.markdown, doc.path, getKnownGuideIds(), {
+  const { content, toc } = renderMarkdownToDom(doc.markdown, linkTargets(doc.path), {
     copy: msg('copy'),
     copied: msg('copied'),
+    codeExample: msg('codeExample'),
+    table: msg('table'),
   })
+  content.lang = 'en'
 
   const tocNav =
     toc.length > 1
@@ -246,13 +255,10 @@ export function renderGuidePage(container: HTMLElement, id: string, section?: st
                       className: 'guide__toc-link',
                       href: `#guide/${doc.id}/${item.id}`,
                       onClick(event: MouseEvent) {
+                        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
                         event.preventDefault()
-                        const target = document.getElementById(item.id)
-                        if (target) {
-                          target.scrollIntoView({ behavior: 'auto', block: 'start' })
-                          target.setAttribute('tabindex', '-1')
-                          target.focus({ preventScroll: true })
-                        }
+                        history.replaceState(history.state, '', `#guide/${doc.id}/${item.id}`)
+                        focusHeading(item.id)
                       },
                     },
                     item.label,
@@ -272,20 +278,13 @@ export function renderGuidePage(container: HTMLElement, id: string, section?: st
         'header',
         { className: 'guides__header' },
         el('a', { className: 'getting-started-link', href: '#guides' }, `← ${msg('backToGuides')}`),
-        el('h1', { className: 'guides__title' }, doc.title),
+        el('h1', { className: 'guides__title', lang: 'en' }, doc.title),
       ),
       el('div', { className: 'guide__layout' }, content, tocNav),
     ),
   )
 
-  if (section) {
-    queueMicrotask(() => {
-      const target = document.getElementById(section)
-      if (target) {
-        target.scrollIntoView({ behavior: 'auto', block: 'start' })
-        target.setAttribute('tabindex', '-1')
-        target.focus({ preventScroll: true })
-      }
-    })
-  }
+  // The shell moves focus to the page after a navigation; the section comes after that.
+  if (section) queueMicrotask(() => focusHeading(section))
+  return doc.title
 }

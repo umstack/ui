@@ -1,16 +1,13 @@
 import { categories, registry } from '../registry'
-import { gettingStartedLabel } from './getting-started'
-import { themeBuilderLabel } from './theme-builder-messages'
-import { whichComponentLabel } from './which-component'
-import { frameworksCompareLabel } from './frameworks-compare'
-import { migrationLabel } from './migration'
-import { changelogLabel } from './changelog'
-import { realAppsLabel } from './app-showcase'
-import { guidesLabel } from './guide-page'
+import { docsPageTitle, type DocsPageRoute } from '../docs-pages'
 import { hasPreview } from '../previews'
 import { categoryLabel, componentCount, t, translateDescription } from '../i18n'
 import { el, clear, statusBadge } from '../ui'
 import './home.css'
+
+const pageLinks: readonly DocsPageRoute[] = [
+  'getting-started', 'which-component', 'frameworks-compare', 'migration', 'changelog', 'real-apps', 'guides', 'theme-builder',
+]
 
 export interface HomeOptions {
   onOpenSearch?: () => void
@@ -55,14 +52,7 @@ export function renderHome(container: HTMLElement, options: HomeOptions = {}) {
     el('p', { className: 'home__intro' }, t('home.intro')),
     actions,
     el('div', { className: 'home__links' },
-      el('a', { className: 'getting-started-link', href: '#getting-started' }, gettingStartedLabel()),
-      el('a', { className: 'getting-started-link', href: '#which-component' }, whichComponentLabel()),
-      el('a', { className: 'getting-started-link', href: '#frameworks-compare' }, frameworksCompareLabel()),
-      el('a', { className: 'getting-started-link', href: '#migration' }, migrationLabel()),
-      el('a', { className: 'getting-started-link', href: '#changelog' }, changelogLabel()),
-      el('a', { className: 'getting-started-link', href: '#real-apps' }, realAppsLabel()),
-      el('a', { className: 'getting-started-link', href: '#guides' }, guidesLabel()),
-      el('a', { className: 'getting-started-link', href: '#theme-builder' }, themeBuilderLabel()),
+      ...pageLinks.map(route => el('a', { className: 'getting-started-link', href: `#${route}` }, docsPageTitle(route))),
     ),
   )
 

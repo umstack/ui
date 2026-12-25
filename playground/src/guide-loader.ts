@@ -1,3 +1,4 @@
+import guides from 'virtual:umstack-guides'
 import {
   buildGuideSearchIndex,
   parseGuideDocument,
@@ -5,13 +6,9 @@ import {
   type GuideSearchEntry,
 } from './guide-search'
 
-const rawGuideModules = import.meta.glob<string>(
-  ['../../docs/*.md', '../../docs/components/*.md'],
-  { query: '?raw', import: 'default', eager: true },
-)
-
+// The build decides which guides are public and what visitors read of them: see `playground/public-docs.ts`.
 const documents: GuideDocument[] = []
-for (const [path, markdown] of Object.entries(rawGuideModules)) {
+for (const { path, markdown } of guides) {
   const parsed = parseGuideDocument(path, markdown)
   if (parsed) documents.push(parsed)
 }
@@ -23,7 +20,7 @@ documents.sort((a, b) => {
 
 const documentsById = new Map<string, GuideDocument>(documents.map(doc => [doc.id, doc]))
 const knownGuideIds = new Set<string>(documents.map(doc => doc.id))
-const guideSearchIndex: GuideSearchEntry[] = buildGuideSearchIndex(documents)
+let searchIndex: GuideSearchEntry[] | undefined
 
 export function getAllGuides(): readonly GuideDocument[] {
   return documents
@@ -38,5 +35,5 @@ export function getKnownGuideIds(): ReadonlySet<string> {
 }
 
 export function getGuideSearchIndex(): readonly GuideSearchEntry[] {
-  return guideSearchIndex
+  return searchIndex ??= buildGuideSearchIndex(documents)
 }

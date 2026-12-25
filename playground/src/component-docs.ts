@@ -56,6 +56,12 @@ export function resolveDocSlug(slug: string): string | null {
   return slug
 }
 
+/** Finds the catalog page of `docs/components/<docSlug>/`, or null when no page shows it. */
+export function componentSlugForDoc(docSlug: string, hasComponent: (slug: string) => boolean): string | null {
+  if (hasComponent(docSlug)) return docSlug
+  return Object.keys(DOC_SLUG_ALIASES).find(slug => DOC_SLUG_ALIASES[slug] === docSlug && hasComponent(slug)) ?? null
+}
+
 export function resolveExportSubpath(slug: string): string | null {
   if (slug in SUBPATH_ALIASES) return SUBPATH_ALIASES[slug] ?? null
   return `./${slug}`

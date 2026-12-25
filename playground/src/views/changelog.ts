@@ -1,55 +1,64 @@
 import { getAllChanges, getAvailableReleases } from '../changelog-loader'
 import {
+  ALL_PACKAGES,
   filterChanges,
   groupChangesByComponent,
   type ChangeRecord,
 } from '../changelog-model'
 import { categoryLabel, getLocale } from '../i18n'
+import { docsPageTitle } from '../docs-pages'
+import { appendInlineMarkdown } from '../guide-markdown'
 import { registry } from '../registry'
 import { clear, el } from '../ui'
 import './changelog.css'
 
 const en = {
-  title: 'Changes by component',
-  intro: 'Reads .changeset/*.md and CHANGELOG.md directly against the component registry, so every new changeset and component appears here automatically.',
+  intro: 'What changed in each component. “Next version” lists changes that are ready but not published yet. The notes are in English.',
   backHome: 'Back to catalog',
   filterComponent: 'Component',
   allComponents: 'All components',
-  workspaceOnly: 'Workspace & cross-cutting',
-  filterRelease: 'Release',
-  allReleases: 'All releases',
-  unreleased: 'Unreleased',
-  searchLabel: 'Search notes',
-  searchPlaceholder: 'Filter by feature, prop, or package…',
+  workspaceOnly: 'Not about one component',
+  filterRelease: 'Version',
+  allReleases: 'All versions',
+  unreleased: 'Next version',
+  grouping: 'Grouping',
+  searchLabel: 'Search in the notes',
+  searchPlaceholder: 'Feature, prop, or package…',
   breakingOnly: 'Breaking changes only',
   groupByComponent: 'Group by component',
-  groupByRelease: 'Group by release',
+  groupByRelease: 'Group by version',
   empty: 'No changes match the current filters.',
-  count: '{count} change entries',
-  workspaceHeading: 'Workspace & cross-cutting',
-  breakingBadge: 'Breaking',
+  count: 'Changes shown: {count}',
+  workspaceHeading: 'Not about one component',
+  breakingBadge: 'Breaking change',
+  minor: 'New or changed',
+  patch: 'Fix',
+  allPackages: 'All packages',
   openComponent: 'Open component',
 } as const
 
 const uk: Record<keyof typeof en, string> = {
-  title: 'Зміни за компонентами',
-  intro: 'Читає .changeset/*.md і CHANGELOG.md напряму разом із реєстром компонентів, тому нові зміни й компоненти з’являються тут автоматично.',
+  intro: 'Що змінилося в кожному компоненті. «Наступна версія» — це готові, але ще не опубліковані зміни. Описи змін англійською.',
   backHome: 'До каталогу',
   filterComponent: 'Компонент',
   allComponents: 'Усі компоненти',
-  workspaceOnly: 'Робочий простір і спільне',
-  filterRelease: 'Реліз',
-  allReleases: 'Усі релізи',
-  unreleased: 'Неопубліковано',
-  searchLabel: 'Пошук за текстом',
-  searchPlaceholder: 'Фільтр за функцією, властивістю чи пакетом…',
-  breakingOnly: 'Лише несумісні зміни (Breaking)',
+  workspaceOnly: 'Не про окремий компонент',
+  filterRelease: 'Версія',
+  allReleases: 'Усі версії',
+  unreleased: 'Наступна версія',
+  grouping: 'Групування',
+  searchLabel: 'Пошук в описах змін',
+  searchPlaceholder: 'Функція, властивість або пакет…',
+  breakingOnly: 'Лише несумісні зміни',
   groupByComponent: 'За компонентами',
-  groupByRelease: 'За релізами',
-  empty: 'За вибраними фільтрами змін не знайдено.',
-  count: 'Записів про зміни: {count}',
-  workspaceHeading: 'Робочий простір і спільні зміни',
-  breakingBadge: 'Breaking',
+  groupByRelease: 'За версіями',
+  empty: 'За цими фільтрами змін немає.',
+  count: 'Показано змін: {count}',
+  workspaceHeading: 'Не про окремий компонент',
+  breakingBadge: 'Несумісна зміна',
+  minor: 'Нове або змінене',
+  patch: 'Виправлення',
+  allPackages: 'Усі пакети',
   openComponent: 'Відкрити компонент',
 }
 
@@ -58,10 +67,6 @@ function msg(key: keyof typeof en, params: Record<string, string | number> = {})
   return dict[key].replace(/\{(\w+)\}/g, (token, name: string) =>
     params[name] === undefined ? token : String(params[name]),
   )
-}
-
-export function changelogLabel(): string {
-  return msg('title')
 }
 
 export function renderChangelog(container: HTMLElement, initialSlug?: string): void {
@@ -175,11 +180,10 @@ export function renderChangelog(container: HTMLElement, initialSlug?: string): v
       'div',
       { className: 'changelog__badges' },
       el('span', { className: `changelog__badge changelog__badge--${record.release === 'unreleased' ? 'unreleased' : 'released'}` }, releaseText),
-      record.bump !== 'none'
-        ? el('span', { className: `changelog__badge changelog__badge--${record.bump}` }, record.bump)
+      record.bump === 'minor' || record.bump === 'patch'
+        ? el('span', { className: `changelog__badge changelog__badge--${record.bump}` }, msg(record.bump))
         : null,
       record.breaking ? el('span', { className: 'changelog__badge changelog__badge--breaking' }, msg('breakingBadge')) : null,
-      record.filename ? el('code', { className: 'changelog__file' }, `.changeset/${record.filename}`) : null,
     )
 
     const chips =
@@ -196,14 +200,17 @@ export function renderChangelog(container: HTMLElement, initialSlug?: string): v
 
     const pkgs =
       record.packages.length > 0
-        ? el('p', { className: 'changelog__packages' }, record.packages.join(' · '))
+        ? el('p', { className: 'changelog__packages' }, record.packages.map(name => name === ALL_PACKAGES ? msg('allPackages') : name).join(' · '))
         : null
+
+    const summary = el('p', { className: 'changelog__summary', lang: 'en' })
+    appendInlineMarkdown(summary, record.summary)
 
     return el(
       'li',
       { className: 'changelog__item' },
       badges,
-      el('p', { className: 'changelog__summary' }, record.summary),
+      summary,
       pkgs,
       chips,
     )
@@ -287,7 +294,7 @@ export function renderChangelog(container: HTMLElement, initialSlug?: string): v
         'header',
         { className: 'changelog__header' },
         el('a', { className: 'getting-started-link', href: '#' }, `← ${msg('backHome')}`),
-        el('h1', { className: 'changelog__title' }, msg('title')),
+        el('h1', { className: 'changelog__title' }, docsPageTitle('changelog')),
         el('p', { className: 'changelog__intro' }, msg('intro')),
       ),
       el(
@@ -306,7 +313,7 @@ export function renderChangelog(container: HTMLElement, initialSlug?: string): v
       el(
         'div',
         { className: 'changelog__bar' },
-        el('div', { className: 'changelog__modes', role: 'group' }, byCompBtn, byReleaseBtn),
+        el('div', { className: 'changelog__modes', role: 'group', 'aria-label': msg('grouping') }, byCompBtn, byReleaseBtn),
         statusEl,
       ),
       listEl,

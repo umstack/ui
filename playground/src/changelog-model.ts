@@ -6,7 +6,6 @@ export interface ChangeRecord {
   readonly id: string
   readonly release: string // 'unreleased' or semver like '0.1.0'
   readonly source: 'changeset' | 'changelog'
-  readonly filename?: string
   readonly bump: ChangeBump
   readonly breaking: boolean
   readonly packages: readonly string[]
@@ -37,12 +36,10 @@ const SLUG_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   'feature-hint': ['featurehint'],
 }
 
+const TOOL_PACKAGES = new Set(['@umstack/cli', '@umstack/mcp', '@umstack/oxlint-plugin'])
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-function normalizeToken(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9-]+/g, '')
 }
 
 function buildMatchers(entries: readonly Pick<ComponentEntry, 'slug' | 'name'>[]) {
@@ -66,33 +63,25 @@ function buildMatchers(entries: readonly Pick<ComponentEntry, 'slug' | 'name'>[]
 
 export function matchComponentsInChange(
   text: string,
-  filename: string | undefined,
   entries: readonly Pick<ComponentEntry, 'slug' | 'name'>[],
+  packages: readonly string[] = [],
 ): string[] {
-  const stem = filename ? filename.replace(/^.*\//, '').replace(/\.md$/i, '') : ''
-  const combined = `${stem} ${text}`
+  // A note about the CLI or the lint rules can name a component without changing it.
+  if (packages.length > 0 && packages.every(name => TOOL_PACKAGES.has(name))) return []
   const matchers = buildMatchers(entries)
   const matched: string[] = []
 
   // Avoid false positives for very common prose words ("list", "form", "link", "code", "image", "user", "table", "menu", "card", "alert")
-  // unless they appear as backticked identifiers, PascalCase component names, or in the filename stem.
+  // unless they appear as backticked identifiers or PascalCase component names.
   const genericSlugs = new Set([
     'form', 'input', 'select', 'list', 'link', 'code', 'image', 'user',
     'table', 'menu', 'card', 'alert', 'badge', 'tag', 'counter', 'radio',
     'switch', 'grid', 'stack', 'container', 'divider', 'spacer', 'hooks',
   ])
 
-  const stemNorm = normalizeToken(stem)
-
   for (const entry of entries) {
     const matcher = matchers.find(item => item.slug === entry.slug)!
     const slugLower = entry.slug.toLowerCase()
-    const inStem = stemNorm === slugLower || stemNorm.includes(slugLower)
-    if (inStem) {
-      matched.push(entry.slug)
-      continue
-    }
-
     if (genericSlugs.has(slugLower)) {
       // Require backticked name/slug or exact PascalCase mention in prose.
       const backticked = new RegExp('`(?:' + escapeRegExp(entry.name) + '|' + escapeRegExp(entry.slug) + '|um-' + escapeRegExp(entry.slug) + ')`', 'i')
@@ -103,13 +92,15 @@ export function matchComponentsInChange(
       continue
     }
 
-    if (matcher.patterns.some(pattern => pattern.test(combined))) {
+    if (matcher.patterns.some(pattern => pattern.test(text))) {
       matched.push(entry.slug)
     }
   }
 
   return matched
 }
+
+const BREAKING = /\*\*breaking(?::\*\*|\*\*)/i
 
 function highestBump(bumps: readonly ChangeBump[]): ChangeBump {
   if (bumps.includes('major')) return 'major'
@@ -119,14 +110,11 @@ function highestBump(bumps: readonly ChangeBump[]): ChangeBump {
 }
 
 export function parseChangeset(
-  filename: string,
+  id: string,
   rawMarkdown: string,
   entries: readonly Pick<ComponentEntry, 'slug' | 'name'>[],
 ): ChangeRecord | null {
-  const cleanName = filename.replace(/^.*\//, '')
-  if (cleanName.toLowerCase() === 'readme.md') return null
-
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(rawMarkdown.trim())
+  const match = /^---\r?\n((?:(?!---).*\r?\n)*)---\r?\n?([\s\S]*)$/.exec(rawMarkdown.trim())
   const frontmatter = match?.[1] ?? ''
   const body = (match?.[2] ?? rawMarkdown).trim()
 
@@ -141,73 +129,77 @@ export function parseChangeset(
   }
 
   const summary = body.replace(/\s+/g, ' ').trim()
-  if (!summary && packages.length === 0) return null
+  // An empty note records a change that users do not notice.
+  if (!summary) return null
 
   const bump = highestBump(bumps)
-  const breaking = bump === 'major' || /\*\*breaking:?\*\*/i.test(summary)
-  const componentSlugs = matchComponentsInChange(summary, cleanName, entries)
+  const breaking = bump === 'major' || BREAKING.test(summary)
+  const componentSlugs = matchComponentsInChange(summary, entries, packages)
 
   return {
-    id: `changeset:${cleanName}`,
+    id: `changeset:${id}`,
     release: 'unreleased',
     source: 'changeset',
-    filename: cleanName,
     bump,
     breaking,
     packages,
-    summary: summary || cleanName.replace(/\.md$/i, ''),
+    summary,
     componentSlugs,
   }
 }
 
+const HEADING_BUMPS: Readonly<Record<string, ChangeBump>> = {
+  'breaking changes': 'major',
+  'features and changes': 'minor',
+  fixes: 'patch',
+}
+
+/** Name in the changelog of a change to every package. */
+export const ALL_PACKAGES = 'all packages'
+
+/** Reads the sections that `scripts/release-notes.mjs` writes: `## version`, `### kind`, `- **packages:** note`. */
 export function parseChangelogMarkdown(
   rawChangelog: string,
   entries: readonly Pick<ComponentEntry, 'slug' | 'name'>[],
 ): ChangeRecord[] {
   const records: ChangeRecord[] = []
-  const sections = rawChangelog.split(/^##\s+/m).slice(1)
 
-  for (const section of sections) {
-    const firstNewline = section.indexOf('\n')
-    const heading = (firstNewline === -1 ? section : section.slice(0, firstNewline)).trim()
-    const release = heading.split(/\s+/)[0] || heading
-    const body = firstNewline === -1 ? '' : section.slice(firstNewline + 1)
-
-    // Group bullet lines (including wrapped continuation lines).
-    const bullets: string[] = []
-    let current = ''
-    for (const line of body.split(/\r?\n/)) {
-      if (/^\s*[-*]\s+/.test(line)) {
-        if (current) bullets.push(current)
-        current = line.replace(/^\s*[-*]\s+/, '').trim()
-      } else if (current && /^\s+\S/.test(line)) {
-        current = `${current} ${line.trim()}`
-      } else if (!line.trim()) {
-        if (current) {
-          bullets.push(current)
-          current = ''
-        }
+  for (const section of rawChangelog.split(/^## /m).slice(1)) {
+    const [heading = '', ...lines] = section.split(/\r?\n/)
+    const release = heading.trim().split(/\s+/)[0]!
+    const notes: { bump: ChangeBump; lines: string[] }[] = []
+    let bump: ChangeBump = 'none'
+    let open = false
+    for (const line of lines) {
+      if (line.startsWith('### ')) {
+        bump = HEADING_BUMPS[line.slice(4).trim().toLowerCase()] ?? 'none'
+        open = false
+      } else if (/^[-*]\s/.test(line)) {
+        notes.push({ bump, lines: [line.slice(2)] })
+        open = true
+      } else if (open && /^\s+\S/.test(line)) {
+        // Wrapped lines, further paragraphs and nested lists of a note are indented.
+        notes.at(-1)!.lines.push(line)
+      } else if (line.trim()) {
+        open = false
       }
     }
-    if (current) bullets.push(current)
 
-    bullets.forEach((bullet, index) => {
-      const scopeMatch = /^\*\*([^*:]+):\*\*\s*(.*)$/.exec(bullet)
-      const packages = scopeMatch?.[1]
-        ? scopeMatch[1].split(',').map(part => `@umstack/${part.trim()}`)
-        : []
-      const summary = (scopeMatch?.[2] ?? bullet).replace(/\s+/g, ' ').trim()
-      const breaking = /\*\*breaking:?\*\*/i.test(bullet)
-      const componentSlugs = matchComponentsInChange(summary, undefined, entries)
+    notes.forEach((note, index) => {
+      const text = note.lines.join(' ').replace(/\s+/g, ' ').trim()
+      const [, scope, scoped] = /^\*\*([^*:]+):\*\*\s*(.*)$/.exec(text) ?? []
+      const isScope = scope !== undefined && !/^breaking$/i.test(scope)
+      const summary = isScope ? scoped! : text
+      const packages = !isScope ? [] : scope === ALL_PACKAGES ? [ALL_PACKAGES] : scope.split(',').map(name => `@umstack/${name.trim()}`)
       records.push({
         id: `changelog:${release}:${index}`,
         release,
         source: 'changelog',
-        bump: breaking ? 'major' : 'minor',
-        breaking,
+        bump: note.bump,
+        breaking: note.bump === 'major' || BREAKING.test(summary),
         packages,
         summary,
-        componentSlugs,
+        componentSlugs: matchComponentsInChange(summary, entries, packages),
       })
     })
   }

@@ -1,50 +1,27 @@
-import {
-  getAppShowcaseSlots,
-  listAllAppShowcaseSlots,
-  type AppScreenshotSlot,
-  type MockupKind,
-} from '../app-showcase-model'
-import { categoryLabel, getLocale } from '../i18n'
-import { categories, registry, type ComponentEntry } from '../registry'
+import { appPictures, renderAppPictures } from '../app-pictures'
+import { exampleScreens, type ExampleScreen, type MockupKind } from '../app-showcase-model'
+import { docsPageTitle } from '../docs-pages'
+import { getLocale } from '../i18n'
+import { getBySlug } from '../registry'
 import { clear, el } from '../ui'
 import './app-showcase.css'
 
 const en = {
-  title: 'In real apps',
-  intro: 'Placeholders with invented examples showing how umstack components sit inside real application screens. Replace each placeholder with a sanitized screenshot from your own apps.',
+  intro: 'These screens are invented. They show where a component fits in an application, and none of them comes from a real one.',
   backHome: 'Back to catalog',
-  privacyTitle: 'Privacy before adding real screenshots',
-  privacyBody: 'Do not capture personal student, staff, or customer data. Use synthetic accounts, blur emails/IDs, and store approved images under playground/public/app-shots/.',
-  placeholderBadge: 'Sample mockup — awaiting real screenshot',
-  providedBadge: 'Real app screenshot',
-  fileLabel: 'Target file',
-  checklistLink: 'View full screenshot checklist',
-  filterCategory: 'Filter by category',
-  filterAll: 'All categories',
-  priorityOnly: 'Priority screens only ({count})',
-  allSlots: 'All components ({count})',
-  statsPending: '{pending} awaiting screenshots · {provided} provided',
-  captureTip: 'What to capture',
-  openComponent: 'Open component',
+  badge: 'Invented example',
+  drawing: 'Drawing, not a real application: {title}',
+  openComponent: 'Open {name}',
+  realPictures: 'Pictures from real apps',
 } as const
 
 const uk: Record<keyof typeof en, string> = {
-  title: 'У реальних застосунках',
-  intro: 'Макетні місця з вигаданими прикладами показують, як компоненти umstack працюють на реальних екранах. Замініть їх знеличеними знімками з ваших застосунків.',
+  intro: 'Ці екрани вигадані. Вони показують, де в застосунку доречний компонент; серед них немає знімків справжніх застосунків.',
   backHome: 'До каталогу',
-  privacyTitle: 'Приватність перед додаванням знімків',
-  privacyBody: 'Не робіть знімків із персональними даними студентів, співробітників чи клієнтів. Використовуйте вигадані акаунти, приховуйте пошти й ID та зберігайте файли в playground/public/app-shots/.',
-  placeholderBadge: 'Приклад макета — очікує реальний знімок',
-  providedBadge: 'Знімок із реального застосунку',
-  fileLabel: 'Цільовий файл',
-  checklistLink: 'Відкрити повний список знімків',
-  filterCategory: 'Фільтр за категорією',
-  filterAll: 'Усі категорії',
-  priorityOnly: 'Лише пріоритетні екрани ({count})',
-  allSlots: 'Усі компоненти ({count})',
-  statsPending: 'Очікують знімків: {pending} · Додано: {provided}',
-  captureTip: 'Що зняти',
-  openComponent: 'Відкрити компонент',
+  badge: 'Вигаданий приклад',
+  drawing: 'Малюнок, а не справжній застосунок: {title}',
+  openComponent: 'Відкрити {name}',
+  realPictures: 'Знімки зі справжніх застосунків',
 }
 
 function msg(key: keyof typeof en, params: Record<string, string | number> = {}): string {
@@ -54,17 +31,13 @@ function msg(key: keyof typeof en, params: Record<string, string | number> = {})
   )
 }
 
-export function realAppsLabel(): string {
-  return msg('title')
-}
-
 function svgEl(tag: string, attrs: Record<string, string>): SVGElement {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag)
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v)
   return node
 }
 
-/** Deterministic SVG wireframe using theme CSS custom properties — zero network requests, zero personal data. */
+/** Draws a simple screen from theme colours. */
 function renderInventedMockupSvg(kind: MockupKind, title: string): SVGElement {
   const svg = svgEl('svg', {
     viewBox: '0 0 360 190',
@@ -153,192 +126,38 @@ function renderInventedMockupSvg(kind: MockupKind, title: string): SVGElement {
       svgEl('rect', { x: '18', y: '98', width: '324', height: '74', rx: '8', fill: 'var(--bg-surface)', stroke: 'var(--border)' }),
       svgEl('rect', { x: '196', y: '134', width: '132', height: '26', rx: '6', fill: 'var(--bg-raised)', stroke: 'var(--green)' }),
     )
-  } else {
-    svg.append(
-      svgEl('rect', { x: '18', y: '42', width: '154', height: '60', rx: '8', fill: 'var(--bg-surface)', stroke: 'var(--border)' }),
-      svgEl('rect', { x: '188', y: '42', width: '154', height: '60', rx: '8', fill: 'var(--bg-surface)', stroke: 'var(--border)' }),
-      svgEl('rect', { x: '18', y: '114', width: '324', height: '58', rx: '8', fill: 'var(--bg-surface)', stroke: 'var(--accent)' }),
-    )
   }
 
   return svg
 }
 
-function renderSlotCard(slot: AppScreenshotSlot, showComponentLink: boolean): HTMLElement {
+function renderScreen(screen: ExampleScreen): HTMLElement {
   const locale = getLocale()
-  const titleText = locale === 'uk' ? slot.screenTitle.uk : slot.screenTitle.en
-  const appText = locale === 'uk' ? slot.appName.uk : slot.appName.en
-  const captionText = locale === 'uk' ? slot.caption.uk : slot.caption.en
-  const captureText = locale === 'uk' ? slot.captureNotes.uk : slot.captureNotes.en
-
-  const media =
-    slot.status === 'provided' && slot.imageSrc
-      ? el('img', {
-          className: 'app-shot__img',
-          src: slot.imageSrc,
-          alt: (locale === 'uk' ? slot.imageAlt?.uk : slot.imageAlt?.en) ?? titleText,
-          loading: 'lazy',
-        })
-      : (renderInventedMockupSvg(slot.mockupKind, `${titleText} — ${appText}`) as unknown as HTMLElement)
-
-  return el(
-    'figure',
-    { className: `app-shot__card app-shot__card--${slot.status}` },
-    el('div', { className: 'app-shot__media' }, media),
-    el(
-      'figcaption',
-      { className: 'app-shot__body' },
-      el(
-        'div',
-        { className: 'app-shot__meta' },
-        el('span', { className: 'app-shot__app' }, appText),
-        el(
-          'span',
-          { className: `app-shot__badge app-shot__badge--${slot.status}` },
-          slot.status === 'provided' ? msg('providedBadge') : msg('placeholderBadge'),
-        ),
-      ),
-      el('p', { className: 'app-shot__title' }, titleText),
-      el('p', { className: 'app-shot__caption' }, captionText),
-      el(
-        'div',
-        { className: 'app-shot__slot-info' },
-        el('span', { className: 'app-shot__file-label' }, `${msg('fileLabel')}: `),
-        el('code', { className: 'app-shot__file' }, slot.suggestedFile),
-      ),
-      el('p', { className: 'app-shot__capture' }, `${msg('captureTip')}: ${captureText}`),
-      showComponentLink
-        ? el('a', { className: 'app-shot__link', href: `#${slot.slug}` }, `${msg('openComponent')} →`)
-        : null,
-    ),
-  )
+  const title = screen.screenTitle[locale]
+  return el('figure', { className: 'app-shot__card' },
+    el('div', { className: 'app-shot__media' },
+      renderInventedMockupSvg(screen.mockupKind, msg('drawing', { title }))),
+    el('figcaption', { className: 'app-shot__body' },
+      el('div', { className: 'app-shot__meta' },
+        el('span', { className: 'app-shot__app' }, screen.appName[locale]),
+        el('span', { className: 'app-shot__badge' }, msg('badge'))),
+      el('p', { className: 'app-shot__title' }, title),
+      el('p', { className: 'app-shot__caption' }, screen.caption[locale]),
+      el('a', { className: 'app-shot__link', href: `#${screen.slug}` },
+        `${msg('openComponent', { name: getBySlug(screen.slug)?.name ?? screen.slug })} →`)))
 }
 
-/** Compact real-apps gallery section embedded on each component page. */
-export function renderAppShowcaseStrip(entry: ComponentEntry): HTMLElement {
-  const slots = getAppShowcaseSlots(entry)
-  return el(
-    'div',
-    { className: 'app-shot__strip' },
-    el('div', { className: 'app-shot__grid' }, ...slots.map(slot => renderSlotCard(slot, false))),
-    el('a', { className: 'getting-started-link', href: '#real-apps' }, `${msg('checklistLink')} →`),
-  )
-}
-
-/** Standalone `#real-apps` overview & owner screenshot checklist page. */
+/** Page `#real-apps`: invented screens, and pictures of real applications once there are some. */
 export function renderRealAppsPage(container: HTMLElement): void {
   clear(container)
-  const allSlots = listAllAppShowcaseSlots(registry)
-  const entryBySlug = new Map(registry.map(entry => [entry.slug, entry]))
-
-  let priorityOnly = true
-  let selectedCategory = 'all'
-
-  const priorityCount = allSlots.filter(slot => slot.priority === 'high').length
-  const providedCount = allSlots.filter(slot => slot.status === 'provided').length
-  const pendingCount = allSlots.length - providedCount
-
-  const gridBox = el('div', { className: 'app-shot__grid app-shot__grid--page' })
-
-  const priorityBtn = el(
-    'button',
-    {
-      type: 'button',
-      className: 'app-shot__filter-btn is-active',
-      'aria-pressed': 'true',
-      onClick() {
-        priorityOnly = true
-        syncFilters()
-      },
-    },
-    msg('priorityOnly', { count: priorityCount }),
-  ) as HTMLButtonElement
-
-  const allBtn = el(
-    'button',
-    {
-      type: 'button',
-      className: 'app-shot__filter-btn',
-      'aria-pressed': 'false',
-      onClick() {
-        priorityOnly = false
-        syncFilters()
-      },
-    },
-    msg('allSlots', { count: allSlots.length }),
-  ) as HTMLButtonElement
-
-  const categorySelect = el(
-    'select',
-    {
-      id: 'real-apps-category',
-      className: 'app-shot__select',
-      onChange() {
-        selectedCategory = categorySelect.value
-        syncFilters()
-      },
-    },
-    el('option', { value: 'all' }, msg('filterAll')),
-    ...categories.map(cat => el('option', { value: cat }, categoryLabel(cat))),
-  ) as HTMLSelectElement
-
-  function syncFilters() {
-    priorityBtn.setAttribute('aria-pressed', String(priorityOnly))
-    priorityBtn.classList.toggle('is-active', priorityOnly)
-    allBtn.setAttribute('aria-pressed', String(!priorityOnly))
-    allBtn.classList.toggle('is-active', !priorityOnly)
-
-    const filtered = allSlots.filter(slot => {
-      if (priorityOnly && slot.priority !== 'high') return false
-      if (selectedCategory !== 'all') {
-        const entry = entryBySlug.get(slot.slug)
-        if (entry?.category !== selectedCategory) return false
-      }
-      return true
-    })
-
-    clear(gridBox)
-    for (const slot of filtered) {
-      gridBox.append(renderSlotCard(slot, true))
-    }
-  }
-
-  container.append(
-    el(
-      'article',
-      { className: 'real-apps-page' },
-      el(
-        'header',
-        { className: 'real-apps__header' },
-        el('a', { className: 'getting-started-link', href: '#' }, `← ${msg('backHome')}`),
-        el('h1', { className: 'real-apps__title' }, msg('title')),
-        el('p', { className: 'real-apps__intro' }, msg('intro')),
-        el(
-          'p',
-          { className: 'real-apps__stats' },
-          msg('statsPending', { pending: pendingCount, provided: providedCount }),
-        ),
-      ),
-      el(
-        'aside',
-        { className: 'real-apps__privacy' },
-        el('strong', null, `${msg('privacyTitle')}: `),
-        msg('privacyBody'),
-      ),
-      el(
-        'div',
-        { className: 'app-shot__toolbar' },
-        el('div', { className: 'app-shot__toggle-group', role: 'group' }, priorityBtn, allBtn),
-        el(
-          'label',
-          { className: 'app-shot__select-wrap', for: categorySelect.id },
-          el('span', null, msg('filterCategory')),
-          categorySelect,
-        ),
-      ),
-      gridBox,
-    ),
-  )
-
-  syncFilters()
+  const pictures = Object.values(appPictures).flat()
+  container.append(el('article', { className: 'real-apps-page' },
+    el('header', { className: 'real-apps__header' },
+      el('a', { className: 'getting-started-link', href: '#' }, `← ${msg('backHome')}`),
+      el('h1', { className: 'real-apps__title' }, docsPageTitle('real-apps')),
+      el('p', { className: 'real-apps__intro' }, msg('intro'))),
+    el('div', { className: 'app-shot__grid' }, ...exampleScreens.map(renderScreen)),
+    pictures.length > 0
+      ? el('section', { className: 'real-apps__pictures' }, el('h2', { className: 'section__title' }, msg('realPictures')), renderAppPictures(pictures))
+      : null))
 }
