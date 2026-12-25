@@ -80,7 +80,8 @@ export class Throttler<TArgs extends unknown[] = []> {
     }
 
     const elapsed = timestamp - this.lastInvokeAt
-    const remaining = this.intervalMs - elapsed
+    // A clock that moved back must not make the wait longer than one interval.
+    const remaining = Math.min(this.intervalMs, this.intervalMs - elapsed)
 
     if (remaining <= 0) {
       if (this.timer !== undefined) {

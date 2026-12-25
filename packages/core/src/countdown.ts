@@ -39,7 +39,7 @@ export class CountdownController {
   private remainingMs: number
   private running = false
   private completed = false
-  private timer: ReturnType<typeof setInterval> | undefined
+  private timer: ReturnType<typeof setTimeout> | undefined
   private visibilityBound = false
   private disposed = false
   private readonly listeners = new Set<() => void>()
@@ -98,9 +98,9 @@ export class CountdownController {
   }
 
   private bindRuntime(): void {
-    if (this.timer === undefined) {
-      this.timer = setInterval(() => this.sync(), this.intervalMs)
-    }
+    clearTimeout(this.timer)
+    // Tick when the remaining time crosses a full interval, and exactly at the end.
+    this.timer = setTimeout(() => this.sync(), this.remainingMs % this.intervalMs || this.intervalMs)
     if (!this.visibilityBound && typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.handleVisibility)
       this.visibilityBound = true
@@ -108,10 +108,8 @@ export class CountdownController {
   }
 
   private unbindRuntime(): void {
-    if (this.timer !== undefined) {
-      clearInterval(this.timer)
-      this.timer = undefined
-    }
+    clearTimeout(this.timer)
+    this.timer = undefined
     if (this.visibilityBound && typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.handleVisibility)
       this.visibilityBound = false
@@ -139,6 +137,7 @@ export class CountdownController {
       this.onComplete?.()
       return
     }
+    this.bindRuntime()
     this.emit()
   }
 
@@ -192,10 +191,8 @@ export class CountdownController {
   }
 
   pause(): void {
+    this.sync()
     if (this.disposed || !this.running) return
-    if (this.targetTime !== null) {
-      this.remainingMs = Math.max(0, this.targetTime - this.now())
-    }
     this.running = false
     this.targetTime = null
     this.unbindRuntime()

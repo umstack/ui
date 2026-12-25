@@ -15,6 +15,7 @@ export interface IdleOptions {
 
 export interface IdleSnapshot {
   readonly idle: boolean
+  /** Time of the last activity, as of the last idle/active change (it is not updated on every event). */
   readonly lastActiveAt: number
 }
 
@@ -26,6 +27,11 @@ const DEFAULT_IDLE_EVENTS: readonly string[] = [
   'touchstart',
   'scroll',
 ]
+
+/** Longer delays overflow the browser timer and fire at once. */
+const MAX_TIMER_MS = 2 ** 31 - 1
+/** `capture` also sees nested scrolling and events that a widget stops. */
+const LISTENER_OPTIONS = { passive: true, capture: true }
 
 /**
  * Tracks whether the user has been inactive for `timeoutMs`.
@@ -91,16 +97,22 @@ export class IdleController {
         this.armTimer(remaining)
         return
       }
-      if (!this.idle) {
-        this.idle = true
-        this.emit()
-        this.onIdle?.()
-      }
-    }, Math.max(0, delayMs))
+      this.becomeIdle()
+    }, Math.min(MAX_TIMER_MS, Math.max(0, delayMs)))
+  }
+
+  private becomeIdle(): void {
+    if (this.idle) return
+    this.idle = true
+    this.emit()
+    this.onIdle?.()
   }
 
   private readonly handleActivity = (): void => {
     if (this.disposed || this.paused) return
+    // After sleep the first event can arrive before the timer: the person was away all the same.
+    if (this.now() - this.lastActiveAt >= this.timeoutMs) this.becomeIdle()
+    if (this.disposed) return
     this.lastActiveAt = this.now()
     const wasIdle = this.idle
     this.idle = false
@@ -116,11 +128,7 @@ export class IdleController {
     const elapsed = this.now() - this.lastActiveAt
     if (elapsed >= this.timeoutMs) {
       this.clearTimer()
-      if (!this.idle) {
-        this.idle = true
-        this.emit()
-        this.onIdle?.()
-      }
+      this.becomeIdle()
     } else if (!this.idle) {
       this.armTimer(this.timeoutMs - elapsed)
     }
@@ -130,7 +138,7 @@ export class IdleController {
     if (this.bound || typeof window === 'undefined') return
     this.bound = true
     for (const eventName of this.events) {
-      window.addEventListener(eventName, this.handleActivity, { passive: true })
+      window.addEventListener(eventName, this.handleActivity, LISTENER_OPTIONS)
     }
     if (this.detectVisibility && typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.handleVisibility)
@@ -164,12 +172,13 @@ export class IdleController {
     this.clearTimer()
   }
 
+  /** Start watching again. Time spent paused does not count as idle. */
   resume(): void {
     if (this.disposed || !this.paused) return
     this.paused = false
     if (!this.idle) {
-      const remaining = this.timeoutMs - (this.now() - this.lastActiveAt)
-      this.armTimer(remaining)
+      this.lastActiveAt = this.now()
+      this.armTimer(this.timeoutMs)
     }
   }
 
@@ -186,7 +195,7 @@ export class IdleController {
     this.clearTimer()
     if (this.bound && typeof window !== 'undefined') {
       for (const eventName of this.events) {
-        window.removeEventListener(eventName, this.handleActivity)
+        window.removeEventListener(eventName, this.handleActivity, LISTENER_OPTIONS)
       }
       if (this.detectVisibility && typeof document !== 'undefined') {
         document.removeEventListener('visibilitychange', this.handleVisibility)
