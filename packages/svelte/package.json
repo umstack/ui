@@ -438,6 +438,11 @@
       "svelte": "./dist/page-header.js",
       "import": "./dist/page-header.js"
     },
+    "./tab-bar": {
+      "types": "./dist/tab-bar.d.ts",
+      "svelte": "./dist/tab-bar.js",
+      "import": "./dist/tab-bar.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

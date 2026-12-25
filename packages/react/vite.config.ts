@@ -94,6 +94,7 @@ export default defineConfig({
         'app-frame': resolve(import.meta.dirname, 'src/app-frame.tsx'),
         'bottom-nav': resolve(import.meta.dirname, 'src/bottom-nav.tsx'),
         'page-header': resolve(import.meta.dirname, 'src/page-header.tsx'),
+        'tab-bar': resolve(import.meta.dirname, 'src/tab-bar.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
       },
       formats: ['es'],

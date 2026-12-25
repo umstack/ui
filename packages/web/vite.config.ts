@@ -35,6 +35,7 @@ export default defineConfig({
         'elements/um-app-frame': resolve(import.meta.dirname, 'src/elements/um-app-frame.ts'),
         'elements/um-bottom-nav': resolve(import.meta.dirname, 'src/elements/um-bottom-nav.ts'),
         'elements/um-page-header': resolve(import.meta.dirname, 'src/elements/um-page-header.ts'),
+        'elements/um-tab-bar': resolve(import.meta.dirname, 'src/elements/um-tab-bar.ts'),
         'elements/um-multi-autocomplete': resolve(import.meta.dirname, 'src/elements/um-multi-autocomplete.ts'),
         'elements/um-calendar': resolve(import.meta.dirname, 'src/elements/um-calendar.ts'),
         'elements/um-color-picker': resolve(import.meta.dirname, 'src/elements/um-color-picker.ts'),

@@ -84,3 +84,4 @@ declare module '@umstack/core/css/file-viewer';
 declare module '@umstack/core/css/app-frame';
 declare module '@umstack/core/css/bottom-nav';
 declare module '@umstack/core/css/page-header';
+declare module '@umstack/core/css/tab-bar';

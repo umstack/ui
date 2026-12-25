@@ -45,6 +45,7 @@ export default defineConfig({
         'app-frame': resolve(import.meta.dirname, 'src/app-frame.ts'),
         'bottom-nav': resolve(import.meta.dirname, 'src/bottom-nav.ts'),
         'page-header': resolve(import.meta.dirname, 'src/page-header.ts'),
+        'tab-bar': resolve(import.meta.dirname, 'src/tab-bar.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

@@ -125,7 +125,8 @@
     "./css/file-viewer": "./dist/file-viewer.css",
     "./css/app-frame": "./dist/app-frame.css",
     "./css/bottom-nav": "./dist/bottom-nav.css",
-    "./css/page-header": "./dist/page-header.css"
+    "./css/page-header": "./dist/page-header.css",
+    "./css/tab-bar": "./dist/tab-bar.css"
   },
   "sideEffects": [
     "*.css"

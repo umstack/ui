@@ -160,6 +160,8 @@ export { UmBottomNav } from './elements/um-bottom-nav.js'
 export type { BottomNavItem, BottomNavOptions, BottomNavPosition } from './elements/um-bottom-nav.js'
 export { UmPageHeader } from './elements/um-page-header.js'
 export type { PageHeaderBreadcrumb, PageHeaderHeadingLevel, PageHeaderOptions, PageHeaderTab, PageHeaderVariant } from './elements/um-page-header.js'
+export { UmTabBar, nextTabAfterClose, reorderTabBarItems } from './elements/um-tab-bar.js'
+export type { TabBarItem, TabBarLabels, TabBarOptions, TabBarOverflowMode, TabBarReorderEvent } from './elements/um-tab-bar.js'
 export type {
   LayoutAlign,
   LayoutJustify,

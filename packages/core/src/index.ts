@@ -329,3 +329,24 @@ export type {
   PageHeaderTabView,
   PageHeaderVariant,
 } from './page-header.js'
+export {
+  buildTabBarView,
+  computeTabBarOverflow,
+  defaultTabBarLabels,
+  isTabClosable,
+  nextTabAfterClose,
+  reorderTabBarItems,
+  resolveTabBarLabels,
+  resolveTabBarValue,
+  TabBarController,
+} from './tab-bar.js'
+export type {
+  TabBarItem,
+  TabBarItemView,
+  TabBarLabels,
+  TabBarOptions,
+  TabBarOverflowMode,
+  TabBarOverflowSplit,
+  TabBarRenderView,
+  TabBarReorderEvent,
+} from './tab-bar.js'

@@ -370,6 +370,10 @@
     "./page-header": {
       "types": "./dist/elements/um-page-header.d.ts",
       "import": "./dist/elements/um-page-header.js"
+    },
+    "./tab-bar": {
+      "types": "./dist/elements/um-tab-bar.d.ts",
+      "import": "./dist/elements/um-tab-bar.js"
     }
   },
   "sideEffects": [
