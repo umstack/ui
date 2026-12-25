@@ -120,7 +120,7 @@ export class UmChartTable {
             <ng-container [ngTemplateOutlet]="paths" [ngTemplateOutletContext]="{ $implicit: point().marks }" />
           }
           @for (label of view().axis; track label.key) {
-            <text class="chart-axis" [attr.x]="label.x" [attr.y]="label.y" [attr.text-anchor]="label.anchor">{{ label.text }}</text>
+            <text class="chart-axis" [attr.x]="label.x" [attr.y]="label.y" [attr.text-anchor]="label.anchor" [attr.data-role]="label.role ?? null">{{ label.text }}</text>
           }
         </svg>
         @if (view().empty) {

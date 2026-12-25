@@ -17,6 +17,7 @@ import { bindDialog } from './dialog-binding.js'
   template: `
     <dialog
       #dialogEl
+      [attr.id]="dialogId() ?? null"
       class="drawer"
       [attr.data-placement]="placement()"
       [attr.data-size]="size()"
@@ -39,6 +40,8 @@ import { bindDialog } from './dialog-binding.js'
   `,
 })
 export class UmDrawer {
+  /** Id of the `<dialog>`, for buttons with `commandfor`. */
+  readonly dialogId = input<string>()
   readonly open = model(false)
   readonly openChange: OutputRef<boolean> = this.open
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' })

@@ -1,5 +1,5 @@
 @layer components {
-  :is(um-line-chart, um-bar-chart, um-donut-chart, um-heatmap, um-calendar-heatmap) { display: block; }
+  :is(um-line-chart, um-bar-chart, um-area-chart, um-combo-chart, um-small-multiples, um-donut-chart, um-heatmap, um-calendar-heatmap) { display: block; }
   um-sparkline { display: inline-block; max-width: 100%; vertical-align: middle; }
   .chart {
     /* Marker rings and textures cut through to the surface. Override it on a colored panel. */
@@ -14,7 +14,7 @@
     line-height: var(--um-line-height-small);
     overflow-wrap: anywhere;
   }
-  :is(.chart, .sparkline) {
+  :is(.chart, .chart-multiples, .sparkline) {
     & [data-color="1"] { --chart-color: var(--um-chart-1); }
     & [data-color="2"] { --chart-color: var(--um-chart-2); }
     & [data-color="3"] { --chart-color: var(--um-chart-3); }
@@ -24,6 +24,8 @@
     & [data-color="7"] { --chart-color: var(--um-chart-7); }
     & [data-color="8"] { --chart-color: var(--um-chart-8); }
     & [data-color="other"] { --chart-color: var(--um-default-500); }
+    & [data-color="target"] { --chart-color: var(--um-foreground); }
+    & [data-color="range"] { --chart-color: var(--um-default-500); }
   }
 
   .chart-caption {
@@ -68,6 +70,7 @@
     fill: var(--um-default-600);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
+    &[data-role="title"] { fill: var(--um-foreground); font-weight: 600; }
   }
 
   .chart-mark {
@@ -86,6 +89,29 @@
       paint-order: stroke;
     }
     &:is([data-kind="bar"], [data-kind="slice"]) { fill: var(--chart-color); }
+    &[data-kind="area"] { fill: var(--chart-color); fill-opacity: 0.24; }
+    &[data-kind="target"] { fill: none; stroke: var(--chart-color); stroke-width: 2; stroke-dasharray: 6 4; }
+    &[data-kind="range"] { fill: var(--chart-color); fill-opacity: 0.14; stroke: var(--chart-color); stroke-width: 1; stroke-dasharray: 3 3; }
+    &[data-kind="comparison-line"] {
+      fill: none;
+      stroke: var(--chart-color);
+      stroke-width: 1.75;
+      stroke-dasharray: 4 4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.78;
+    }
+    &[data-kind="comparison-marker"] {
+      fill: var(--chart-surface);
+      stroke: var(--chart-color);
+      stroke-width: 1.75;
+      stroke-linejoin: round;
+    }
+    &[data-kind="comparison-bar"] {
+      fill: color-mix(in oklab, var(--chart-color) 26%, var(--chart-surface));
+      stroke: var(--chart-color);
+      stroke-width: 1.5;
+    }
     /* A line without length: the round cap draws the circle, also in a stretched sparkline. */
     &[data-kind="dot"] { fill: none; stroke: var(--chart-color); stroke-width: 5; stroke-linecap: round; }
 
@@ -113,8 +139,8 @@
   }
 
   .chart-highlight {
-    .chart[data-type="line"] & { fill: none; stroke: var(--um-default-400); stroke-width: 1; }
-    .chart[data-type="bar"] & { fill: var(--um-default-100); }
+    .chart:is([data-type="line"], [data-type="area"]) & { fill: none; stroke: var(--um-default-400); stroke-width: 1; }
+    .chart:is([data-type="bar"], [data-type="combo"]) & { fill: var(--um-default-100); }
     .chart[data-type="donut"] & { fill: var(--um-foreground); }
   }
 
@@ -238,6 +264,42 @@
     & :is(th, td):first-child { text-align: start; }
   }
 
+  .chart-multiples {
+    --chart-surface: var(--um-content1);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-small);
+    line-height: var(--um-line-height-small);
+    overflow-wrap: anywhere;
+
+    /* A surface set on the group reaches its panels. */
+    & .chart { --chart-surface: inherit; }
+  }
+  .chart-multiples-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--chart-panel-min, 15rem)), 1fr));
+    gap: 1rem;
+    min-width: 0;
+  }
+  .chart-multiples-empty {
+    margin: 0;
+    padding: 1.5rem 1rem;
+    border: 1px solid var(--um-default-200);
+    border-radius: var(--um-radius-small);
+    color: var(--um-default-600);
+    text-align: center;
+  }
+  .chart-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
   /* Set --sparkline-width and --sparkline-height on it or on any parent, such as the table. */
   .sparkline {
     --chart-surface: var(--um-content1);
@@ -269,7 +331,7 @@
 
   /* System colors drop the palette: marker shapes and textures carry identity on their own. */
   @media (forced-colors: active) {
-    :is(.chart, .sparkline) { --chart-surface: Canvas; }
+    :is(.chart, .chart-multiples, .sparkline) { --chart-surface: Canvas; }
     .chart-grid { stroke: GrayText; }
     .chart-grid[data-baseline] { stroke: CanvasText; }
     .chart-axis { fill: CanvasText; }
@@ -278,6 +340,12 @@
       &[data-kind="line"] { stroke: CanvasText; }
       &[data-kind="marker"] { fill: CanvasText; stroke: Canvas; }
       &:is([data-kind="bar"], [data-kind="slice"]) { fill: CanvasText; }
+      &[data-kind="area"] { fill: CanvasText; fill-opacity: 0.18; }
+      &[data-kind="target"] { stroke: Highlight; }
+      &[data-kind="range"] { fill: GrayText; fill-opacity: 0.18; stroke: CanvasText; }
+      &[data-kind="comparison-line"] { stroke: GrayText; opacity: 1; }
+      &[data-kind="comparison-marker"] { fill: Canvas; stroke: GrayText; }
+      &[data-kind="comparison-bar"] { fill: Canvas; stroke: CanvasText; stroke-width: 2; }
       &[data-kind="dot"] { stroke: CanvasText; }
       &[data-kind="cell"] { fill: color-mix(in oklab, CanvasText var(--chart-step, 100%), Canvas); }
       &[data-kind="zero"] { fill: Canvas; stroke: CanvasText; stroke-width: 1; }
@@ -286,8 +354,8 @@
     }
     .sparkline .chart-mark[data-kind="zero"] { fill: GrayText; stroke: none; }
     .chart-texture { stroke: Canvas; stroke-width: 2; }
-    .chart[data-type="line"] .chart-highlight { stroke: Highlight; }
-    .chart[data-type="bar"] .chart-highlight { fill: none; stroke: Highlight; stroke-width: 2; }
+    .chart:is([data-type="line"], [data-type="area"]) .chart-highlight { stroke: Highlight; }
+    .chart:is([data-type="bar"], [data-type="combo"]) .chart-highlight { fill: none; stroke: Highlight; stroke-width: 2; }
     .chart[data-type="donut"] .chart-highlight { fill: Highlight; }
   }
 }

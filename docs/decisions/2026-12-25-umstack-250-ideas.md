@@ -9,8 +9,10 @@ into playground. Add high quality tests." The items are built in groups. Each gr
 groups are combined on `merge/umstack-250`. Merging that branch into `main`, pushing and publishing are separate
 decisions of the owner.
 
-Agents on Gemini 4 Neon write the groups, as [AGENTS.md](../../AGENTS.md) asks. A Claude agent reviews each group
-before it is combined.
+Agents on Gemini 4 Neon write the groups, as [AGENTS.md](../../AGENTS.md) asks. After a group is finished, a
+Claude Opus agent reviews its branch and fixes what it finds, before the group is combined. The owner asked for this on
+25 December: "Run opus review and fix when neon finish". If the Gemini
+limit runs out, Claude Opus builds the rest ("If you run out of neon - run opus for umstack").
 
 ## Groups and owners of shared helpers
 
@@ -18,7 +20,7 @@ before it is combined.
 | --- | --- | --- | --- |
 | 1 | interaction-hooks | 625-627, 631-637, 649 | roving focus, focus trap, drag, swipe, scroll lock, closing animation |
 | 1 | state-hooks | 619-624, 628-630, 638-648 | drafts, unsaved changes, busy action, undo, table address |
-| 1 | languages | 664-673 | plural forms, sorting, layout and apostrophe search, amount in words |
+| 1 | languages | 664-670, 673 | plural forms, sorting, layout and apostrophe search, amount in words |
 | 1 | themes | 674-684 | density, theme from one colour, motion names, icon package |
 | 1 | charts-bars | 568-571, 577, 581 | stacked series, target lines |
 | 1 | date-fields | 504-508, 525 | month, week, duration and repeat rules |
@@ -43,11 +45,40 @@ before it is combined.
 | 3 | quality | 733-742 | test helpers for applications |
 | 3 | docs-site | 743-750 | |
 | 3 | browser-features | 685-694 | |
+| 2 | localization | 671, 672 and the section below | language setting, built-in texts, formatters |
 
-On 25 December the owner then said: "Run all umstack at once". All 27 groups run at the same time, so the waves are now
+On 25 December the owner then said: "Run all umstack at once". All groups run at the same time, so the waves are now
 only the order in which finished groups are combined. A group of wave 3 works with the components that exist when it
 starts and writes checks, guides and lists that pick up new components by themselves. After waves 1 and 2 are combined it
 gets a second, short pass over the new components.
+
+## Localization
+
+On 25 December the owner added: "Add localization. Check React Aria for ideas and implement". This is one more group,
+the 28th. It takes the ideas of React Aria's internationalization (one language setting for the whole app, translated
+built-in texts, formatters, number and date input by language, right-to-left), not its code. Texts given as props keep
+priority over the built-in ones. Built-in texts start with English, Ukrainian, Polish and German; an application can add
+any other language. The new components of the other groups are connected in a second pass.
+
+Later the same day the owner asked: "add more lang for playground". The coordinating agent chose the languages and the
+steps, the owner did not name them: the playground interface gets Polish, German, French, Spanish and Arabic next to
+English and Ukrainian. The library still ships four languages; French, Spanish and Arabic are added in the playground
+the way an application adds its own language. The long component descriptions are translated in the second pass, when
+the groups no longer change them.
+
+## Playground for people and for AI
+
+On 25 December the owner said: "Playground must be pleasant to use for ai and understand for humans in case they would
+like to work manually and read docs". This is the 29th group, `playground-people-ai`. It starts when docs-site,
+agent-tools and localization are combined, because they change the same files.
+
+- For AI: the build also writes plain text pages (`llms.txt`, one Markdown file per component and framework, guides,
+  the props list) from the sources of the site. A component page has content without JavaScript and a real address; the
+  old `#` addresses keep working.
+- For people: the first screen says what umstack is and how to start, words are plain, examples follow the chosen
+  framework, and guides can be read from start to end.
+- Only public text goes there, through the allowlist of the docs-site group. Publishing the site stays a separate owner
+  decision.
 
 ## Limits
 

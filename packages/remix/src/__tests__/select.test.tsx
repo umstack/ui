@@ -39,6 +39,10 @@ it('uses a labelled native select with native disabled options and helper associ
   expect(container.querySelector('[role="combobox"]')).toBeNull()
   expect(document.getElementById(select.getAttribute('aria-describedby')!)!.textContent).toBe('Choose an option')
 })
+it('marks the styled list of options only on request', () => {
+  const { container } = mount(<><Select label="System" /><Select label="Styled" setup={{ styledPicker: true }} /></>)
+  expect([...container.querySelectorAll<HTMLElement>('.select-wrapper')].map(node => node.dataset.styledPicker)).toEqual([undefined, 'true'])
+})
 it('merges external accessibility references and removes them on rerender', () => {
   const { container, select } = mount(<Select description="Choose an option" aria-label="Choice" aria-labelledby="delivery-label"
     aria-describedby="delivery-help delivery-help" />)

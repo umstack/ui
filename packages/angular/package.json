@@ -1,7 +1,7 @@
 {
   "name": "@umstack/angular",
   "version": "0.1.0",
-  "description": "Angular 22 components for @umstack/core — native HTML with CSS classes and data attributes",
+  "description": "Angular 22 components for @umstack/core \u2014 native HTML with CSS classes and data attributes",
   "keywords": [
     "umstack",
     "angular",
@@ -347,6 +347,22 @@
       "types": "./dist/file-viewer.component.d.ts",
       "import": "./dist/file-viewer.js"
     },
+    "./natural-date-input": {
+      "types": "./dist/natural-date-input.component.d.ts",
+      "import": "./dist/natural-date-input.js"
+    },
+    "./hooks": {
+      "types": "./dist/hooks.d.ts",
+      "import": "./dist/hooks.js"
+    },
+    "./autocomplete": {
+      "types": "./dist/autocomplete.component.d.ts",
+      "import": "./dist/autocomplete.js"
+    },
+    "./date-picker": {
+      "types": "./dist/date-picker.component.d.ts",
+      "import": "./dist/date-picker.js"
+    },
     "./app-frame": {
       "types": "./dist/app-frame.component.d.ts",
       "import": "./dist/app-frame.js"
@@ -382,18 +398,6 @@
     "./help-panel": {
       "types": "./dist/help-panel.component.d.ts",
       "import": "./dist/help-panel.js"
-    },
-    "./hooks": {
-      "types": "./dist/hooks.d.ts",
-      "import": "./dist/hooks.js"
-    },
-    "./autocomplete": {
-      "types": "./dist/autocomplete.component.d.ts",
-      "import": "./dist/autocomplete.js"
-    },
-    "./date-picker": {
-      "types": "./dist/date-picker.component.d.ts",
-      "import": "./dist/date-picker.js"
     }
   },
   "files": [

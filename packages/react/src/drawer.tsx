@@ -31,7 +31,7 @@ export function Drawer({
     ...props,
     onOpenChange: (open, details) => {
       onOpenChange?.(open, details)
-      onClose?.()
+      if (!open) onClose?.()
     },
   }, {
     dismissable,

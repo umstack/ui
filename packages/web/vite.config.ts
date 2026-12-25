@@ -105,6 +105,7 @@ export default defineConfig({
         'elements/um-date-picker': resolve(import.meta.dirname, 'src/elements/um-date-picker.ts'),
         'elements/um-drawer': resolve(import.meta.dirname, 'src/elements/um-drawer.ts'),
         'elements/um-alert-dialog': resolve(import.meta.dirname, 'src/elements/um-alert-dialog.ts'),
+        'elements/um-natural-date-input': resolve(import.meta.dirname, 'src/elements/um-natural-date-input.ts'),
         register: resolve(import.meta.dirname, 'src/register.ts'),
       },
       formats: ['es'],

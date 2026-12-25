@@ -1,7 +1,7 @@
 {
   "name": "@umstack/web",
   "version": "0.1.0",
-  "description": "Web Components for the umstack design system — use with vanilla HTML/JS",
+  "description": "Web Components for the umstack design system \u2014 use with vanilla HTML/JS",
   "keywords": [
     "umstack",
     "web-components",
@@ -358,6 +358,10 @@
     "./file-viewer": {
       "types": "./dist/elements/um-file-viewer.d.ts",
       "import": "./dist/elements/um-file-viewer.js"
+    },
+    "./natural-date-input": {
+      "types": "./dist/elements/um-natural-date-input.d.ts",
+      "import": "./dist/elements/um-natural-date-input.js"
     },
     "./app-frame": {
       "types": "./dist/elements/um-app-frame.d.ts",

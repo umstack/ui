@@ -1,3 +1,4 @@
+import { createSignal, flush } from 'solid-js'
 import { render } from '@solidjs/web'
 import { expect, it, vi } from 'vitest'
 import { Select } from '../src/select.js'
@@ -18,5 +19,17 @@ it('uses native controls and synchronizes selection before callbacks and on rese
     expect(change).toHaveBeenCalledExactlyOnceWith('b', 'Beta')
     expect(change.mock.results[0]?.value).toBe('b')
     form.reset(); await Promise.resolve(); expect(select.value).toBe('a')
+  } finally { dispose(); container.remove() }
+})
+
+it('marks the styled list of options only on request', () => {
+  const container = document.createElement('div'); document.body.append(container)
+  const [styled, setStyled] = createSignal(false)
+  const dispose = render(() => <Select label="Choice" styledPicker={styled()} />, container)
+  try {
+    const wrapper = container.querySelector<HTMLElement>('.select-wrapper')!
+    expect(wrapper.dataset.styledPicker).toBeUndefined()
+    setStyled(true); flush()
+    expect(wrapper.dataset.styledPicker).toBe('true')
   } finally { dispose(); container.remove() }
 })
