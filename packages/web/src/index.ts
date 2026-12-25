@@ -119,6 +119,8 @@ export type { CommandItem, CommandPaletteOptions } from '@umstack/core'
 export { UmTreeView } from './elements/um-tree-view.js'
 export type { TreeItem, TreeRow, TreeItemRenderer } from './elements/um-tree-view.js'
 export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
+export { UmFileViewer } from './elements/um-file-viewer.js'
+export type { FileViewerError, FileViewerFile, FileViewerLabels, FileViewerRenderer, FileViewerSource } from './elements/um-file-viewer.js'
 export type {
   LayoutAlign,
   LayoutJustify,

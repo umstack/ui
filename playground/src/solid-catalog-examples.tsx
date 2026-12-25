@@ -6,6 +6,7 @@ import { Timeline, TimelineItem } from '@umstack/solid/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/solid/key-value'
 import { Banner } from '@umstack/solid/banner'
 import { Carousel, CarouselSlide } from '@umstack/solid/carousel'
+import { FileViewer } from '@umstack/solid/file-viewer'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeView } from '@umstack/solid/tree-view'
@@ -43,6 +44,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { createSampleFiles } from './file-viewer-samples'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -249,6 +251,18 @@ function CarouselDemo() {
         </For>
       </Carousel>
       <output>First visible course: {courses[index()]}</output>
+    </div>
+  )
+}
+
+function FileViewerDemo() {
+  const files = createSampleFiles()
+  const [index, setIndex] = createSignal(0)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
+      <FileViewer label="Solid course attachments" files={files} index={index()} onIndexChange={next => setIndex(next)} />
+      <output>Showing file {index() + 1}</output>
     </div>
   )
 }
@@ -661,6 +675,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'command-palette'}><CommandPaletteDemo /></Match>
       <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
       <Match when={props.kind === 'carousel'}><CarouselDemo /></Match>
+      <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
     </Switch>
   )
 }

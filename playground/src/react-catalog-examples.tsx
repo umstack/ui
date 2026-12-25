@@ -6,6 +6,7 @@ import { Timeline, TimelineItem } from '@umstack/react/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/react/key-value'
 import { Banner } from '@umstack/react/banner'
 import { Carousel, CarouselSlide } from '@umstack/react/carousel'
+import { FileViewer } from '@umstack/react/file-viewer'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeView } from '@umstack/react/tree-view'
@@ -43,6 +44,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { createSampleFiles } from './file-viewer-samples'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -261,6 +263,18 @@ function CarouselDemo() {
         ))}
       </Carousel>
       <output>First visible course: {courses[index]}</output>
+    </div>
+  )
+}
+
+function FileViewerDemo() {
+  const [files] = useState(createSampleFiles)
+  const [index, setIndex] = useState(0)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <FileViewer label="React course attachments" files={files} index={index} onIndexChange={setIndex} />
+      <output>Showing file {index + 1}</output>
     </div>
   )
 }
@@ -678,6 +692,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'tree-view': return <TreeViewDemo />
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
+    case 'file-viewer': return <FileViewerDemo />
   }
 }
 

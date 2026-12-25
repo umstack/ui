@@ -166,3 +166,20 @@ export {
   carouselPauseIcon,
 } from './carousel.js'
 export type { CarouselLabels, CarouselOptions, CarouselSlideOptions } from './carousel.js'
+export { FileViewerController, fileViewerDownloadIcon, fileViewerKind } from './file-viewer.js'
+export type {
+  FileViewerAction,
+  FileViewerBinding,
+  FileViewerCleanup,
+  FileViewerError,
+  FileViewerFile,
+  FileViewerKind,
+  FileViewerLabels,
+  FileViewerOptions,
+  FileViewerRenderer,
+  FileViewerRendererFile,
+  FileViewerSource,
+  FileViewerStatus,
+  FileViewerTool,
+  FileViewerView,
+} from './file-viewer.js'

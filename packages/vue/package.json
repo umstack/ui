@@ -296,6 +296,10 @@
       "types": "./dist/carousel.d.ts",
       "import": "./dist/carousel.js"
     },
+    "./file-viewer": {
+      "types": "./dist/file-viewer.d.ts",
+      "import": "./dist/file-viewer.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

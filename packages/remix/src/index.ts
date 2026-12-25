@@ -313,3 +313,5 @@ export type {
 } from './hooks.js'
 export { Carousel, CarouselSlide } from './carousel.js'
 export type { CarouselProps, CarouselSlideProps } from './carousel.js'
+export { FileViewer } from './file-viewer.js'
+export type { FileViewerProps, FileViewerError, FileViewerFile, FileViewerLabels, FileViewerRenderer, FileViewerSource } from './file-viewer.js'

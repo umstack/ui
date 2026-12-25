@@ -310,6 +310,10 @@
     "./carousel": {
       "types": "./dist/elements/um-carousel.d.ts",
       "import": "./dist/elements/um-carousel.js"
+    },
+    "./file-viewer": {
+      "types": "./dist/elements/um-file-viewer.d.ts",
+      "import": "./dist/elements/um-file-viewer.js"
     }
   },
   "sideEffects": [

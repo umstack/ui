@@ -277,4 +277,14 @@ export const examples = [
   <CarouselSlide label="Sports week">Teams from six faculties compete.</CarouselSlide>
 </Carousel>`,
   },
+  {
+    components: ['file-viewer'],
+    notes: 'Pass URLs, File objects, or { src, name, type, alt, encoding } in files. Keep the same File objects between renders, because a new one loads again. URLs other than images are requested with fetch, so another origin must allow it; use fetchFile to add an authorization header. The browser shows PDF files; use renderers to plug in a PDF engine or another format. HTML and other markup is always shown as text. Give images an alt text. Set the height with --file-viewer-block-size, and translate every name through labels.',
+    markup: `<FileViewer label="Attachments"
+  files={['/files/course-plan.pdf', { src: '/files/campus-map.png', alt: 'Campus map' }]}></FileViewer>`,
+    variants: {
+      web: `<FileViewer label="Attachments"
+  files='["/files/course-plan.pdf", {"src":"/files/campus-map.png","alt":"Campus map"}]'></FileViewer>`,
+    },
+  },
 ]
