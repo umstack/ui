@@ -67,6 +67,11 @@ export const enMessages: LocalizedMessages = {
   'chart.total': 'Total',
   'chart.explore': 'Explore values',
   'chart.date': 'Date',
+  'chart.previousPeriod': 'Previous period',
+  'chart.change': 'Change',
+  'chart.primaryAxis': 'Primary axis',
+  'chart.secondaryAxis': 'Secondary axis',
+  'chart.compareTitle': '{current} vs {previous}',
   'chart.valuesRange': ', values from {min} to {max}',
   'chart.withoutData': ', {count} without data',
   'chart.summarySparkline': 'Trend of {points}{gaps}',
@@ -279,6 +284,21 @@ export const enMessages: LocalizedMessages = {
 
   // Navbar
   'navbar.toggleNavigation': 'Toggle navigation',
+
+  // NaturalDateInput
+  'naturalDate.field': 'Date',
+  'naturalDate.accept': 'Accept',
+  'naturalDate.clear': 'Clear date',
+  'naturalDate.interpreted': 'Interpreted as {formatted}',
+  'naturalDate.hint': 'Press Enter or Accept to confirm',
+  'naturalDate.accepted': 'Date set to {formatted}',
+  'naturalDate.cleared': 'Date cleared',
+  'naturalDate.required': 'Please enter a date.',
+  'naturalDate.invalid': 'Could not understand this date. Try "tomorrow", "15 Jan", or "2026-01-15".',
+  'naturalDate.beforeMin': 'Date must be on or after {min}.',
+  'naturalDate.afterMax': 'Date must be on or before {max}.',
+  'naturalDate.unavailable': 'This date is unavailable.',
+  'naturalDate.unaccepted': 'Press Enter or Accept to confirm the interpreted date.',
 
   // NumberInput
   'numberInput.increase': 'Increase value',

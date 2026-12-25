@@ -64,6 +64,11 @@ export interface LocalizedMessages {
   readonly 'chart.total': string
   readonly 'chart.explore': string
   readonly 'chart.date': string
+  readonly 'chart.previousPeriod': string
+  readonly 'chart.change': string
+  readonly 'chart.primaryAxis': string
+  readonly 'chart.secondaryAxis': string
+  readonly 'chart.compareTitle': string
   readonly 'chart.valuesRange': string
   readonly 'chart.withoutData': string
   readonly 'chart.summarySparkline': string
@@ -276,6 +281,21 @@ export interface LocalizedMessages {
 
   // Navbar
   readonly 'navbar.toggleNavigation': string
+
+  // NaturalDateInput
+  readonly 'naturalDate.field': string
+  readonly 'naturalDate.accept': string
+  readonly 'naturalDate.clear': string
+  readonly 'naturalDate.interpreted': string
+  readonly 'naturalDate.hint': string
+  readonly 'naturalDate.accepted': string
+  readonly 'naturalDate.cleared': string
+  readonly 'naturalDate.required': string
+  readonly 'naturalDate.invalid': string
+  readonly 'naturalDate.beforeMin': string
+  readonly 'naturalDate.afterMax': string
+  readonly 'naturalDate.unavailable': string
+  readonly 'naturalDate.unaccepted': string
 
   // NumberInput
   readonly 'numberInput.increase': string

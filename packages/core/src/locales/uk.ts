@@ -71,6 +71,11 @@ export const ukMessages: SlavicLocalizedMessages = {
   'chart.total': 'Разом',
   'chart.explore': 'Переглянути значення',
   'chart.date': 'Дата',
+  'chart.previousPeriod': 'Попередній період',
+  'chart.change': 'Зміна',
+  'chart.primaryAxis': 'Основна вісь',
+  'chart.secondaryAxis': 'Додаткова вісь',
+  'chart.compareTitle': '{current} проти {previous}',
   'chart.valuesRange': ', значення від {min} до {max}',
   'chart.withoutData': ', {count} без даних',
   'chart.summarySparkline': 'Динаміка: {points}{gaps}',
@@ -368,6 +373,21 @@ export const ukMessages: SlavicLocalizedMessages = {
 
   // Navbar
   'navbar.toggleNavigation': 'Перемкнути навігацію',
+
+  // NaturalDateInput
+  'naturalDate.field': 'Дата',
+  'naturalDate.accept': 'Підтвердити',
+  'naturalDate.clear': 'Очистити дату',
+  'naturalDate.interpreted': 'Розпізнано як {formatted}',
+  'naturalDate.hint': 'Натисніть Enter або «Підтвердити»',
+  'naturalDate.accepted': 'Встановлено дату {formatted}',
+  'naturalDate.cleared': 'Дату очищено',
+  'naturalDate.required': 'Введіть дату.',
+  'naturalDate.invalid': 'Не вдалося розпізнати дату. Спробуйте «завтра», «15 січня» або «2026-01-15».',
+  'naturalDate.beforeMin': 'Дата має бути не раніше ніж {min}.',
+  'naturalDate.afterMax': 'Дата має бути не пізніше ніж {max}.',
+  'naturalDate.unavailable': 'Ця дата недоступна.',
+  'naturalDate.unaccepted': 'Натисніть Enter або «Підтвердити», щоб зберегти розпізнану дату.',
 
   // NumberInput
   'numberInput.increase': 'Збільшити значення',

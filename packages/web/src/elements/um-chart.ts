@@ -494,6 +494,7 @@ export class UmSmallMultiples extends HTMLElement {
   private rangeList: readonly ChartMarkedRange[] | undefined
   private customLabels: Partial<ChartLabels> | undefined
   private customFormat: ((value: number) => string) | undefined
+  private stopI18n: (() => void) | undefined
   private connected = false
   private queued = false
 
@@ -524,10 +525,14 @@ export class UmSmallMultiples extends HTMLElement {
       this.append(this.section)
     }
     this.connected = true
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.draw())
     this.draw()
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.connected = false
     for (const panel of this.mounted.values()) panel.disconnect()
   }
@@ -544,13 +549,15 @@ export class UmSmallMultiples extends HTMLElement {
   }
 
   private draw() {
+    const i18n = getElementI18n(this)
     const rawType = this.getAttribute('type')
     const rawLayout = this.getAttribute('layout')
     const options: SmallMultiplesOptions = {
       label: this.getAttribute('label') ?? '',
       description: this.getAttribute('description') ?? undefined,
       hideLabel: this.hasAttribute('hide-label'),
-      locale: this.getAttribute('locale') ?? undefined,
+      locale: this.getAttribute('locale') ?? i18n.locale,
+      i18n,
       labels: this.customLabels,
       formatValue: this.customFormat,
       type: rawType === 'bar' || rawType === 'area' ? rawType : 'line',

@@ -10,7 +10,7 @@ export {
 } from './locale.js'
 export type { LocaleInfo, TextDirection } from './locale.js'
 
-export { formatMessage, getPluralRules, selectPluralForm } from './plural.js'
+export { formatMessage, selectPluralForm } from './plural.js'
 export type {
   MessageParams,
   MessageValue,

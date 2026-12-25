@@ -9,6 +9,7 @@ import type {
   Size,
 } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/natural-date-input'
 
 export type { NaturalDateInputLabels } from '@umstack/core'
@@ -46,7 +47,16 @@ export function NaturalDateInput({
   ...field
 }: NaturalDateInputProps) {
   const id = `um-ndi-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: NaturalDateInputOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const resolvedI18n = field.i18n ?? contextI18n
+  const options: NaturalDateInputOptions = {
+    ...field,
+    locale: field.locale ?? resolvedI18n.locale,
+    i18n: resolvedI18n,
+    ariaLabel,
+    ariaLabelledby,
+    ariaDescribedby,
+  }
   const [state] = useState(() => new NaturalDateInputState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

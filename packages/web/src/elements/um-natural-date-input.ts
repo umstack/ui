@@ -12,6 +12,7 @@ import type {
 } from '@umstack/core'
 import { createXIcon } from '../icons.js'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { NaturalDateInputLabels }
 
@@ -34,6 +35,7 @@ export class UmNaturalDateInput extends HTMLElement {
   private _state: NaturalDateInputState | undefined
   private _initialValue = ''
   private _disconnect: (() => void) | undefined
+  private _stopI18n: (() => void) | undefined
   private _labelOverrides: Partial<NaturalDateInputLabels> | undefined
   private _predicate: NaturalDateInputOptions['isDateUnavailable']
 
@@ -62,6 +64,8 @@ export class UmNaturalDateInput extends HTMLElement {
       this._build()
     }
     this._disconnect?.()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
     this._render()
     this._disconnect = connectNaturalDateInput(this._root, this._state, {
       onValueChange: value => this._emit('um-value-change', { value }),
@@ -70,6 +74,8 @@ export class UmNaturalDateInput extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -121,9 +127,11 @@ export class UmNaturalDateInput extends HTMLElement {
         unavailableDates = rawUnavailable.split(/[\s,]+/).filter(Boolean)
       }
     }
+    const i18n = getElementI18n(this)
     return {
       defaultValue: text('default-value') ?? this._initialValue,
-      locale: text('locale') || undefined,
+      locale: text('locale') || i18n.locale,
+      i18n,
       referenceDate: text('reference-date') || undefined,
       preferFuture: this.hasAttribute('prefer-future'),
       min: text('min'),

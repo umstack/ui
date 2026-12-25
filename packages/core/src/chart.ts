@@ -852,6 +852,11 @@ export const resolveLabels = (options: ChartOptions): ChartLabels => {
         total: i18n.t('chart.total', defaultLabels.total),
         explore: i18n.t('chart.explore', defaultLabels.explore),
         date: i18n.t('chart.date', defaultLabels.date),
+        previousPeriod: i18n.t('chart.previousPeriod', defaultLabels.previousPeriod),
+        change: i18n.t('chart.change', defaultLabels.change),
+        primaryAxis: i18n.t('chart.primaryAxis', defaultLabels.primaryAxis),
+        secondaryAxis: i18n.t('chart.secondaryAxis', defaultLabels.secondaryAxis),
+        compareTitle: (current, previous) => i18n.t('chart.compareTitle', '{current} vs {previous}', { current, previous }),
         range: defaultLabels.range,
         summary: ({ type, series, points, min, max, total, missing, first, last }) => {
           const values = min === undefined ? '' : i18n.t('chart.valuesRange', ', values from {min} to {max}', { min, max: max ?? '' })

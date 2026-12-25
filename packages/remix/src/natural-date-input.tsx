@@ -10,6 +10,7 @@ import type {
   Size,
 } from '@umstack/core'
 import '@umstack/core/css/natural-date-input'
+import { useI18n } from './i18n.js'
 
 export type { NaturalDateInputLabels } from '@umstack/core'
 
@@ -29,16 +30,22 @@ export interface NaturalDateInputProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: NaturalDateInputProps): NaturalDateInputOptions => ({
-  ...props,
-  ariaLabel: props['aria-label'],
-  ariaLabelledby: props['aria-labelledby'],
-  ariaDescribedby: props['aria-describedby'],
-})
+const fieldOptions = (props: NaturalDateInputProps, contextI18n: ReturnType<ReturnType<typeof useI18n>>): NaturalDateInputOptions => {
+  const resolvedI18n = props.i18n ?? contextI18n
+  return {
+    ...props,
+    locale: props.locale ?? resolvedI18n.locale,
+    i18n: resolvedI18n,
+    ariaLabel: props['aria-label'],
+    ariaLabelledby: props['aria-labelledby'],
+    ariaDescribedby: props['aria-describedby'],
+  }
+}
 
 export function NaturalDateInput(handle: Handle<NaturalDateInputProps>) {
   const id = `${handle.id}-natural-date-input`
-  const state = new NaturalDateInputState(id, fieldOptions(handle.props))
+  const getI18n = useI18n(handle)
+  const state = new NaturalDateInputState(id, fieldOptions(handle.props, getI18n()))
   let root: HTMLDivElement | undefined
 
   const bind = ref((node: HTMLDivElement, signal) => {
@@ -56,7 +63,7 @@ export function NaturalDateInput(handle: Handle<NaturalDateInputProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', color = 'default', size = 'md', radius, fullWidth = true, disabled } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, getI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncNaturalDateInput(root, view) })
 

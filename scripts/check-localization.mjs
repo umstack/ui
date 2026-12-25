@@ -325,7 +325,7 @@ export async function checkLocalization(root) {
       && !/__tests__|\.test\.|\.d\.ts$/.test(path)
       && !/\/i18n(?:\.svelte)?\.(?:ts|tsx|vue|svelte)$/.test(path)
       && !/\/I18nProvider\.(?:vue|svelte)$/.test(path)
-      && !/\/um-locale\.ts$/.test(path))
+      && !path.endsWith('/um-locale.ts'))
 
   const componentFailures = []
   await Promise.all(files.map(async ({ file, path }) => {

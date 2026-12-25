@@ -101,9 +101,11 @@ function ChartPanel(handle: Handle<ChartPanelProps>) {
 
 /** Several small charts sharing one value scale. */
 export function SmallMultiples(handle: Handle<SmallMultiplesProps>) {
+  const contextI18n = useI18n(handle)
   return () => {
     const props = handle.props
-    const view = smallMultiplesView(props, handle.id)
+    const resolvedI18n = props.i18n ?? contextI18n()
+    const view = smallMultiplesView({ ...props, i18n: resolvedI18n, locale: props.locale ?? resolvedI18n.locale }, handle.id)
     return (
       <section
         class={cls('chart-multiples', props.class)}

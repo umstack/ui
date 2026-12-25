@@ -188,12 +188,14 @@ export class UmAreaChart {
   readonly ranges = input<readonly ChartMarkedRange[] | undefined>(undefined)
   readonly comparison = input<ChartComparison | undefined>(undefined)
   readonly hideLegend = input(false)
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number) =>
     areaChartView(read({
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       categories: this.categories,
@@ -243,12 +245,14 @@ export class UmComboChart {
   readonly ranges = input<readonly ChartMarkedRange[] | undefined>(undefined)
   readonly comparison = input<ChartComparison | undefined>(undefined)
   readonly hideLegend = input(false)
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number) =>
     comboChartView(read({
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       categories: this.categories,
@@ -351,11 +355,13 @@ export class UmSmallMultiples {
   readonly ranges = input<readonly ChartMarkedRange[] | undefined>(undefined)
 
   private readonly groupId = `${inject(APP_ID)}-multi-${++nextGroupId}`
+  private readonly i18n = injectI18n()
   protected readonly view = computed(() => smallMultiplesView(read({
     label: this.label,
     description: this.description,
     hideLabel: this.hideLabel,
-    locale: this.locale,
+    locale: () => this.locale() ?? this.i18n().locale,
+    i18n: this.i18n,
     formatValue: this.formatValue,
     labels: this.labels,
     type: this.type,

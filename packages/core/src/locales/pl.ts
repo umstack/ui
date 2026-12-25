@@ -72,6 +72,11 @@ export const plMessages: SlavicLocalizedMessages = {
   'chart.total': 'Razem',
   'chart.explore': 'Przeglądaj wartości',
   'chart.date': 'Data',
+  'chart.previousPeriod': 'Poprzedni okres',
+  'chart.change': 'Zmiana',
+  'chart.primaryAxis': 'Oś główna',
+  'chart.secondaryAxis': 'Oś dodatkowa',
+  'chart.compareTitle': '{current} vs {previous}',
   'chart.valuesRange': ', wartości od {min} do {max}',
   'chart.withoutData': ', {count} bez danych',
   'chart.summarySparkline': 'Trend: {points}{gaps}',
@@ -369,6 +374,21 @@ export const plMessages: SlavicLocalizedMessages = {
 
   // Navbar
   'navbar.toggleNavigation': 'Przełącz nawigację',
+
+  // NaturalDateInput
+  'naturalDate.field': 'Data',
+  'naturalDate.accept': 'Zatwierdź',
+  'naturalDate.clear': 'Wyczyść datę',
+  'naturalDate.interpreted': 'Rozpoznano jako {formatted}',
+  'naturalDate.hint': 'Naciśnij Enter lub Zatwierdź, aby potwierdzić',
+  'naturalDate.accepted': 'Ustawiono datę {formatted}',
+  'naturalDate.cleared': 'Wyczyszczono datę',
+  'naturalDate.required': 'Wpisz datę.',
+  'naturalDate.invalid': 'Nie rozpoznano daty. Spróbuj „tomorrow”, „15 Jan” lub „2026-01-15”.',
+  'naturalDate.beforeMin': 'Data nie może być wcześniejsza niż {min}.',
+  'naturalDate.afterMax': 'Data nie może być późniejsza niż {max}.',
+  'naturalDate.unavailable': 'Ta data jest niedostępna.',
+  'naturalDate.unaccepted': 'Naciśnij Enter lub Zatwierdź, aby potwierdzić rozpoznaną datę.',
 
   // NumberInput
   'numberInput.increase': 'Zwiększ wartość',

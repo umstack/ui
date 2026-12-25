@@ -6,6 +6,7 @@ import { getDatePickerMonthTitle, getDatePickerWeekdayLabels } from '../date-pic
 import { diffViewerLabels } from '../diff-viewer.js'
 import { KanbanState } from '../kanban.js'
 import { MoneyFieldState } from '../money-field.js'
+import { NaturalDateInputState } from '../natural-date-input.js'
 import { stepNumberValue } from '../number-input.js'
 import { paginationControls } from '../pagination.js'
 import { ProductTourState, productTourView } from '../product-tour.js'
@@ -142,7 +143,7 @@ describe('plural rules and message formatting', () => {
     expect(formatMessage(enMessages['kanban.cards'], { count: 5 }, 'en')).toBe('5 cards')
     expect(formatMessage(deMessages['kanban.cards'], { count: 1 }, 'de')).toBe('1 Karte')
     expect(formatMessage(deMessages['kanban.cards'], { count: 2 }, 'de')).toBe('2 Karten')
-    expect(selectPluralForm('en', 2, { one: 'one', other: 'other' })).toBe('other')
+    expect(selectPluralForm(2, { one: 'one', other: 'other' }, 'en')).toBe('other')
   })
 })
 
@@ -161,6 +162,29 @@ describe('I18nContext priority, fallbacks, and nesting', () => {
 
     const unknown = createI18nContext({ locale: 'fr-FR', locales: [uk] })
     expect(unknown.t('dialog.close', 'Close')).toBe('Close')
+  })
+
+  it('localizes NaturalDateInputState labels including beforeMin, afterMax, and unavailable', () => {
+    const i18n = createI18nContext({ locale: 'uk', locales: [uk] })
+    const state = new NaturalDateInputState('nd-1', {
+      i18n,
+      min: '2026-05-10',
+      max: '2026-05-20',
+      unavailableDates: ['2026-05-15'],
+    })
+    expect(state.view.acceptLabel).toBe(ukMessages['naturalDate.accept'])
+    expect(state.view.clearLabel).toBe(ukMessages['naturalDate.clear'])
+    state.input('2026-05-01')
+    expect(state.view.pending?.problem).toBe('Дата має бути не раніше ніж 2026-05-10.')
+    state.input('2026-05-25')
+    expect(state.view.pending?.problem).toBe('Дата має бути не пізніше ніж 2026-05-20.')
+    state.input('2026-05-15')
+    expect(state.view.pending?.problem).toBe(ukMessages['naturalDate.unavailable'])
+
+    // Ukrainian sorting through getCollator delegates to shared createUkrainianCollator (transparent apostrophes)
+    const ukCollator = getCollator('uk')
+    expect(ukCollator.compare("м'ята", 'м’ята')).toBe(0)
+    expect(['їжак', 'ґанок', 'єнот', 'ганок'].sort(ukCollator.compare)).toEqual(['ганок', 'ґанок', 'єнот', 'їжак'])
   })
 
   it('enforces priority: app messages -> loaded language -> English fallback', () => {

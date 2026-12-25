@@ -93,30 +93,45 @@ export function BarChart(props: BarChartProps) {
 
 /** Single or stacked areas over ordered categories. */
 export function AreaChart(props: AreaChartProps) {
+  const contextI18n = useI18n()
   const rest = omit(props, 'categories', 'series', 'height', 'stacked', 'zeroBaseline', 'min', 'max', 'targets', 'ranges', 'comparison', 'hideLegend')
-  return <ChartFrame create={(id, width) => areaChartView(props, id, width)} rest={rest} />
+  const options = merge(props, {
+    get locale() { return props.locale ?? (props.i18n ?? contextI18n()).locale },
+    get i18n() { return props.i18n ?? contextI18n() },
+  })
+  return <ChartFrame create={(id, width) => areaChartView(options, id, width)} rest={rest} />
 }
 
 /** Bars and lines in one chart, with one axis by default and an optional clearly labelled second axis. */
 export function ComboChart(props: ComboChartProps) {
+  const contextI18n = useI18n()
   const rest = omit(
     props,
     'categories', 'series', 'height', 'barLayout', 'zeroBaseline', 'secondaryZeroBaseline',
     'primaryAxisLabel', 'secondaryAxisLabel', 'formatSecondaryValue', 'min', 'max',
     'secondaryMin', 'secondaryMax', 'targets', 'ranges', 'comparison', 'hideLegend',
   )
-  return <ChartFrame create={(id, width) => comboChartView(props, id, width)} rest={rest} />
+  const options = merge(props, {
+    get locale() { return props.locale ?? (props.i18n ?? contextI18n()).locale },
+    get i18n() { return props.i18n ?? contextI18n() },
+  })
+  return <ChartFrame create={(id, width) => comboChartView(options, id, width)} rest={rest} />
 }
 
 /** Several small charts sharing one value scale. */
 export function SmallMultiples(props: SmallMultiplesProps) {
+  const contextI18n = useI18n()
   const id = createUniqueId()
   const attributes = omit(
     props,
     'type', 'categories', 'panels', 'layout', 'stacked', 'zeroBaseline', 'height', 'minPanelWidth',
-    'min', 'max', 'targets', 'ranges', 'label', 'description', 'hideLabel', 'locale', 'formatValue', 'labels', 'class',
+    'min', 'max', 'targets', 'ranges', 'label', 'description', 'hideLabel', 'locale', 'i18n', 'formatValue', 'labels', 'class',
   )
-  const view = createMemo(() => smallMultiplesView(props, id))
+  const options = merge(props, {
+    get locale() { return props.locale ?? (props.i18n ?? contextI18n()).locale },
+    get i18n() { return props.i18n ?? contextI18n() },
+  })
+  const view = createMemo(() => smallMultiplesView(options, id))
   return (
     <section
       {...attributes}

@@ -1,4 +1,5 @@
 import type { DayOfWeek } from '@internationalized/date'
+import { createUkrainianCollator } from '../ukrainian-sort.js'
 import { normalizeLocale } from './locale.js'
 
 const MAX_CACHE = 200
@@ -61,10 +62,25 @@ export function getRelativeTimeFormatter(
   )
 }
 
-/** Cached `Intl.Collator` for `locale` and `options`. */
+/** Cached `Intl.Collator` for `locale` and `options`. Uses official Ukrainian dictionary sorting for `uk` locales. */
 export function getCollator(locale: string, options?: Intl.CollatorOptions): Intl.Collator {
   const normalized = normalizeLocale(locale)
-  return cached(collatorCache, stableKey(normalized, options), () => new Intl.Collator(normalized, options))
+  return cached(collatorCache, stableKey(normalized, options), () => {
+    const base = new Intl.Collator(normalized, options)
+    const lower = normalized.toLowerCase()
+    const isUkrainian = lower === 'uk' || lower.startsWith('uk-')
+    if (isUkrainian && options?.usage !== 'search' && options?.ignorePunctuation === undefined) {
+      const compare = createUkrainianCollator({
+        sensitivity: options?.sensitivity as 'base' | 'accent' | 'case' | 'variant' | undefined,
+        numeric: options?.numeric ?? false,
+      })
+      return {
+        compare,
+        resolvedOptions: () => base.resolvedOptions(),
+      }
+    }
+    return base
+  })
 }
 
 /** Locale-aware substring matching built on `Intl.Collator`. */

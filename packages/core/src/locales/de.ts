@@ -68,6 +68,11 @@ export const deMessages: LocalizedMessages = {
   'chart.total': 'Gesamt',
   'chart.explore': 'Werte erkunden',
   'chart.date': 'Datum',
+  'chart.previousPeriod': 'Vorheriger Zeitraum',
+  'chart.change': 'Änderung',
+  'chart.primaryAxis': 'Primärachse',
+  'chart.secondaryAxis': 'Sekundärachse',
+  'chart.compareTitle': '{current} vs. {previous}',
   'chart.valuesRange': ', Werte von {min} bis {max}',
   'chart.withoutData': ', {count} ohne Daten',
   'chart.summarySparkline': 'Verlauf von {points}{gaps}',
@@ -280,6 +285,21 @@ export const deMessages: LocalizedMessages = {
 
   // Navbar
   'navbar.toggleNavigation': 'Navigation umschalten',
+
+  // NaturalDateInput
+  'naturalDate.field': 'Datum',
+  'naturalDate.accept': 'Übernehmen',
+  'naturalDate.clear': 'Datum löschen',
+  'naturalDate.interpreted': 'Erkannt als {formatted}',
+  'naturalDate.hint': 'Zum Bestätigen Enter oder Übernehmen drücken',
+  'naturalDate.accepted': 'Datum auf {formatted} gesetzt',
+  'naturalDate.cleared': 'Datum gelöscht',
+  'naturalDate.required': 'Bitte ein Datum eingeben.',
+  'naturalDate.invalid': 'Datum nicht erkannt. Versuchen Sie „tomorrow“, „15 Jan“ oder „2026-01-15“.',
+  'naturalDate.beforeMin': 'Das Datum muss am oder nach dem {min} liegen.',
+  'naturalDate.afterMax': 'Das Datum muss am oder vor dem {max} liegen.',
+  'naturalDate.unavailable': 'Dieses Datum ist nicht verfügbar.',
+  'naturalDate.unaccepted': 'Drücken Sie Enter oder Übernehmen, um das erkannte Datum zu bestätigen.',
 
   // NumberInput
   'numberInput.increase': 'Wert erhöhen',

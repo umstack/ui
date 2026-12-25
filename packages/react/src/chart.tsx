@@ -98,10 +98,15 @@ export function ComboChart(props: ComboChartProps) {
 export function SmallMultiples(props: SmallMultiplesProps) {
   const {
     type, categories, panels, layout, stacked, zeroBaseline, height, minPanelWidth, min, max, targets, ranges,
-    label, description, hideLabel, locale, formatValue, labels, className, style, ...attributes
+    label, description, hideLabel, locale, formatValue, labels, i18n: propI18n, className, style, ...attributes
   } = props
+  const contextI18n = useI18n()
+  const resolvedI18n = propI18n ?? contextI18n
   const id = useId()
-  const view = useMemo(() => smallMultiplesView(props, id), [props, id])
+  const view = useMemo(
+    () => smallMultiplesView({ ...props, i18n: resolvedI18n, locale: locale ?? resolvedI18n.locale }, id),
+    [props, resolvedI18n, locale, id],
+  )
   const gridStyle = { '--chart-panel-min': `${view.minPanelWidth}px` } as CSSProperties
   return (
     <section

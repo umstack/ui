@@ -4,12 +4,14 @@ import { smallMultiplesView } from '@umstack/core'
 import type { SmallMultiplesOptions } from '@umstack/core'
 import ChartFrame from './ChartFrame.vue'
 import ChartMarks from './ChartMarks.vue'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/chart'
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<SmallMultiplesOptions>(), { zeroBaseline: true })
+const i18n = useI18n()
 const id = useId()
-const view = computed(() => smallMultiplesView(props, id))
+const view = computed(() => smallMultiplesView({ ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value }, id))
 </script>
 <template>
   <section

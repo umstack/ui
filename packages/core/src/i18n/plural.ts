@@ -1,6 +1,8 @@
+import { selectPluralForm, type PluralCategory } from '../plural.js'
 import { normalizeLocale } from './locale.js'
 
-export type PluralCategory = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other'
+export { selectPluralForm }
+export type { PluralCategory }
 
 /** Pluralized message forms selected via `Intl.PluralRules`. */
 export interface PluralMessage {
@@ -23,36 +25,15 @@ export interface SlavicPluralMessage extends PluralMessage {
 export type MessageValue = string | PluralMessage
 export type MessageParams = Readonly<Record<string, string | number>>
 
-const pluralRulesCache = new Map<string, Intl.PluralRules>()
-const MAX_CACHE = 100
-
-/** Return a cached `Intl.PluralRules` instance for `locale`. */
-export function getPluralRules(locale: string, type: Intl.PluralRuleType = 'cardinal'): Intl.PluralRules {
-  const normalized = normalizeLocale(locale)
-  const key = `${normalized}|${type}`
-  let rules = pluralRulesCache.get(key)
-  if (!rules) {
-    if (pluralRulesCache.size >= MAX_CACHE) {
-      const oldest = pluralRulesCache.keys().next().value
-      if (oldest !== undefined) pluralRulesCache.delete(oldest)
-    }
-    rules = new Intl.PluralRules(normalized, { type })
-    pluralRulesCache.set(key, rules)
-  }
-  return rules
-}
-
-/** Select the matching plural template for `count` using `Intl.PluralRules`. */
-export function selectPluralForm(locale: string, count: number, forms: PluralMessage): string {
-  const category = getPluralRules(locale).select(count) as PluralCategory
-  return forms[category] ?? forms.other
-}
-
-/** Interpolate `{name}` placeholders and resolve `PluralMessage` forms via `Intl.PluralRules`. */
+/** Interpolate `{name}` placeholders and resolve `PluralMessage` forms via the shared `Intl.PluralRules` helper. */
 export function formatMessage(template: MessageValue, params?: MessageParams, locale = 'en'): string {
   const raw = typeof template === 'string'
     ? template
-    : selectPluralForm(locale, typeof params?.count === 'number' ? params.count : Number(params?.count ?? 0), template)
+    : selectPluralForm(
+        typeof params?.count === 'number' ? params.count : Number(params?.count ?? 0),
+        template,
+        normalizeLocale(locale),
+      )
   if (!params) return raw
   return raw.replace(/\{(\w+)\}/g, (placeholder, name: string) => {
     const value = params[name]

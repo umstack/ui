@@ -3,6 +3,7 @@
   import { cls, connectNaturalDateInput, NaturalDateInputState, syncNaturalDateInput, xIcon } from '@umstack/core'
   import type { NaturalDateInputOptions } from '@umstack/core'
   import type { NaturalDateInputProps } from './natural-date-input.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/natural-date-input'
 
   let {
@@ -17,6 +18,7 @@
     isDateUnavailable,
     clearable,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -41,11 +43,14 @@
 
   const componentId = $props.id()
   const id = `${componentId}-natural-date-input`
+  const contextI18n = useI18n()
   function fieldOptions(): NaturalDateInputOptions {
+    const resolvedI18n = propsI18n ?? contextI18n.current
     return {
       value,
       defaultValue,
-      locale,
+      locale: locale ?? resolvedI18n.locale,
+      i18n: resolvedI18n,
       referenceDate,
       preferFuture,
       min,
