@@ -7,13 +7,21 @@ import {
   createStoredPreference,
   Debouncer,
   initialDragState,
+  lockScroll,
   observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeLongPress,
+  observePageDrop,
+  observePasteImage,
   observeRovingFocus,
+  observeSwipe,
+  observeVisualViewport,
   parseStoredPreference,
   PresenceController,
+  RowSelection,
   serializeStoredPreference,
+  SERVER_VISUAL_VIEWPORT,
   trapFocus,
 } from '@umstack/core'
 import type {
@@ -23,10 +31,21 @@ import type {
   DragState,
   ElementSize,
   FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
   PresenceSnapshot,
   PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
   RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
   StoredPreferenceOptions,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 } from '@umstack/core'
 
 export { injectMediaQuery, injectReducedMotion } from './media-query.js'
@@ -37,10 +56,21 @@ export type {
   DragState,
   ElementSize,
   FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
   PresenceSnapshot,
   PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
   RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
   StoredPreferenceOptions,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 }
 
 export type ReactiveInput<T> = T | (() => T)
@@ -408,4 +438,205 @@ export function injectPresence(
     present: computed(() => Boolean(resolve(open)) || snapshot().present),
     state: computed<PresenceState>(() => (resolve(open) ? 'open' : snapshot().state)),
   }
+}
+
+export interface RowSelectionHookState<K extends string | number = string> {
+  readonly snapshot: Signal<RowSelectionSnapshot<K>>
+  readonly selectedKeys: Signal<readonly K[]>
+  readonly selectAllState: Signal<SelectAllState>
+  readonly isAllSelected: Signal<boolean>
+  readonly isIndeterminate: Signal<boolean>
+  readonly isSelected: (key: K) => boolean
+  readonly isDisabled: (key: K) => boolean
+  readonly toggle: (key: K, options?: { shiftKey?: boolean }) => K[]
+  readonly selectRange: (from: K, to: K) => K[]
+  readonly toggleAll: () => K[]
+  readonly selectAll: () => K[]
+  readonly clear: () => K[]
+  readonly setSelectedKeys: (keys: Iterable<K>) => K[]
+}
+
+/** Call in an injection context. Multi-row selection with Shift ranges, select-all, and changing data. */
+export function injectRowSelection<K extends string | number = string>(
+  options: ReactiveInput<RowSelectionOptions<K>>,
+): RowSelectionHookState<K> {
+  const destroyRef = inject(DestroyRef)
+  const selection = new RowSelection(untracked(() => resolve(options)))
+  const snap = signal<RowSelectionSnapshot<K>>(selection.snapshot)
+
+  const stop = selection.subscribe((next) => snap.set(next))
+  destroyRef.onDestroy(stop)
+
+  effect(() => {
+    const nextOpts = resolve(options)
+    untracked(() => {
+      selection.sync(nextOpts)
+      snap.set(selection.snapshot)
+    })
+  })
+
+  return {
+    snapshot: snap.asReadonly(),
+    selectedKeys: computed(() => snap().selectedKeys),
+    selectAllState: computed(() => snap().selectAllState),
+    isAllSelected: computed(() => snap().isAllSelected),
+    isIndeterminate: computed(() => snap().isIndeterminate),
+    isSelected: (key: K) => snap().selectedSet.has(key),
+    isDisabled: (key: K) => selection.isDisabled(key),
+    toggle: (key: K, opts?: { shiftKey?: boolean }) => selection.toggle(key, opts),
+    selectRange: (from: K, to: K) => selection.selectRange(from, to),
+    toggleAll: () => selection.toggleAll(),
+    selectAll: () => selection.selectAll(),
+    clear: () => selection.clear(),
+    setSelectedKeys: (keys: Iterable<K>) => selection.setSelectedKeys(keys),
+  }
+}
+
+/** Call in an injection context. Locks page scroll without layout jump, reference-counted and safe on iOS Safari. */
+export function injectScrollLock(
+  locked: ReactiveInput<boolean>,
+  options?: ReactiveInput<ScrollLockOptions | undefined>,
+): void {
+  afterRenderEffect((onCleanup) => {
+    if (!resolve(locked)) return
+    const release = lockScroll(resolve(options))
+    onCleanup(release)
+  })
+}
+
+/** Call in an injection context. Tracks `window.visualViewport` dimensions and on-screen keyboard inset. */
+export function injectVisualViewport(
+  options?: ReactiveInput<VisualViewportOptions | undefined>,
+): Signal<VisualViewportState> {
+  const state = signal<VisualViewportState>(SERVER_VISUAL_VIEWPORT)
+  afterRenderEffect((onCleanup) => {
+    resolve(options)?.keyboardThreshold
+    const stop = observeVisualViewport(
+      (next) => state.set(next),
+      () => untracked(() => resolve(options)) ?? {},
+    )
+    onCleanup(stop)
+  })
+  return state.asReadonly()
+}
+
+export interface LongPressHookState {
+  readonly pressing: Signal<boolean>
+}
+
+/** Call in an injection context. Detects sustained pointer or keyboard hold with move cancellation. */
+export function injectLongPress(
+  target: ReactiveInput<ElementTarget>,
+  options?: ReactiveInput<LongPressOptions | undefined>,
+): LongPressHookState {
+  const pressing = signal(false)
+  afterRenderEffect((onCleanup) => {
+    const element = unwrapElement(resolve(target))
+    pressing.set(false)
+    if (!(element instanceof HTMLElement)) return
+    const stop = observeLongPress(element, () => {
+      const opts = untracked(() => resolve(options)) ?? {}
+      return {
+        ...opts,
+        onPressingChange: (next) => {
+          pressing.set(next)
+          opts.onPressingChange?.(next)
+        },
+      }
+    })
+    onCleanup(stop)
+  })
+  return { pressing: pressing.asReadonly() }
+}
+
+export interface SwipeHookState {
+  readonly swiping: Signal<boolean>
+  readonly direction: Signal<SwipeDirection | null>
+}
+
+/** Call in an injection context. Detects swipe direction using passive listeners without breaking scroll. */
+export function injectSwipe(
+  target: ReactiveInput<ElementTarget>,
+  options?: ReactiveInput<SwipeOptions | undefined>,
+): SwipeHookState {
+  const swiping = signal(false)
+  const direction = signal<SwipeDirection | null>(null)
+  afterRenderEffect((onCleanup) => {
+    const element = unwrapElement(resolve(target))
+    swiping.set(false)
+    if (!(element instanceof HTMLElement)) return
+    const stop = observeSwipe(element, () => {
+      const opts = untracked(() => resolve(options)) ?? {}
+      return {
+        ...opts,
+        onSwipeStart: (event) => {
+          swiping.set(true)
+          opts.onSwipeStart?.(event)
+        },
+        onSwipeMove: (detail) => {
+          direction.set(detail.direction)
+          opts.onSwipeMove?.(detail)
+        },
+        onSwipe: (detail) => {
+          swiping.set(false)
+          direction.set(detail.direction)
+          opts.onSwipe?.(detail)
+        },
+        onSwipeCancel: () => {
+          swiping.set(false)
+          opts.onSwipeCancel?.()
+        },
+      }
+    })
+    onCleanup(stop)
+  })
+  return {
+    swiping: swiping.asReadonly(),
+    direction: direction.asReadonly(),
+  }
+}
+
+export interface PageDropHookState {
+  readonly dragging: Signal<boolean>
+}
+
+/** Call in an injection context. Listens for file drops anywhere on the page with file validation. */
+export function injectPageDrop(
+  options?: ReactiveInput<PageDropOptions | undefined>,
+): PageDropHookState {
+  const dragging = signal(false)
+  afterRenderEffect((onCleanup) => {
+    const target = resolve(options)?.target
+    const stop = observePageDrop(() => {
+      const opts = untracked(() => resolve(options)) ?? {}
+      return {
+        ...opts,
+        target,
+        onDraggingChange: (next) => {
+          dragging.set(next)
+          opts.onDraggingChange?.(next)
+        },
+      }
+    })
+    onCleanup(stop)
+  })
+  return { dragging: dragging.asReadonly() }
+}
+
+/** Call in an injection context. Intercepts pasted clipboard images while leaving plain-text pastes untouched. */
+export function injectPasteImage(
+  options?: ReactiveInput<PasteImageOptions | undefined>,
+): void {
+  afterRenderEffect((onCleanup) => {
+    const target = resolve(options)?.target
+    const stop = observePasteImage(() => ({
+      ...(untrackTargetSafe(options)),
+      target,
+    }))
+    onCleanup(stop)
+  })
+}
+
+function untrackTargetSafe(options?: ReactiveInput<PasteImageOptions | undefined>): PasteImageOptions {
+  return untracked(() => resolve(options)) ?? {}
 }

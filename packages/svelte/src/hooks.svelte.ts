@@ -9,13 +9,21 @@ import {
   createStoredPreference,
   Debouncer,
   initialDragState,
+  lockScroll,
   observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeLongPress,
+  observePageDrop,
+  observePasteImage,
   observeRovingFocus,
+  observeSwipe,
+  observeVisualViewport,
   parseStoredPreference,
   PresenceController,
+  RowSelection,
   serializeStoredPreference,
+  SERVER_VISUAL_VIEWPORT,
   trapFocus,
 } from '@umstack/core'
 import type {
@@ -25,11 +33,21 @@ import type {
   DragState,
   ElementSize,
   FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
   PresenceSnapshot,
   PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
   RovingFocusOptions,
+  ScrollLockOptions,
   StoredPreferenceOptions,
   StoredPreferenceStore,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 } from '@umstack/core'
 
 export type MaybeGetter<T> = T | (() => T)
@@ -549,4 +567,213 @@ export function usePresence(
     state: readonly(stateStore),
     attach,
   }
+}
+
+export interface RowSelectionStore<K extends string | number = string> extends Readable<RowSelectionSnapshot<K>> {
+  isSelected: (key: K) => boolean
+  isDisabled: (key: K) => boolean
+  toggle: (key: K, options?: { shiftKey?: boolean }) => K[]
+  selectRange: (from: K, to: K) => K[]
+  toggleAll: () => K[]
+  selectAll: () => K[]
+  clear: () => K[]
+  setSelectedKeys: (keys: Iterable<K>) => K[]
+}
+
+/** Multi-row selection with Shift ranges, select-all/indeterminate state, and changing data. */
+export function useRowSelection<K extends string | number = string>(
+  options: MaybeGetter<RowSelectionOptions<K>>,
+): RowSelectionStore<K> {
+  const selection = new RowSelection(untrack(() => resolve(options)))
+  const store = writable<RowSelectionSnapshot<K>>(selection.snapshot)
+
+  onMount(() => selection.subscribe((next) => store.set(next)))
+
+  $effect(() => {
+    selection.sync(resolve(options))
+    store.set(selection.snapshot)
+  })
+
+  return {
+    subscribe: readonly(store).subscribe,
+    isSelected: (key: K) => selection.isSelected(key),
+    isDisabled: (key: K) => selection.isDisabled(key),
+    toggle: (key: K, opts?: { shiftKey?: boolean }) => selection.toggle(key, opts),
+    selectRange: (from: K, to: K) => selection.selectRange(from, to),
+    toggleAll: () => selection.toggleAll(),
+    selectAll: () => selection.selectAll(),
+    clear: () => selection.clear(),
+    setSelectedKeys: (keys: Iterable<K>) => selection.setSelectedKeys(keys),
+  }
+}
+
+/** Lock page scroll without layout jump, reference-counted across concurrent locks and safe on iOS Safari. */
+export function useScrollLock(
+  locked: MaybeGetter<boolean>,
+  options?: MaybeGetter<ScrollLockOptions | undefined>,
+): void {
+  $effect(() => {
+    if (!resolve(locked)) return
+    return lockScroll(resolve(options))
+  })
+}
+
+/** Track `window.visualViewport` dimensions and on-screen keyboard inset safely across SSR and hydration. */
+export function useVisualViewport(
+  options?: MaybeGetter<VisualViewportOptions | undefined>,
+): Readable<VisualViewportState> {
+  const store = writable<VisualViewportState>(SERVER_VISUAL_VIEWPORT)
+
+  onMount(() => observeVisualViewport(
+    (next) => store.set(next),
+    () => untrack(() => resolve(options)) ?? {},
+  ))
+
+  return readonly(store)
+}
+
+export interface LongPressStore extends Readable<boolean> {
+  readonly pressing: Readable<boolean>
+  attach: Attachment<HTMLElement>
+}
+
+/** Detect sustained pointer or keyboard hold with move cancellation and click suppression. */
+export function useLongPress(
+  target?: () => HTMLElement | null | undefined,
+  options?: MaybeGetter<LongPressOptions | undefined>,
+): LongPressStore {
+  const store = writable(false)
+  const pressing = readonly(store)
+
+  const bind = (element: HTMLElement) => observeLongPress(element, () => {
+    const opts = untrack(() => resolve(options)) ?? {}
+    return {
+      ...opts,
+      onPressingChange: (next) => {
+        store.set(next)
+        opts.onPressingChange?.(next)
+      },
+    }
+  })
+
+  if (target) {
+    $effect(() => {
+      const element = target()
+      if (!element) {
+        store.set(false)
+        return
+      }
+      return bind(element)
+    })
+  }
+
+  const attach: Attachment<HTMLElement> = (element) => bind(element)
+
+  return {
+    subscribe: pressing.subscribe,
+    pressing,
+    attach,
+  }
+}
+
+export interface SwipeSnapshot {
+  swiping: boolean
+  direction: SwipeDirection | null
+}
+
+export interface SwipeStore extends Readable<SwipeSnapshot> {
+  attach: Attachment<HTMLElement>
+}
+
+/** Detect swipe direction using passive listeners without breaking native scroll. */
+export function useSwipe(
+  target?: () => HTMLElement | null | undefined,
+  options?: MaybeGetter<SwipeOptions | undefined>,
+): SwipeStore {
+  let current: SwipeSnapshot = { swiping: false, direction: null }
+  const store = writable<SwipeSnapshot>(current)
+
+  const set = (next: SwipeSnapshot) => {
+    current = next
+    store.set(next)
+  }
+
+  const bind = (element: HTMLElement) => observeSwipe(element, () => {
+    const opts = untrack(() => resolve(options)) ?? {}
+    return {
+      ...opts,
+      onSwipeStart: (event) => {
+        set({ ...current, swiping: true })
+        opts.onSwipeStart?.(event)
+      },
+      onSwipeMove: (detail) => {
+        set({ swiping: true, direction: detail.direction })
+        opts.onSwipeMove?.(detail)
+      },
+      onSwipe: (detail) => {
+        set({ swiping: false, direction: detail.direction })
+        opts.onSwipe?.(detail)
+      },
+      onSwipeCancel: () => {
+        set({ ...current, swiping: false })
+        opts.onSwipeCancel?.()
+      },
+    }
+  })
+
+  if (target) {
+    $effect(() => {
+      const element = target()
+      if (!element) return
+      return bind(element)
+    })
+  }
+
+  const attach: Attachment<HTMLElement> = (element) => bind(element)
+
+  return {
+    subscribe: readonly(store).subscribe,
+    attach,
+  }
+}
+
+export interface PageDropStore extends Readable<boolean> {
+  readonly dragging: Readable<boolean>
+}
+
+/** Listen for file drops anywhere on the page with file validation and visible overlay state. */
+export function usePageDrop(options?: MaybeGetter<PageDropOptions | undefined>): PageDropStore {
+  const store = writable(false)
+  const dragging = readonly(store)
+
+  $effect(() => {
+    const target = resolve(options)?.target
+    return observePageDrop(() => {
+      const opts = untrack(() => resolve(options)) ?? {}
+      return {
+        ...opts,
+        target,
+        onDraggingChange: (next) => {
+          store.set(next)
+          opts.onDraggingChange?.(next)
+        },
+      }
+    })
+  })
+
+  return {
+    subscribe: dragging.subscribe,
+    dragging,
+  }
+}
+
+/** Intercept pasted clipboard images while leaving plain-text pastes untouched. */
+export function usePasteImage(options?: MaybeGetter<PasteImageOptions | undefined>): void {
+  $effect(() => {
+    const target = resolve(options)?.target
+    return observePasteImage(() => ({
+      ...untrack(() => resolve(options)),
+      target,
+    }))
+  })
 }

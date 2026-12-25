@@ -4,13 +4,21 @@ import {
   CopyController,
   Debouncer,
   PresenceController,
+  RowSelection,
+  SERVER_VISUAL_VIEWPORT,
   bindHotkey,
   createStoredPreference,
   initialDragState,
+  lockScroll,
   observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeLongPress,
+  observePageDrop,
+  observePasteImage,
   observeRovingFocus,
+  observeSwipe,
+  observeVisualViewport,
   parseStoredPreference,
   serializeStoredPreference,
   trapFocus,
@@ -22,10 +30,21 @@ import type {
   DragState,
   ElementSize,
   FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
   PresenceSnapshot,
   PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
   RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
   StoredPreferenceOptions,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 } from '@umstack/core'
 
 export { useMediaQuery, useReducedMotion } from './media-query.js'
@@ -424,11 +443,204 @@ export function usePresence<T extends Element = HTMLElement>(
   return { present: snapshot.present, state: snapshot.state, ref }
 }
 
+export interface RowSelectionResult<K extends string | number = string> extends RowSelectionSnapshot<K> {
+  isSelected: (key: K) => boolean
+  isDisabled: (key: K) => boolean
+  toggle: (key: K, options?: { shiftKey?: boolean }) => K[]
+  selectRange: (from: K, to: K) => K[]
+  toggleAll: () => K[]
+  selectAll: () => K[]
+  clear: () => K[]
+  setSelectedKeys: (keys: Iterable<K>) => K[]
+}
+
+/** Multi-row selection with Shift ranges, select-all/indeterminate state, and changing data. */
+export function useRowSelection<K extends string | number = string>(
+  options: RowSelectionOptions<K>,
+): RowSelectionResult<K> {
+  const selectionRef = useRef<RowSelection<K> | undefined>(undefined)
+  if (!selectionRef.current) {
+    selectionRef.current = new RowSelection(options)
+  } else {
+    selectionRef.current.sync(options)
+  }
+  const selection = selectionRef.current
+  const [, setVersion] = useState(0)
+
+  useEffect(() => selection.subscribe(() => setVersion(v => v + 1)), [selection])
+
+  const snapshot = selection.snapshot
+  return {
+    ...snapshot,
+    isSelected: useCallback((key: K) => selection.isSelected(key), [selection]),
+    isDisabled: useCallback((key: K) => selection.isDisabled(key), [selection]),
+    toggle: useCallback((key: K, opts?: { shiftKey?: boolean }) => selection.toggle(key, opts), [selection]),
+    selectRange: useCallback((from: K, to: K) => selection.selectRange(from, to), [selection]),
+    toggleAll: useCallback(() => selection.toggleAll(), [selection]),
+    selectAll: useCallback(() => selection.selectAll(), [selection]),
+    clear: useCallback(() => selection.clear(), [selection]),
+    setSelectedKeys: useCallback((keys: Iterable<K>) => selection.setSelectedKeys(keys), [selection]),
+  }
+}
+
+/** Lock page scroll without layout jump, reference-counted across concurrent locks and safe on iOS Safari. */
+export function useScrollLock(locked: boolean, options?: ScrollLockOptions): void {
+  const strategy = options?.strategy
+  const reserveScrollbarGap = options?.reserveScrollbarGap
+  const doc = options?.document
+
+  useEffect(() => {
+    if (!locked) return
+    return lockScroll({ strategy, reserveScrollbarGap, document: doc })
+  }, [locked, strategy, reserveScrollbarGap, doc])
+}
+
+/** Track `window.visualViewport` dimensions and on-screen keyboard inset safely across SSR and hydration. */
+export function useVisualViewport(options?: VisualViewportOptions): VisualViewportState {
+  const [state, setState] = useState<VisualViewportState>(SERVER_VISUAL_VIEWPORT)
+  const threshold = options?.keyboardThreshold
+
+  useEffect(() => observeVisualViewport(setState, { keyboardThreshold: threshold }), [threshold])
+
+  return state
+}
+
+export interface LongPressResult {
+  pressing: boolean
+}
+
+/** Detect sustained pointer or keyboard hold with move cancellation and click suppression. */
+export function useLongPress(
+  target: ElementOrRef<HTMLElement>,
+  options?: LongPressOptions,
+): LongPressResult {
+  const [pressing, setPressing] = useState(false)
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  const element = target && !('current' in target) ? target : undefined
+  const refObj = target && 'current' in target ? target : undefined
+
+  useEffect(() => {
+    const node = refObj ? refObj.current : element
+    if (!node) return
+    return observeLongPress(node, () => ({
+      ...optionsRef.current,
+      onPressingChange: next => {
+        setPressing(next)
+        optionsRef.current?.onPressingChange?.(next)
+      },
+    }))
+  }, [element, refObj])
+
+  return { pressing }
+}
+
+export interface SwipeResult {
+  swiping: boolean
+  direction: SwipeDirection | null
+}
+
+/** Detect swipe direction using passive listeners without breaking native scroll. */
+export function useSwipe(
+  target: ElementOrRef<HTMLElement>,
+  options?: SwipeOptions,
+): SwipeResult {
+  const [state, setState] = useState<SwipeResult>({ swiping: false, direction: null })
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  const element = target && !('current' in target) ? target : undefined
+  const refObj = target && 'current' in target ? target : undefined
+
+  useEffect(() => {
+    const node = refObj ? refObj.current : element
+    if (!node) return
+    return observeSwipe(node, () => ({
+      ...optionsRef.current,
+      onSwipeStart: event => {
+        setState(prev => ({ ...prev, swiping: true }))
+        optionsRef.current?.onSwipeStart?.(event)
+      },
+      onSwipeMove: detail => {
+        setState(prev => (prev.direction === detail.direction && prev.swiping ? prev : { swiping: true, direction: detail.direction }))
+        optionsRef.current?.onSwipeMove?.(detail)
+      },
+      onSwipe: detail => {
+        setState({ swiping: false, direction: detail.direction })
+        optionsRef.current?.onSwipe?.(detail)
+      },
+      onSwipeCancel: () => {
+        setState(prev => (prev.swiping ? { ...prev, swiping: false } : prev))
+        optionsRef.current?.onSwipeCancel?.()
+      },
+    }))
+  }, [element, refObj])
+
+  return state
+}
+
+export interface PageDropResult {
+  dragging: boolean
+}
+
+/** Listen for file drops anywhere on the page with file validation and visible overlay state. */
+export function usePageDrop(options?: PageDropOptions): PageDropResult {
+  const [dragging, setDragging] = useState(false)
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  const target = options?.target
+
+  useEffect(() => observePageDrop(() => ({
+    ...optionsRef.current,
+    target,
+    onDraggingChange: next => {
+      setDragging(next)
+      optionsRef.current?.onDraggingChange?.(next)
+    },
+  })), [target])
+
+  return { dragging }
+}
+
+/** Intercept pasted clipboard images while leaving plain-text pastes untouched. */
+export function usePasteImage(options?: PasteImageOptions): void {
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  const target = options?.target
+
+  useEffect(() => observePasteImage(() => ({
+    ...optionsRef.current,
+    target,
+  })), [target])
+}
+
 export type {
   DragOptions,
   DragState,
   FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
   PresenceSnapshot,
   PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
   RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 }

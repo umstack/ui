@@ -5,13 +5,21 @@ import {
   CopyController,
   Debouncer,
   PresenceController,
+  RowSelection,
+  SERVER_VISUAL_VIEWPORT,
   bindHotkey,
   createStoredPreference,
   initialDragState,
+  lockScroll,
   observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeLongPress,
+  observePageDrop,
+  observePasteImage,
   observeRovingFocus,
+  observeSwipe,
+  observeVisualViewport,
   parseStoredPreference,
   serializeStoredPreference,
   trapFocus,
@@ -23,10 +31,21 @@ import type {
   DragState,
   ElementSize,
   FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
   PresenceSnapshot,
   PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
   RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
   StoredPreferenceOptions,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 } from '@umstack/core'
 
 export { useMediaQuery, useReducedMotion } from './media-query.js'
@@ -667,11 +686,349 @@ export function usePresence(
   }
 }
 
+export interface RowSelectionResult<K extends string | number = string> {
+  snapshot: () => RowSelectionSnapshot<K>
+  selectedKeys: () => readonly K[]
+  selectAllState: () => SelectAllState
+  isAllSelected: () => boolean
+  isIndeterminate: () => boolean
+  isSelected: (key: K) => boolean
+  isDisabled: (key: K) => boolean
+  toggle: (key: K, options?: { shiftKey?: boolean }) => K[]
+  selectRange: (from: K, to: K) => K[]
+  toggleAll: () => K[]
+  selectAll: () => K[]
+  clear: () => K[]
+  setSelectedKeys: (keys: Iterable<K>) => K[]
+}
+
+/** Multi-row selection with Shift ranges, select-all/indeterminate state, and changing data. */
+export function useRowSelection<K extends string | number = string>(
+  handle: HookHandle,
+  options: MaybeAccessor<RowSelectionOptions<K>>,
+): RowSelectionResult<K> {
+  const selection = new RowSelection(read(options))
+  const stop = selection.subscribe(() => {
+    if (!handle.signal.aborted) void handle.update()
+  })
+
+  handle.queueTask(() => {
+    const signal = handle.signal
+    if (signal.aborted) {
+      stop()
+      return
+    }
+    signal.addEventListener('abort', stop, { once: true })
+  })
+
+  const sync = () => {
+    selection.sync(read(options))
+    return selection.snapshot
+  }
+
+  return {
+    snapshot: () => sync(),
+    selectedKeys: () => sync().selectedKeys,
+    selectAllState: () => sync().selectAllState,
+    isAllSelected: () => sync().isAllSelected,
+    isIndeterminate: () => sync().isIndeterminate,
+    isSelected: (key: K) => {
+      sync()
+      return selection.isSelected(key)
+    },
+    isDisabled: (key: K) => {
+      sync()
+      return selection.isDisabled(key)
+    },
+    toggle: (key: K, opts?: { shiftKey?: boolean }) => {
+      sync()
+      return selection.toggle(key, opts)
+    },
+    selectRange: (from: K, to: K) => {
+      sync()
+      return selection.selectRange(from, to)
+    },
+    toggleAll: () => {
+      sync()
+      return selection.toggleAll()
+    },
+    selectAll: () => {
+      sync()
+      return selection.selectAll()
+    },
+    clear: () => {
+      sync()
+      return selection.clear()
+    },
+    setSelectedKeys: (keys: Iterable<K>) => {
+      sync()
+      return selection.setSelectedKeys(keys)
+    },
+  }
+}
+
+export interface ScrollLockResult {
+  sync: () => void
+}
+
+/** Lock page scroll without layout jump, reference-counted across concurrent locks and safe on iOS Safari. */
+export function useScrollLock(
+  handle: HookHandle,
+  locked: MaybeAccessor<boolean>,
+  options: MaybeAccessor<ScrollLockOptions> = {},
+): ScrollLockResult {
+  let release: (() => void) | undefined
+  let queued = false
+
+  const apply = () => {
+    queued = false
+    if (handle.signal.aborted) {
+      release?.()
+      release = undefined
+      return
+    }
+    const wantLock = Boolean(read(locked))
+    if (wantLock && !release) {
+      release = lockScroll(read(options))
+    } else if (!wantLock && release) {
+      release()
+      release = undefined
+    }
+  }
+
+  const sync = () => {
+    if (queued || handle.signal.aborted) return
+    queued = true
+    handle.queueTask(apply)
+  }
+
+  handle.queueTask(() => {
+    if (handle.signal.aborted) return
+    handle.signal.addEventListener('abort', () => {
+      release?.()
+      release = undefined
+    }, { once: true })
+    apply()
+  })
+
+  return { sync }
+}
+
+/** Track `window.visualViewport` dimensions and on-screen keyboard inset safely across SSR and hydration. */
+export function useVisualViewport(
+  handle: HookHandle,
+  options: MaybeAccessor<VisualViewportOptions> = {},
+): () => VisualViewportState {
+  let current: VisualViewportState = SERVER_VISUAL_VIEWPORT
+
+  handle.queueTask(() => {
+    const signal = handle.signal
+    if (signal.aborted) return
+    const stop = observeVisualViewport(
+      next => {
+        if (signal.aborted) return
+        current = next
+        void handle.update()
+      },
+      () => read(options),
+    )
+    signal.addEventListener('abort', stop, { once: true })
+  })
+
+  return () => current
+}
+
+export interface LongPressResult {
+  pressing: () => boolean
+  mix: MixValue<HTMLElement>
+}
+
+/** Detect sustained pointer or keyboard hold with move cancellation and click suppression. */
+export function useLongPress(
+  handle: HookHandle,
+  target?: ElementTarget<HTMLElement>,
+  options: MaybeAccessor<LongPressOptions> = {},
+): LongPressResult {
+  let pressing = false
+
+  const bind = (node: HTMLElement, localSignal?: AbortSignal) => {
+    const handleSignal = handle.signal
+    if (handleSignal.aborted || localSignal?.aborted) return
+    const stop = observeLongPress(node, () => {
+      const opts = read(options)
+      return {
+        ...opts,
+        onPressingChange: next => {
+          if (handleSignal.aborted || localSignal?.aborted) return
+          pressing = next
+          opts.onPressingChange?.(next)
+          void handle.update()
+        },
+      }
+    })
+    const cleanup = () => {
+      stop()
+      localSignal?.removeEventListener('abort', cleanup)
+      handleSignal.removeEventListener('abort', cleanup)
+    }
+    localSignal?.addEventListener('abort', cleanup, { once: true })
+    handleSignal.addEventListener('abort', cleanup, { once: true })
+  }
+
+  if (target !== undefined) {
+    handle.queueTask(() => {
+      if (handle.signal.aborted) return
+      const node = typeof target === 'function' ? target() : target
+      if (node) bind(node)
+    })
+  }
+
+  return {
+    pressing: () => pressing,
+    mix: ref((node: HTMLElement, signal: AbortSignal) => {
+      bind(node, signal)
+    }),
+  }
+}
+
+export interface SwipeResult {
+  swiping: () => boolean
+  direction: () => SwipeDirection | null
+  mix: MixValue<HTMLElement>
+}
+
+/** Detect swipe direction using passive listeners without breaking native scroll. */
+export function useSwipe(
+  handle: HookHandle,
+  target?: ElementTarget<HTMLElement>,
+  options: MaybeAccessor<SwipeOptions> = {},
+): SwipeResult {
+  let swiping = false
+  let direction: SwipeDirection | null = null
+
+  const bind = (node: HTMLElement, localSignal?: AbortSignal) => {
+    const handleSignal = handle.signal
+    if (handleSignal.aborted || localSignal?.aborted) return
+    const stop = observeSwipe(node, () => {
+      const opts = read(options)
+      return {
+        ...opts,
+        onSwipeStart: event => {
+          if (handleSignal.aborted || localSignal?.aborted) return
+          swiping = true
+          opts.onSwipeStart?.(event)
+          void handle.update()
+        },
+        onSwipeMove: detail => {
+          if (handleSignal.aborted || localSignal?.aborted) return
+          direction = detail.direction
+          opts.onSwipeMove?.(detail)
+          void handle.update()
+        },
+        onSwipe: detail => {
+          if (handleSignal.aborted || localSignal?.aborted) return
+          swiping = false
+          direction = detail.direction
+          opts.onSwipe?.(detail)
+          void handle.update()
+        },
+        onSwipeCancel: () => {
+          if (handleSignal.aborted || localSignal?.aborted) return
+          swiping = false
+          opts.onSwipeCancel?.()
+          void handle.update()
+        },
+      }
+    })
+    const cleanup = () => {
+      stop()
+      localSignal?.removeEventListener('abort', cleanup)
+      handleSignal.removeEventListener('abort', cleanup)
+    }
+    localSignal?.addEventListener('abort', cleanup, { once: true })
+    handleSignal.addEventListener('abort', cleanup, { once: true })
+  }
+
+  if (target !== undefined) {
+    handle.queueTask(() => {
+      if (handle.signal.aborted) return
+      const node = typeof target === 'function' ? target() : target
+      if (node) bind(node)
+    })
+  }
+
+  return {
+    swiping: () => swiping,
+    direction: () => direction,
+    mix: ref((node: HTMLElement, signal: AbortSignal) => {
+      bind(node, signal)
+    }),
+  }
+}
+
+export interface PageDropResult {
+  dragging: () => boolean
+}
+
+/** Listen for file drops anywhere on the page with file validation and visible overlay state. */
+export function usePageDrop(
+  handle: HookHandle,
+  options: MaybeAccessor<PageDropOptions> = {},
+): PageDropResult {
+  let dragging = false
+
+  handle.queueTask(() => {
+    const signal = handle.signal
+    if (signal.aborted) return
+    const stop = observePageDrop(() => {
+      const opts = read(options)
+      return {
+        ...opts,
+        onDraggingChange: next => {
+          if (signal.aborted) return
+          dragging = next
+          opts.onDraggingChange?.(next)
+          void handle.update()
+        },
+      }
+    })
+    signal.addEventListener('abort', stop, { once: true })
+  })
+
+  return {
+    dragging: () => dragging,
+  }
+}
+
+/** Intercept pasted clipboard images while leaving plain-text pastes untouched. */
+export function usePasteImage(
+  handle: HookHandle,
+  options: MaybeAccessor<PasteImageOptions> = {},
+): void {
+  handle.queueTask(() => {
+    const signal = handle.signal
+    if (signal.aborted) return
+    const stop = observePasteImage(() => read(options))
+    signal.addEventListener('abort', stop, { once: true })
+  })
+}
+
 export type {
   DragOptions,
   DragState,
   FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
   PresenceSnapshot,
   PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
   RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 }

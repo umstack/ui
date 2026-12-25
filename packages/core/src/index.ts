@@ -223,6 +223,26 @@ export { initialDragState, observeDrag } from './drag.js'
 export type { DragAxis, DragLabels, DragMode, DragOptions, DragPoint, DragState } from './drag.js'
 export { PresenceController } from './presence.js'
 export type { PresenceControllerOptions, PresenceSnapshot, PresenceState } from './presence.js'
+export { RowSelection } from './row-selection.js'
+export type { RowSelectionOptions, RowSelectionSnapshot, SelectAllState } from './row-selection.js'
+export { isScrollLocked, lockScroll } from './scroll-lock.js'
+export type { ScrollLockOptions, ScrollLockStrategy } from './scroll-lock.js'
+export { getVisualViewportState, observeVisualViewport, SERVER_VISUAL_VIEWPORT } from './visual-viewport.js'
+export type { VisualViewportOptions, VisualViewportState } from './visual-viewport.js'
+export { observeLongPress } from './long-press.js'
+export type {
+  LongPressCancelEvent,
+  LongPressCancelReason,
+  LongPressEvent,
+  LongPressOptions,
+  LongPressSource,
+} from './long-press.js'
+export { observeSwipe } from './swipe.js'
+export type { SwipeAxis, SwipeDetail, SwipeDirection, SwipeMoveDetail, SwipeOptions } from './swipe.js'
+export { observePageDrop } from './page-drop.js'
+export type { PageDropOptions } from './page-drop.js'
+export { extractClipboardImages, observePasteImage } from './paste-image.js'
+export type { PasteImageOptions } from './paste-image.js'
 
 export {
   CarouselController,
