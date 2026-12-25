@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Define typed fields (text, number, date, boolean, select) and combine FilterBuilder with the shared filter model helpers (evaluateFilterGroup, parseFilterGroup, serializeFilterGroup, formatFilterSummary) from @umstack/core.
+Define typed fields (text, number, date, boolean, select) and combine FilterBuilder with the shared filter model helpers (createFilterPredicate, parseFilterGroup, serializeFilterGroup, formatFilterSummary) from @umstack/core. Unfinished conditions do not filter anything. parseFilterGroup refuses a filter that it cannot read completely, unless you pass onSkip.
 
 ## Web Components
 

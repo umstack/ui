@@ -412,6 +412,10 @@ HeroUI v2 has no phone field, so this is an Umstack addition in all seven adapte
 
 Added in every adapter on NumberInput's frame, with grouping and decimal marks by language, a fixed or selectable currency, and an exact decimal string as the value. HeroUI has no counterpart; its NumberInput formats currencies but keeps a JavaScript number. See the [contract](components/money-field.md) and [decision](decisions/2026-12-25-money-field.md).
 
+### MentionField, FilterBuilder, and the domain pickers
+
+MentionField, FilterBuilder, CountryPicker, LanguagePicker, TimeZonePicker, CurrencyPicker, and EmojiPicker are Umstack additions in every adapter. HeroUI has none of them. See the [contract](components/pickers.md) and [decision](decisions/2026-12-25-pickers.md).
+
 ### NaturalDateInput
 
 Added in every adapter for natural-language Ukrainian and English date entry (`"завтра"`, `"вчора"`, `"15 січня"`, `"tomorrow"`), displaying a visible interpretation preview before explicit Enter or Accept confirmation and submitting an ISO `YYYY-MM-DD` value. HeroUI has no counterpart. See the [decision](decisions/2026-12-25-languages.md).

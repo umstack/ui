@@ -768,7 +768,9 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Id of the native dialog for buttons with commandfor and command=\"show-modal\". Angular: dialogId. Web: dialog-id.": "Ідентифікатор нативного діалогу для кнопок із commandfor і command=\"show-modal\". Angular: dialogId. Web: dialog-id.",
   "Text area where typing @ opens searchable person suggestions and tracks structured mentions.": "Текстове поле, у якому введення @ відкриває пошук людей і відстежує структуровані згадування.",
   "People or entities offered when the trigger character is typed.": "Люди або сутності, що пропонуються після введення символу-тригера.",
+  "Loads people from a server while the user types. Answers to older queries are ignored.": "Завантажує людей із сервера, поки користувач пише. Відповіді на попередні запити ігноруються.",
   "One or more single-character prefixes that open the suggestion list.": "Один або кілька односимвольних префіксів, які відкривають список підказок.",
+  "Lets the user type a full name with spaces after the trigger.": "Дає змогу вводити після символу-тригера повне ім’я з пробілами.",
   "Controlled or initial field text.": "Керований або початковий текст поля.",
   "Form field names for the plain text and structured JSON mentions.": "Імена полів форми для звичайного тексту та структурованого JSON зі згадуваннями.",
   "Maximum suggestions shown at once and visible textarea rows.": "Максимальна кількість підказок одночасно та кількість видимих рядків поля.",
@@ -793,6 +795,7 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Searchable IANA time zone picker showing UTC offsets and the current local time in each zone.": "Вибір часового поясу IANA із пошуком, зміщенням UTC та поточним місцевим часом у кожному поясі.",
   "Controlled or initial IANA time zone identifier (such as Europe/Kyiv).": "Керований або початковий ідентифікатор часового поясу IANA (наприклад, Europe/Kyiv).",
   "Optional subset of IANA identifiers and zones pinned to the top.": "Необов’язкова підмножина ідентифікаторів IANA та пояси, закріплені вгорі.",
+  "City names in the language of the page. Ukrainian names are in @umstack/core/time-zone-cities-uk.": "Назви міст мовою сторінки. Українські назви є в @umstack/core/time-zone-cities-uk.",
   "Clock format, optional fixed timestamp, and current time / UTC offset visibility.": "Формат годинника, необов’язкова фіксована мітка часу та показ поточного часу й зміщення UTC.",
   "Called with the selected IANA time zone (Web: um-value-change).": "Викликається з вибраним часовим поясом IANA (Web: um-value-change).",
   "Searchable ISO 4217 currency picker with narrow symbols, localized names, and everyday aliases.": "Вибір валюти ISO 4217 із пошуком, символами, локалізованими назвами та повсякденними синонімами.",
@@ -800,10 +803,11 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Optional subset of currency codes and codes pinned to the top.": "Необов’язкова підмножина кодів валют і коди, закріплені вгорі.",
   "Display language, narrow symbol badge visibility, and ISO code visibility.": "Мова відображення, показ символу валюти та показ коду ISO.",
   "Called with the selected three-letter currency code (Web: um-value-change).": "Викликається з вибраним трилітерним кодом валюти (Web: um-value-change).",
-  "Accessible Unicode emoji picker with search, categories, skin tones, recents, and popover or inline modes.": "Доступний вибір емодзі Unicode із пошуком, категоріями, тонами шкіри, недавніми та режимом панелі або поповера.",
+  "Accessible Unicode emoji picker with search, categories, skin tones, recents, and popover or inline modes.": "Доступний вибір емодзі Unicode із пошуком, категоріями, тонами шкіри, нещодавніми та показом на сторінці або у спливній панелі.",
   "Controlled or initial selected emoji string.": "Керований або початковий вибраний емодзі.",
-  "Render inline instead of a trigger popover, and number of grid columns.": "Відображати вбудовано замість спливної панелі та кількість колонок сітки.",
+  "Render inline instead of a trigger popover, and number of grid columns.": "Показ прямо на сторінці замість спливної панелі та кількість колонок сітки.",
   "Fitzpatrick skin-tone modifier and recently used emoji list.": "Модифікатор тону шкіри за Фіцпатріком і список недавно використаних емодзі.",
+  "Remembers the recently used emojis in the browser under this key (Web: recent-storage-key).": "Запам’ятовує нещодавні емодзі в браузері під цим ключем (Web: recent-storage-key).",
   "Called when an emoji, recent list, or skin tone changes (Web: um-value-change, um-recent-change, um-skin-tone-change).": "Викликається при зміні емодзі, списку недавніх або тону шкіри (Web: um-value-change, um-recent-change, um-skin-tone-change)."
 }
 

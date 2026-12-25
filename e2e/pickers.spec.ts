@@ -36,6 +36,8 @@ test.describe('Pickers group browser verification', () => {
 
     const summary = formSection.locator('output[data-summary]')
     await expect(summary).toContainText('OR')
+    await formSection.locator('.filter-builder-group .filter-builder-group .filter-builder-input[type="text"]').fill('Algebra')
+    await expect(summary).toContainText('Algebra')
 
     await formSection.getByRole('button', { name: 'Submit' }).click()
     await expect(formSection.locator('output[data-submit]')).toContainText('"combinator":"or"')
@@ -52,17 +54,17 @@ test.describe('Pickers group browser verification', () => {
       await preview.open(slug)
 
       const formSection = preview.section(sectionTitle)
-      const trigger = formSection.locator(`.${slug}-trigger`)
+      const trigger = formSection.locator('.catalog-picker-trigger')
       const box = await trigger.boundingBox()
       expect(box && box.height >= 24).toBe(true)
 
       await trigger.click()
-      const search = formSection.locator(`.${slug}-search`)
+      const search = formSection.locator('.catalog-picker-search')
       await expect(search).toBeVisible()
       await expect(search).toBeFocused()
 
       await search.fill(query)
-      const option = formSection.locator(`.${slug}-option[data-value="${expectedCode}"]`)
+      const option = formSection.locator(`.catalog-picker-option[data-value="${expectedCode}"]`)
       await expect(option).toBeVisible()
       await option.click()
 

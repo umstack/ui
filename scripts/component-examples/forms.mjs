@@ -188,7 +188,7 @@ export const examples = [
   },
   {
     components: ['mention-field'],
-    notes: 'Give the field a visible label, a form name, and an optional mentionsName to submit the structured mentions JSON alongside the plain text. Trigger matching respects word and punctuation boundaries so email addresses do not open suggestions.',
+    notes: 'Give the field a visible label, a form name, and an optional mentionsName to submit the structured mentions JSON alongside the plain text. Pass loadItems to search people on a server while the user types. Email addresses and links do not open suggestions.',
     markup: `<MentionField label="Review comment" name="comment" mentionsName="mentions"
   items={[{ value: 'olena', label: 'Olena Koval', handle: 'olena.koval' }]} required></MentionField>`,
     variants: {
@@ -198,7 +198,7 @@ export const examples = [
   },
   {
     components: ['filter-builder'],
-    notes: 'Define typed fields (text, number, date, boolean, select) and combine FilterBuilder with the shared filter model helpers (evaluateFilterGroup, parseFilterGroup, serializeFilterGroup, formatFilterSummary) from @umstack/core.',
+    notes: 'Define typed fields (text, number, date, boolean, select) and combine FilterBuilder with the shared filter model helpers (createFilterPredicate, parseFilterGroup, serializeFilterGroup, formatFilterSummary) from @umstack/core. Unfinished conditions do not filter anything. parseFilterGroup refuses a filter that it cannot read completely, unless you pass onSkip.',
     markup: `<FilterBuilder label="Course filters" name="filters"
   fields={[{ name: 'title', label: 'Course title', type: 'text' }, { name: 'credits', label: 'Credits', type: 'number' }]}></FilterBuilder>`,
     variants: {
@@ -208,7 +208,7 @@ export const examples = [
   },
   {
     components: ['country-picker'],
-    notes: 'Submits canonical ISO 3166-1 alpha-2 codes such as UA. Use preferred to pin frequent countries at the top and locale to match the page language.',
+    notes: 'Submits canonical ISO 3166-1 alpha-2 codes such as UA. Use preferred to pin frequent countries at the top and locale to match the page language. A stored code that is not in the list is kept and shown as it is.',
     markup: `<CountryPicker label="Country" name="country" locale="uk"
   preferred={['UA', 'PL', 'DE']} defaultValue="UA" clearable required></CountryPicker>`,
     variants: {
@@ -228,7 +228,7 @@ export const examples = [
   },
   {
     components: ['time-zone-picker'],
-    notes: 'Submits canonical IANA time zone identifiers such as Europe/Kyiv, displays the UTC offset and live local time for each zone, and normalizes legacy aliases like Europe/Kiev.',
+    notes: 'Submits canonical IANA time zone identifiers such as Europe/Kyiv, displays the UTC offset and live local time for each zone, and normalizes legacy aliases like Europe/Kiev. Pass cityNames for city names in the page language; the Ukrainian ones are ukrainianTimeZoneCities from @umstack/core/time-zone-cities-uk.',
     markup: `<TimeZonePicker label="Time zone" name="timezone" locale="uk"
   preferred={['Europe/Kyiv', 'UTC']} defaultValue="Europe/Kyiv" clearable required></TimeZonePicker>`,
     variants: {
@@ -248,7 +248,7 @@ export const examples = [
   },
   {
     components: ['emoji-picker'],
-    notes: 'Supports both a trigger popover field and an inline grid panel with English and Ukrainian search keywords, skin tones, and recent emojis.',
+    notes: 'Supports both a trigger popover field and an inline grid panel with English and Ukrainian names, skin tones, and recent emojis. Pass recentStorageKey to remember the recent ones in the browser.',
     markup: '<EmojiPicker label="Reaction" name="emoji" defaultValue="🚀" clearable></EmojiPicker>',
     variants: {
       web: '<EmojiPicker label="Reaction" name="emoji" default-value="🚀" clearable></EmojiPicker>',

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Give the field a visible label, a form name, and an optional mentionsName to submit the structured mentions JSON alongside the plain text. Trigger matching respects word and punctuation boundaries so email addresses do not open suggestions.
+Give the field a visible label, a form name, and an optional mentionsName to submit the structured mentions JSON alongside the plain text. Pass loadItems to search people on a server while the user types. Email addresses and links do not open suggestions.
 
 ## Web Components
 

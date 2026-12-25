@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Submits canonical ISO 3166-1 alpha-2 codes such as UA. Use preferred to pin frequent countries at the top and locale to match the page language.
+Submits canonical ISO 3166-1 alpha-2 codes such as UA. Use preferred to pin frequent countries at the top and locale to match the page language. A stored code that is not in the list is kept and shown as it is.
 
 ## Web Components
 

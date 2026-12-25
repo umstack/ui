@@ -35,7 +35,7 @@ the Web Components and framework adapters.
 - `src/money.ts` and `src/money-field.ts`: exact decimal amounts, money parsing and
   formatting, and the MoneyField state and DOM wiring. Amounts never become numbers.
 - `src/field-lifecycle.ts`: focus-out, reset, and `novalidate` handling shared by
-  ColorPicker and MoneyField.
+  ColorPicker, MoneyField, and the pickers.
 - `src/text-diff.ts` and `src/diff-viewer.ts`: text comparison in steps, and the
   DiffViewer rows and controller that fill every adapter's element.
 - `src/chart.ts` (geometry, text, and table of a chart as plain data) and
@@ -57,6 +57,7 @@ the Web Components and framework adapters.
 - `src/catalog-picker.ts`, `src/country-picker.ts`, `src/language-picker.ts`,
   `src/time-zone-picker.ts`, `src/currency-picker.ts`, `src/mention-field.ts`, and
   `src/emoji-picker.ts`: shared searchable picker state/wiring and domain pickers.
+  `src/time-zone-cities-uk.ts` is a separate entry, so that only its users load it.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,

@@ -2243,7 +2243,9 @@ invoker.dispose()`,
     status: 'stable',
     props: [
       { name: 'items', type: 'MentionItem[]', description: 'People or entities offered when the trigger character is typed.' },
+      { name: 'loadItems', type: '(query, { trigger, signal }) => Promise<MentionItem[]>', description: 'Loads people from a server while the user types. Answers to older queries are ignored.' },
       { name: 'trigger / triggers', type: 'string / string[]', default: "'@'", description: 'One or more single-character prefixes that open the suggestion list.' },
+      { name: 'allowSpaces', type: 'boolean', default: 'false', description: 'Lets the user type a full name with spaces after the trigger.' },
       { name: 'value / defaultValue', type: 'string', default: "''", description: 'Controlled or initial field text.' },
       { name: 'name / mentionsName', type: 'string', description: 'Form field names for the plain text and structured JSON mentions.' },
       { name: 'maxSuggestions / rows', type: 'number', default: '8 / 3', description: 'Maximum suggestions shown at once and visible textarea rows.' },
@@ -2266,10 +2268,11 @@ invoker.dispose()`,
       { name: 'name / required / disabled / readOnly', type: 'string / boolean', default: 'false', description: 'Submits serialized JSON in FormData and enforces completeness when required.' },
       { name: 'onValueChange', type: '(group: FilterGroup) => void', description: 'Called whenever a condition, combinator, or group changes (Web: um-value-change).' },
     ],
-    example: `import { evaluateFilterGroup, formatFilterSummary } from '@umstack/core'
+    example: `import { createFilterPredicate, formatFilterSummary } from '@umstack/core'
 import '@umstack/web'
 
-// <um-filter-builder label="Course filters" name="filters" required></um-filter-builder>`,
+// <um-filter-builder label="Course filters" name="filters" required></um-filter-builder>
+// const matches = courses.filter(createFilterPredicate(builder.value, fields))`,
   },
   {
     name: 'CountryPicker',
@@ -2314,6 +2317,7 @@ import '@umstack/web'
     props: [
       { name: 'value / defaultValue', type: 'string', default: "''", description: 'Controlled or initial IANA time zone identifier (such as Europe/Kyiv).' },
       { name: 'timeZones / preferred', type: 'string[]', description: 'Optional subset of IANA identifiers and zones pinned to the top.' },
+      { name: 'cityNames', type: 'Record<string, string>', description: 'City names in the language of the page. Ukrainian names are in @umstack/core/time-zone-cities-uk.' },
       { name: 'hour12 / now / showCurrentTime / showOffset', type: 'boolean / Date | number', default: 'locale / live / true / true', description: 'Clock format, optional fixed timestamp, and current time / UTC offset visibility.' },
       { name: 'clearable / required / disabled / readOnly', type: 'boolean', default: 'false', description: 'Form participation and locking controls.' },
       { name: 'onValueChange', type: '(value: string) => void', description: 'Called with the selected IANA time zone (Web: um-value-change).' },
@@ -2349,6 +2353,7 @@ import '@umstack/web'
       { name: 'value / defaultValue', type: 'string', default: "''", description: 'Controlled or initial selected emoji string.' },
       { name: 'inline / columns', type: 'boolean / number', default: 'false / 8', description: 'Render inline instead of a trigger popover, and number of grid columns.' },
       { name: 'skinTone / recent / maxRecent', type: 'EmojiSkinTone / string[] / number', default: "'' / [] / 12", description: 'Fitzpatrick skin-tone modifier and recently used emoji list.' },
+      { name: 'recentStorageKey', type: 'string', description: 'Remembers the recently used emojis in the browser under this key (Web: recent-storage-key).' },
       { name: 'clearable / required / disabled / readOnly', type: 'boolean', default: 'false', description: 'Form participation and locking controls.' },
       { name: 'onValueChange / onRecentChange / onSkinToneChange', type: 'callbacks', description: 'Called when an emoji, recent list, or skin tone changes (Web: um-value-change, um-recent-change, um-skin-tone-change).' },
     ],

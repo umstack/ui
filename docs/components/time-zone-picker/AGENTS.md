@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Submits canonical IANA time zone identifiers such as Europe/Kyiv, displays the UTC offset and live local time for each zone, and normalizes legacy aliases like Europe/Kiev.
+Submits canonical IANA time zone identifiers such as Europe/Kyiv, displays the UTC offset and live local time for each zone, and normalizes legacy aliases like Europe/Kiev. Pass cityNames for city names in the page language; the Ukrainian ones are ukrainianTimeZoneCities from @umstack/core/time-zone-cities-uk.
 
 ## Web Components
 

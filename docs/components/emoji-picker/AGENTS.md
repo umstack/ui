@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Supports both a trigger popover field and an inline grid panel with English and Ukrainian search keywords, skin tones, and recent emojis.
+Supports both a trigger popover field and an inline grid panel with English and Ukrainian names, skin tones, and recent emojis. Pass recentStorageKey to remember the recent ones in the browser.
 
 ## Web Components
 
