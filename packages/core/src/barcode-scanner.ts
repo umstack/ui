@@ -1,7 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import { attachMediaStream, createMediaDeviceSession } from './media-device.js'
-import type { MediaDeviceError, MediaDeviceErrorReason, MediaDeviceProvider, MediaDeviceSession } from './media-device.js'
+import { connectPageLeave, keepFieldFocus } from './media-file.js'
+import type { MediaDeviceErrorReason, MediaDeviceProvider, MediaDeviceSession } from './media-device.js'
 import type { ValidationBehavior } from './types.js'
 
 export type BarcodeScannerVariant = 'flat' | 'bordered' | 'faded'
@@ -24,6 +25,7 @@ export interface BarcodeScanResult {
   format: string
 }
 
+/** Reads codes from the camera picture or from a chosen file. Resolve to an empty list when there is none. */
 export type BarcodeDetectorFn = (source: HTMLVideoElement | Blob) => Promise<readonly BarcodeScanResult[]>
 
 export interface BarcodeScannerLabels {
@@ -53,12 +55,16 @@ export interface BarcodeScannerOptions {
   value?: string
   defaultValue?: string
   formats?: readonly BarcodeFormat[]
+  /** Keeps the camera on after a code. Each code is reported once while it stays in view. */
   continuous?: boolean
   scanInterval?: number
   placeholder?: string
   pattern?: string
   mediaProvider?: MediaDeviceProvider
-  /** Optional custom detector (e.g. ZXing/WASM or fake detector in tests); defaults to browser `BarcodeDetector`. */
+  /**
+   * Your own decoder, such as a WebAssembly one. Without it the field uses the browser's `BarcodeDetector`,
+   * which most desktop browsers and Safari do not have. There the field only offers typing.
+   */
   detect?: BarcodeDetectorFn
   labels?: Partial<BarcodeScannerLabels>
   required?: boolean
@@ -80,6 +86,10 @@ export interface BarcodeScannerView {
   scanning: boolean
   busy: boolean
   canClear: boolean
+  /** False when neither the browser nor the application can read codes. */
+  canScan: boolean
+  /** Says that scanning is not available here, or empty. */
+  hint: string
   lastFormat: string
   labels: BarcodeScannerLabels
   groupLabel: string | undefined
@@ -107,37 +117,37 @@ const defaultLabels: BarcodeScannerLabels = {
   scanned: code => `Scanned code: ${code}`,
   noBarcodeFound: 'No barcode or QR code was found in that image.',
   cleared: 'Code cleared',
-  detectorUnsupported: 'Automatic barcode detection is not supported in this browser. Type or paste the code below.',
-  errorInsecure: 'Camera access requires a secure (HTTPS) connection. Type or paste the code below.',
-  errorDenied: 'Camera permission was denied. Allow access or type the code below.',
-  errorNotFound: 'No camera was found on this device. Type or paste the code below.',
-  errorInUse: 'The camera is already in use by another app. Type or paste the code below.',
-  errorUnsupported: 'Camera access is not available in this browser. Type or paste the code below.',
-  errorUnknown: 'Could not open the camera. Type or paste the code below.',
+  detectorUnsupported: 'This browser cannot read codes from a camera or a picture. Type or paste the code.',
+  errorInsecure: 'Camera access requires a secure (HTTPS) connection. Type or paste the code.',
+  errorDenied: 'Camera permission was denied. Allow access or type the code.',
+  errorNotFound: 'No camera was found on this device. Type or paste the code.',
+  errorInUse: 'The camera is already in use by another app. Type or paste the code.',
+  errorUnsupported: 'Camera access is not available in this browser. Type or paste the code.',
+  errorUnknown: 'Could not open the camera. Type or paste the code.',
 }
 
 interface NativeBarcodeDetectorCtor {
   new (options?: { formats?: readonly string[] }): {
     detect(source: ImageBitmapSource): Promise<Array<{ rawValue: string; format: string }>>
   }
+  getSupportedFormats(): Promise<string[]>
 }
 
-export function createBrowserBarcodeDetector(formats?: readonly BarcodeFormat[]): BarcodeDetectorFn | null {
+/**
+ * Detector of this browser, or `null`. The class alone proves nothing: on systems without a decoder
+ * it exists and supports no format.
+ */
+export async function createBrowserBarcodeDetector(formats?: readonly BarcodeFormat[]): Promise<BarcodeDetectorFn | null> {
   const ctor = (globalThis as { BarcodeDetector?: NativeBarcodeDetectorCtor }).BarcodeDetector
   if (typeof ctor !== 'function') return null
-  try {
-    const instance = new ctor(formats?.length ? { formats } : undefined)
-    return async source => {
-      const target = source instanceof Blob && typeof createImageBitmap === 'function'
-        ? await createImageBitmap(source)
-        : source
-      const detected = await instance.detect(target as ImageBitmapSource)
-      return detected
-        .filter(item => typeof item?.rawValue === 'string' && item.rawValue.length > 0)
-        .map(item => ({ rawValue: item.rawValue, format: item.format || 'unknown' }))
-    }
-  } catch {
-    return null
+  const supported = await ctor.getSupportedFormats().then(list => list, () => [])
+  const usable = formats?.length ? supported.filter(format => formats.includes(format as BarcodeFormat)) : supported
+  if (!usable.length) return null
+  const detector = new ctor({ formats: usable })
+  return async source => {
+    if (!(source instanceof Blob)) return detector.detect(source)
+    const bitmap = await createImageBitmap(source)
+    return detector.detect(bitmap).finally(() => bitmap.close())
   }
 }
 
@@ -153,13 +163,22 @@ export function describeScannerError(reason: MediaDeviceErrorReason, labels: Bar
   }
 }
 
+/** A text input drops line breaks, so the accepted value drops them too. */
+const cleanCode = (code: string) => code.replace(/[\r\n]+/g, '').trim()
+
 export class BarcodeScannerState {
   noValidate = false
   private options: BarcodeScannerOptions
   private readonly id: string
-  private readonly session: MediaDeviceSession
+  private readonly session: MediaDeviceSession = createMediaDeviceSession()
   private internalValue: string
-  private lastRawValue: string
+  /** `undefined` until the browser was asked, which happens only in a browser and never on a server. */
+  private browserDetector: BarcodeDetectorFn | null | undefined
+  private search: { formats: string; done: Promise<void> } | undefined
+  /** Code that is still in view, so that a continuous scan reports it once. */
+  private inView = ''
+  /** Identity of the picture being read. A reset or a newer action drops it. */
+  private job: object | undefined
   private lastFormatState = ''
   private touched = false
   private deviceMessage = ''
@@ -168,45 +187,50 @@ export class BarcodeScannerState {
   constructor(id: string, options: BarcodeScannerOptions = {}) {
     this.id = id
     this.options = options
-    this.session = createMediaDeviceSession()
     this.internalValue = options.defaultValue ?? ''
-    this.lastRawValue = this.rawValue
   }
 
-  private get rawValue(): string { return this.options.value ?? this.internalValue }
   private get labels(): BarcodeScannerLabels { return { ...defaultLabels, ...this.options.labels } }
 
   get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  get value(): string { return this.rawValue }
+  get value(): string { return this.options.value ?? this.internalValue }
   get stream(): MediaStream | null { return this.session.stream }
-  get scanning(): boolean { return this.session.active }
-  get continuous(): boolean { return Boolean(this.options.continuous) }
   get scanInterval(): number {
     const interval = this.options.scanInterval
     return interval !== undefined && Number.isFinite(interval) && interval >= 50 ? interval : 250
   }
+  get detector(): BarcodeDetectorFn | null { return this.options.detect ?? this.browserDetector ?? null }
 
-  resolveDetector(): BarcodeDetectorFn | null {
-    return this.options.detect ?? createBrowserBarcodeDetector(this.options.formats)
+  /** Asks the browser which codes it reads, once for each list of formats. */
+  async findDetector(): Promise<void> {
+    if (this.options.detect) return
+    const formats = this.options.formats?.join() ?? ''
+    if (this.search?.formats !== formats) {
+      const search = this.search = {
+        formats,
+        done: createBrowserBarcodeDetector(this.options.formats).then(detector => {
+          if (this.search === search) this.browserDetector = detector
+        }),
+      }
+    }
+    return this.search.done
+  }
+
+  disconnect(): void {
+    this.job = undefined
+    this.session.stop()
   }
 
   sync(options: BarcodeScannerOptions): void {
     this.options = options
-    if (this.locked && (this.session.active || this.session.busy)) {
-      this.session.stop()
-    }
-    if (this.rawValue !== this.lastRawValue) {
-      this.lastRawValue = this.rawValue
-    }
+    if (this.locked) this.stopScan()
   }
 
-  setValue(value: string): void {
-    this.internalValue = value
-    this.lastRawValue = this.rawValue
-  }
+  setValue(value: string): void { this.internalValue = value }
 
   input(text: string): string | undefined {
     if (this.locked) return
+    this.job = undefined
     this.deviceMessage = ''
     return this.commit(text)
   }
@@ -214,86 +238,91 @@ export class BarcodeScannerState {
   clear(): string | undefined {
     if (this.locked || !this.value) return
     this.lastFormatState = ''
-    return this.commit('', this.labels.cleared)
+    this.status = this.labels.cleared
+    return this.commit('')
   }
 
-  async startScan(): Promise<MediaDeviceError | null> {
-    if (this.locked) return null
-    const detector = this.resolveDetector()
-    if (!detector) {
-      this.deviceMessage = this.labels.detectorUnsupported
-      this.status = this.deviceMessage
-      return { reason: 'unsupported' }
-    }
+  /** Asks for the camera. Call it only from a press. `onEnded` runs when the camera stops by itself. */
+  async startScan(onEnded?: () => void): Promise<void> {
+    if (this.locked || this.session.busy) return
+    const job = this.job = {}
     this.deviceMessage = ''
-    const result = await this.session.open(
-      { video: { facingMode: 'environment' }, audio: false },
-      { provider: this.options.mediaProvider },
-    )
-    if (result.ok) {
-      this.status = this.labels.scanning
-      return null
-    }
-    if (result.error.reason !== 'aborted') {
-      this.deviceMessage = describeScannerError(result.error.reason, this.labels)
-      this.status = this.deviceMessage
-    }
-    return result.error
+    this.inView = ''
+    await this.findDetector()
+    if (this.job !== job || !this.detector) return
+    this.job = undefined
+    const result = await this.session.open({ video: { facingMode: 'environment' }, audio: false }, {
+      provider: this.options.mediaProvider,
+      onEnded: () => {
+        this.status = this.labels.stopped
+        onEnded?.()
+      },
+    })
+    if (result.ok) this.status = this.labels.scanning
+    else if (result.error.reason !== 'aborted') this.deviceMessage = describeScannerError(result.error.reason, this.labels)
   }
 
-  stopScan(announce = true): void {
-    const wasActive = this.session.active || this.session.busy
+  stopScan(): void {
+    this.job = undefined
+    if (!this.session.active && !this.session.busy) return
     this.session.stop()
-    if (wasActive && announce) this.status = this.labels.stopped
+    this.status = this.labels.stopped
   }
 
-  acceptScan(result: BarcodeScanResult): string | undefined {
+  /** Takes what the camera sees now. Returns the new code, or `undefined` when nothing new is in view. */
+  acceptFrame(results: readonly BarcodeScanResult[]): BarcodeScanResult | undefined {
+    const hit = results.find(result => cleanCode(result.rawValue))
+    if (!hit) {
+      this.inView = ''
+      return
+    }
+    if (hit.rawValue === this.inView) return
+    this.inView = hit.rawValue
+    if (!this.options.continuous) this.session.stop()
+    return hit
+  }
+
+  /** Reads a chosen picture. */
+  async scanPicture(file: Blob): Promise<BarcodeScanResult | undefined> {
     if (this.locked) return
-    const code = result.rawValue.trim()
-    if (!code) return
+    const job = this.job = {}
+    this.deviceMessage = ''
+    await this.findDetector()
+    const { detector } = this
+    if (this.job !== job || !detector) return
+    // A file that is not a picture is a picture without a code.
+    const results = await detector(file).then(found => found, () => [])
+    if (this.job !== job) return
+    this.job = undefined
+    const hit = results.find(result => cleanCode(result.rawValue))
+    if (!hit) this.deviceMessage = this.labels.noBarcodeFound
+    return hit
+  }
+
+  /** Writes a found code into the field. It is only text: the field never opens or runs it. */
+  acceptCode(result: BarcodeScanResult): string | undefined {
+    const code = cleanCode(result.rawValue)
     this.lastFormatState = result.format || 'unknown'
     this.deviceMessage = ''
-    if (!this.continuous) this.session.stop()
-    const announcement = this.labels.scanned(code)
-    if (code === this.value) {
-      this.status = announcement
-      return undefined
-    }
-    return this.commit(code, announcement)
-  }
-
-  reportNoBarcode(): void {
-    this.deviceMessage = this.labels.noBarcodeFound
-    this.status = this.deviceMessage
-  }
-
-  reportDetectorUnsupported(): void {
-    this.deviceMessage = this.labels.detectorUnsupported
-    this.status = this.deviceMessage
+    this.status = this.labels.scanned(code.length > 80 ? `${code.slice(0, 80)}…` : code)
+    return this.commit(code)
   }
 
   showValidation(): void { this.touched = true }
 
   reset(): void {
+    this.job = undefined
     this.session.stop()
     this.internalValue = this.options.defaultValue ?? ''
-    this.lastRawValue = this.rawValue
     this.lastFormatState = ''
     this.touched = false
     this.deviceMessage = ''
     this.status = ''
   }
 
-  dispose(): void {
-    this.session.dispose()
-  }
-
-  private commit(next: string, announcement?: string): string | undefined {
+  private commit(next: string): string | undefined {
     if (next === this.value) return
-    if (this.options.value === undefined) {
-      this.internalValue = this.lastRawValue = next
-    }
-    if (announcement !== undefined) this.status = announcement
+    if (this.options.value === undefined) this.internalValue = next
     return next
   }
 
@@ -307,6 +336,8 @@ export class BarcodeScannerState {
     const missing = required && !this.locked && !value.trim() ? labels.required : ''
     const error = errorMessage || (this.touched || behavior === 'aria' ? missing : '')
     const visibleLabel = !ariaLabelledby && !ariaLabel && !!label
+    // Until the browser answered, on a server too, the buttons are shown as if it could scan.
+    const canScan = Boolean(this.options.detect) || this.browserDetector !== null
     return {
       value,
       placeholder: placeholder ?? '',
@@ -314,6 +345,8 @@ export class BarcodeScannerState {
       scanning: this.session.active,
       busy: this.session.busy,
       canClear: !this.locked && value.length > 0,
+      canScan,
+      hint: canScan ? '' : labels.detectorUnsupported,
       lastFormat: this.lastFormatState,
       labels,
       groupLabel: ariaLabelledby || visibleLabel ? undefined : ariaLabel || labels.field,
@@ -322,6 +355,7 @@ export class BarcodeScannerState {
         ariaDescribedby,
         description ? `${this.id}-description` : undefined,
         error ? `${this.id}-error` : undefined,
+        canScan ? undefined : `${this.id}-hint`,
         this.deviceMessage ? `${this.id}-device-error` : undefined,
       ),
       error,
@@ -339,6 +373,9 @@ export function syncBarcodeScanner(root: HTMLElement, view: BarcodeScannerView, 
   if (input && input.value !== view.value) input.value = view.value
   const video = root.querySelector<HTMLVideoElement>('.barcode-scanner-video')
   attachMediaStream(video, view.scanning ? stream : null)
+  keepFieldFocus(root, () => [
+    '.barcode-scanner-button[data-action="stop"]', '.barcode-scanner-button[data-action="scan"]', '.barcode-scanner-input',
+  ])
 }
 
 export interface BarcodeScannerBinding {
@@ -354,44 +391,32 @@ export function connectBarcodeScanner(
 ): () => void {
   const events = new AbortController()
   const { signal } = events
-  let scanTimer: ReturnType<typeof setTimeout> | undefined
+  const fileInput = () => root.querySelector<HTMLInputElement>('.barcode-scanner-file')
+  let timer: ReturnType<typeof setTimeout> | undefined
 
-  const clearScanTimer = () => {
-    if (scanTimer !== undefined) {
-      clearTimeout(scanTimer)
-      scanTimer = undefined
-    }
-  }
-
-  const commit = (value?: string, scanResult?: BarcodeScanResult) => {
+  const commit = (value?: string) => {
+    if (signal.aborted) return
     syncBarcodeScanner(root, state.view, state.stream)
     if (value !== undefined) binding.onValueChange(value)
-    if (scanResult) binding.onScan?.(scanResult)
     binding.render()
   }
+  const accept = (hit: BarcodeScanResult) => {
+    commit(state.acceptCode(hit))
+    binding.onScan?.(hit)
+  }
 
-  const scheduleDetect = () => {
-    clearScanTimer()
-    if (signal.aborted || !state.scanning) return
-    const detector = state.resolveDetector()
-    if (!detector) return
-    scanTimer = setTimeout(() => {
-      scanTimer = undefined
-      if (signal.aborted || !state.scanning) return
+  const watch = (stream: MediaStream) => {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
       const video = root.querySelector<HTMLVideoElement>('.barcode-scanner-video')
-      if (!video) return
-      void detector(video).then(results => {
-        if (signal.aborted || !state.scanning) return
-        const hit = results.find(item => item.rawValue.trim().length > 0)
-        if (hit) {
-          const next = state.acceptScan(hit)
-          commit(next, hit)
-          if (state.scanning) scheduleDetect()
-        } else {
-          scheduleDetect()
-        }
-      }, () => {
-        if (!signal.aborted && state.scanning) scheduleDetect()
+      const { detector } = state
+      if (state.stream !== stream || !video || !detector) return
+      // The camera has no picture yet, or this picture cannot be read: look again.
+      void detector(video).then(results => results, () => []).then(results => {
+        if (signal.aborted || state.stream !== stream) return
+        const hit = state.acceptFrame(results)
+        if (hit) accept(hit)
+        if (state.stream === stream) watch(stream)
       })
     }, state.scanInterval)
   }
@@ -407,54 +432,42 @@ export function connectBarcodeScanner(
     if (!button || state.locked) return
     const action = button.dataset.action
     if (action === 'scan') {
-      clearScanTimer()
-      const pending = state.startScan()
+      const pending = state.startScan(() => commit())
       commit()
-      void pending.then(error => {
-        if (signal.aborted) return
+      void pending.then(() => {
         commit()
-        if (!error && state.scanning) scheduleDetect()
+        if (!signal.aborted && state.stream) watch(state.stream)
       })
     } else if (action === 'stop') {
-      clearScanTimer()
-      state.stopScan(true)
+      state.stopScan()
       commit()
     } else if (action === 'image') {
-      root.querySelector<HTMLInputElement>('.barcode-scanner-file')?.click()
+      fileInput()?.click()
     } else if (action === 'clear') {
       commit(state.clear())
     }
   }, { signal })
 
   root.addEventListener('change', event => {
-    const target = event.target
-    if (!(target instanceof HTMLInputElement) || !target.classList.contains('barcode-scanner-file')) return
-    const file = target.files?.[0]
-    target.value = ''
-    if (!file || state.locked) return
-    const detector = state.resolveDetector()
-    if (!detector) {
-      state.reportDetectorUnsupported()
-      commit()
-      return
-    }
-    void detector(file).then(results => {
+    const input = fileInput()
+    if (!input || event.target !== input) return
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file) return
+    void state.scanPicture(file).then(hit => {
       if (signal.aborted) return
-      const hit = results.find(item => item.rawValue.trim().length > 0)
-      if (hit) {
-        const next = state.acceptScan(hit)
-        commit(next, hit)
-      } else {
-        state.reportNoBarcode()
-        commit()
-      }
-    }, () => {
-      if (!signal.aborted) {
-        state.reportNoBarcode()
-        commit()
-      }
+      if (hit) accept(hit)
+      else commit()
     })
   }, { signal })
+
+  connectPageLeave(signal, gone => {
+    // The permission prompt itself can hide the page, so a hidden page stops only a camera that is on.
+    if (!gone && !state.stream) return
+    state.stopScan()
+    commit()
+  })
+  void state.findDetector().then(() => commit())
 
   connectFieldLifecycle(root, signal, {
     leave: () => {
@@ -466,7 +479,6 @@ export function connectBarcodeScanner(
       commit()
     },
     reset: () => {
-      clearScanTimer()
       state.reset()
       commit()
     },
@@ -478,9 +490,9 @@ export function connectBarcodeScanner(
   })
 
   return () => {
-    clearScanTimer()
     events.abort()
-    state.stopScan(false)
+    clearTimeout(timer)
+    state.disconnect()
     attachMediaStream(root.querySelector<HTMLVideoElement>('.barcode-scanner-video'), null)
   }
 }

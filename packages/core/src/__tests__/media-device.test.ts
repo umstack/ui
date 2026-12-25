@@ -4,7 +4,6 @@ import {
   classifyMediaError,
   createMediaDeviceSession,
   isSafeMediaUrl,
-  readBlobAsDataUrl,
   requestMediaStream,
   stopMediaStream,
 } from '../media-device.js'
@@ -38,7 +37,8 @@ describe('media-device helper', () => {
     expect(classifyMediaError(Object.assign(new Error('missing'), { name: 'NotFoundError' })).reason).toBe('not-found')
     expect(classifyMediaError(Object.assign(new Error('busy'), { name: 'NotReadableError' })).reason).toBe('in-use')
     expect(classifyMediaError(Object.assign(new Error('constraints'), { name: 'OverconstrainedError' })).reason).toBe('overconstrained')
-    expect(classifyMediaError(Object.assign(new Error('aborted'), { name: 'AbortError' })).reason).toBe('aborted')
+    // The browser's AbortError is a broken device. Only the field itself may report a silent `aborted`.
+    expect(classifyMediaError(Object.assign(new Error('aborted'), { name: 'AbortError' })).reason).toBe('unknown')
     expect(classifyMediaError('boom')).toEqual({ reason: 'unknown', message: 'boom' })
   })
 
@@ -87,6 +87,23 @@ describe('media-device helper', () => {
     expect(afterDispose).toEqual({ ok: false, error: { reason: 'aborted' } })
   })
 
+  it('keeps only the newest of two quick requests and stops the older stream when it arrives', async () => {
+    const first = createFakeStream(1)
+    const second = createFakeStream(1)
+    const answers: ((stream: MediaStream) => void)[] = []
+    const provider = { isSecureContext: true, getUserMedia: () => new Promise<MediaStream>(resolve => { answers.push(resolve) }) }
+    const session = createMediaDeviceSession()
+    const older = session.open({ video: true }, { provider })
+    const newer = session.open({ video: true }, { provider })
+    answers[1]!(second.stream)
+    answers[0]!(first.stream)
+    expect(await older).toEqual({ ok: false, error: { reason: 'aborted' } })
+    expect((await newer).ok).toBe(true)
+    expect(first.stops[0]).toHaveBeenCalledOnce()
+    expect(second.stops[0]).not.toHaveBeenCalled()
+    expect(session.stream).toBe(second.stream)
+  })
+
   it('handles stopMediaStream safely even when a track throws', () => {
     const stop2 = vi.fn()
     const stream = {
@@ -124,15 +141,10 @@ describe('media-device helper', () => {
     expect(isSafeMediaUrl('data:text/html,<script>alert(1)</script>', 'image')).toBe(false)
     expect(isSafeMediaUrl('data:image/png;base64,AA==', 'audio')).toBe(false)
     expect(isSafeMediaUrl('//evil.example/a.png', 'image')).toBe(false)
+    expect(isSafeMediaUrl('photos/7.png?at=10:30', 'image')).toBe(true)
+    expect(isSafeMediaUrl(' JavaScript:alert(1)', 'image')).toBe(false)
+    expect(isSafeMediaUrl('java\nscript:alert(1)', 'image')).toBe(false)
+    expect(isSafeMediaUrl('file:///etc/passwd', 'image')).toBe(false)
     expect(isSafeMediaUrl('', 'image')).toBe(false)
-  })
-
-  it('reads blobs into data URLs and returns undefined when already aborted', async () => {
-    const controller = new AbortController()
-    controller.abort()
-    const aborted = await readBlobAsDataUrl(new Blob(['hi'], { type: 'text/plain' }), controller.signal)
-    expect(aborted).toBeUndefined()
-    const dataUrl = await readBlobAsDataUrl(new Blob(['abc'], { type: 'image/png' }))
-    expect(dataUrl).toMatch(/^data:image\/png;base64,/)
   })
 })

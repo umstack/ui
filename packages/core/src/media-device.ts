@@ -42,7 +42,6 @@ const errorNames: Record<string, MediaDeviceErrorReason> = {
   TrackStartError: 'in-use',
   OverconstrainedError: 'overconstrained',
   ConstraintNotSatisfiedError: 'overconstrained',
-  AbortError: 'aborted',
 }
 
 /** Maps a `getUserMedia` rejection into a stable reason code. */
@@ -155,7 +154,11 @@ export class MediaDeviceSession {
 
   async open(
     constraints: MediaStreamConstraints,
-    options: { provider?: MediaDeviceProvider } = {},
+    options: {
+      provider?: MediaDeviceProvider
+      /** The device stopped by itself: it was unplugged, or the permission was taken back. */
+      onEnded?: () => void
+    } = {},
   ): Promise<MediaStreamRequestResult> {
     if (this.disposed) return { ok: false, error: { reason: 'aborted' } }
     this.stop()
@@ -176,6 +179,13 @@ export class MediaDeviceSession {
     if (result.ok) {
       this.currentStream = result.stream
       this.currentError = null
+      for (const track of result.stream.getTracks()) {
+        track.addEventListener?.('ended', () => {
+          if (this.currentStream !== result.stream) return
+          this.stop()
+          options.onEnded?.()
+        }, { once: true })
+      }
     } else {
       this.currentError = result.error
     }
@@ -208,42 +218,11 @@ export function createMediaDeviceSession(): MediaDeviceSession {
   return new MediaDeviceSession()
 }
 
-/** Validates image or audio URLs/data URIs and rejects scriptable schemes. */
+/** Accepts web, `blob:` and matching `data:` addresses, relative ones too, and rejects every other scheme. */
 export function isSafeMediaUrl(value: string, kind: 'image' | 'audio'): boolean {
   const trimmed = value.trim()
-  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return false
-  if (/^(https?:|blob:)/i.test(trimmed)) return true
-  if (trimmed.startsWith('/') || trimmed.startsWith('./') || trimmed.startsWith('../')) return !trimmed.startsWith('//')
-  if (kind === 'image') return /^data:image\/[a-z0-9.+-]+(?:;[a-z0-9=+-]+)*,/i.test(trimmed)
-  return /^data:audio\/[a-z0-9.+-]+(?:;[a-z0-9=+-]+)*,/i.test(trimmed)
-}
-
-/** Reads a File or Blob into a data URL, resolving to `undefined` if aborted or unreadable. */
-export function readBlobAsDataUrl(blob: Blob, signal?: AbortSignal): Promise<string | undefined> {
-  if (signal?.aborted) return Promise.resolve(undefined)
-  return new Promise(resolve => {
-    const reader = new FileReader()
-    const cleanup = () => {
-      signal?.removeEventListener('abort', onAbort)
-    }
-    const onAbort = () => {
-      try {
-        reader.abort()
-      } catch {
-        // Ignore abort errors after completion.
-      }
-      cleanup()
-      resolve(undefined)
-    }
-    signal?.addEventListener('abort', onAbort, { once: true })
-    reader.addEventListener('load', () => {
-      cleanup()
-      resolve(typeof reader.result === 'string' ? reader.result : undefined)
-    }, { once: true })
-    reader.addEventListener('error', () => {
-      cleanup()
-      resolve(undefined)
-    }, { once: true })
-    reader.readAsDataURL(blob)
-  })
+  // `//host` only looks like a path of this site.
+  if (!trimmed || trimmed.startsWith('//') || /[\u0000-\u001F\u007F]/.test(trimmed)) return false
+  if (/^data:/i.test(trimmed)) return trimmed.slice(5, 11).toLowerCase() === `${kind}/`
+  return /^(?:https?|blob):/i.test(trimmed) || !/^[^/?#]*:/.test(trimmed)
 }

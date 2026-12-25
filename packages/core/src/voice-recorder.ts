@@ -1,28 +1,35 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import { createMediaDeviceSession, isSafeMediaUrl } from './media-device.js'
+import type { MediaDeviceErrorReason, MediaDeviceProvider, MediaDeviceSession } from './media-device.js'
 import {
-  createMediaDeviceSession,
-  isSafeMediaUrl,
-  readBlobAsDataUrl,
-} from './media-device.js'
-import type { MediaDeviceError, MediaDeviceErrorReason, MediaDeviceProvider, MediaDeviceSession } from './media-device.js'
+  connectFormFile,
+  connectPageLeave,
+  emptyFormFile,
+  keepFieldFocus,
+  mediaFileProblem,
+  namedMediaFile,
+  ObjectUrlSlot,
+  syncFileValidity,
+} from './media-file.js'
 import type { ValidationBehavior } from './types.js'
+import { formatFileSize } from './upload.js'
 
 export type VoiceRecorderVariant = 'flat' | 'bordered' | 'faded'
-export type VoiceRecorderPhase = 'idle' | 'requesting' | 'recording' | 'paused' | 'recorded'
+export type VoiceRecorderPhase = 'idle' | 'requesting' | 'recording' | 'paused' | 'saving' | 'recorded'
 
-/** Minimal recorder interface so browsers use MediaRecorder and tests can inject a fake recorder. */
+/** What the field needs from a recorder. The default wraps the browser's `MediaRecorder`. */
 export interface VoiceRecorderEngine {
-  readonly state: 'inactive' | 'recording' | 'paused'
-  readonly mimeType?: string
   start(): void
+  /** Resolves to the recording, or `null` when nothing was recorded. */
   stop(): Promise<Blob | null>
   pause?(): void
   resume?(): void
+  /** Stops without a result. */
   cancel?(): void
 }
 
-export type VoiceRecorderFactory = (stream: MediaStream, mimeType?: string) => VoiceRecorderEngine
+export type VoiceRecorderFactory = (stream: MediaStream, mimeType?: string) => VoiceRecorderEngine | null
 
 export interface VoiceRecorderLabels {
   field: string
@@ -37,6 +44,9 @@ export interface VoiceRecorderLabels {
   playbackLabel: string
   required: string
   invalidFile: string
+  tooLarge: (limit: string) => string
+  recordingFailed: string
+  finishFirst: string
   requesting: string
   recording: string
   paused: string
@@ -53,13 +63,22 @@ export interface VoiceRecorderLabels {
 }
 
 export interface VoiceRecorderOptions {
-  /** Audio data URL or safe audio URL, or empty when no voice note is attached. */
-  value?: string
-  defaultValue?: string
-  /** Optional maximum recording length in seconds. Stops automatically when reached. */
+  /** The new voice note. Pass it back from `onValueChange` to control the field; `null` means there is no new one. */
+  value?: File | null
+  defaultValue?: File | null
+  /** Address of a voice note that is already stored. Played until the person records, chooses or removes one. */
+  src?: string
+  /** Longest recording in seconds. It stops by itself there and keeps what was said. */
   maxDuration?: number
+  /** Largest accepted file in bytes. */
+  maxSize?: number
+  /**
+   * Wished recording type, used only when the browser can write it. Without it Chrome and Firefox usually
+   * write WebM and Safari MP4, so a server must accept both.
+   */
   mimeType?: string
   accept?: string
+  /** Replaces the browser's microphone access, for tests and other runtimes. */
   mediaProvider?: MediaDeviceProvider
   recorderFactory?: VoiceRecorderFactory
   labels?: Partial<VoiceRecorderLabels>
@@ -76,9 +95,13 @@ export interface VoiceRecorderOptions {
 }
 
 export interface VoiceRecorderView {
-  value: string
+  value: File | null
+  /** Address of the sound to play, or empty. */
+  src: string
   hasAudio: boolean
   phase: VoiceRecorderPhase
+  /** The microphone was asked for or is in use, or the recording is being saved. */
+  active: boolean
   durationSeconds: number
   formattedDuration: string
   maxDuration: number | undefined
@@ -93,10 +116,11 @@ export interface VoiceRecorderView {
   deviceError: string
   behavior: ValidationBehavior
   inputRequired: boolean
+  /** Why the form cannot be sent yet, or empty. */
+  blocker: string
   locked: boolean
   recording: boolean
   paused: boolean
-  busy: boolean
   status: string
 }
 
@@ -113,8 +137,11 @@ const defaultLabels: VoiceRecorderLabels = {
   playbackLabel: 'Recorded voice note playback',
   required: 'Record or upload a voice note.',
   invalidFile: 'Choose a valid audio file.',
+  tooLarge: limit => `The audio file is larger than ${limit}. Choose a smaller one.`,
+  recordingFailed: 'Nothing was recorded. Try again or upload an audio file.',
+  finishFirst: 'Stop the recording first.',
   requesting: 'Requesting microphone access…',
-  recording: 'Recording started',
+  recording: 'Recording…',
   paused: 'Recording paused',
   recorded: 'Voice note recorded',
   uploaded: 'Audio file selected',
@@ -147,54 +174,61 @@ export function describeMicrophoneError(reason: MediaDeviceErrorReason, labels: 
   }
 }
 
+/** Records with `MediaRecorder`. Returns `null` when this browser cannot record the stream. */
 export function createBrowserVoiceRecorder(stream: MediaStream, mimeType?: string): VoiceRecorderEngine | null {
   if (typeof MediaRecorder === 'undefined') return null
-  const options: MediaRecorderOptions = {}
-  if (mimeType && typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(mimeType)) {
-    options.mimeType = mimeType
-  }
-  const recorder = new MediaRecorder(stream, options)
-  const chunks: BlobPart[] = []
-  recorder.addEventListener('dataavailable', event => {
-    if (event.data && event.data.size > 0) chunks.push(event.data)
+  const supported = mimeType && MediaRecorder.isTypeSupported(mimeType) ? { mimeType } : {}
+  const recorder = new MediaRecorder(stream, supported)
+  let chunks: Blob[] = []
+  recorder.addEventListener('dataavailable', event => { if (event.data.size) chunks.push(event.data) })
+  // The recorder also stops by itself when the microphone disappears; its data arrives before `stop`.
+  const finished = new Promise<Blob | null>(resolve => {
+    recorder.addEventListener('stop', () => {
+      resolve(chunks.length ? new Blob(chunks, { type: recorder.mimeType || chunks[0]!.type }) : null)
+      chunks = []
+    }, { once: true })
   })
+  const end = () => { if (recorder.state !== 'inactive') recorder.stop() }
   return {
-    get state() { return recorder.state },
-    get mimeType() { return recorder.mimeType || mimeType || 'audio/webm' },
-    start() { recorder.start() },
-    pause() { if (recorder.state === 'recording') recorder.pause() },
-    resume() { if (recorder.state === 'paused') recorder.resume() },
-    cancel() {
-      if (recorder.state !== 'inactive') {
-        try { recorder.stop() } catch { /* ignore */ }
-      }
-      chunks.length = 0
-    },
-    stop() {
-      return new Promise(resolve => {
-        if (recorder.state === 'inactive') {
-          resolve(chunks.length ? new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }) : null)
-          return
-        }
-        recorder.addEventListener('stop', () => {
-          resolve(chunks.length ? new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }) : null)
-        }, { once: true })
-        recorder.stop()
-      })
+    start: () => recorder.start(),
+    pause: () => { if (recorder.state === 'recording') recorder.pause() },
+    resume: () => { if (recorder.state === 'paused') recorder.resume() },
+    cancel: end,
+    stop: () => {
+      end()
+      return finished
     },
   }
 }
+
+function startEngine(factory: VoiceRecorderFactory, stream: MediaStream, mimeType?: string): VoiceRecorderEngine | null {
+  try {
+    const engine = factory(stream, mimeType)
+    engine?.start()
+    return engine
+  } catch {
+    // NotSupportedError: this browser records, but not this stream.
+    return null
+  }
+}
+
+type ActivePhase = 'requesting' | 'recording' | 'paused' | 'saving'
 
 export class VoiceRecorderState {
   noValidate = false
   private options: VoiceRecorderOptions
   private readonly id: string
-  private readonly session: MediaDeviceSession
-  private internalValue: string
-  private lastRawValue: string
-  private recorder: VoiceRecorderEngine | null = null
-  private phaseState: VoiceRecorderPhase = 'idle'
-  private elapsedSeconds = 0
+  private readonly session: MediaDeviceSession = createMediaDeviceSession()
+  private readonly urls = new ObjectUrlSlot()
+  private internalValue: File | null
+  /** The stored voice note was removed or replaced by the person. */
+  private srcRemoved = false
+  private engine: VoiceRecorderEngine | null = null
+  private activePhase: ActivePhase | undefined
+  /** Identity of the current recording. A cancelled one must not deliver its result later. */
+  private run: object | undefined
+  private recordedMs = 0
+  private resumedAt: number | undefined
   private touched = false
   private fileError = ''
   private deviceErrorReason: MediaDeviceErrorReason | null = null
@@ -203,249 +237,209 @@ export class VoiceRecorderState {
   constructor(id: string, options: VoiceRecorderOptions = {}) {
     this.id = id
     this.options = options
-    this.session = createMediaDeviceSession()
-    this.internalValue = this.sanitize(options.defaultValue)
-    this.lastRawValue = this.rawValue
-    this.phaseState = this.value ? 'recorded' : 'idle'
+    this.internalValue = options.defaultValue ?? null
   }
 
-  private sanitize(value: string | undefined): string {
-    return value && isSafeMediaUrl(value, 'audio') ? value.trim() : ''
-  }
-
-  private get rawValue(): string { return this.options.value ?? this.internalValue }
   private get labels(): VoiceRecorderLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get accept(): string { return this.options.accept || 'audio/*' }
+  private get savedSrc(): string {
+    const src = this.options.src
+    return src && isSafeMediaUrl(src, 'audio') ? src.trim() : ''
+  }
+  private get hasAudio(): boolean { return this.value !== null || (!this.srcRemoved && this.savedSrc !== '') }
 
   get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  get value(): string { return this.sanitize(this.rawValue) }
-  get phase(): VoiceRecorderPhase { return this.phaseState }
-  get durationSeconds(): number { return this.elapsedSeconds }
+  get value(): File | null { return (this.options.value !== undefined ? this.options.value : this.internalValue) ?? null }
+  get phase(): VoiceRecorderPhase { return this.activePhase ?? (this.hasAudio ? 'recorded' : 'idle') }
+  /** File for the form. An empty one says that a stored voice note was removed. */
+  get formFile(): File | undefined {
+    return this.value ?? (this.srcRemoved && this.savedSrc ? emptyFormFile() : undefined)
+  }
   get maxDuration(): number | undefined {
     const max = this.options.maxDuration
-    return max !== undefined && Number.isFinite(max) && max > 0 ? Math.floor(max) : undefined
+    return max !== undefined && Number.isFinite(max) && max >= 1 ? Math.floor(max) : undefined
+  }
+  /** Time that was really recorded. Timers are late in busy or hidden pages, so it comes from the clock. */
+  private get elapsedMs(): number {
+    return this.recordedMs + (this.resumedAt === undefined ? 0 : performance.now() - this.resumedAt)
+  }
+  /** Milliseconds until the shown time changes. */
+  get nextTickMs(): number { return Math.max(1, Math.ceil(1000 - this.elapsedMs % 1000)) }
+  get limitReached(): boolean {
+    const max = this.maxDuration
+    return max !== undefined && this.elapsedMs >= max * 1000
+  }
+
+  connect(): void { this.urls.open() }
+
+  disconnect(): void {
+    this.cancelRecording()
+    this.urls.close()
   }
 
   sync(options: VoiceRecorderOptions): void {
+    if (options.src !== this.options.src) this.srcRemoved = false
     this.options = options
-    if (this.locked && (this.phaseState === 'recording' || this.phaseState === 'paused' || this.phaseState === 'requesting')) {
-      this.cancelRecording()
-    }
-    if (this.rawValue !== this.lastRawValue) {
-      this.lastRawValue = this.rawValue
-      if (this.phaseState !== 'recording' && this.phaseState !== 'paused' && this.phaseState !== 'requesting') {
-        this.phaseState = this.value ? 'recorded' : 'idle'
-      }
-    }
+    if (this.locked) this.cancelRecording()
   }
 
-  setValue(value: string): void {
-    this.internalValue = this.sanitize(value)
-    this.lastRawValue = this.rawValue
+  /** Replaces the uncontrolled voice note from code. */
+  setValue(value: File | null): void {
+    this.internalValue = value
     this.fileError = ''
-    if (this.phaseState !== 'recording' && this.phaseState !== 'paused') {
-      this.phaseState = this.value ? 'recorded' : 'idle'
-    }
   }
 
-  async startRecording(): Promise<MediaDeviceError | null> {
-    if (this.locked) return null
-    this.cancelRecording(false)
+  /** Asks for the microphone. Call it only from a press. `onEnded` runs when the microphone stops by itself. */
+  async startRecording(onEnded?: () => void): Promise<void> {
+    if (this.locked || this.activePhase) return
+    const run = this.run = {}
     this.fileError = ''
     this.deviceErrorReason = null
-    this.phaseState = 'requesting'
+    this.recordedMs = 0
+    this.resumedAt = undefined
+    this.activePhase = 'requesting'
     this.status = this.labels.requesting
-
-    const result = await this.session.open(
-      { audio: true, video: false },
-      { provider: this.options.mediaProvider },
-    )
-    if (!result.ok) {
-      this.phaseState = this.value ? 'recorded' : 'idle'
-      if (result.error.reason !== 'aborted') {
-        this.deviceErrorReason = result.error.reason
-        this.status = describeMicrophoneError(result.error.reason, this.labels)
-      }
-      return result.error
-    }
-
-    const factory = this.options.recorderFactory
-    const engine = factory
-      ? factory(result.stream, this.options.mimeType)
-      : createBrowserVoiceRecorder(result.stream, this.options.mimeType)
-
-    if (!engine) {
-      this.session.stop()
-      this.phaseState = this.value ? 'recorded' : 'idle'
-      this.deviceErrorReason = 'unsupported'
-      this.status = this.labels.errorUnsupported
-      return { reason: 'unsupported' }
-    }
-
-    try {
-      this.recorder = engine
-      this.elapsedSeconds = 0
-      engine.start()
-      this.phaseState = 'recording'
-      this.status = this.labels.recording
-      return null
-    } catch {
-      this.session.stop()
-      this.recorder = null
-      this.phaseState = this.value ? 'recorded' : 'idle'
-      this.deviceErrorReason = 'unknown'
-      this.status = this.labels.errorUnknown
-      return { reason: 'unknown' }
-    }
-  }
-
-  pauseRecording(): boolean {
-    if (this.phaseState !== 'recording' || !this.recorder?.pause) return false
-    this.recorder.pause()
-    this.phaseState = 'paused'
-    this.status = this.labels.paused
-    return true
-  }
-
-  resumeRecording(): boolean {
-    if (this.phaseState !== 'paused' || !this.recorder?.resume) return false
-    this.recorder.resume()
-    this.phaseState = 'recording'
+    const result = await this.session.open({ audio: true, video: false }, { provider: this.options.mediaProvider, onEnded })
+    if (this.run !== run) return
+    if (!result.ok) return this.failDevice(result.error.reason)
+    const engine = startEngine(this.options.recorderFactory ?? createBrowserVoiceRecorder, result.stream, this.options.mimeType)
+    if (!engine) return this.failDevice('unsupported')
+    this.engine = engine
+    this.resumedAt = performance.now()
+    this.activePhase = 'recording'
     this.status = this.labels.recording
-    return true
   }
 
-  /** Advances the elapsed clock by 1 second. Returns true when `maxDuration` is reached. */
-  tickSecond(): boolean {
-    if (this.phaseState !== 'recording') return false
-    this.elapsedSeconds += 1
-    const max = this.maxDuration
-    if (max !== undefined && this.elapsedSeconds >= max) {
-      this.status = this.labels.maxDurationReached
-      return true
-    }
-    return false
+  pauseRecording(): void {
+    if (this.activePhase !== 'recording' || !this.engine?.pause) return
+    this.engine.pause()
+    this.stopClock()
+    this.activePhase = 'paused'
+    this.status = this.labels.paused
   }
 
-  async stopRecording(signal?: AbortSignal): Promise<string | undefined> {
-    const engine = this.recorder
-    this.recorder = null
-    if (!engine) {
-      this.session.stop()
-      this.phaseState = this.value ? 'recorded' : 'idle'
-      return
-    }
-    let blob: Blob | null = null
-    try {
-      blob = await engine.stop()
-    } finally {
-      this.session.stop()
-    }
-    if (signal?.aborted || !blob) {
-      this.phaseState = this.value ? 'recorded' : 'idle'
-      return
-    }
-    const dataUrl = await readBlobAsDataUrl(blob, signal)
-    if (signal?.aborted || !dataUrl || !isSafeMediaUrl(dataUrl, 'audio')) {
-      this.phaseState = this.value ? 'recorded' : 'idle'
-      return
-    }
-    return this.acceptAudio(dataUrl, 'recorded')
+  resumeRecording(): void {
+    if (this.activePhase !== 'paused' || !this.engine?.resume) return
+    this.engine.resume()
+    this.resumedAt = performance.now()
+    this.activePhase = 'recording'
+    this.status = this.labels.recording
   }
 
-  cancelRecording(announce = false): void {
-    const engine = this.recorder
-    this.recorder = null
-    if (engine) {
-      try { engine.cancel?.() } catch { /* ignore */ }
-    }
+  /** Ends the recording, releases the microphone and keeps the result. */
+  async stopRecording(): Promise<File | undefined> {
+    const { engine, run } = this
+    if (this.activePhase === 'requesting') this.cancelRecording()
+    if (!engine || this.activePhase === 'saving') return
+    this.stopClock()
+    const announcement = this.limitReached ? this.labels.maxDurationReached : this.labels.recorded
+    this.activePhase = 'saving'
+    const saved = engine.stop().then(result => result, () => null)
+    // The recorder has everything it needs. The microphone must not stay on while the file is written.
     this.session.stop()
-    this.phaseState = this.value ? 'recorded' : 'idle'
-    if (announce) this.status = this.labels.removed
+    const blob = await saved
+    if (this.run !== run) return
+    this.cancelRecording()
+    if (!blob?.size) return this.reject(this.labels.recordingFailed)
+    return this.keep(namedMediaFile(blob, 'voice-note', 'audio/webm'), announcement)
   }
 
-  acceptAudio(dataUrl: string, source: 'recorded' | 'upload'): string | undefined {
+  /** Drops the current recording and releases the microphone. */
+  cancelRecording(): void {
+    if (!this.activePhase) return
+    const { engine } = this
+    this.engine = null
+    this.run = undefined
+    this.stopClock()
+    if (this.activePhase !== 'saving') engine?.cancel?.()
+    this.activePhase = undefined
+    this.session.stop()
+    this.status = ''
+  }
+
+  /** Accepts a chosen file. It replaces a recording that is still running. */
+  chooseAudio(file: File): File | undefined {
     if (this.locked) return
-    const safe = this.sanitize(dataUrl)
-    if (!safe) {
-      this.fileError = this.labels.invalidFile
-      this.status = this.fileError
-      return
-    }
-    this.fileError = ''
+    this.cancelRecording()
     this.deviceErrorReason = null
-    this.phaseState = 'recorded'
-    return this.commit(safe, source === 'recorded' ? this.labels.recorded : this.labels.uploaded)
+    if (mediaFileProblem(file, { accept: this.accept }) === 'type') return this.reject(this.labels.invalidFile)
+    return this.keep(file, this.labels.uploaded)
   }
 
-  setFileError(): void {
-    this.fileError = this.labels.invalidFile
-    this.status = this.fileError
-  }
-
-  removeAudio(): string | undefined {
-    if (!this.value || this.locked) return
-    this.cancelRecording(false)
-    this.elapsedSeconds = 0
+  removeAudio(): null | undefined {
+    if (this.locked || !this.hasAudio) return
+    this.cancelRecording()
+    this.recordedMs = 0
     this.fileError = ''
-    this.phaseState = 'idle'
-    return this.commit('', this.labels.removed)
+    this.srcRemoved = true
+    this.status = this.labels.removed
+    if (this.options.value === undefined) this.internalValue = null
+    return null
   }
 
   showValidation(): void { this.touched = true }
 
   reset(): void {
-    this.cancelRecording(false)
-    this.internalValue = this.sanitize(this.options.defaultValue)
-    this.lastRawValue = this.rawValue
-    this.elapsedSeconds = 0
+    this.cancelRecording()
+    this.internalValue = this.options.defaultValue ?? null
+    this.srcRemoved = false
+    this.recordedMs = 0
     this.touched = false
     this.fileError = ''
     this.deviceErrorReason = null
-    this.phaseState = this.value ? 'recorded' : 'idle'
     this.status = ''
   }
 
-  dispose(): void {
-    this.cancelRecording(false)
-    this.session.dispose()
+  private stopClock(): void {
+    this.recordedMs = this.elapsedMs
+    this.resumedAt = undefined
   }
 
-  private commit(next: string, announcement: string): string | undefined {
-    if (next === this.value) return
-    if (this.options.value === undefined) {
-      this.internalValue = this.lastRawValue = next
-      this.phaseState = next ? 'recorded' : 'idle'
-    }
+  private failDevice(reason: MediaDeviceErrorReason): void {
+    this.cancelRecording()
+    if (reason !== 'aborted') this.deviceErrorReason = reason
+  }
+
+  private reject(message: string): undefined {
+    this.fileError = message
+    this.status = ''
+  }
+
+  private keep(file: File, announcement: string): File | undefined {
+    const { maxSize } = this.options
+    if (maxSize !== undefined && file.size > maxSize) return this.reject(this.labels.tooLarge(formatFileSize(maxSize)))
+    this.fileError = ''
+    this.srcRemoved = true
     this.status = announcement
-    return next
+    if (this.options.value === undefined) this.internalValue = file
+    return file
   }
 
   get view(): VoiceRecorderView {
-    const {
-      errorMessage, label, ariaLabel, ariaLabelledby, ariaDescribedby, description, required, accept,
-    } = this.options
+    const { errorMessage, label, ariaLabel, ariaLabelledby, ariaDescribedby, description, required } = this.options
     const labels = this.labels
-    const value = this.value
-    const hasAudio = value.length > 0
-    const recording = this.phaseState === 'recording'
-    const paused = this.phaseState === 'paused'
-    const busy = this.phaseState === 'requesting'
+    const { value, hasAudio, maxDuration, phase } = this
+    const saved = value || this.srcRemoved ? '' : this.savedSrc
     const behavior = this.options.validationBehavior ?? (this.noValidate ? 'aria' : 'native')
     const deviceError = this.deviceErrorReason ? describeMicrophoneError(this.deviceErrorReason, labels) : ''
-    const missing = required && !this.locked && !hasAudio ? labels.required : ''
+    const blocker = this.activePhase ? labels.finishFirst : ''
+    const missing = required && !this.locked && !hasAudio && !blocker ? labels.required : ''
     const error = errorMessage || this.fileError || (this.touched || behavior === 'aria' ? missing : '')
     const visibleLabel = !ariaLabelledby && !ariaLabel && !!label
-    const maxDuration = this.maxDuration
+    const seconds = Math.floor(this.elapsedMs / 1000)
+    const durationSeconds = maxDuration === undefined ? seconds : Math.min(maxDuration, seconds)
     return {
       value,
+      src: this.urls.urlOf(value ?? saved),
       hasAudio,
-      phase: this.phaseState,
-      durationSeconds: this.elapsedSeconds,
-      formattedDuration: formatRecordingDuration(this.elapsedSeconds),
+      phase,
+      active: this.activePhase !== undefined,
+      durationSeconds,
+      formattedDuration: formatRecordingDuration(durationSeconds),
       maxDuration,
       formattedMaxDuration: maxDuration !== undefined ? formatRecordingDuration(maxDuration) : '',
-      canPause: Boolean(this.recorder?.pause && this.recorder?.resume),
-      accept: accept ?? 'audio/*',
+      canPause: Boolean(this.engine?.pause && this.engine.resume),
+      accept: this.accept,
       labels,
       groupLabel: ariaLabelledby || visibleLabel ? undefined : ariaLabel || labels.field,
       groupLabelledby: ariaLabelledby || (visibleLabel ? `${this.id}-label` : undefined),
@@ -458,23 +452,27 @@ export class VoiceRecorderState {
       error,
       deviceError,
       behavior,
-      inputRequired: !!required && !hasAudio,
+      inputRequired: !!missing,
+      blocker,
       locked: this.locked,
-      recording,
-      paused,
-      busy,
+      recording: phase === 'recording',
+      paused: phase === 'paused',
       status: this.status,
     }
   }
 }
 
 export function syncVoiceRecorder(root: HTMLElement, view: VoiceRecorderView): void {
-  const hidden = root.querySelector<HTMLInputElement>('.voice-recorder-value')
-  if (hidden && hidden.value !== view.value) hidden.value = view.value
+  syncFileValidity(root.querySelector('.voice-recorder-file'), view)
+  keepFieldFocus(root, focused => {
+    const order = focused.dataset.action === 'resume' ? ['pause'] : ['resume']
+    return [...order, 'stop', 'rerecord', 'record', 'upload'].map(action => `.voice-recorder-button[data-action="${action}"]`)
+  })
 }
 
 export interface VoiceRecorderBinding {
-  onValueChange(value: string): void
+  /** `null` after the voice note was removed. */
+  onValueChange(value: File | null): void
   render(): void
 }
 
@@ -485,97 +483,67 @@ export function connectVoiceRecorder(
 ): () => void {
   const events = new AbortController()
   const { signal } = events
+  const fileInput = () => root.querySelector<HTMLInputElement>('.voice-recorder-file')
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  const clearTimer = () => {
-    if (timer !== undefined) {
-      clearTimeout(timer)
-      timer = undefined
-    }
-  }
-
-  const commit = (value?: string) => {
+  const commit = (value?: File | null) => {
+    if (signal.aborted) return
     syncVoiceRecorder(root, state.view)
     if (value !== undefined) binding.onValueChange(value)
     binding.render()
+    schedule()
   }
+  const finish = (task: Promise<File | undefined | void>) => {
+    commit()
+    void task.then(value => commit(value ?? undefined))
+  }
+  const stop = () => finish(state.stopRecording())
 
-  const scheduleTick = () => {
-    clearTimer()
-    if (signal.aborted || state.phase !== 'recording') return
+  function schedule() {
+    clearTimeout(timer)
+    if (state.phase !== 'recording') return
     timer = setTimeout(() => {
-      timer = undefined
-      if (signal.aborted || state.phase !== 'recording') return
-      const reachedMax = state.tickSecond()
-      commit()
-      if (reachedMax) {
-        void state.stopRecording(signal).then(value => {
-          if (!signal.aborted) commit(value)
-        })
-      } else {
-        scheduleTick()
-      }
-    }, 1000)
+      if (state.phase === 'recording' && state.limitReached) stop()
+      else commit()
+    }, state.nextTickMs)
   }
 
   root.addEventListener('click', event => {
-    const button = event.target instanceof Element ? event.target.closest<HTMLElement>('.voice-recorder-button') : null
+    if (!(event.target instanceof Element)) return
+    // A native file input ignores `readonly`, so opening it must be stopped by hand.
+    if (event.target === fileInput() && state.locked) event.preventDefault()
+    const button = event.target.closest<HTMLElement>('.voice-recorder-button')
     if (!button || state.locked) return
     const action = button.dataset.action
-    if (action === 'record' || action === 'rerecord') {
-      clearTimer()
-      const pending = state.startRecording()
+    if (action === 'record' || action === 'rerecord') finish(state.startRecording(stop))
+    else if (action === 'stop') stop()
+    else if (action === 'upload') fileInput()?.click()
+    else if (action === 'remove') commit(state.removeAudio())
+    else if (action === 'pause') {
+      state.pauseRecording()
       commit()
-      void pending.then(error => {
-        if (signal.aborted) return
-        commit()
-        if (!error && state.phase === 'recording') scheduleTick()
-      })
-    } else if (action === 'pause') {
-      if (state.pauseRecording()) {
-        clearTimer()
-        commit()
-      }
     } else if (action === 'resume') {
-      if (state.resumeRecording()) {
-        commit()
-        scheduleTick()
-      }
-    } else if (action === 'stop') {
-      clearTimer()
-      void state.stopRecording(signal).then(value => {
-        if (!signal.aborted) commit(value)
-      })
-    } else if (action === 'upload') {
-      root.querySelector<HTMLInputElement>('.voice-recorder-file')?.click()
-    } else if (action === 'remove') {
-      clearTimer()
-      commit(state.removeAudio())
+      state.resumeRecording()
+      commit()
     }
   }, { signal })
 
   root.addEventListener('change', event => {
-    const target = event.target
-    if (!(target instanceof HTMLInputElement) || !target.classList.contains('voice-recorder-file')) return
-    const file = target.files?.[0]
-    target.value = ''
-    if (!file || state.locked) return
-    if (file.type && !file.type.startsWith('audio/')) {
-      state.setFileError()
-      commit()
-      return
-    }
-    clearTimer()
-    void readBlobAsDataUrl(file, signal).then(url => {
-      if (signal.aborted) return
-      if (!url) {
-        state.setFileError()
-        commit()
-        return
-      }
-      commit(state.acceptAudio(url, 'upload'))
-    })
+    const input = fileInput()
+    if (!input || event.target !== input) return
+    const file = input.files?.[0]
+    // The field adds the file to the form itself, so choosing the same file again must count as a change.
+    input.value = ''
+    if (file) commit(state.chooseAudio(file))
   }, { signal })
+
+  connectFormFile(root, signal, fileInput, () => state.formFile)
+  // Another tab may be open while someone talks, so only leaving the page ends a recording.
+  connectPageLeave(signal, gone => {
+    if (!gone) return
+    state.cancelRecording()
+    commit()
+  })
 
   connectFieldLifecycle(root, signal, {
     leave: () => {
@@ -587,7 +555,6 @@ export function connectVoiceRecorder(
       commit()
     },
     reset: () => {
-      clearTimer()
       state.reset()
       commit()
     },
@@ -598,9 +565,13 @@ export function connectVoiceRecorder(
     },
   })
 
+  state.connect()
+  // A file gets its address only now.
+  if (state.value) commit()
+
   return () => {
-    clearTimer()
     events.abort()
-    state.cancelRecording(false)
+    clearTimeout(timer)
+    state.disconnect()
   }
 }

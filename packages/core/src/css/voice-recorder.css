@@ -53,6 +53,12 @@
   .voice-recorder[data-radius="lg"] .voice-recorder-panel { border-radius: var(--um-radius-large); }
   .voice-recorder[data-invalid="true"] .voice-recorder-panel { border-color: var(--um-danger); }
 
+  /* The native file input is invisible, so its focus ring goes around the picture it belongs to. */
+  .voice-recorder:has(.voice-recorder-file:focus-visible) .voice-recorder-panel {
+    outline: 2px solid var(--um-focus, Highlight);
+    outline-offset: 2px;
+  }
+
   .voice-recorder-meter {
     display: flex;
     align-items: center;
@@ -81,7 +87,7 @@
   }
 
   .voice-recorder-limit {
-    color: var(--um-foreground-500);
+    color: var(--um-foreground-600);
   }
 
   .voice-recorder-empty {
@@ -159,14 +165,11 @@
     font-size: var(--um-font-size-tiny);
     color: var(--um-danger-700);
   }
+  /* Visible, because everyone must be able to see that the microphone is on. */
   .voice-recorder-status {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    min-block-size: 1.25rem;
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
   }
 
   @media (pointer: coarse) {
@@ -186,6 +189,6 @@
   @media (forced-colors: active) {
     .voice-recorder-panel { border-color: CanvasText; }
     .voice-recorder-button { border: 1px solid ButtonText; }
-    .voice-recorder-indicator { border: 1px solid CanvasText; }
+    .voice-recorder-indicator { border: 1px solid CanvasText; forced-color-adjust: none; }
   }
 }

@@ -140,6 +140,10 @@
     font-size: var(--um-font-size-tiny);
   }
 
+  .barcode-scanner-hint {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
   .barcode-scanner-description {
     font-size: var(--um-font-size-tiny);
     color: var(--um-foreground-600);
@@ -148,14 +152,20 @@
     font-size: var(--um-font-size-tiny);
     color: var(--um-danger-700);
   }
+  /* Visible, because everyone must be able to see that the camera is on. */
   .barcode-scanner-status {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    min-block-size: 1.25rem;
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+  .barcode-scanner[data-scanning="true"] .barcode-scanner-status::before {
+    content: "";
+    display: inline-block;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    margin-inline-end: 0.375rem;
+    border-radius: var(--um-radius-full);
+    background-color: var(--um-danger);
   }
 
   @media (pointer: coarse) {
@@ -180,6 +190,7 @@
     .barcode-scanner-viewport,
     .barcode-scanner-input { border-color: CanvasText; }
     .barcode-scanner-reticle { border-color: Highlight; }
+    .barcode-scanner-status::before { forced-color-adjust: none; }
     .barcode-scanner-button { border: 1px solid ButtonText; }
     .barcode-scanner-button[aria-disabled="true"] { color: GrayText; opacity: 1; }
   }

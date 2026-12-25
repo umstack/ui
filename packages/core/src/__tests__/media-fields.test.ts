@@ -1,260 +1,209 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  clampCrop,
-  defaultCropForImage,
-  formatImageCropValue,
-  ImageCropperState,
-  moveCrop,
-  normalizeRotation,
-  parseImageCropValue,
-  rotateCrop,
-} from '../image-cropper.js'
+  createFakeStream,
+  installMediaFakes,
+  namedPicture,
+  pictureFile,
+  readDrawing,
+  readText,
+} from '../../test-support/media-fakes.js'
+import type { MediaFakes } from '../../test-support/media-fakes.js'
 import { CameraCaptureState } from '../camera-capture.js'
-import { formatRecordingDuration, VoiceRecorderState } from '../voice-recorder.js'
-import { BarcodeScannerState } from '../barcode-scanner.js'
 import {
-  arrowHeadPoints,
-  formatImageAnnotations,
+  annotationsToFile,
+  annotationTextLines,
   ImageAnnotatorState,
-  parseImageAnnotations,
+  normalizeImageAnnotations,
 } from '../image-annotator.js'
-import type { MediaDeviceProvider } from '../media-device.js'
+import type { ImageAnnotationDocument } from '../image-annotator.js'
+import { clampCrop, cropImageToFile, cropPixels, flipCrop, normalizeImageCrop, rotateCrop } from '../image-cropper.js'
+import type { ImageCropValue } from '../image-cropper.js'
+import { redrawPicture } from '../media-canvas.js'
+import { createBrowserVoiceRecorder, formatRecordingDuration } from '../voice-recorder.js'
 
-const sampleImage = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII='
-const sampleAudio = 'data:audio/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwH/////////'
+let fakes: MediaFakes
+beforeEach(() => { fakes = installMediaFakes() })
+afterEach(() => {
+  fakes.restore()
+  vi.unstubAllGlobals()
+})
 
-function fakeStream() {
-  const stop = vi.fn()
-  const stream = { getTracks: () => [{ stop }] } as unknown as MediaStream
-  return { stream, stop }
-}
+const crop = (part: Partial<ImageCropValue> = {}): ImageCropValue =>
+  ({ source: '/a.png', x: 0, y: 0, width: 1, height: 1, rotation: 0, flipX: false, ...part })
 
-describe('ImageCropper core state and math', () => {
-  it('clamps bounds, aspect ratios, zoom, and rotation cleanly', () => {
-    expect(normalizeRotation(-90)).toBe(270)
-    expect(normalizeRotation(450)).toBe(90)
-    const square = clampCrop({ src: sampleImage, x: 0.9, y: 0.9, width: 0.6, height: 0.2, zoom: 9, rotation: 90 }, { aspectRatio: 1, maxZoom: 3 })
-    expect(square).toEqual({ src: sampleImage, x: 0.4, y: 0.4, width: 0.6, height: 0.6, rotation: 90, zoom: 3, flipX: false })
-    const moved = moveCrop(square, -2, 0.2)
-    expect([moved.x, moved.y]).toEqual([0, 0.4])
-    expect(rotateCrop(square, 90).rotation).toBe(180)
+describe('crop rules', () => {
+  it('keeps the frame on whole pixels inside the picture and the shape exact', () => {
+    const size = { width: 1000, height: 600 }
+    const square = clampCrop({ source: '/a.png' }, { aspectRatio: 1, size })
+    expect(cropPixels(square, size)).toEqual({ x: 200, y: 0, width: 600, height: 600 })
+    const wide = clampCrop({ source: '/a.png', x: 0.95, y: 0.95, width: 0.5, height: 0.5 }, { aspectRatio: 16 / 9, size })
+    expect(cropPixels(wide, size)).toEqual({ x: 500, y: 319, width: 500, height: 281 })
+    const tiny = clampCrop({ source: '/a.png', x: Number.NaN, width: -3, height: 0 }, { size: { width: 3, height: 3 } })
+    expect(cropPixels(tiny, { width: 3, height: 3 })).toEqual({ x: 1, y: 1, width: 1, height: 1 })
   })
 
-  it('rejects scriptable URLs and malformed JSON when parsing', () => {
-    expect(parseImageCropValue('not json')).toBeNull()
-    expect(parseImageCropValue(JSON.stringify({ src: 'javascript:alert(1)' }))).toBeNull()
-    const valid = formatImageCropValue(defaultCropForImage(sampleImage))
-    expect(parseImageCropValue(valid)?.src).toBe(sampleImage)
+  it('comes back to the same crop after four quarter turns and after two flips', () => {
+    for (const flipX of [false, true]) {
+      const start = crop({ x: 0.25, y: 0.5, width: 0.5, height: 0.25, flipX })
+      let turned = start
+      for (let turn = 0; turn < 4; turn++) turned = rotateCrop(turned, 90)
+      expect(turned).toEqual(start)
+      expect(rotateCrop(rotateCrop(start, 90), -90)).toEqual(start)
+      expect(flipCrop(flipCrop(start))).toEqual(start)
+    }
   })
 
-  it('supports rotate, flip, zoom, reset, and Ukrainian labels', () => {
-    const state = new ImageCropperState('crop-1', {
-      src: sampleImage,
-      labels: { rotated: deg => `Повернуто на ${deg}°`, cropReset: 'Обрізку скинуто' },
-    })
-    expect(state.view.hasImage).toBe(true)
-    const rotated = state.rotate(90)
-    expect(rotated).toBeTruthy()
-    expect(state.view.rotation).toBe(90)
-    expect(state.view.status).toBe('Повернуто на 90°')
-    state.toggleFlipX()
-    expect(state.view.flipX).toBe(true)
-    state.setZoom(2.5)
-    expect(state.view.zoomPercent).toBe(250)
-    state.resetCrop()
-    expect([state.view.rotation, state.view.flipX, state.view.zoom, state.view.status]).toEqual([0, false, 1, 'Обрізку скинуто'])
+  it('reads stored crops and refuses unsafe or broken ones', () => {
+    expect(normalizeImageCrop({ source: ' /a.png ', x: 2, width: 0.5, rotation: 91 })).toEqual(crop({ x: 0.5, width: 0.5, rotation: 90 }))
+    for (const bad of [null, 'text', {}, { source: 7 }, { source: 'javascript:alert(1)' }, { source: 'data:text/html,x' }]) {
+      expect(normalizeImageCrop(bad)).toBeNull()
+    }
   })
 })
 
-describe('CameraCapture core state', () => {
-  it('never asks for camera access until openCamera is called, handles denial/no-device/insecure, and stops tracks on close', async () => {
-    const { stream, stop } = fakeStream()
-    const getUserMedia = vi.fn().mockResolvedValue(stream)
-    const provider: MediaDeviceProvider = { isSecureContext: true, getUserMedia }
-    const state = new CameraCaptureState('cam-1', { mediaProvider: provider })
-    expect(getUserMedia).not.toHaveBeenCalled()
-
-    const err = await state.openCamera()
-    expect(err).toBeNull()
-    expect(getUserMedia).toHaveBeenCalledOnce()
-    expect(state.view.cameraActive).toBe(true)
-
-    state.closeCamera()
-    expect(stop).toHaveBeenCalledOnce()
-    expect(state.view.cameraActive).toBe(false)
-
-    // Insecure context never calls getUserMedia
-    const insecureGetUserMedia = vi.fn()
-    const insecureState = new CameraCaptureState('cam-2', {
-      mediaProvider: { isSecureContext: false, getUserMedia: insecureGetUserMedia },
-    })
-    const insecureErr = await insecureState.openCamera()
-    expect(insecureErr?.reason).toBe('insecure')
-    expect(insecureGetUserMedia).not.toHaveBeenCalled()
-    expect(insecureState.view.deviceError).toContain('HTTPS')
-
-    // Refusal and no-device
-    const deniedState = new CameraCaptureState('cam-3', {
-      mediaProvider: {
-        isSecureContext: true,
-        getUserMedia: vi.fn().mockRejectedValue(Object.assign(new Error('no'), { name: 'NotAllowedError' })),
-      },
-    })
-    expect((await deniedState.openCamera())?.reason).toBe('denied')
-    expect(deniedState.view.deviceError).toContain('denied')
-
-    const missingState = new CameraCaptureState('cam-4', {
-      mediaProvider: {
-        isSecureContext: true,
-        getUserMedia: vi.fn().mockRejectedValue(Object.assign(new Error('none'), { name: 'NotFoundError' })),
-      },
-    })
-    expect((await missingState.openCamera())?.reason).toBe('not-found')
-    expect(missingState.view.deviceError).toContain('No camera')
+describe('picture export', () => {
+  it('makes the same crop without a form and frees the address of the file', async () => {
+    const source = pictureFile('team.png', namedPicture(4, 2))
+    const result = await cropImageToFile(crop({ source, x: 0.25, width: 0.5, rotation: 180 }), { type: 'image/jpeg' })
+    if (!result.ok) throw new Error(result.reason)
+    expect([result.file.name, result.file.type]).toEqual(['team.jpg', 'image/jpeg'])
+    expect((await readDrawing(result.file)).pixels).toEqual(['c2 b2', 'c1 b1'])
+    expect(fakes.liveUrls()).toEqual([])
   })
 
-  it('rejects unsafe photo URLs and stops tracks on photo acceptance', async () => {
-    const { stream, stop } = fakeStream()
-    const state = new CameraCaptureState('cam-5', {
-      mediaProvider: { isSecureContext: true, getUserMedia: vi.fn().mockResolvedValue(stream) },
-    })
-    await state.openCamera()
-    expect(state.acceptPhoto('javascript:alert(1)', 'upload')).toBeUndefined()
-    expect(state.acceptPhoto(sampleImage, 'camera')).toBe(sampleImage)
-    expect(stop).toHaveBeenCalledOnce()
-    expect(state.view.phase).toBe('captured')
+  it('tells a picture that forbids copies from one that cannot be read', async () => {
+    fakes.publish('https://other.example/a.png', namedPicture(4, 2), { open: false })
+    const doc: ImageAnnotationDocument = { source: 'https://other.example/a.png', width: 1000, height: 500, items: [] }
+    expect(await cropImageToFile(crop({ source: 'https://other.example/a.png' }))).toEqual({ ok: false, reason: 'blocked' })
+    expect(await annotationsToFile(doc)).toEqual({ ok: false, reason: 'blocked' })
+    expect(await annotationsToFile({ ...doc, source: pictureFile('broken.png') })).toEqual({ ok: false, reason: 'load' })
+    expect(fakes.liveUrls()).toEqual([])
+  })
+
+  it('redraws a photo, which leaves its hidden data behind', async () => {
+    const result = await redrawPicture(pictureFile('beach.jpg', namedPicture(400, 200), 'image/jpeg'), { maxDimension: 20 })
+    if (!result.ok) throw new Error(result.reason)
+    expect(await readDrawing(result.file)).toMatchObject({ width: 20, height: 10 })
+    expect(await readText(result.file)).not.toContain('bytes of beach.jpg')
   })
 })
 
-describe('VoiceRecorder core state', () => {
-  it('formats durations cleanly and records/pauses/stops while releasing microphone tracks', async () => {
-    expect(formatRecordingDuration(0)).toBe('00:00')
-    expect(formatRecordingDuration(65)).toBe('01:05')
-    expect(formatRecordingDuration(-5)).toBe('00:00')
+describe('annotation rules', () => {
+  const stored = (items: unknown[]) => normalizeImageAnnotations({ source: '/a.png', width: 1000, height: 500, items })
+  const text = (value: string, x = 0, y = 100) => ({ id: 't', kind: 'text' as const, x, y, text: value, color: '#000', fontSize: 28 })
 
-    const { stream, stop } = fakeStream()
-    let engineState: 'inactive' | 'recording' | 'paused' = 'inactive'
-    const state = new VoiceRecorderState('voice-1', {
-      maxDuration: 2,
-      mediaProvider: { isSecureContext: true, getUserMedia: vi.fn().mockResolvedValue(stream) },
-      recorderFactory: () => ({
-        get state() { return engineState },
-        start() { engineState = 'recording' },
-        pause() { engineState = 'paused' },
-        resume() { engineState = 'recording' },
-        async stop() {
-          engineState = 'inactive'
-          return new Blob(['audio'], { type: 'audio/webm' })
-        },
-      }),
-    })
-
-    expect(await state.startRecording()).toBeNull()
-    expect(state.view.phase).toBe('recording')
-    expect(state.pauseRecording()).toBe(true)
-    expect(state.view.phase).toBe('paused')
-    expect(state.resumeRecording()).toBe(true)
-    expect(state.tickSecond()).toBe(false)
-    expect(state.view.formattedDuration).toBe('00:01')
-    expect(state.tickSecond()).toBe(true)
-    const recorded = await state.stopRecording()
-    expect(recorded).toMatch(/^data:audio\/webm;base64,/)
-    expect(stop).toHaveBeenCalledOnce()
-    expect(state.view.phase).toBe('recorded')
+  it('drops unsafe parts of stored marks and gives every mark its own id', () => {
+    const clean = stored([
+      { id: 'a', kind: 'path', path: 'M0 0L10 10', color: 'url(#x)', strokeWidth: 900 },
+      { id: 'b', kind: 'path', path: 'M0 0"/><script>', color: '#fff', strokeWidth: 4 },
+      { id: 'a', kind: 'rect', x: 900, y: 0, width: 500, height: 10, color: '#ffffff', strokeWidth: 2 },
+      { id: 'c', kind: 'iframe' },
+      null,
+      text('   '),
+    ])!
+    expect(clean.items).toEqual([
+      { id: 'a', kind: 'path', path: 'M0 0L10 10', color: '#e11d48', strokeWidth: 24 },
+      { id: 'item-2', kind: 'rect', x: 900, y: 0, width: 100, height: 10, color: '#ffffff', strokeWidth: 2 },
+    ])
+    expect(normalizeImageAnnotations({ source: 'javascript:alert(1)', width: 1, height: 1, items: [] })).toBeNull()
+    expect(normalizeImageAnnotations({ source: '/a.png', width: 0, height: 1, items: [] })).toBeNull()
   })
 
-  it('allows audio upload fallback without a microphone and handles denial', async () => {
-    const state = new VoiceRecorderState('voice-2', {
-      mediaProvider: {
-        isSecureContext: true,
-        getUserMedia: vi.fn().mockRejectedValue(Object.assign(new Error('denied'), { name: 'NotAllowedError' })),
-      },
-    })
-    expect((await state.startRecording())?.reason).toBe('denied')
-    expect(state.view.deviceError).toContain('denied')
-    expect(state.acceptAudio(sampleAudio, 'upload')).toBe(sampleAudio)
-    expect(state.view.hasAudio).toBe(true)
-  })
-})
-
-describe('BarcodeScanner core state', () => {
-  it('supports manual typing without a camera and stops camera on non-continuous scan', async () => {
-    const { stream, stop } = fakeStream()
-    const state = new BarcodeScannerState('scan-1', {
-      mediaProvider: { isSecureContext: true, getUserMedia: vi.fn().mockResolvedValue(stream) },
-      detect: async () => [{ rawValue: 'UA-2026-001', format: 'qr_code' }],
-    })
-    expect(state.input('MANUAL-42')).toBe('MANUAL-42')
-    expect(state.value).toBe('MANUAL-42')
-
-    expect(await state.startScan()).toBeNull()
-    expect(state.view.scanning).toBe(true)
-    expect(state.acceptScan({ rawValue: 'UA-2026-001', format: 'qr_code' })).toBe('UA-2026-001')
-    expect(state.view.scanning).toBe(false)
-    expect(stop).toHaveBeenCalledOnce()
-    expect(state.view.lastFormat).toBe('qr_code')
+  it('wraps long notes inside the picture without losing a letter', () => {
+    const size = { width: 300, height: 200 }
+    const note = 'Довгий підпис про тріщину на лівій стійці Надзвичайнодовгеслововодинрядок'
+    const lines = annotationTextLines(text(note, 100, 190), size)
+    expect(lines.map(line => line.text).join('').replaceAll(' ', '')).toBe(note.replaceAll(' ', ''))
+    expect(Math.max(...lines.map(line => line.text.length)) * 28 * 0.58).toBeLessThanOrEqual(200)
+    expect(new Set(lines.map(line => line.x))).toEqual(new Set([100]))
+    // Moved up, so that a short note at the bottom edge stays visible as a whole.
+    const [first, second] = annotationTextLines(text('один два три чотири', 100, 199), size)
+    expect(first!.y).toBeLessThan(second!.y)
+    expect(second!.y).toBeLessThanOrEqual(200)
   })
 
-  it('reports unsupported detector without opening the camera', async () => {
-    const getUserMedia = vi.fn()
-    const state = new BarcodeScannerState('scan-2', {
-      mediaProvider: { isSecureContext: true, getUserMedia },
-    })
-    const err = await state.startScan()
-    expect(err?.reason).toBe('unsupported')
-    expect(getUserMedia).not.toHaveBeenCalled()
+  it('stops at 200 marks and says so', () => {
+    const items = Array.from({ length: 200 }, (_, index) => ({ ...text('x'), id: `n${index}` }))
+    const state = new ImageAnnotatorState('ann', { defaultValue: { source: '/a.png', width: 1000, height: 500, items } })
+    state.imageLoaded({ width: 1000, height: 500 })
+    expect(state.addTextNote('one more')).toBeUndefined()
+    expect(state.view.status).toBe('No more marks can be added.')
+  })
+
+  it('starts a new history when the owner sets another value', () => {
+    const doc = (value: string): ImageAnnotationDocument => ({ source: '/a.png', width: 1000, height: 500, items: [text(value)] })
+    const state = new ImageAnnotatorState('ann', { value: doc('one') })
+    state.imageLoaded({ width: 1000, height: 500 })
+    const requested = state.addTextNote('two')!
+    state.sync({ value: requested })
+    expect(state.view.canUndo).toBe(true)
+    state.sync({ value: doc('from the server') })
+    expect(state.view.canUndo).toBe(false)
   })
 })
 
-describe('ImageAnnotator core state', () => {
-  it('draws strokes, arrows, rectangles, adds Ukrainian text notes, and supports undo/redo/remove', () => {
-    const state = new ImageAnnotatorState('ann-1', { src: sampleImage })
-    state.startPointer(10, 20)
-    state.movePointer(40, 50)
-    const first = state.endPointer()
-    expect(first).toBeTruthy()
-    expect(state.view.items).toHaveLength(1)
+describe('files on a server', () => {
+  it('creates no object address before the field is connected', () => {
+    const state = new CameraCaptureState('cam', { defaultValue: pictureFile('a.png') })
+    expect([state.view.src, state.view.hasPhoto]).toEqual(['', true])
+    expect(fakes.liveUrls()).toEqual([])
+  })
+})
 
-    state.setTool('arrow')
-    state.startPointer(20, 20)
-    state.movePointer(120, 80)
-    state.endPointer()
-    expect(state.view.items[1]?.kind).toBe('arrow')
-    expect(arrowHeadPoints(20, 20, 120, 80)).toContain('120,80')
+describe('browser voice recorder', () => {
+  class FakeMediaRecorder extends EventTarget {
+    static isTypeSupported = (type: string) => type === 'audio/mp4'
+    static last: FakeMediaRecorder
+    state = 'inactive'
+    readonly mimeType: string
+    constructor(_stream: MediaStream, options: { mimeType?: string }) {
+      super()
+      this.mimeType = options.mimeType ?? 'audio/webm;codecs=opus'
+      FakeMediaRecorder.last = this
+    }
+    start() { this.state = 'recording' }
+    pause() { this.state = 'paused' }
+    resume() { this.state = 'recording' }
+    stop() { this.state = 'inactive' }
+    finish(...texts: string[]) {
+      this.state = 'inactive'
+      for (const text of texts) this.dispatchEvent(Object.assign(new Event('dataavailable'), { data: new Blob([text]) }))
+      this.dispatchEvent(new Event('stop'))
+    }
+  }
 
-    state.setTool('rect')
-    state.startPointer(200, 100)
-    state.movePointer(300, 180)
-    state.endPointer()
-    expect(state.view.items[2]?.kind).toBe('rect')
+  it('asks only for a type the browser can write and keeps the type it really used', async () => {
+    vi.stubGlobal('MediaRecorder', FakeMediaRecorder)
+    const { stream } = createFakeStream()
+    const plain = createBrowserVoiceRecorder(stream, 'audio/ogg')!
+    plain.start()
+    const first = plain.stop()
+    FakeMediaRecorder.last.finish('a', 'b')
+    expect([(await first)!.type, await readText((await first)!)]).toEqual(['audio/webm;codecs=opus', 'ab'])
 
-    state.addTextNote('Пошкодження тут')
-    expect(state.view.items[3]).toMatchObject({ kind: 'text', text: 'Пошкодження тут' })
-
-    state.undo()
-    expect(state.view.items).toHaveLength(3)
-    state.redo()
-    expect(state.view.items).toHaveLength(4)
-
-    const textId = state.view.items[3]!.id
-    state.removeItem(textId)
-    expect(state.view.items).toHaveLength(3)
-    state.clear()
-    expect(state.value).toBe('')
+    createBrowserVoiceRecorder(stream, 'audio/mp4')
+    expect(FakeMediaRecorder.last.mimeType).toBe('audio/mp4')
   })
 
-  it('sanitizes foreign or unsafe JSON payloads', () => {
-    expect(parseImageAnnotations('invalid')).toBeNull()
-    expect(parseImageAnnotations(JSON.stringify({
-      src: 'javascript:alert(1)',
-      items: [{ id: '1', kind: 'path', path: 'M0 0; alert(1)', color: 'red', strokeWidth: 3 }],
-    }))).toBeNull()
-    const clean = parseImageAnnotations(formatImageAnnotations({
-      src: sampleImage,
-      width: 800,
-      height: 500,
-      items: [{ id: 't1', kind: 'text', x: 50, y: 60, text: 'Привіт', color: '#006fee', fontSize: 22 }],
-    }))
-    expect(clean?.items).toHaveLength(1)
+  it('keeps the sound when the recorder stopped by itself before anyone asked', async () => {
+    vi.stubGlobal('MediaRecorder', FakeMediaRecorder)
+    const engine = createBrowserVoiceRecorder(createFakeStream().stream)!
+    engine.start()
+    FakeMediaRecorder.last.finish('kept')
+    expect(await readText((await engine.stop())!)).toBe('kept')
+
+    const silent = createBrowserVoiceRecorder(createFakeStream().stream)!
+    silent.start()
+    FakeMediaRecorder.last.finish()
+    expect(await silent.stop()).toBeNull()
+  })
+
+  it('returns null where recording does not exist', () => {
+    vi.stubGlobal('MediaRecorder', undefined)
+    expect(createBrowserVoiceRecorder(createFakeStream().stream)).toBeNull()
+  })
+
+  it('formats durations', () => {
+    expect([0, 65, -5, Number.NaN, 3661].map(formatRecordingDuration)).toEqual(['00:00', '01:05', '00:00', '00:00', '61:01'])
   })
 })

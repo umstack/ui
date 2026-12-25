@@ -308,29 +308,26 @@ export {
   createMediaDeviceSession,
   isSafeMediaUrl,
   MediaDeviceSession,
-  readBlobAsDataUrl,
   requestMediaStream,
   stopMediaStream,
 } from './media-device.js'
 export type {
   MediaDeviceError,
   MediaDeviceErrorReason,
-  MediaDeviceKind,
   MediaDeviceProvider,
   MediaStreamRequestResult,
   RequestMediaStreamOptions,
 } from './media-device.js'
+export { redrawPicture } from './media-canvas.js'
+export type { MediaExportOptions, MediaExportResult, PictureSize } from './media-canvas.js'
+export type { MediaFileSource } from './media-file.js'
 export {
   clampCrop,
   connectImageCropper,
-  cropImageToBlob,
-  defaultCropForImage,
-  formatImageCropValue,
+  cropImageToFile,
+  cropPixels,
   ImageCropperState,
-  moveCrop,
-  normalizeRotation,
-  parseImageCropValue,
-  rotateCrop,
+  normalizeImageCrop,
   syncImageCropper,
 } from './image-cropper.js'
 export type {
@@ -394,22 +391,21 @@ export type {
   BarcodeScanResult,
 } from './barcode-scanner.js'
 export {
-  annotatorHeight,
-  annotatorWidth,
+  annotationsToFile,
   arrowHeadPoints,
   connectImageAnnotator,
   defaultAnnotatorColors,
-  describeAnnotationItem,
-  formatImageAnnotations,
   ImageAnnotatorState,
-  parseImageAnnotations,
+  normalizeImageAnnotations,
   syncImageAnnotator,
 } from './image-annotator.js'
 export type {
   AnnotationColorSwatch,
+  AnnotationTextLine,
   AnnotationTool,
   ImageAnnotationDocument,
   ImageAnnotationItem,
+  ImageAnnotationViewItem,
   ImageAnnotatorBinding,
   ImageAnnotatorLabels,
   ImageAnnotatorOptions,

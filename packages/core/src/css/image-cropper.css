@@ -34,11 +34,9 @@
     position: relative;
     box-sizing: border-box;
     overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
     min-block-size: 14rem;
-    aspect-ratio: 16 / 10;
     border: var(--um-border-width-medium) solid transparent;
     border-radius: var(--um-radius-medium);
     background-color: var(--um-default-100);
@@ -56,15 +54,31 @@
   .image-cropper[data-radius="lg"] .image-cropper-stage { border-radius: var(--um-radius-large); }
   .image-cropper[data-invalid="true"] .image-cropper-stage { border-color: var(--um-danger); }
 
+  /* The native file input is invisible, so its focus ring goes around the picture it belongs to. */
+  .image-cropper:has(.image-cropper-file:focus-visible) .image-cropper-stage {
+    outline: 2px solid var(--um-focus, Highlight);
+    outline-offset: 2px;
+  }
+
+  /* Exactly as large as the shown picture, so a part of this box is the same part of the picture. */
+  .image-cropper-canvas {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    inline-size: min(100%, 28rem * var(--image-cropper-ratio, 1.6));
+    aspect-ratio: var(--image-cropper-ratio, 1.6);
+  }
+
   .image-cropper-image {
     display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: contain;
+    grid-area: 1 / 1;
+    max-inline-size: none;
+    max-block-size: none;
     pointer-events: none;
     user-select: none;
+    -webkit-user-select: none;
     transform-origin: center;
-    transition: transform 120ms ease-out;
   }
 
   .image-cropper-frame {
@@ -75,11 +89,34 @@
     box-shadow: 0 0 0 9999px color-mix(in srgb, var(--um-foreground) 40%, transparent);
     cursor: move;
     touch-action: none;
+    /* The box cuts off everything outside the picture, a ring around the frame too. */
+    &:focus-visible { outline-offset: -4px !important; }
   }
-  .image-cropper:is([data-disabled="true"], [data-readonly="true"]) .image-cropper-frame {
+  .image-cropper-handle {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    cursor: nwse-resize;
+    touch-action: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-end: 0;
+      inline-size: 0.75rem;
+      block-size: 0.75rem;
+      background-color: var(--um-primary);
+      border-start-start-radius: var(--um-radius-small);
+    }
+  }
+  .image-cropper:is([data-disabled="true"], [data-readonly="true"]) :is(.image-cropper-frame, .image-cropper-handle) {
     cursor: default;
     touch-action: auto;
   }
+  .image-cropper:is([data-disabled="true"], [data-readonly="true"]) .image-cropper-handle { display: none; }
 
   .image-cropper-empty {
     padding: 1.5rem;
@@ -95,18 +132,25 @@
     gap: 0.5rem;
   }
 
-  .image-cropper-zoom-field {
+  .image-cropper-size-field {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
     font-size: var(--um-font-size-small);
     color: var(--um-foreground-600);
-    margin-inline-start: auto;
   }
 
-  .image-cropper-zoom {
+  .image-cropper-size {
     inline-size: 7.5rem;
+    min-block-size: 1.5rem;
+    margin: 0;
     accent-color: var(--um-primary);
+  }
+
+  .image-cropper-result {
+    font-size: var(--um-font-size-small);
+    font-variant-numeric: tabular-nums;
+    color: var(--um-foreground-600);
   }
 
   .image-cropper-button {
@@ -170,11 +214,15 @@
       min-block-size: 2.75rem;
       min-inline-size: 2.75rem;
     }
+    .image-cropper-size { min-block-size: 2.75rem; }
+    .image-cropper-handle {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .image-cropper-stage,
-    .image-cropper-image,
     .image-cropper-button {
       transition: none;
     }
@@ -183,6 +231,7 @@
   @media (forced-colors: active) {
     .image-cropper-stage { border-color: CanvasText; }
     .image-cropper-frame { border-color: Highlight; box-shadow: none; }
+    .image-cropper-handle::after { background-color: Highlight; forced-color-adjust: none; }
     .image-cropper-button { border: 1px solid ButtonText; }
     .image-cropper-button[aria-disabled="true"] { color: GrayText; opacity: 1; }
   }
