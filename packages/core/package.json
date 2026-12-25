@@ -134,6 +134,14 @@
     "./plural": {
       "types": "./dist/plural.d.ts",
       "import": "./dist/plural.js"
+    },
+    "./amount-in-words": {
+      "types": "./dist/amount-in-words.d.ts",
+      "import": "./dist/amount-in-words.js"
+    },
+    "./transliterate": {
+      "types": "./dist/transliterate.d.ts",
+      "import": "./dist/transliterate.js"
     }
   },
   "sideEffects": [

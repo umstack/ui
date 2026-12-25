@@ -314,3 +314,6 @@ export { compareUkrainian, createUkrainianCollator, sortUkrainian } from './ukra
 export type { CompareUkrainianOptions } from './ukrainian-sort.js'
 export { createPluralizer, formatPlural, selectPluralForm } from './plural.js'
 export type { PluralCategory, PluralForms, PluralizeOptions } from './plural.js'
+export { amountInWords } from './amount-in-words.js'
+export type { AmountInWordsCurrency, AmountInWordsLocale, AmountInWordsOptions } from './amount-in-words.js'
+export { transliterateUkrainian } from './transliterate.js'
