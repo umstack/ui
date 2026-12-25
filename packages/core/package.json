@@ -122,7 +122,13 @@
     "./css/product-tour": "./dist/product-tour.css",
     "./css/kanban": "./dist/kanban.css",
     "./css/chat-message": "./dist/chat-message.css",
-    "./css/file-viewer": "./dist/file-viewer.css"
+    "./css/file-viewer": "./dist/file-viewer.css",
+    "./css/json-viewer": "./dist/json-viewer.css",
+    "./css/log-viewer": "./dist/log-viewer.css",
+    "./css/code-block": "./dist/code-block.css",
+    "./css/markdown-viewer": "./dist/markdown-viewer.css",
+    "./css/formula-viewer": "./dist/formula-viewer.css",
+    "./css/expandable-text": "./dist/expandable-text.css"
   },
   "sideEffects": [
     "*.css"

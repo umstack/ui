@@ -302,3 +302,50 @@ export type {
   FileViewerTool,
   FileViewerView,
 } from './file-viewer.js'
+
+export { highlightCode, normalizeCodeLanguage, parseLineRange } from './highlight.js'
+export type { HighlightCodeOptions, HighlightLanguage, HighlightLine, HighlightToken, HighlightTokenType } from './highlight.js'
+export { parseMarkdown, sanitizeMarkdownUrl } from './markdown.js'
+export type {
+  MarkdownAlign,
+  MarkdownBlock,
+  MarkdownDocument,
+  MarkdownInline,
+  MarkdownListItem,
+  MarkdownParseOptions,
+  SanitizedUrl,
+  SanitizeUrlOptions,
+} from './markdown.js'
+export { formulaToSpokenText, parseFormula } from './formula.js'
+export type { FormulaParseOptions, FormulaParseResult, MathNode } from './formula.js'
+export {
+  buildJsonTree,
+  initialExpandedPaths,
+  JsonViewerController,
+  jsonViewerLabels,
+  resolveJsonInput,
+  safeJsonStringify,
+} from './json-viewer.js'
+export type { JsonTreeNode, JsonValueKind, JsonViewerLabels, JsonViewerOptions } from './json-viewer.js'
+export {
+  ALL_LOG_LEVELS,
+  countLogLevels,
+  filterLogEntries,
+  LogViewerController,
+  logViewerLabels,
+  parseLogLines,
+} from './log-viewer.js'
+export type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from './log-viewer.js'
+export { CodeBlockController, codeBlockLabels } from './code-block.js'
+export type { CodeBlockLabels, CodeBlockOptions } from './code-block.js'
+export { MarkdownViewerController, markdownViewerLabels } from './markdown-viewer.js'
+export type { MarkdownViewerLabels, MarkdownViewerOptions } from './markdown-viewer.js'
+export { FormulaViewerController, formulaViewerLabels } from './formula-viewer.js'
+export type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from './formula-viewer.js'
+export {
+  estimateTextOverflow,
+  ExpandableTextController,
+  expandableTextLabels,
+  truncateExpandableText,
+} from './expandable-text.js'
+export type { ExpandableTextLabels, ExpandableTextOptions } from './expandable-text.js'

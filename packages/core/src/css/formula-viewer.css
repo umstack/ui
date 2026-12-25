@@ -1,0 +1,131 @@
+@layer components {
+  .formula-viewer {
+    position: relative;
+    box-sizing: border-box;
+    color: var(--um-foreground);
+
+    & [hidden] { display: none; }
+
+    &[data-display="inline"] {
+      display: inline-flex;
+      align-items: baseline;
+      vertical-align: baseline;
+    }
+
+    &[data-display="block"] {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      inline-size: 100%;
+      min-inline-size: 0;
+      padding: 0.875rem 1rem;
+      border: 1px solid var(--um-divider);
+      border-radius: var(--um-radius-medium);
+      background: var(--um-content1);
+    }
+
+    &[data-invalid="true"][data-display="block"] {
+      border-color: var(--um-danger);
+    }
+  }
+
+  .formula-viewer-stage {
+    /* rtl: mathematical notation reads left-to-right */
+    direction: ltr;
+    display: block;
+    overflow-x: auto;
+    font-size: 1.125em;
+    line-height: 1.5;
+
+    & math[display="block"] {
+      display: block;
+      text-align: center;
+    }
+  }
+
+  .formula-viewer[data-display="inline"] .formula-viewer-stage {
+    display: inline;
+    font-size: inherit;
+    overflow: visible;
+  }
+
+  .formula-viewer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.375rem;
+    padding-block-start: 0.5rem;
+    border-block-start: 1px solid var(--um-divider);
+  }
+
+  .formula-viewer-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2rem;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-small);
+    background: var(--um-content2);
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-small);
+    font-family: inherit;
+    cursor: pointer;
+
+    &:hover { background: var(--um-default-200); }
+    &[data-copied="true"] { border-color: var(--um-success); color: var(--um-success-700); }
+  }
+
+  .formula-viewer-source {
+    /* rtl: TeX source reads left-to-right */
+    direction: ltr;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--um-radius-small);
+    background: var(--um-content2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: var(--um-font-size-small);
+    overflow-x: auto;
+  }
+
+  .formula-viewer-error {
+    display: block;
+    color: var(--um-danger-solid);
+    font-size: var(--um-font-size-small);
+    font-weight: 600;
+  }
+
+  .formula-viewer-fallback {
+    display: inline-block;
+    margin-block-start: 0.25rem;
+    padding: 0.125rem 0.375rem;
+    border-radius: var(--um-radius-small);
+    background: var(--um-content2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: var(--um-font-size-small);
+  }
+
+  .formula-viewer-empty {
+    color: var(--um-default-500);
+    font-size: var(--um-font-size-small);
+    font-style: italic;
+  }
+
+  .formula-viewer-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .formula-viewer-btn { min-block-size: 2.75rem; }
+  }
+
+  @media (forced-colors: active) {
+    .formula-viewer[data-display="block"],
+    .formula-viewer-btn { border-color: ButtonText; }
+  }
+}
