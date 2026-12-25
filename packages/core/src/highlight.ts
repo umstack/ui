@@ -84,7 +84,8 @@ const LANGUAGE_ALIASES: Record<string, HighlightLanguage> = {
 export function normalizeCodeLanguage(language?: string): HighlightLanguage {
   if (!language) return 'plain'
   const cleaned = language.trim().toLowerCase()
-  return LANGUAGE_ALIASES[cleaned] ?? 'plain'
+  // `Object.hasOwn`, because the name can be any text, for example "constructor".
+  return Object.hasOwn(LANGUAGE_ALIASES, cleaned) ? LANGUAGE_ALIASES[cleaned]! : 'plain'
 }
 
 /** Parses line specifications such as `[2, 5]` or `"2, 4-6"` into a set of positive 1-based line numbers. */

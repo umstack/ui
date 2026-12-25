@@ -54,6 +54,23 @@ describe('parseFormula', () => {
     expect(parseFormula('{'.repeat(50) + 'x' + '}'.repeat(50), { maxDepth: 10 }).ok).toBe(false)
   })
 
+  it('names the unsupported command and never reads names of object members as commands', () => {
+    expect(parseFormula('\\foo x')).toMatchObject({ ok: false, command: '\\foo' })
+    for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      expect(parseFormula(`\\${name}`).ok, name).toBe(false)
+      expect(parseFormula(`\\begin{${name}} 1 \\end{${name}}`).ok, name).toBe(false)
+    }
+  })
+
+  it('refuses what TeX refuses instead of showing another formula', () => {
+    for (const formula of ['x^2^3', 'x_1_2', 'x__', 'x^^2', '\\sqrt^2', 'a & b', '\\left( x \\rightarrow', '\\begin{pmatrix} 1 \\end{bmatrix}']) {
+      expect(parseFormula(formula).ok, formula).toBe(false)
+    }
+    for (const formula of ["f''(x)", "f'^2", 'x_1^2', 'x^2_1', '\\begin{cases} 1 & x \\\\ 0 & y \\\\ \\end{cases}']) {
+      expect(parseFormula(formula).ok, formula).toBe(true)
+    }
+  })
+
   it('handles empty input cleanly', () => {
     const empty = parseFormula('   ')
     expect(empty).toEqual({ ok: true, root: { kind: 'mrow', children: [] }, spoken: '' })

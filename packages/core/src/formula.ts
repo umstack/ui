@@ -1,6 +1,8 @@
+export type MathVariant = 'normal' | 'bold' | 'italic' | 'double-struck' | 'script'
+
 export type MathNode =
   | { kind: 'mrow'; children: MathNode[] }
-  | { kind: 'mi'; text: string; variant?: 'normal' | 'bold' | 'italic' }
+  | { kind: 'mi'; text: string; variant?: MathVariant }
   | { kind: 'mn'; text: string }
   | { kind: 'mo'; text: string; stretchy?: boolean; fence?: boolean }
   | { kind: 'mtext'; text: string }
@@ -18,7 +20,8 @@ export type MathNode =
 
 export type FormulaParseResult =
   | { ok: true; root: MathNode; spoken: string }
-  | { ok: false; error: string; position: number }
+  /** `command` is set when the formula uses something that this parser does not know. */
+  | { ok: false; error: string; position: number; command?: string }
 
 export interface FormulaParseOptions {
   /** Maximum characters accepted. Defaults to 10,000. */
@@ -29,6 +32,11 @@ export interface FormulaParseOptions {
 
 const DEFAULT_MAX_LENGTH = 10_000
 const DEFAULT_MAX_DEPTH = 32
+
+/** Reads own names only: a formula can say "\constructor". */
+function lookup<T>(table: Readonly<Record<string, T>>, name: string): T | undefined {
+  return Object.hasOwn(table, name) ? table[name] : undefined
+}
 
 const GREEK: Record<string, [string, string]> = {
   alpha: ['α', 'alpha'], beta: ['β', 'beta'], gamma: ['γ', 'gamma'], delta: ['δ', 'delta'],
@@ -122,10 +130,12 @@ const MATRIX_FENCES: Record<string, [string, string] | undefined> = {
   cases: ['{', ''],
 }
 
-const BLOCKED_COMMANDS = /*#__PURE__*/ new Set(['href', 'url', 'htmlClass', 'htmlId', 'htmlStyle', 'htmlData', 'style', 'class', 'cssId'])
+const VARIANTS: Record<string, MathVariant> = {
+  mathrm: 'normal', operatorname: 'normal', mathbf: 'bold', mathit: 'italic', mathbb: 'double-struck', mathcal: 'script',
+}
 
 class FormulaError extends Error {
-  constructor(message: string, readonly position: number) {
+  constructor(message: string, readonly position: number, readonly command?: string) {
     super(message)
   }
 }
@@ -135,6 +145,15 @@ class FormulaParser {
   private depth = 0
 
   constructor(private readonly input: string, private readonly maxDepth: number) {}
+
+  private unsupported(command: string, position: number): FormulaError {
+    return new FormulaError(`${command} is not supported`, position, command)
+  }
+
+  /** Whether the next command is exactly `name`, so that `\\rightarrow` does not count as `\\right`. */
+  private atCommand(name: string): boolean {
+    return this.input.startsWith(name, this.pos) && !/[a-zA-Z]/.test(this.input[this.pos + name.length] ?? '')
+  }
 
   parse(): MathNode {
     const nodes = this.parseSequence()
@@ -197,28 +216,32 @@ class FormulaParser {
   }
 
   private parseScripted(): MathNode {
-    let base = this.parseAtom()
+    const start = this.peek()
+    const base: MathNode = start === '^' || start === '_' ? { kind: 'mrow', children: [] } : this.parseAtom()
     let sub: MathNode | undefined
     let sup: MathNode | undefined
+    let primes: MathNode | undefined
 
-    while (this.pos < this.input.length) {
+    for (;;) {
       this.skipSpaces()
       const ch = this.peek()
-      if (ch === '_' && !sub) {
+      if (ch === '_') {
+        if (sub) throw new FormulaError('Two subscripts on one symbol', this.pos)
         this.pos++
-        sub = this.parseGroupOrAtom()
-      } else if (ch === '^' && !sup) {
+        sub = this.parseRequiredGroup()
+      } else if (ch === '^') {
+        if (sup) throw new FormulaError('Two superscripts on one symbol', this.pos)
         this.pos++
-        sup = this.parseGroupOrAtom()
-      } else if (ch === "'") {
-        let primes = ''
-        while (this.peek() === "'") { primes += '′'; this.pos++ }
-        const primeNode: MathNode = { kind: 'mo', text: primes }
-        sup = sup ? { kind: 'mrow', children: [sup, primeNode] } : primeNode
+        sup = this.parseRequiredGroup()
+      } else if (ch === "'" && !primes) {
+        let text = ''
+        while (this.peek() === "'") { text += '′'; this.pos++ }
+        primes = { kind: 'mo', text }
       } else {
         break
       }
     }
+    if (primes) sup = sup ? { kind: 'mrow', children: [primes, sup] } : primes
 
     const isLimitOp = base.kind === 'mo' && (base.text === '∑' || base.text === '∏' || base.text === '⋃' || base.text === '⋂' || base.text === 'lim')
     if (sub && sup) {
@@ -231,18 +254,10 @@ class FormulaParser {
     return base
   }
 
-  private parseGroupOrAtom(): MathNode {
-    this.skipSpaces()
-    if (this.pos >= this.input.length) {
-      throw new FormulaError('Missing expected argument', this.pos)
-    }
-    return this.parseAtom()
-  }
-
   private parseRequiredGroup(): MathNode {
     this.skipSpaces()
     if (this.peek() === '{') return this.parseBracedGroup()
-    if (this.pos >= this.input.length) throw new FormulaError('Missing required argument', this.pos)
+    if (/^[\^_&}]?$/.test(this.peek() ?? '')) throw new FormulaError('Missing required argument', this.pos)
     return this.parseAtom()
   }
 
@@ -286,12 +301,12 @@ class FormulaParser {
       const pos = this.pos
       this.pos++
       const name = this.readCommandName()
-      const mapped = DELIMITERS[name]
-      if (mapped === undefined) throw new FormulaError(`Unsupported delimiter "\\${name}"`, pos)
+      const mapped = name === '|' ? '‖' : lookup(DELIMITERS, name)
+      if (mapped === undefined) throw this.unsupported(`\\${name}`, pos)
       return mapped
     }
-    const mapped = DELIMITERS[ch]
-    if (mapped === undefined) throw new FormulaError(`Unsupported delimiter "${ch}"`, this.pos)
+    const mapped = lookup(DELIMITERS, ch)
+    if (mapped === undefined) throw new FormulaError(`"${ch}" is not a delimiter`, this.pos)
     this.pos++
     return mapped
   }
@@ -322,24 +337,27 @@ class FormulaParser {
       return { kind: 'mn', text: this.input.slice(start, this.pos) }
     }
 
-    // Letter (single math identifier)
-    if (/\p{L}/u.test(ch)) {
-      this.pos++
-      return { kind: 'mi', text: ch }
+    // One letter with its accents is one identifier.
+    const letter = /\p{L}\p{M}*/uy
+    letter.lastIndex = this.pos
+    const symbol = letter.exec(this.input)?.[0]
+    if (symbol) {
+      this.pos += symbol.length
+      return { kind: 'mi', text: symbol }
     }
 
+    if (ch === '&') throw new FormulaError('"&" works only in a matrix', this.pos)
+
     // Standard operators and punctuation
-    this.pos++
+    const operator = String.fromCodePoint(this.input.codePointAt(this.pos)!)
+    this.pos += operator.length
+    if (ch === '~') return { kind: 'mspace', width: '0.25em' }
     if (ch === '-') return { kind: 'mo', text: '−' }
     if ('()[]|'.includes(ch)) return { kind: 'mo', text: ch, fence: true }
-    return { kind: 'mo', text: ch }
+    return { kind: 'mo', text: operator }
   }
 
   private parseCommand(cmd: string, cmdPos: number): MathNode {
-    if (BLOCKED_COMMANDS.has(cmd)) {
-      throw new FormulaError(`Command "\\${cmd}" is not allowed`, cmdPos)
-    }
-
     if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac') {
       this.enter()
       const numerator = this.parseRequiredGroup()
@@ -383,16 +401,15 @@ class FormulaParser {
       return { kind: 'mtext', text: this.parseRawBraceText() }
     }
 
-    if (cmd === 'mathrm' || cmd === 'mathbf' || cmd === 'mathit') {
-      const variant = cmd === 'mathbf' ? 'bold' : cmd === 'mathit' ? 'italic' : 'normal'
-      return { kind: 'mi', text: this.parseRawBraceText(), variant }
-    }
+    const variant = lookup(VARIANTS, cmd)
+    if (variant) return { kind: 'mi', text: this.parseRawBraceText(), variant }
 
-    if (cmd in ACCENTS) {
+    const accent = lookup(ACCENTS, cmd)
+    if (accent) {
       this.enter()
       const base = this.parseRequiredGroup()
       this.leave()
-      return { kind: 'mover', base, over: { kind: 'mo', text: ACCENTS[cmd]!, stretchy: cmd === 'overline' || cmd === 'widehat' } }
+      return { kind: 'mover', base, over: { kind: 'mo', text: accent, stretchy: cmd === 'overline' || cmd === 'widehat' } }
     }
 
     if (cmd === 'underline') {
@@ -406,8 +423,7 @@ class FormulaParser {
       this.enter()
       const openDelim = this.readDelimiter()
       const inner = this.parseSequence(new Set(['\\right']))
-      this.skipSpaces()
-      if (!this.input.startsWith('\\right', this.pos)) {
+      if (!this.atCommand('\\right')) {
         throw new FormulaError('Missing matching \\right', cmdPos)
       }
       this.pos += 6
@@ -422,38 +438,30 @@ class FormulaParser {
 
     if (cmd === 'begin') {
       const env = this.parseRawBraceText().trim()
-      if (!(env in MATRIX_FENCES)) {
-        throw new FormulaError(`Unsupported environment "${env}"`, cmdPos)
-      }
+      if (!Object.hasOwn(MATRIX_FENCES, env)) throw this.unsupported(`\\begin{${env}}`, cmdPos)
       return this.parseEnvironment(env, cmdPos)
     }
 
-    if (cmd in SPACES) {
-      return { kind: 'mspace', width: SPACES[cmd]! }
-    }
+    const space = lookup(SPACES, cmd)
+    if (space) return { kind: 'mspace', width: space }
 
-    if (cmd === '{' || cmd === '}' || cmd === '%' || cmd === '&' || cmd === '#' || cmd === '_') {
+    if (cmd === '{' || cmd === '}' || cmd === '%' || cmd === '&' || cmd === '#' || cmd === '_' || cmd === '$') {
       return { kind: 'mo', text: cmd }
     }
 
-    if (cmd in GREEK) {
-      return { kind: 'mi', text: GREEK[cmd]![0] }
-    }
+    const greek = lookup(GREEK, cmd)
+    if (greek) return { kind: 'mi', text: greek[0] }
 
-    if (cmd in BIG_OPERATORS) {
-      return { kind: 'mo', text: BIG_OPERATORS[cmd]![0] }
-    }
+    const operator = lookup(BIG_OPERATORS, cmd) ?? lookup(OPERATORS, cmd)
+    if (operator) return { kind: 'mo', text: operator[0] }
+    if (cmd === '|') return { kind: 'mo', text: '‖' }
+    const delimiter = lookup(DELIMITERS, cmd)
+    if (delimiter && cmd.length > 1) return { kind: 'mo', text: delimiter }
 
-    if (cmd in OPERATORS) {
-      return { kind: 'mo', text: OPERATORS[cmd]![0] }
-    }
+    if (FUNCTIONS.has(cmd)) return { kind: 'mi', text: cmd, variant: 'normal' }
 
-    if (FUNCTIONS.has(cmd)) {
-      return { kind: 'mi', text: cmd, variant: 'normal' }
-    }
-
-    // Unknown command: safely treat as literal text rather than executing or dropping it.
-    return { kind: 'mtext', text: `\\${cmd}` }
+    // A formula with a hole in it can say something else, so the whole formula is refused.
+    throw this.unsupported(`\\${cmd}`, cmdPos)
   }
 
   private parseEnvironment(env: string, startPos: number): MathNode {
@@ -476,13 +484,16 @@ class FormulaParser {
         currentRow = []
         continue
       }
-      if (this.input.startsWith('\\end', this.pos)) {
+      if (this.atCommand('\\end')) {
         this.pos += 4
         const closeEnv = this.parseRawBraceText().trim()
         if (closeEnv !== env) {
           throw new FormulaError(`Expected \\end{${env}}, found \\end{${closeEnv}}`, this.pos)
         }
-        rows.push(currentRow)
+        // A line break after the last row does not start another one.
+        const [first] = currentRow
+        const isEmpty = currentRow.length === 1 && first!.kind === 'mrow' && first!.children.length === 0
+        if (!isEmpty || rows.length === 0) rows.push(currentRow)
         this.leave()
         const table: MathNode = { kind: 'mtable', rows }
         const fences = MATRIX_FENCES[env]
@@ -552,7 +563,10 @@ export function formulaToSpokenText(node: MathNode): string {
   }
 }
 
-/** Parses an untrusted LaTeX math expression into a safe MathML AST. */
+/**
+ * Parses an untrusted formula in the documented part of LaTeX math into a safe tree for MathML.
+ * A formula with any other command gives `ok: false`.
+ */
 export function parseFormula(source: string, options: FormulaParseOptions = {}): FormulaParseResult {
   const maxLength = options.maxLength ?? DEFAULT_MAX_LENGTH
   const maxDepth = options.maxDepth ?? DEFAULT_MAX_DEPTH
@@ -568,9 +582,7 @@ export function parseFormula(source: string, options: FormulaParseOptions = {}):
     const root = parser.parse()
     return { ok: true, root, spoken: formulaToSpokenText(root).replace(/\s+/g, ' ').trim() }
   } catch (err) {
-    if (err instanceof FormulaError) {
-      return { ok: false, error: err.message, position: err.position }
-    }
-    return { ok: false, error: 'Invalid formula syntax', position: 0 }
+    if (!(err instanceof FormulaError)) throw err
+    return { ok: false, error: err.message, position: err.position, ...(err.command ? { command: err.command } : {}) }
   }
 }
