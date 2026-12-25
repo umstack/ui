@@ -70,6 +70,18 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
+import {
+  autoHideHeaderPreview,
+  containerVisibilityPreview,
+  headingPreview,
+  masonryPreview,
+  overflowListPreview,
+  snapRowPreview,
+  splitTabsPreview,
+  stickySectionPreview,
+  textPreview,
+  visuallyHiddenPreview,
+} from './layout-group-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -170,6 +182,16 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'overflow-list': withCatalogPreview(overflowListPreview, 'overflow-list'),
+  'container-visibility': withCatalogPreview(containerVisibilityPreview, 'container-visibility'),
+  'sticky-section': withCatalogPreview(stickySectionPreview, 'sticky-section'),
+  masonry: withCatalogPreview(masonryPreview, 'masonry'),
+  'split-tabs': withCatalogPreview(splitTabsPreview, 'split-tabs'),
+  'snap-row': withCatalogPreview(snapRowPreview, 'snap-row'),
+  'auto-hide-header': withCatalogPreview(autoHideHeaderPreview, 'auto-hide-header'),
+  text: withCatalogPreview(textPreview, 'text'),
+  heading: withCatalogPreview(headingPreview, 'heading'),
+  'visually-hidden': withCatalogPreview(visuallyHiddenPreview, 'visually-hidden'),
 }
 
 let activeCleanup: (() => void) | undefined

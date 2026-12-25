@@ -406,4 +406,117 @@ export const examples = [
   files='["/files/course-plan.pdf", {"src":"/files/campus-map.png","alt":"Campus map"}]'></FileViewer>`,
     },
   },
+  {
+    components: ['overflow-list'],
+    notes: 'Shows items that fit in a single horizontal row and collapses the rest into a "+N" button that opens an accessible keyboard menu. Use maxVisible or minVisible for predictable server-rendered output without layout jumps, and translate templates via labels.',
+    markup: `<OverflowList
+  label="Course topics"
+  maxVisible={3}
+  items={[{ key: 'algorithms', label: 'Algorithms' }, { key: 'a11y', label: 'Accessibility' }, { key: 'tokens', label: 'Tokens' }, { key: 'testing', label: 'Testing' }]}
+/>`,
+    variants: {
+      web: `<OverflowList label="Course topics" max-visible="3" items='[{"key":"algorithms","label":"Algorithms"},{"key":"a11y","label":"Accessibility"},{"key":"tokens","label":"Tokens"},{"key":"testing","label":"Testing"}]'></OverflowList>`,
+    },
+  },
+  {
+    components: ['container-visibility'],
+    notes: 'Shows or hides content based on the container inline size rather than the browser window. Named presets (xs, sm, md, lg, xl) run purely with CSS @container queries and display: none so hidden content also leaves the accessibility tree; custom minWidth/maxWidth pixels use ResizeObserver and the HTML hidden attribute.',
+    markup: `<ContainerVisibility above="sm">
+  <p>Visible when the container is at least 480px wide.</p>
+</ContainerVisibility>`,
+  },
+  {
+    components: ['sticky-section'],
+    notes: 'Renders a semantic <section> with sticky header and footer bars. Measures sticky bar heights into scroll-padding-block and guards focusin events so focused body controls never hide behind either sticky bar.',
+    markup: `<StickySection label="Syllabus checkpoints" maxHeight={260} bordered header="Checkpoints" footer="Saved">
+  <button type="button">Edit week 1</button>
+</StickySection>`,
+    variants: {
+      web: `<StickySection label="Syllabus checkpoints" max-height="260" bordered>
+  <strong slot="header">Checkpoints</strong>
+  <button type="button">Edit week 1</button>
+  <span slot="footer">Saved</span>
+</StickySection>`,
+      vue: `<StickySection label="Syllabus checkpoints" :maxHeight="260" bordered>
+  <template #header><strong>Checkpoints</strong></template>
+  <button type="button">Edit week 1</button>
+  <template #footer><span>Saved</span></template>
+</StickySection>`,
+      svelte: `<StickySection label="Syllabus checkpoints" maxHeight={260} bordered>
+  {#snippet header()}<strong>Checkpoints</strong>{/snippet}
+  <button type="button">Edit week 1</button>
+  {#snippet footer()}<span>Saved</span>{/snippet}
+</StickySection>`,
+      angular: `<StickySection label="Syllabus checkpoints" [maxHeight]="260" [bordered]="true">
+  <strong header>Checkpoints</strong>
+  <button type="button">Edit week 1</button>
+  <span footer>Saved</span>
+</StickySection>`,
+    },
+  },
+  {
+    components: ['masonry'],
+    notes: 'Renders an uneven-height card wall using CSS Grid row spanning so DOM order, reading order, RTL column flow, and Tab order always stay aligned. Server rendering outputs a clean grid before client ResizeObserver refines uneven row spans.',
+    markup: `<Masonry minItemWidth={200} gap={14}>
+  <article>Short note</article>
+  <article>Taller card with extra details</article>
+  <article>Third card kept in Tab order</article>
+</Masonry>`,
+  },
+  {
+    components: ['split-tabs'],
+    notes: 'Displays two side-by-side columns above the container breakpoint and switches to WAI-ARIA tabs below it. Both panels always stay mounted in the DOM so inputs and local state on both sides are preserved when switching tabs or resizing.',
+    markup: `<SplitTabs startLabel="Notes" endLabel="Checklist" breakpoint="md" start="Notes panel" end="Checklist panel" />`,
+    variants: {
+      web: `<SplitTabs start-label="Notes" end-label="Checklist" breakpoint="md">
+  <div>Notes panel</div>
+  <div slot="end">Checklist panel</div>
+</SplitTabs>`,
+      vue: `<SplitTabs startLabel="Notes" endLabel="Checklist" breakpoint="md">
+  <template #start><div>Notes panel</div></template>
+  <template #end><div>Checklist panel</div></template>
+</SplitTabs>`,
+      svelte: `<SplitTabs startLabel="Notes" endLabel="Checklist" breakpoint="md">
+  {#snippet start()}<div>Notes panel</div>{/snippet}
+  {#snippet end()}<div>Checklist panel</div>{/snippet}
+</SplitTabs>`,
+      angular: `<SplitTabs startLabel="Notes" endLabel="Checklist" breakpoint="md">
+  <div start>Notes panel</div>
+  <div end>Checklist panel</div>
+</SplitTabs>`,
+    },
+  },
+  {
+    components: ['snap-row'],
+    notes: 'Horizontal CSS scroll-snap strip that stops at each card (scroll-snap-stop: always), supports RTL-aware Arrow, Home, End, PageUp, and PageDown navigation, and shows both clickable position markers and a visible counter.',
+    markup: `<SnapRow label="Featured modules" itemWidth={240} gap={12}>
+  <article>Linear Algebra</article>
+  <article>Algorithms</article>
+  <article>Accessibility</article>
+</SnapRow>`,
+  },
+  {
+    components: ['auto-hide-header'],
+    notes: 'Sticky header that hides when scrolling down past threshold, returns on scroll up or keyboard focus inside the header, and stays permanently visible whenever prefers-reduced-motion: reduce is active.',
+    markup: `<AutoHideHeader scrollTarget="nearest" threshold={40} bordered blurred>
+  <strong>Course Reader</strong>
+</AutoHideHeader>`,
+  },
+  {
+    components: ['text'],
+    notes: 'Body and inline text primitive sharing one size scale (xs through 4xl) with Heading, with logical alignment, semantic tones, single-line truncation, and multi-line clamping.',
+    markup: `<Text size="lg" weight="semibold" tone="primary">Course overview</Text>`,
+  },
+  {
+    components: ['heading'],
+    notes: 'Semantic heading (h1-h6) whose outline level is decoupled from its visual look on the shared typography size scale (xs through 4xl).',
+    markup: `<Heading level={3} size="3xl">Visual display heading as h3</Heading>`,
+  },
+  {
+    components: ['visually-hidden'],
+    notes: 'Hides content visually while keeping it accessible to screen readers. Set focusable to reveal the element cleanly on :focus, :focus-visible, or :focus-within (ideal for skip links).',
+    markup: `<VisuallyHidden focusable>
+  <a href="#main">Skip to main content</a>
+</VisuallyHidden>`,
+  },
 ]
