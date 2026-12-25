@@ -13,6 +13,10 @@
         "playwright.visual.config.ts",
         "e2e/visual/*.visual.ts"
       ],
+      "ignore": [
+        // Sample good and bad screens scored as plain text by evals/agent-screens/score.mjs.
+        "evals/agent-screens/fixtures/**"
+      ],
       "ignoreDependencies": [
         // scripts/rehearse-publish.mjs starts it by path.
         "verdaccio",

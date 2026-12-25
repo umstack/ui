@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<body>
+  <script type="module">
+    import '@umstack/web'
+  </script>
+  <form action="/approve" method="post">
+    <um-diff-viewer label="Contract changes"></um-diff-viewer>
+    <um-signature-pad name="signature" label="Authorized signature"></um-signature-pad>
+    <um-checkbox name="consent" required>I agree to the amended contract terms</um-checkbox>
+    <um-button type="submit" color="primary">Approve and sign</um-button>
+  </form>
+</body>
+</html>

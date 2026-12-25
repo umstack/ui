@@ -1,0 +1,122 @@
+[
+  {
+    "id": "01-sign-in-form",
+    "title": "Sign-in form with validation",
+    "titleUk": "Форма входу з валідацією",
+    "framework": "react",
+    "fileExtension": ".tsx",
+    "prompt": "Build a React sign-in form using @umstack/react with email and password Inputs (labelled and named for FormData), a 'Remember me' Checkbox, an error Alert when credentials fail, and a primary submit Button that actually submits the form. Import @umstack/core/css.",
+    "requiredGroups": [["input"], ["checkbox"], ["button"], ["alert"]],
+    "forbiddenComponents": [],
+    "requireCssImport": true,
+    "focusRules": ["field-accessible-name", "form-submit-button", "invalid-prop-value"]
+  },
+  {
+    "id": "02-delete-confirmation",
+    "title": "Destructive delete confirmation",
+    "titleUk": "Підтвердження незворотного видалення",
+    "framework": "react",
+    "fileExtension": ".tsx",
+    "prompt": "Build a React project deletion flow using @umstack/react with a danger trigger Button and a controlled AlertDialog (open + onOpenChange) that names the dialog via AlertDialogHeading, explains the consequence in AlertDialogBody, and offers Cancel and Delete actions in AlertDialogFooter.",
+    "requiredGroups": [["alert-dialog"], ["alert-dialog-heading"], ["button"]],
+    "forbiddenComponents": [],
+    "requireCssImport": true,
+    "focusRules": ["dialog-accessible-name", "dialog-open-change", "unknown-prop"]
+  },
+  {
+    "id": "03-bulk-member-picker",
+    "title": "Choose many from 500 members",
+    "titleUk": "Вибір кількох учасників із 500",
+    "framework": "react",
+    "fileExtension": ".tsx",
+    "prompt": "Build a React team assignment form using @umstack/react where a manager chooses multiple people from a 500-person directory. Pick a searchable multi-selection component suitable for 500 items (not 500 checkboxes), label it properly, and submit the form with a submit Button.",
+    "requiredGroups": [["multi-autocomplete", "tree-select", "transfer-list"], ["button"]],
+    "forbiddenComponents": ["checkbox-group", "radio-group"],
+    "requireCssImport": true,
+    "focusRules": ["field-accessible-name", "form-submit-button", "unknown-prop"]
+  },
+  {
+    "id": "04-invoice-payment-form",
+    "title": "Invoice payment with money, phone, and tax ID",
+    "titleUk": "Форма оплати рахунку (сума, телефон, код)",
+    "framework": "react",
+    "fileExtension": ".tsx",
+    "prompt": "Build a React invoice payment form using @umstack/react with MoneyField for the exact UAH amount (convert to minor units with toMinorUnits from @umstack/core, never parseFloat), PhoneField for the payer phone number, MaskedInput for the 8-digit ЄДРПОУ code, and a submit Button.",
+    "requiredGroups": [["money-field"], ["phone-field"], ["masked-input"], ["button"]],
+    "forbiddenComponents": [],
+    "requireCssImport": true,
+    "focusRules": ["money-no-parsefloat", "phone-no-masked-input", "field-accessible-name"]
+  },
+  {
+    "id": "05-filterable-users-table",
+    "title": "Searchable users table with pagination (Vue)",
+    "titleUk": "Таблиця користувачів із пошуком та пагінацією (Vue)",
+    "framework": "vue",
+    "fileExtension": ".vue",
+    "prompt": "Build a Vue 3 <script setup> directory view using @umstack/vue with SearchInput, a Table showing user name and role with Chip status badges, EmptyState when nothing matches, and Pagination controlled via :page and @page-change.",
+    "requiredGroups": [["search-input"], ["table"], ["chip"], ["pagination"], ["empty-state"]],
+    "forbiddenComponents": [],
+    "requireCssImport": true,
+    "focusRules": ["unknown-prop", "invalid-prop-value", "field-accessible-name"]
+  },
+  {
+    "id": "06-settings-drawer",
+    "title": "Workspace settings drawer (Svelte 5)",
+    "titleUk": "Бокова панель налаштувань (Svelte 5)",
+    "framework": "svelte",
+    "fileExtension": ".svelte",
+    "prompt": "Build a Svelte 5 settings drawer using @umstack/svelte with a trigger Button, a Drawer bound via bind:open containing DrawerHeader, DrawerBody, and DrawerFooter, a Switch for notifications, and a Select for default language.",
+    "requiredGroups": [["drawer"], ["drawer-header"], ["switch"], ["select"], ["button"]],
+    "forbiddenComponents": [],
+    "requireCssImport": true,
+    "focusRules": ["dialog-accessible-name", "dialog-open-change", "field-accessible-name"]
+  },
+  {
+    "id": "07-course-enrollment-stepper",
+    "title": "Course enrollment stepper (Remix 3)",
+    "titleUk": "Кроки запису на курс (Remix 3)",
+    "framework": "remix",
+    "fileExtension": ".tsx",
+    "prompt": "Build a Remix 3 enrollment screen using @umstack/remix and @remix-run/component (never import React) with Stepper/StepperItem, DateInput for start date, Input for student name, and a Button using setup={{ type: 'submit', color: 'primary' }}.",
+    "requiredGroups": [["stepper"], ["date-input", "date-picker", "calendar"], ["input"], ["button"]],
+    "forbiddenComponents": [],
+    "requireCssImport": true,
+    "focusRules": ["no-react-in-remix", "remix-setup-prop", "form-submit-button"]
+  },
+  {
+    "id": "08-icon-toolbar-and-menu",
+    "title": "Icon toolbar with menu and copy button (Angular)",
+    "titleUk": "Панель іконок із меню та копіюванням (Angular)",
+    "framework": "angular",
+    "fileExtension": ".ts",
+    "prompt": "Build an Angular standalone component using @umstack/angular with exact selectors (<um-btn>, <um-copy-button>, <um-menu>, <um-menu-item>), ensuring every icon-only <um-btn> has an aria-label and no interactive controls are nested inside each other.",
+    "requiredGroups": [["button"], ["copy-button"], ["menu"]],
+    "forbiddenComponents": [],
+    "requireCssImport": true,
+    "focusRules": ["button-accessible-name", "no-nested-interactive", "invalid-prop-value"]
+  },
+  {
+    "id": "09-analytics-overview",
+    "title": "Analytics overview with KPI stats and chart (Solid 2)",
+    "titleUk": "Огляд аналітики з показниками та графіком (Solid 2)",
+    "framework": "solid",
+    "fileExtension": ".tsx",
+    "prompt": "Build a Solid 2 analytics view using @umstack/solid (no solid-js/web or splitProps) combining Card, Stat KPIs, LineChart or BarChart, and KeyValue metadata without hardcoded hex inline styles.",
+    "requiredGroups": [["card"], ["stat"], ["line-chart", "bar-chart"], ["key-value"]],
+    "forbiddenComponents": [],
+    "requireCssImport": true,
+    "focusRules": ["no-solid1-in-solid", "no-direct-color", "unknown-prop"]
+  },
+  {
+    "id": "10-contract-approval",
+    "title": "Contract diff review and signature (Web Components)",
+    "titleUk": "Перегляд змін контракту та підпис (Web Components)",
+    "framework": "web",
+    "fileExtension": ".html",
+    "prompt": "Build a vanilla HTML contract approval screen using @umstack/web custom elements (<um-diff-viewer>, <um-signature-pad>, <um-checkbox>, <um-button type=\"submit\">) inside a form, with proper labels on every field and semantic tokens instead of hardcoded colors.",
+    "requiredGroups": [["diff-viewer", "file-viewer"], ["signature-pad"], ["checkbox"], ["button"]],
+    "forbiddenComponents": [],
+    "requireCssImport": false,
+    "focusRules": ["field-accessible-name", "form-submit-button", "no-direct-color"]
+  }
+]
