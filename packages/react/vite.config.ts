@@ -77,6 +77,7 @@ export default defineConfig({
         'floating-action': resolve(import.meta.dirname, 'src/floating-action.tsx'),
         'sidebar-nav': resolve(import.meta.dirname, 'src/sidebar-nav.tsx'),
         'command-palette': resolve(import.meta.dirname, 'src/command-palette.tsx'),
+        'tree-select': resolve(import.meta.dirname, 'src/tree-select.tsx'),
         'tree-view': resolve(import.meta.dirname, 'src/tree-view.tsx'),
         carousel: resolve(import.meta.dirname, 'src/carousel.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),

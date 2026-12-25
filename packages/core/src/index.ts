@@ -41,6 +41,8 @@ export { CollectionState, CollectionTypeahead, CollectionController } from './co
 export type { CollectionItem, CollectionOptions } from './collection.js'
 export { TreeState, TreeController } from './tree.js'
 export type { TreeItem, TreeOptions, TreeRow, TreeRowKind } from './tree.js'
+export { TreeSelectState, TreeSelectController } from './tree-select.js'
+export type { TreeSelectBinding, TreeSelectLabels, TreeSelectOptions, TreeSelectView } from './tree-select.js'
 export { CheckboxGroupState } from './checkbox-group.js'
 export type { CheckboxGroupOptions, CheckboxGroupConfiguration, CheckboxGroupSnapshot, CheckboxGroupBinding } from './checkbox-group.js'
 export { clampPage, pageCount, paginationItems, paginationTarget, paginationKeyTarget, paginationControls } from './pagination.js'

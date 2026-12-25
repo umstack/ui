@@ -109,6 +109,7 @@
     "./css/floating-action": "./dist/floating-action.css",
     "./css/sidebar-nav": "./dist/sidebar-nav.css",
     "./css/command-palette": "./dist/command-palette.css",
+    "./css/tree-select": "./dist/tree-select.css",
     "./css/tree-view": "./dist/tree-view.css",
     "./css/carousel": "./dist/carousel.css"
   },

@@ -274,6 +274,8 @@ export { SidebarNav, SidebarNavGroup } from './sidebar-nav.js'
 export type { SidebarNavProps, SidebarNavGroupProps } from './sidebar-nav.js'
 export { CommandPalette } from './command-palette.js'
 export type { CommandPaletteProps, CommandItem } from './command-palette.js'
+export { TreeSelect } from './tree-select.js'
+export type { TreeSelectProps, TreeSelectLabels } from './tree-select.js'
 export { TreeView } from './tree-view.js'
 export type { TreeViewProps, TreeItem, TreeRow } from './tree-view.js'
 
