@@ -1,4 +1,5 @@
 import { mergeAriaIds } from './a11y.js'
+import { focusAfterRender } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import type { ValidationBehavior } from './types.js'
 
@@ -56,6 +57,8 @@ export interface RatingView {
   describedBy: string | undefined
   error: string
   behavior: ValidationBehavior
+  /** False for a read-only rating: nobody could meet the requirement. */
+  required: boolean
   locked: boolean
   status: string
 }
@@ -179,6 +182,7 @@ export class RatingState {
       ),
       error,
       behavior,
+      required: !!required && !this.locked,
       locked: this.locked,
       status: this.status,
     }
@@ -237,6 +241,8 @@ export function connectRating(
     const clearBtn = target.closest<HTMLButtonElement>('.rating-clear')
     if (clearBtn && root.contains(clearBtn) && !clearBtn.disabled) {
       finish(state.clear())
+      // The button disappears with the rating. The first item is where Tab enters the group.
+      focusAfterRender(signal, () => state.value === null ? root.querySelector<HTMLInputElement>('.rating-input') : undefined)
     }
   }, { signal })
 

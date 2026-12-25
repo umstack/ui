@@ -87,5 +87,25 @@ export function ratingContract(
       await settle()
       expect(radio(5).checked).toBe(true)
     })
+
+    it('keeps the focus after a choice and after clearing, and does not block a read-only form', async () => {
+      const view = await start({ name: 'score', label: 'Rating', allowClear: true })
+      const star = radio(3)
+      star.focus()
+      star.click()
+      await settle()
+      expect([radio(3) === star, document.activeElement === star]).toEqual([true, true])
+
+      const clear = host.querySelector<HTMLButtonElement>('.rating-clear')!
+      clear.focus()
+      clear.click()
+      await settle()
+      expect(document.activeElement).toBe(radio(1))
+      expect(new FormData(form()).get('score')).toBeNull()
+
+      await view.update({ name: 'score', label: 'Rating', required: true, readOnly: true })
+      await settle()
+      expect(form().checkValidity()).toBe(true)
+    })
   })
 }

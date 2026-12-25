@@ -48,6 +48,22 @@
     &:focus-within { border-color: var(--um-focus); }
   }
 
+  .unit-field[data-variant="faded"] .unit-field-box {
+    border-color: var(--um-default-200);
+
+    &:focus-within { border-color: var(--um-focus); }
+  }
+
+  .unit-field[data-variant="underlined"] .unit-field-box {
+    background-color: transparent;
+    border-radius: 0;
+    border-width: 0;
+    border-block-end: 2px solid var(--um-default-300);
+    padding-inline: 0.125rem;
+
+    &:focus-within { border-block-end-color: var(--um-focus); }
+  }
+
   .unit-field[data-invalid="true"] .unit-field-box {
     border-color: var(--um-danger);
   }
@@ -67,6 +83,9 @@
     background: transparent;
     color: var(--um-foreground);
     font: inherit;
+    /* A leading minus moves behind the digits in right-to-left text. */
+    direction: ltr;
+    text-align: var(--um-side-start);
     outline: none;
 
     &:disabled { cursor: not-allowed; }
@@ -121,6 +140,12 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .unit-field-input,
+    .unit-field-select { min-block-size: 2.75rem; }
+    .unit-field-input { font-size: max(1rem, 16px); }
   }
 
   @media (prefers-reduced-motion: reduce) {

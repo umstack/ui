@@ -119,7 +119,7 @@ export function cascadingSelectContract(
       await choose(0, 'science')
       const retry = host.querySelector<HTMLButtonElement>('[data-cascade-retry="1"]')!
       expect(retry).not.toBeNull()
-      expect(host.querySelector('.cascading-select-level-error')?.textContent).toContain('Department service down')
+      expect(host.querySelector('.cascading-select-level-error')?.textContent).toContain('Could not load Department.')
 
       retry.click()
       await settle()
@@ -159,6 +159,79 @@ export function cascadingSelectContract(
       await view.update({ ...props, value: ['arts', '', ''] })
       await settle()
       expect(selectAt(0).value).toBe('arts')
+    })
+
+    it('keeps the same select and its focus after a choice', async () => {
+      await start({ label: 'Academic unit', levels: makeLevels() })
+      const first = selectAt(0)
+      first.focus()
+      await choose(0, 'science')
+      expect(selectAt(0)).toBe(first)
+      expect(document.activeElement).toBe(first)
+    })
+
+    it('loads the first level too, says it in the reader’s words, and gives the focus back after a retry', async () => {
+      let attempts = 0
+      await start({
+        label: 'Academic unit',
+        labels: { loadError: 'Не вдалося завантажити: {label}.' },
+        levels: [{
+          id: 'faculty',
+          label: 'Факультет',
+          loadOptions: async () => {
+            attempts++
+            if (attempts === 1) throw new Error('ECONNREFUSED 10.0.0.7')
+            return [{ value: 'law', label: 'Право' }]
+          },
+        }],
+      })
+      await settle()
+      expect(host.textContent).toContain('Не вдалося завантажити: Факультет.')
+      expect(host.textContent).not.toContain('ECONNREFUSED')
+      const retry = host.querySelector<HTMLButtonElement>('[data-cascade-retry="0"]')!
+      retry.focus()
+      retry.click()
+      await settle()
+      expect([...selectAt(0).options].map(o => o.value)).toEqual(['', 'law'])
+      expect(document.activeElement).toBe(selectAt(0))
+    })
+
+    it('drops a stored child that no longer belongs to the parent, and tells the owner once', async () => {
+      const onValueChange = vi.fn()
+      await start({ label: 'Academic unit', levels: makeLevels(), defaultValue: ['science', 'closed', 'old-1'], onValueChange })
+      await settle()
+      expect([selectAt(0).value, selectAt(1).value, selectAt(2).value]).toEqual(['science', '', ''])
+      expect(onValueChange.mock.calls).toEqual([[['science', '', '']]])
+      expect(new FormData(form()).get('department')).toBe('')
+    })
+
+    it('keeps a stored value and blocks a required form while a level cannot be shown', async () => {
+      const levels = makeLevels()
+      levels[1] = { ...levels[1]!, loadOptions: () => Promise.reject(new Error('offline')) }
+      await start({ label: 'Academic unit', levels, defaultValue: ['science', 'math', 'ma-11'], required: true })
+      await settle()
+      const data = new FormData(form())
+      expect([data.get('department'), data.get('group')]).toEqual(['math', 'ma-11'])
+
+      await choose(0, 'arts')
+      expect(new FormData(form()).get('department')).toBe('')
+      expect(form().checkValidity()).toBe(false)
+    })
+
+    it.runIf(controlled)('waits for the owner before it touches the next level, and follows a value set from outside', async () => {
+      const levels = makeLevels()
+      const props: CascadingSelectContractProps = { label: 'Academic unit', levels, value: ['science', 'math', ''] }
+      const view = await start(props)
+      await settle()
+      const values = (idx: number) => [...selectAt(idx).options].map(o => o.value)
+      expect(values(1)).toEqual(['', 'math'])
+
+      await choose(0, 'arts')
+      expect([selectAt(0).value, selectAt(1).value, values(1)]).toEqual(['science', 'math', ['', 'math']])
+
+      await view.update({ ...props, value: ['arts', '', ''] })
+      await settle()
+      expect([selectAt(0).value, values(1)]).toEqual(['arts', ['', 'music']])
     })
   })
 }

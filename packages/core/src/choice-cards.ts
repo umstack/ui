@@ -27,7 +27,6 @@ export interface ChoiceCardsOptions {
   value?: readonly string[]
   defaultValue?: readonly string[]
   name?: string
-  columns?: number
   labels?: Partial<ChoiceCardsLabels>
   required?: boolean
   disabled?: boolean
@@ -65,6 +64,8 @@ export interface ChoiceCardsView {
   error: string
   customValidity: string
   behavior: ValidationBehavior
+  /** False for read-only cards: nobody could meet the requirement. */
+  required: boolean
   locked: boolean
   status: string
 }
@@ -85,14 +86,15 @@ export class ChoiceCardsState {
   noValidate = false
   private options: ChoiceCardsOptions
   private readonly id: string
-  private internalValues: string[]
+  /** Kept as given: the options they belong to may arrive later. */
+  private internalValues: readonly string[]
   private status = ''
   private touched = false
 
   constructor(id: string, options: ChoiceCardsOptions) {
     this.id = id
     this.options = options
-    this.internalValues = this.normalize(options.defaultValue)
+    this.internalValues = options.defaultValue ?? []
   }
 
   private get mode(): ChoiceCardsMode { return this.options.selectionMode ?? 'single' }
@@ -109,7 +111,7 @@ export class ChoiceCardsState {
   }
 
   setValues(values: readonly string[]): void {
-    this.internalValues = this.normalize(values)
+    this.internalValues = values
   }
 
   toggle(value: string, checked: boolean): { changed: boolean; value: string[] } {
@@ -148,7 +150,7 @@ export class ChoiceCardsState {
   }
 
   reset(): void {
-    this.internalValues = this.normalize(this.options.defaultValue)
+    this.internalValues = this.options.defaultValue ?? []
     this.status = ''
     this.touched = false
   }
@@ -196,6 +198,7 @@ export class ChoiceCardsState {
       error,
       customValidity,
       behavior,
+      required: !!required && !this.locked,
       locked: this.locked,
       status: this.status,
     }

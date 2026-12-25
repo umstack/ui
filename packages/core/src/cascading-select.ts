@@ -1,4 +1,5 @@
 import { mergeAriaIds } from './a11y.js'
+import { connectFieldRender, fieldRendered, focusAfterRender } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import type { ValidationBehavior } from './types.js'
 
@@ -31,6 +32,8 @@ export interface CascadingSelectLabels {
   empty: string
   loaded: string
   required: string
+  /** Shown when a stored choice is no longer offered. `{label}` names the level. */
+  removed: string
 }
 
 export interface CascadingSelectOptions {
@@ -74,7 +77,11 @@ export interface CascadingSelectLevelView {
   required: boolean
   busy: boolean
   retryLabel: string
+  /** Said next to a loaded level that has nothing to choose from. */
   emptyText: string
+  /** Submits the value while the select itself is disabled for another reason than `disabled`. */
+  hiddenValue: string | undefined
+  customValidity: string
 }
 
 export interface CascadingSelectView {
@@ -95,9 +102,10 @@ const defaultLabels: CascadingSelectLabels = {
   loading: 'Loading {label}…',
   loadError: 'Could not load {label}.',
   retry: 'Retry loading {label}',
-  empty: 'No options available',
+  empty: 'No options for {label}.',
   loaded: '{count} options available for {label}.',
   required: 'Choose a value for every required level.',
+  removed: 'The saved choice for {label} is no longer available. Choose again.',
 }
 
 function fill(template: string, values: Record<string, string>): string {
@@ -107,105 +115,133 @@ function fill(template: string, values: Record<string, string>): string {
 interface LevelRuntime {
   options: readonly CascadingSelectOption[]
   status: CascadingLevelStatus
-  error: string
+  /** The parent choices that `options` belong to. */
+  parents: readonly string[] | undefined
   generation: number
   abort?: AbortController
 }
 
-/** Multi-level cascading select state with async loading, retry, and stale-response cancellation. */
+const sameValues = (first: readonly string[], second: readonly string[]) =>
+  first.length === second.length && first.every((value, index) => value === second[index])
+
+const emptyLevel = (): LevelRuntime => ({ options: [], status: 'idle', parents: undefined, generation: 0 })
+
+/**
+ * Multi-level cascading select state with async loading, retry, and stale-response cancellation.
+ * The options of a level always follow the accepted choices above it, whoever made them.
+ */
 export class CascadingSelectState {
   noValidate = false
   private options: CascadingSelectOptions
   private readonly id: string
-  private internalValues: string[]
+  private internalValues: readonly string[]
   private runtime: LevelRuntime[] = []
   private statusText = ''
   private touched = false
-  private disposed = false
   private onAsyncUpdate?: () => void
+  /** Values the owner was told about because a stored choice disappeared. Told once, so a refusal does not loop. */
+  private corrected: string[] | undefined
+  private notice = ''
 
   constructor(id: string, options: CascadingSelectOptions) {
     this.id = id
     this.options = options
-    this.internalValues = this.normalizeValues(options.defaultValue)
-    this.ensureRuntime()
-    this.seedStaticOptions()
+    this.internalValues = options.defaultValue ?? []
+    this.resolveStatic()
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
   private get labels(): CascadingSelectLabels { return { ...defaultLabels, ...this.options.labels } }
 
   get values(): string[] {
-    const raw = this.options.value !== undefined ? this.options.value : this.internalValues
-    return this.normalizeValues(raw)
+    const raw = this.options.value ?? this.internalValues
+    return this.options.levels.map((_, index) => raw[index] ?? '')
   }
 
-  setAsyncListener(listener: (() => void) | undefined): void {
-    this.onAsyncUpdate = listener
-    if (listener) this.disposed = false
-  }
+  setAsyncListener(listener: (() => void) | undefined): void { this.onAsyncUpdate = listener }
 
   sync(options: CascadingSelectOptions): void {
     this.options = options
-    this.ensureRuntime()
-    this.seedStaticOptions()
+    this.resolveStatic()
   }
 
   setValues(values: readonly string[]): void {
-    this.internalValues = this.normalizeValues(values)
-    this.seedStaticOptions()
+    this.internalValues = values
+    this.notice = ''
+    this.resolveStatic()
   }
 
-  /** Selects a value at `levelIndex`, clears deeper levels, and loads `levelIndex + 1`. */
+  /** Requests a value at `levelIndex` without the choices below it. A controlled owner decides whether anything changes. */
   select(levelIndex: number, value: string): { changed: boolean; value: string[] } {
-    const levels = this.options.levels
-    if (this.locked || levelIndex < 0 || levelIndex >= levels.length) {
-      return { changed: false, value: this.values }
-    }
     const current = this.values
-    if (current[levelIndex] === value) {
+    if (this.locked || current[levelIndex] === undefined || current[levelIndex] === value) {
       return { changed: false, value: current }
     }
-    const next = [...current]
-    next[levelIndex] = value
-    for (let i = levelIndex + 1; i < levels.length; i++) {
-      next[i] = ''
-      this.abortLevel(i)
-      const rt = this.runtime[i]!
-      rt.options = []
-      rt.status = 'idle'
-      rt.error = ''
-    }
-
+    const next = current.map((item, index) => index < levelIndex ? item : index === levelIndex ? value : '')
+    this.notice = ''
+    this.corrected = undefined
     if (this.options.value === undefined) {
       this.internalValues = next
+      this.load()
     }
-
-    if (value && levelIndex + 1 < levels.length) {
-      this.loadNextLevel(levelIndex + 1, next.slice(0, levelIndex + 1))
-    }
-
     return { changed: true, value: next }
   }
 
-  /** Retries loading `levelIndex` using the current parent selections. */
+  /** Loads a failed level again. */
   retry(levelIndex: number): void {
-    if (this.locked || levelIndex <= 0 || levelIndex >= this.options.levels.length) return
-    const parents = this.values.slice(0, levelIndex)
-    if (parents.some(val => !val)) return
-    this.loadNextLevel(levelIndex, parents)
+    const level = this.runtime[levelIndex]
+    if (this.locked || level?.status !== 'error') return
+    this.clearLevel(level)
+    this.load()
   }
 
-  /** Loads any initial async child levels needed for default/controlled parent selections. */
-  bootstrap(): void {
-    const vals = this.values
-    for (let i = 0; i < this.options.levels.length - 1; i++) {
-      if (!vals[i]) break
-      const childRt = this.runtime[i + 1]!
-      if (childRt.status === 'idle' && childRt.options.length === 0) {
-        this.loadNextLevel(i + 1, vals.slice(0, i + 1))
-      }
+  /**
+   * Loads every level whose parents are chosen and whose options are missing or belong to other parents.
+   * Never called while a framework renders: `connectCascadingSelect` runs it after each render.
+   * Returns true when something changed on the screen.
+   */
+  load(): boolean {
+    this.resolveStatic()
+    const { levels } = this.options
+    const { values } = this
+    let changed = false
+    for (const [index, level] of levels.entries()) {
+      const parents = values.slice(0, index)
+      if (parents.includes('')) break
+      const runtime = this.runtime[index]!
+      const loader = this.loaderOf(index)
+      if (!loader || runtime.status !== 'idle') continue
+      this.start(runtime, level, parents, loader)
+      changed = true
     }
+    return changed
+  }
+
+  /**
+   * The choices without a stored one that its loaded level no longer offers. Returned once, for the owner.
+   * A field that nobody may change keeps the stored value.
+   */
+  takeCorrection(): string[] | undefined {
+    if (this.locked) return
+    const { values } = this
+    const lost = values.findIndex((value, index) => value && this.isMissing(index, value))
+    if (lost < 0) return
+    const next = values.map((value, index) => index < lost ? value : '')
+    if (this.corrected && sameValues(this.corrected, next)) return
+    this.corrected = next
+    this.notice = fill(this.labels.removed, { label: this.options.levels[lost]!.label })
+    if (this.options.value === undefined) {
+      this.internalValues = next
+      this.resolveStatic()
+    }
+    return next
+  }
+
+  private isMissing(index: number, value: string): boolean {
+    const { status, options } = this.runtime[index]!
+    // An empty static list has probably not arrived yet. Only a loader can say that there is really nothing.
+    if (status !== 'ready' || (!options.length && !this.loaderOf(index))) return false
+    return !options.some(option => option.value === value)
   }
 
   showValidation(): void {
@@ -213,24 +249,16 @@ export class CascadingSelectState {
   }
 
   reset(): void {
-    for (let i = 0; i < this.runtime.length; i++) {
-      this.abortLevel(i)
-      if (i > 0) {
-        this.runtime[i]!.options = []
-        this.runtime[i]!.status = 'idle'
-        this.runtime[i]!.error = ''
-      }
-    }
-    this.internalValues = this.normalizeValues(this.options.defaultValue)
-    this.statusText = ''
+    this.internalValues = this.options.defaultValue ?? []
+    this.statusText = this.notice = ''
+    this.corrected = undefined
     this.touched = false
-    this.seedStaticOptions()
-    this.bootstrap()
+    this.load()
   }
 
+  /** Stops loading. A field that is connected again starts the interrupted levels from the beginning. */
   dispose(): void {
-    this.disposed = true
-    for (let i = 0; i < this.runtime.length; i++) this.abortLevel(i)
+    for (const level of this.runtime) if (level.status === 'loading') this.clearLevel(level)
   }
 
   get view(): CascadingSelectView {
@@ -243,43 +271,49 @@ export class CascadingSelectState {
     const behavior = this.options.validationBehavior ?? (this.noValidate ? 'aria' : 'native')
 
     const levelViews: CascadingSelectLevelView[] = levels.map((level, index) => {
-      const rt = this.runtime[index]!
+      const runtime = this.runtime[index]!
+      const value = values[index]!
       const parentMissing = index > 0 && !values[index - 1]
-      const isLoading = rt.status === 'loading'
-      const isError = rt.status === 'error'
-      const isEmptyReady = rt.status === 'ready' && rt.options.length === 0
-      const levelDisabled = !!disabled || parentMissing || isLoading || (index > 0 && isError)
-      const selectDisabled = levelDisabled || !!readOnly
-      const levelRequired = level.required ?? !!required
-      const fieldName = level.name ?? (name ? `${name}[${level.id}]` : level.id)
-      const placeholder = isLoading
-        ? fill(labels.loading, { label: level.label })
-        : (level.placeholder ?? fill(labels.placeholder, { label: level.label }))
-
+      const busy = runtime.status === 'loading'
+      const failed = runtime.status === 'error'
+      const isEmpty = !runtime.options.length
+        && (runtime.status === 'ready' || (runtime.status === 'idle' && !this.loaderOf(index)))
+      const levelDisabled = !!disabled || parentMissing || busy || failed || isEmpty
+      const place = { label: level.label }
+      // A stored choice that cannot be shown by name is still shown, and still submitted.
+      const unlisted = value && !runtime.options.some(option => option.value === value)
       return {
         index,
         id: level.id,
         selectId: `${this.id}-level-${index}`,
-        name: fieldName,
+        name: level.name ?? (name ? `${name}[${level.id}]` : level.id),
         label: level.label,
-        placeholder,
-        value: values[index] ?? '',
-        options: rt.options,
-        status: rt.status,
-        error: rt.error,
+        placeholder: busy ? fill(labels.loading, place) : level.placeholder ?? fill(labels.placeholder, place),
+        value,
+        options: unlisted ? [...runtime.options, { value, label: value }] : runtime.options,
+        status: runtime.status,
+        error: failed ? fill(labels.loadError, place) : '',
         disabled: levelDisabled,
-        selectDisabled,
-        required: levelRequired && !levelDisabled && !isEmptyReady,
-        busy: isLoading,
-        retryLabel: fill(labels.retry, { label: level.label }),
-        emptyText: labels.empty,
+        selectDisabled: levelDisabled || !!readOnly,
+        required: (level.required ?? !!required) && !this.locked && !levelDisabled,
+        busy,
+        retryLabel: fill(labels.retry, place),
+        emptyText: isEmpty ? fill(labels.empty, place) : '',
+        hiddenValue: !disabled && !parentMissing && (levelDisabled || readOnly) ? value : undefined,
+        customValidity: '',
       }
     })
 
-    const hasMissingRequired = !this.locked && levelViews.some(lvl => lvl.required && !lvl.value)
-    const levelError = levelViews.find(lvl => lvl.error)?.error ?? ''
-    const validation = levelError || (this.touched || behavior === 'aria' ? (hasMissingRequired ? labels.required : '') : '')
-    const error = errorMessage || validation
+    // A disabled select cannot stop the form, so the nearest usable one above speaks for a level that is not ready.
+    const waiting = levels.findIndex((level, index) => !this.locked && (level.required ?? !!required) && !values[index]
+      && (this.runtime[index]!.status === 'loading' || this.runtime[index]!.status === 'error'))
+    const missing = !this.locked && (waiting >= 0 || levelViews.some(level => level.required && !level.value)) ? labels.required : ''
+    if (waiting >= 0 && behavior === 'native') {
+      const speaker = levelViews.slice(0, waiting).reverse().find(level => !level.selectDisabled)
+      if (speaker) speaker.customValidity = levelViews[waiting]!.error || levelViews[waiting]!.placeholder
+    }
+    // The level itself shows its loading error, next to the retry button.
+    const error = errorMessage || this.notice || (this.touched || behavior === 'aria' ? missing : '')
 
     return {
       levels: levelViews,
@@ -298,158 +332,75 @@ export class CascadingSelectState {
     }
   }
 
-  private normalizeValues(raw: readonly string[] | undefined): string[] {
-    return this.options.levels.map((_, index) => raw?.[index] ?? '')
+  private loaderOf(index: number) {
+    const { levels, loadLevel } = this.options
+    const { loadOptions, options } = levels[index]!
+    if (loadOptions) return loadOptions
+    if (!loadLevel || options) return
+    return (parents: readonly string[], signal: AbortSignal) => loadLevel(index, parents, signal)
   }
 
-  private ensureRuntime(): void {
-    const count = this.options.levels.length
-    while (this.runtime.length < count) {
-      this.runtime.push({ options: [], status: 'idle', error: '', generation: 0 })
-    }
-    if (this.runtime.length > count) {
-      for (let i = count; i < this.runtime.length; i++) this.abortLevel(i)
-      this.runtime.length = count
-    }
+  private clearLevel(level: LevelRuntime): void {
+    level.generation++
+    level.abort?.abort()
+    level.abort = undefined
+    level.options = []
+    level.status = 'idle'
+    level.parents = undefined
   }
 
-  private seedStaticOptions(): void {
-    const levels = this.options.levels
-    const values = this.values
-    if (levels.length === 0) return
-    const first = levels[0]!
-    if (first.options) {
-      this.runtime[0]!.options = first.options
-      this.runtime[0]!.status = 'ready'
-    }
-    for (let i = 1; i < levels.length; i++) {
-      const level = levels[i]!
-      const rt = this.runtime[i]!
-      const parentVal = values[i - 1]
-      if (!parentVal) {
-        if (rt.status !== 'idle') {
-          this.abortLevel(i)
-          rt.options = []
-          rt.status = 'idle'
-          rt.error = ''
-        }
-        continue
-      }
-      const parentOption = this.runtime[i - 1]!.options.find(opt => opt.value === parentVal)
-      if (parentOption?.children) {
-        rt.options = parentOption.children
-        rt.status = 'ready'
-        rt.error = ''
-      } else if (level.options && rt.status === 'idle') {
-        rt.options = level.options
-        rt.status = 'ready'
-        rt.error = ''
-      }
+  /** Brings every level in line with the choices above it, without loading anything. */
+  private resolveStatic(): void {
+    const { levels } = this.options
+    while (this.runtime.length < levels.length) this.runtime.push(emptyLevel())
+    for (const level of this.runtime.splice(levels.length)) this.clearLevel(level)
+    const { values } = this
+    for (const [index, level] of levels.entries()) {
+      const runtime = this.runtime[index]!
+      const parents = values.slice(0, index)
+      const nested = this.runtime[index - 1]?.options.find(option => option.value === parents.at(-1))?.children
+      const known = parents.includes('') ? undefined : nested ?? (level.loadOptions ? undefined : level.options)
+      if (known) {
+        if (runtime.status !== 'ready') this.clearLevel(runtime)
+        runtime.options = known
+        runtime.status = 'ready'
+        runtime.parents = parents
+      } else if (runtime.parents && !sameValues(runtime.parents, parents)) this.clearLevel(runtime)
     }
   }
 
-  private abortLevel(index: number): void {
-    const rt = this.runtime[index]
-    if (!rt) return
-    rt.generation++
-    rt.abort?.abort()
-    rt.abort = undefined
-  }
-
-  private loadNextLevel(levelIndex: number, parentValues: readonly string[]): void {
-    const level = this.options.levels[levelIndex]
-    const rt = this.runtime[levelIndex]
-    if (!level || !rt) return
-
-    // Check static nested children on the parent option first
-    const parentVal = parentValues[levelIndex - 1]
-    const parentOption = this.runtime[levelIndex - 1]?.options.find(opt => opt.value === parentVal)
-    if (parentOption?.children) {
-      this.abortLevel(levelIndex)
-      rt.options = parentOption.children
-      rt.status = 'ready'
-      rt.error = ''
-      this.statusText = fill(this.labels.loaded, { count: String(rt.options.length), label: level.label })
-      return
-    }
-
-    const loader = level.loadOptions
-      ? (signal: AbortSignal) => level.loadOptions!(parentValues, signal)
-      : this.options.loadLevel
-        ? (signal: AbortSignal) => this.options.loadLevel!(levelIndex, parentValues, signal)
-        : undefined
-
-    if (!loader) {
-      if (level.options) {
-        rt.options = level.options
-        rt.status = 'ready'
-        rt.error = ''
-      }
-      return
-    }
-
-    this.abortLevel(levelIndex)
-    const generation = rt.generation
-    const controller = new AbortController()
-    rt.abort = controller
-    rt.status = 'loading'
-    rt.error = ''
-    rt.options = []
-    this.statusText = fill(this.labels.loading, { label: level.label })
-
-    let result: Promise<readonly CascadingSelectOption[]> | readonly CascadingSelectOption[]
-    try {
-      result = loader(controller.signal)
-    } catch (err) {
-      this.handleLoadFailure(levelIndex, generation, level.label, err)
-      return
-    }
-
-    if (!result || typeof (result as Promise<unknown>).then !== 'function') {
-      this.handleLoadSuccess(levelIndex, generation, level.label, result as readonly CascadingSelectOption[])
-      return
-    }
-
-    void (result as Promise<readonly CascadingSelectOption[]>).then(
-      loaded => {
-        this.handleLoadSuccess(levelIndex, generation, level.label, loaded)
-        if (!this.disposed && rt.generation === generation) this.onAsyncUpdate?.()
-      },
-      err => {
-        this.handleLoadFailure(levelIndex, generation, level.label, err)
-        if (!this.disposed && rt.generation === generation) this.onAsyncUpdate?.()
-      },
-    )
-  }
-
-  private handleLoadSuccess(
-    levelIndex: number,
-    generation: number,
-    levelLabel: string,
-    loaded: readonly CascadingSelectOption[],
+  private start(
+    runtime: LevelRuntime,
+    level: CascadingSelectLevel,
+    parents: readonly string[],
+    loader: NonNullable<CascadingSelectLevel['loadOptions']>,
   ): void {
-    const rt = this.runtime[levelIndex]
-    if (this.disposed || !rt || rt.generation !== generation) return
-    rt.abort = undefined
-    rt.options = loaded
-    rt.status = 'ready'
-    rt.error = ''
-    this.statusText = loaded.length > 0
-      ? fill(this.labels.loaded, { count: String(loaded.length), label: levelLabel })
-      : this.labels.empty
-  }
-
-  private handleLoadFailure(levelIndex: number, generation: number, levelLabel: string, err: unknown): void {
-    const rt = this.runtime[levelIndex]
-    if (this.disposed || !rt || rt.generation !== generation) return
-    rt.abort = undefined
-    rt.status = 'error'
-    rt.options = []
-    const message = err instanceof Error && err.message.trim()
-      ? err.message
-      : fill(this.labels.loadError, { label: levelLabel })
-    rt.error = message
-    this.statusText = message
+    this.clearLevel(runtime)
+    const { generation } = runtime
+    const abort = new AbortController()
+    runtime.abort = abort
+    runtime.status = 'loading'
+    runtime.parents = parents
+    this.statusText = fill(this.labels.loading, { label: level.label })
+    const finish = (options: readonly CascadingSelectOption[] | undefined) => {
+      // The parent changed meanwhile, or the field left the page.
+      if (runtime.generation !== generation) return
+      runtime.abort = undefined
+      runtime.options = options ?? []
+      runtime.status = options ? 'ready' : 'error'
+      const place = { label: level.label }
+      this.statusText = !options
+        ? fill(this.labels.loadError, place)
+        : fill(options.length ? this.labels.loaded : this.labels.empty, { ...place, count: String(options.length) })
+      this.onAsyncUpdate?.()
+    }
+    let answer: ReturnType<typeof loader>
+    try {
+      answer = loader(parents, abort.signal)
+    } catch (error) {
+      answer = Promise.reject(error)
+    }
+    void Promise.resolve(answer).then(finish, () => finish(undefined))
   }
 }
 
@@ -461,7 +412,9 @@ export function syncCascadingSelect(root: HTMLElement, view: CascadingSelectView
     const level = view.levels[index]
     if (!level) continue
     if (select.value !== level.value) select.value = level.value
+    select.setCustomValidity(level.customValidity)
   }
+  fieldRendered(root)
 }
 
 export interface CascadingSelectBinding {
@@ -484,8 +437,39 @@ export function connectCascadingSelect(
     binding.render()
   }
 
-  state.setAsyncListener(() => finish())
-  state.bootstrap()
+  let retried: number | undefined
+  const returnFocus = () => {
+    const level = retried === undefined ? undefined : state.view.levels[retried]
+    if (!level || level.busy) return
+    const index = retried!
+    retried = undefined
+    focusAfterRender(signal, () => {
+      // The retry button had the focus and disappeared. Someone who went on elsewhere is left alone.
+      if (document.activeElement && document.activeElement !== document.body) return
+      return root.querySelector<HTMLElement>(level.error
+        ? `[data-cascade-retry="${index}"]`
+        : `.cascading-select-control[data-level-index="${index}"]:not(:disabled)`)
+    })
+  }
+  state.setAsyncListener(() => {
+    finish()
+    returnFocus()
+  })
+
+  let checking = false
+  // Rendering must stay free of side effects, so levels load and stale choices are reported right after it.
+  const afterRender = () => {
+    if (checking) return
+    checking = true
+    queueMicrotask(() => {
+      checking = false
+      if (signal.aborted) return
+      const loading = state.load()
+      const value = state.takeCorrection()
+      if (value || loading) finish(value && { changed: true, value })
+    })
+  }
+  connectFieldRender(root, signal, afterRender)
 
   root.addEventListener('change', event => {
     const target = event.target
@@ -503,6 +487,7 @@ export function connectCascadingSelect(
     const index = Number(retry.dataset.cascadeRetry)
     if (!Number.isInteger(index)) return
     state.retry(index)
+    retried = index
     finish()
   }, { signal })
 

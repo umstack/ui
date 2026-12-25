@@ -25,6 +25,8 @@
   }
 
   .slug-field-box {
+    /* A web address reads from left to right on every page. */
+    direction: ltr;
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -46,6 +48,22 @@
     border-color: var(--um-default-300);
 
     &:focus-within { border-color: var(--um-focus); }
+  }
+
+  .slug-field[data-variant="faded"] .slug-field-box {
+    border-color: var(--um-default-200);
+
+    &:focus-within { border-color: var(--um-focus); }
+  }
+
+  .slug-field[data-variant="underlined"] .slug-field-box {
+    background-color: transparent;
+    border-radius: 0;
+    border-width: 0;
+    border-block-end: 2px solid var(--um-default-300);
+    padding-inline: 0.125rem;
+
+    &:focus-within { border-block-end-color: var(--um-focus); }
   }
 
   .slug-field[data-invalid="true"] .slug-field-box {
@@ -124,6 +142,12 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .slug-field-input,
+    .slug-field-follow { min-block-size: 2.75rem; }
+    .slug-field-input { font-size: max(1rem, 16px); }
   }
 
   @media (prefers-reduced-motion: reduce) {

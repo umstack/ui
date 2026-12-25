@@ -173,5 +173,61 @@ export function tagInputContract(
       await settle()
       expect(tags()).toEqual(['fixed@edu.ua', 'next@edu.ua'])
     })
+
+    it('adds typed text when the focus leaves, unless told not to', async () => {
+      const outside = document.createElement('button')
+      document.body.append(outside)
+      const view = await start({ name: 'emails', label: 'Tags' })
+      const leave = async (text: string) => {
+        input().focus()
+        input().value = text
+        input().dispatchEvent(new Event('input', { bubbles: true }))
+        outside.focus()
+        await settle()
+      }
+      await leave('one')
+      expect(tags()).toEqual(['one'])
+      await view.update({ name: 'emails', label: 'Tags', addOnBlur: false })
+      await leave('two')
+      expect(tags()).toEqual(['one'])
+    })
+
+    it('keeps the field and the focus while tags come and go', async () => {
+      await start({ name: 'emails', label: 'Tags', defaultValue: ['one', 'two', 'three'] })
+      const field = input()
+      await typeAndEnter('four')
+      expect(input()).toBe(field)
+      expect(document.activeElement).toBe(field)
+
+      removeButtons()[1]!.focus()
+      removeButtons()[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }))
+      await settle()
+      expect(document.activeElement).toBe(removeButtons()[1])
+      expect(removeButtons()[1]!.getAttribute('aria-label')).toBe('Remove three')
+    })
+
+    it('waits for an input method to finish, names what it skipped, and does not empty the field on a held key', async () => {
+      await start({ name: 'emails', label: 'Tags', maxTags: 3, defaultValue: ['знак', 'Мар’яна'] })
+      input().focus()
+      input().value = 'に,ほ'
+      input().dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }))
+      await settle()
+      expect([tags().length, input().value]).toEqual([2, 'に,ほ'])
+      input().value = ''
+      input().dispatchEvent(new Event('input', { bubbles: true }))
+
+      const paste = new Event('paste', { bubbles: true, cancelable: true })
+      Object.defineProperty(paste, 'clipboardData', { value: { getData: () => "мар'яна\nновий\nзайвий" } })
+      input().dispatchEvent(paste)
+      await settle()
+      expect(tags()).toEqual(['знак', 'Мар’яна', 'новий'])
+      expect(errorEl().textContent).toMatch(/мар'яна.*зайвий/)
+      // The error is already announced. Saying it twice would only add noise.
+      expect(statusEl().textContent).toBe('')
+
+      input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', repeat: true, bubbles: true, cancelable: true }))
+      await settle()
+      expect(tags()).toHaveLength(3)
+    })
   })
 }

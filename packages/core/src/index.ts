@@ -74,15 +74,18 @@ export type {
 export {
   connectRepeatableRows,
   formatRepeatableFieldName,
+  repeatableControl,
   RepeatableRowsState,
   syncRepeatableRows,
 } from './repeatable-rows.js'
 export type {
+  RepeatableControlAttributes,
   RepeatableField,
   RepeatableFieldOption,
   RepeatableFieldType,
   RepeatableFieldView,
   RepeatableRowsBinding,
+  RepeatableRowsFocus,
   RepeatableRowsLabels,
   RepeatableRowsOptions,
   RepeatableRowsResult,

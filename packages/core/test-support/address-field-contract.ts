@@ -26,8 +26,12 @@ export function addressFieldContract(
       await app.flush()
       return app
     }
+    let answer: (() => void | Promise<void>) | undefined
     const settle = async () => {
       await app!.flush()
+      const accept = answer
+      answer = undefined
+      await accept?.()
       await vi.advanceTimersByTimeAsync(0)
       await app!.flush()
     }
@@ -40,6 +44,27 @@ export function addressFieldContract(
       await settle()
     }
 
+    /** An owner that accepts every requested value, like a plain state variable. It answers in `settle`. */
+    const startOwned = async (props: AddressFieldContractProps) => {
+      let current: AddressFieldContractProps = {
+        ...props,
+        onValueChange: (value: AddressValue) => {
+          props.onValueChange?.(value)
+          current = { ...current, value }
+          answer = () => app!.update(current)
+        },
+      }
+      await start(current)
+      await settle()
+      return {
+        update: async (next: Partial<AddressFieldContractProps>) => {
+          current = { ...current, ...next }
+          await app!.update(current)
+          await settle()
+        },
+      }
+    }
+
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
       host = document.createElement('div')
@@ -47,7 +72,7 @@ export function addressFieldContract(
     })
     afterEach(async () => {
       await app?.destroy()
-      app = undefined
+      app = answer = undefined
       document.body.replaceChildren()
       vi.useRealTimers()
     })
@@ -97,6 +122,47 @@ export function addressFieldContract(
       await view.update({ ...props, value: { ...props.value!, city: 'Дрогобич' } })
       await settle()
       expect(part('city').value).toBe('Дрогобич')
+    })
+
+    it('accepts a foreign postcode, survives a slow pattern, and links the error to the wrong part', async () => {
+      const view = await start({ name: 'addr', label: 'Address', postcodePattern: '[A-Z]{1,2}\\d[A-Z\\d]? ?\\d[A-Z]{2}' })
+      expect(part('postcode').inputMode).toBe('text')
+      await typePart('postcode', 'SW1A 1AA')
+      expect(form().checkValidity()).toBe(true)
+      await typePart('postcode', 'SW1A 1AA and more')
+      expect(form().checkValidity()).toBe(false)
+      await settle()
+      expect(part('postcode').getAttribute('aria-invalid')).toBe('true')
+      expect(part('city').hasAttribute('aria-invalid')).toBe(false)
+      const error = document.getElementById(part('postcode').getAttribute('aria-describedby')!)!.textContent
+      expect(error).toBeTruthy()
+      expect(error).not.toContain('5')
+
+      await view.update({ name: 'addr', label: 'Address', postcodePattern: '(a+)+' })
+      const started = performance.now()
+      await typePart('postcode', `${'a'.repeat(34)}!`)
+      expect(form().checkValidity()).toBe(false)
+      expect(performance.now() - started).toBeLessThan(1000)
+    })
+
+    it('does not take spaces for an answer', async () => {
+      await start({ name: 'addr', label: 'Address', required: true })
+      for (const key of ['region', 'city', 'street', 'building'] as const) await typePart(key, key === 'street' ? '   ' : 'x')
+      await typePart('postcode', '01001')
+      expect(form().checkValidity()).toBe(false)
+      await settle()
+      expect(part('street').getAttribute('aria-invalid')).toBe('true')
+    })
+
+    it.runIf(controlled)('keeps the caret while a controlled owner accepts every key', async () => {
+      await startOwned({ name: 'addr', label: 'Address', value: { city: 'Киї' } })
+      const field = part('city')
+      field.focus()
+      field.value = 'Кииї'
+      field.setSelectionRange(2, 2)
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+      expect([field.value, field.selectionStart, part('city') === field]).toEqual(['Кииї', 2, true])
     })
   })
 }

@@ -17,6 +17,7 @@ export interface SurveyQuestion {
 export interface SurveyGridLabels {
   group: string
   questionColumn: string
+  /** `{questions}` lists the questions without an answer. */
   required: string
   answered: string
 }
@@ -77,7 +78,7 @@ export interface SurveyGridView {
 const defaultLabels: SurveyGridLabels = {
   group: 'Survey questions',
   questionColumn: 'Question',
-  required: 'Answer every required question.',
+  required: 'Answer every question. Still missing: {questions}.',
   answered: '{question}: {choice}.',
 }
 
@@ -90,14 +91,15 @@ export class SurveyGridState {
   noValidate = false
   private options: SurveyGridOptions
   private readonly id: string
-  private internalValues: Record<string, string>
+  /** Kept as given: the questions and the scale may arrive later. */
+  private internalValues: Readonly<Record<string, string>>
   private status = ''
   private touched = false
 
   constructor(id: string, options: SurveyGridOptions) {
     this.id = id
     this.options = options
-    this.internalValues = this.normalize(options.defaultValue)
+    this.internalValues = options.defaultValue ?? {}
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
@@ -113,7 +115,7 @@ export class SurveyGridState {
   }
 
   setValues(values: Readonly<Record<string, string>>): void {
-    this.internalValues = this.normalize(values)
+    this.internalValues = values
   }
 
   answer(questionId: string, scaleValue: string): { changed: boolean; value: Record<string, string> } {
@@ -137,7 +139,7 @@ export class SurveyGridState {
   }
 
   reset(): void {
-    this.internalValues = this.normalize(this.options.defaultValue)
+    this.internalValues = this.options.defaultValue ?? {}
     this.status = ''
     this.touched = false
   }
@@ -168,13 +170,13 @@ export class SurveyGridState {
           inputName,
           checked: values[q.id] === opt.value,
           disabled: rowDisabled,
-          required: !!required && !rowDisabled,
+          required: !!required && !this.locked && !rowDisabled,
         })),
       }
     })
 
-    const hasMissing = required && !this.locked && rows.some(row => !row.disabled && !values[row.id])
-    const problem = hasMissing ? labels.required : ''
+    const missing = required && !this.locked ? rows.filter(row => !row.disabled && !values[row.id]) : []
+    const problem = missing.length ? fill(labels.required, { questions: missing.map(row => row.label).join('; ') }) : ''
     const error = errorMessage || (this.touched || behavior === 'aria' ? problem : '')
 
     return {

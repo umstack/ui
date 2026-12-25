@@ -104,5 +104,27 @@ export function choiceCardsContract(
       await settle()
       expect(inputFor('campus').checked).toBe(true)
     })
+
+    it('keeps the card and its focus, and shows a default whose options arrive later', async () => {
+      const props: ChoiceCardsContractProps = { name: 'format', label: 'Format', options: [], defaultValue: ['campus'] }
+      const view = await start(props)
+      await view.update({ ...props, options: sampleOptions })
+      await settle()
+      expect(inputFor('campus').checked).toBe(true)
+
+      const card = inputFor('online')
+      card.focus()
+      card.click()
+      await settle()
+      expect([inputFor('online') === card, document.activeElement === card, card.checked]).toEqual([true, true, true])
+    })
+
+    it('does not block a form that the person may only read', async () => {
+      await start({ name: 'format', label: 'Format', options: sampleOptions, required: true, readOnly: true })
+      expect(form().checkValidity()).toBe(true)
+      inputFor('online').click()
+      await settle()
+      expect(inputFor('online').checked).toBe(false)
+    })
   })
 }

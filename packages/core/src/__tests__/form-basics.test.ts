@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { AddressFieldState } from '../address-field.js'
 import { ChoiceCardsState } from '../choice-cards.js'
 import { ConsentFieldState, hashConsentText } from '../consent-field.js'
@@ -69,6 +69,7 @@ describe('UnitField core logic', () => {
     expect(parseUnitNumber('abc')).toEqual({ kind: 'invalid' })
 
     const state = new UnitFieldState('u1', {
+      locale: 'en',
       units: [
         { value: 'kg', symbol: 'kg', label: 'kilograms' },
         { value: 'm2', symbol: 'm²', label: 'square metres' },
@@ -181,5 +182,139 @@ describe('SlugField core logic', () => {
     expect(existing.isFollowing).toBe(false)
     existing.sync({ defaultValue: 'existing-slug', source: 'Оновлена назва' })
     expect(existing.value).toBe('existing-slug')
+  })
+})
+
+describe('ConsentField hash', () => {
+  it('equals SHA-256 around every padding boundary, for Ukrainian text, and for a long document', () => {
+    const texts = [0, 1, 55, 56, 57, 63, 64, 65, 119, 120, 128].map(length => 'a'.repeat(length))
+    texts.push('ї'.repeat(28), 'Згода 📚 №1\r\n\tІм’я', 'Їжак '.repeat(20_000))
+    for (const text of texts) {
+      expect(hashConsentText(text), `${text.length} characters`)
+        .toBe(createHash('sha256').update(text, 'utf8').digest('hex'))
+    }
+    // The published FIPS 180-4 example.
+    expect(hashConsentText('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+  })
+
+  it('hashes a text once, not on every render', () => {
+    const encode = vi.spyOn(TextEncoder.prototype, 'encode')
+    try {
+      const state = new ConsentFieldState('cf2', { text: 'Згода', version: '1' })
+      for (let render = 0; render < 5; render++) {
+        state.sync({ text: 'Згода', version: '1' })
+        void state.view
+      }
+      expect(encode).toHaveBeenCalledTimes(1)
+      state.sync({ text: 'Нова згода', version: '1' })
+      expect(encode).toHaveBeenCalledTimes(2)
+    } finally {
+      encode.mockRestore()
+    }
+  })
+})
+
+describe('Ukrainian full names', () => {
+  it.each([
+    // Order "surname, first name, patronymic" and "first name, patronymic, surname".
+    ['Коваленко Олена Петрівна', ['Коваленко', 'Олена', 'Петрівна']],
+    ['Олена Петрівна Коваленко', ['Коваленко', 'Олена', 'Петрівна']],
+    ['Тарас Шевченко', ['Шевченко', 'Тарас', '']],
+    ['Шевченко Тарас', ['Шевченко', 'Тарас', '']],
+    // An uppercase surname, as documents write it, and other spaces and dashes.
+    ['КОВАЛЬ\u00a0Ілля\tКузьмич', ['КОВАЛЬ', 'Ілля', 'Кузьмич']],
+    ['Нечуй – Левицький Іван Семенович', ['Нечуй-Левицький', 'Іван', 'Семенович']],
+    // A comma follows a surname of two words.
+    ['Гулак Артемовський, Петро Петрович', ['Гулак Артемовський', 'Петро', 'Петрович']],
+    ['Абрамович Роман Аркадійович', ['Абрамович', 'Роман', 'Аркадійович']],
+    ['Олена Петрівна', ['', 'Олена', 'Петрівна']],
+  ])('splits "%s"', (text, [surname, firstName, patronymic]) => {
+    expect(splitUkrainianFullName(text)).toEqual({ surname, firstName, patronymic })
+  })
+
+  it.each([
+    'Тарас Григорович', // a patronymic or a surname
+    'Данило Роман', // two first names
+    'Гулак Артемовський Петро Петрович', // four words without a comma
+    'Коваль, Олена, Петрівна',
+    'Коваленко',
+    '',
+  ])('leaves "%s" in one field instead of guessing', text => {
+    expect(splitUkrainianFullName(text)).toBeNull()
+  })
+})
+
+describe('Unit numbers', () => {
+  it.each([
+    ['1,234', 'en', '1234'],
+    ['1,234', 'uk', '1.234'],
+    ['1.234', 'en', '1.234'],
+    ['1.234', 'uk', '1.234'],
+    ['1.234', 'de', '1234'],
+    ['1.234,5', 'uk', '1234.5'],
+    ['1,234,567', 'uk', '1234567'],
+    ['0,250', 'en', '0.25'],
+    ['12345678901234567890.123', 'en', '12345678901234567890.123'],
+    ['0,1000', 'uk', '0.1'],
+  ])('reads "%s" in %s as %s', (text, locale, value) => {
+    expect(parseUnitNumber(text, locale)).toMatchObject({ kind: 'number', value })
+  })
+
+  it.each(['1,23,4', '1.2.3', '12 kg', '(5)', '--5', '1e5'])('refuses "%s"', text => {
+    expect(parseUnitNumber(text, 'en')).toEqual({ kind: 'invalid' })
+  })
+
+  it('checks limits and steps exactly', () => {
+    const state = new UnitFieldState('u3', { locale: 'en', unit: 'kg', min: 0, max: '9007199254740993', step: 0.1 })
+    state.showValidation()
+    const errorFor = (text: string) => {
+      state.input(text)
+      return state.view.error
+    }
+    expect(errorFor('0.3')).toBe('')
+    expect(errorFor('0.35')).toContain('0.1 kg')
+    expect(errorFor('9007199254740993')).toBe('')
+    expect(errorFor('9007199254740994')).toContain('9007199254740993 kg')
+  })
+})
+
+describe('Slug letters and length', () => {
+  it.each([
+    ['Łódź Straße Ærø', 'lodz-strasse-aero'],
+    ['O’Brien’s guide', 'obriens-guide'],
+    ['Сім’я', 'simia'],
+    ['Объявление об экзамене', 'obyavlenye-ob-ekzamene'],
+    ['数学', ''],
+  ])('turns "%s" into "%s"', (title, slug) => {
+    expect(slugifyTitle(title)).toBe(slug)
+  })
+
+  it('cuts a long title between words', () => {
+    expect(slugifyTitle('algebra and geometry', 15)).toBe('algebra-and')
+    expect(slugifyTitle('algebra and geometry', 11)).toBe('algebra-and')
+    expect(slugifyTitle('electroencephalography', 7)).toBe('electro')
+  })
+})
+
+describe('Address postcode patterns', () => {
+  const customValidity = (postcodePattern: RegExp | string, postcode: string) =>
+    new AddressFieldState('ad2', { postcodePattern, defaultValue: { postcode } }).view.parts[4]!.customValidity
+
+  it('gives the same answer each time for a pattern with the `g` flag', () => {
+    const state = new AddressFieldState('ad3', { postcodePattern: /\d{2}-\d{3}/g, defaultValue: { postcode: '00-950' } })
+    expect([1, 2, 3].map(() => state.view.parts[4]!.customValidity)).toEqual(['', '', ''])
+  })
+
+  it('refuses a very long postcode without running a slow pattern', () => {
+    const pattern = /(a+)+/
+    const run = vi.spyOn(RegExp.prototype, 'exec')
+    expect(customValidity(pattern, `${'a'.repeat(40)}!`)).not.toBe('')
+    expect(run.mock.calls.some(([text]) => text.length > 12)).toBe(false)
+    run.mockRestore()
+  })
+
+  it('accepts any postcode with an empty or unreadable pattern', () => {
+    expect(customValidity('', 'SW1A 1AA')).toBe('')
+    expect(customValidity('(', 'SW1A 1AA')).toBe('')
   })
 })

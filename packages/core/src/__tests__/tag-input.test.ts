@@ -42,7 +42,9 @@ describe('TagInput core logic', () => {
     expect(result.added).toEqual(['two@test.ua', 'three@test.ua'])
     expect(state.values).toEqual(['one@test.ua', 'two@test.ua', 'three@test.ua'])
     expect(result.rejected.map(item => item.reason)).toEqual(['duplicate', 'invalid', 'max'])
-    expect(state.view.error).toBe('Added 2. Skipped 1 duplicate, 1 invalid, 1 over limit.')
+    expect(state.view.error).toBe(
+      'Added 2. Skipped 1 duplicate (ONE@test.ua), 1 invalid (bad-email), 1 over limit (four@test.ua).',
+    )
     expect(state.view.atLimit).toBe(true)
   })
 

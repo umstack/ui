@@ -58,6 +58,9 @@
   .consent-field-text {
     font-size: var(--um-font-size-small);
     line-height: 1.45;
+    /* The hash covers every line break and space, so all of them are shown. */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     color: var(--um-foreground);
   }
 

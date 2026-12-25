@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { inlineArrowStep } from './direction.js'
+import { focusAfterRender } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import { normalizeApostrophes } from './search-text.js'
 import type { ValidationBehavior } from './types.js'
 
 export type TagInputType = 'text' | 'email' | 'url'
@@ -30,6 +32,7 @@ export interface TagInputLabels {
   removed: string
   /** `{added}` and `{skipped}` describe a multi-value paste result. */
   pasteSummary: string
+  /** `{count}` entries and their `{values}`. */
   skippedDuplicates: string
   skippedInvalid: string
   skippedLimit: string
@@ -48,7 +51,7 @@ export interface TagInputOptions {
   normalize?: (value: string) => string
   /** Characters that split typed or pasted text. Defaults to `[',', ';']`. */
   separators?: readonly string[]
-  /** When false (default), duplicates are matched case-insensitively. */
+  /** When false (default), duplicates are matched without regard to case. The form of an apostrophe never matters. */
   caseSensitive?: boolean
   /** Maximum number of tags allowed. */
   maxTags?: number
@@ -115,9 +118,9 @@ const defaultLabels: TagInputLabels = {
   addedMany: 'Added {count} values.',
   removed: 'Removed {value}.',
   pasteSummary: 'Added {added}. Skipped {skipped}.',
-  skippedDuplicates: '{count} duplicate',
-  skippedInvalid: '{count} invalid',
-  skippedLimit: '{count} over limit',
+  skippedDuplicates: '{count} duplicate ({values})',
+  skippedInvalid: '{count} invalid ({values})',
+  skippedLimit: '{count} over limit ({values})',
 }
 
 const defaultSeparators = [',', ';'] as const
@@ -213,11 +216,12 @@ export class TagInputState {
     this.feedback = ''
   }
 
-  input(text: string): TagInputCommitResult {
+  /** `composing` text belongs to an input method that has not finished, so it is only remembered. */
+  input(text: string, composing = false): TagInputCommitResult {
     if (this.locked) return { changed: false, value: this.values, added: [], rejected: [] }
     this.draft = text
     this.feedback = ''
-    if (hasSplitBoundary(text, this.separators)) {
+    if (!composing && hasSplitBoundary(text, this.separators)) {
       return this.commitMany(text, true)
     }
     return { changed: false, value: this.values, added: [], rejected: [] }
@@ -322,7 +326,8 @@ export class TagInputState {
   }
 
   private keyOf(value: string): string {
-    return this.options.caseSensitive ? value : value.toLocaleLowerCase()
+    const text = normalizeApostrophes(value.normalize('NFC'))
+    return this.options.caseSensitive ? text : text.toLocaleLowerCase()
   }
 
   private sanitizeInitial(values: readonly string[] | undefined): string[] {
@@ -389,22 +394,29 @@ export class TagInputState {
     if (rejected.length === 0) {
       this.draft = ''
       this.feedback = ''
-      this.status = added.length === 1
-        ? fill(labels.added, { value: added[0]! })
-        : fill(labels.addedMany, { count: String(added.length) })
+      if (added.length) {
+        this.status = added.length === 1
+          ? fill(labels.added, { value: added[0]! })
+          : fill(labels.addedMany, { count: String(added.length) })
+      }
     } else if (tokens.length === 1 && added.length === 0) {
       const only = rejected[0]!
       this.feedback = only.message
-      this.status = only.message
+      this.status = ''
       if (clearDraftOnPartial) this.draft = only.value
     } else {
-      const dupCount = rejected.filter(item => item.reason === 'duplicate').length
-      const invalidCount = rejected.filter(item => item.reason === 'invalid').length
-      const limitCount = rejected.filter(item => item.reason === 'max').length
-      const skippedParts: string[] = []
-      if (dupCount) skippedParts.push(fill(labels.skippedDuplicates, { count: String(dupCount) }))
-      if (invalidCount) skippedParts.push(fill(labels.skippedInvalid, { count: String(invalidCount) }))
-      if (limitCount) skippedParts.push(fill(labels.skippedLimit, { count: String(limitCount) }))
+      const skipped = (reason: TagInputRejection['reason'], template: string) => {
+        const values = rejected.filter(item => item.reason === reason).map(item => item.value)
+        if (!values.length) return []
+        // A long list is cut: the message has to stay readable.
+        const named = values.length > 3 ? `${values.slice(0, 3).join(', ')}…` : values.join(', ')
+        return [fill(template, { count: String(values.length), values: named })]
+      }
+      const skippedParts = [
+        ...skipped('duplicate', labels.skippedDuplicates),
+        ...skipped('invalid', labels.skippedInvalid),
+        ...skipped('max', labels.skippedLimit),
+      ]
       const skippedText = skippedParts.join(', ')
       if (added.length > 0) {
         this.draft = ''
@@ -415,7 +427,8 @@ export class TagInputState {
           ? rejected[0]!.message
           : fill(labels.pasteSummary, { added: '0', skipped: skippedText })
       }
-      this.status = this.feedback
+      // The error is a live region already.
+      this.status = ''
     }
 
     return { changed, value: changed ? next : current, added, rejected }
@@ -473,21 +486,20 @@ export function connectTagInput(root: HTMLElement, state: TagInputState, binding
     if (result?.changed) binding.onValueChange(result.value)
     if (result?.rejected.length) binding.onReject?.(result.rejected)
     binding.render()
-    if (focusTarget !== undefined) {
-      queueMicrotask(() => {
-        if (signal.aborted) return
-        if (focusTarget === 'input') {
-          inputEl()?.focus()
-        } else {
-          const buttons = removeButtons()
-          const target = buttons[focusTarget] ?? buttons[buttons.length - 1] ?? inputEl()
-          target?.focus()
-        }
-      })
-    }
+    if (focusTarget === undefined) return
+    focusAfterRender(signal, () => {
+      const buttons = removeButtons()
+      if (focusTarget === 'input') return inputEl()
+      return buttons.length === state.values.length ? buttons[focusTarget] ?? buttons.at(-1) ?? inputEl() : undefined
+    })
   }
 
   root.addEventListener('input', event => {
+    if (!(event.target instanceof HTMLInputElement) || !event.target.classList.contains('tag-input-input')) return
+    finish(state.input(event.target.value, event instanceof InputEvent && event.isComposing))
+  }, { signal })
+  // Chrome sends the last `input` before the composition ends.
+  root.addEventListener('compositionend', event => {
     if (!(event.target instanceof HTMLInputElement) || !event.target.classList.contains('tag-input-input')) return
     finish(state.input(event.target.value))
   }, { signal })
@@ -506,7 +518,8 @@ export function connectTagInput(root: HTMLElement, state: TagInputState, binding
   }, { signal })
 
   root.addEventListener('keydown', event => {
-    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
+    // Safari reports the Enter that ends a composition as key code 229.
+    if (event.isComposing || event.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey) return
     const target = event.target
     if (target instanceof HTMLInputElement && target.classList.contains('tag-input-input')) {
       if (event.key === 'Enter') {
@@ -517,7 +530,8 @@ export function connectTagInput(root: HTMLElement, state: TagInputState, binding
         return
       }
       if (event.key === 'Backspace' && target.value === '' && target.selectionStart === 0 && target.selectionEnd === 0) {
-        if (state.values.length > 0) {
+        // Holding the key to clear typed text must not go on to delete the tags.
+        if (state.values.length > 0 && !event.repeat) {
           event.preventDefault()
           finish(state.removeLast(), 'input')
         }

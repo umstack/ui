@@ -66,6 +66,20 @@ export function compareDecimals(first: string | undefined, second: string | unde
   return difference < 0n ? -1 : difference > 0n ? 1 : 0
 }
 
+/** Shortest form of a plain decimal: `+01.50` is `1.5`. `undefined` when it is unreadable. */
+export function normalizeDecimal(value: string): string | undefined {
+  const decimal = readDecimal(value)
+  return decimal && writeUnits(decimal.units, decimal.scale)
+}
+
+/** True when `value` is a whole number of steps away from `base`. Unreadable limits do not restrict anything. */
+export function isDecimalStep(value: string, step: string | undefined, base = '0'): boolean {
+  const [amount, size, start] = [readDecimal(value), readDecimal(step), readDecimal(base)]
+  if (!amount || !size || !start || size.units <= 0n) return true
+  const scale = Math.max(amount.scale, size.scale, start.scale)
+  return (unitsAt(amount, scale)! - unitsAt(start, scale)!) % unitsAt(size, scale)! === 0n
+}
+
 /** Canonical amount (`1234.50`), or `undefined` when it is unreadable or has too many decimal places. */
 export function normalizeMoney(value: string, currency: string): string | undefined {
   const digits = currencyDigits(currency)
@@ -231,10 +245,15 @@ export function splitMoney(text: string): MoneyText | undefined {
 }
 
 /** The locale's grouping mark when it is one of the two marks that can also mean a decimal point. */
-function groupMark(locale: string): string | undefined {
+export function groupMark(locale: string): string | undefined {
   const part = formatter(locale, '', 'number', 0).formatToParts(1234567).find(item => item.type === 'group')
   const mark = part && plainText(part.value)
   return mark === '.' || mark === ',' ? mark : undefined
+}
+
+/** The mark between whole and decimal digits in a language: `,` in Ukrainian and `.` in English. */
+export function decimalMark(locale: string): string {
+  return formatter(locale, '', 'number', 1).formatToParts(1.5).find(item => item.type === 'decimal')?.value ?? '.'
 }
 
 /**

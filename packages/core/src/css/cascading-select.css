@@ -8,6 +8,7 @@
     flex-direction: column;
     gap: 0.75rem;
     inline-size: 100%;
+    min-inline-size: 0;
     border: 0;
     margin: 0;
     padding: 0;
@@ -111,6 +112,11 @@
     }
   }
 
+  .cascading-select-empty {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+
   .cascading-select-error {
     font-size: var(--um-font-size-tiny);
     color: var(--um-danger-700);
@@ -131,6 +137,8 @@
       min-block-size: 2.75rem;
       font-size: max(1rem, 16px);
     }
+
+    .cascading-select-retry { min-block-size: 2.75rem; }
   }
 
   @media (forced-colors: active) {

@@ -1,4 +1,5 @@
 import { mergeAriaIds } from './a11y.js'
+import { connectEditSettling, focusAfterRender } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import type { ValidationBehavior } from './types.js'
 
@@ -29,13 +30,22 @@ export interface RepeatableRowsLabels {
   group: string
   rowLabel: string
   add: string
+  /** Visible text of the copy button. `duplicate` is its accessible name and should contain it. */
+  duplicateText: string
   duplicate: string
+  /** Visible text of the remove button. `remove` is its accessible name and should contain it. */
+  removeText: string
   remove: string
   moveUp: string
   moveDown: string
   empty: string
+  /** `{label}` is the name of an empty required field. */
+  fieldRequired: string
+  /** Empty choice of a select without a value. */
+  choose: string
   required: string
   minRows: string
+  /** Shown when no further row can be added. */
   maxRows: string
   added: string
   duplicated: string
@@ -74,7 +84,13 @@ export interface RepeatableFieldView {
   value: string
   options: readonly RepeatableFieldOption[]
   placeholder: string | undefined
+  /** For the native `required` attribute. */
   required: boolean
+  /** For `aria-required` when validation is ARIA-only. */
+  ariaRequired: boolean
+  /** Empty when there is nothing to report. */
+  error: string
+  describedBy: string | undefined
   autocomplete: string | undefined
   min: string | undefined
   max: string | undefined
@@ -85,12 +101,20 @@ export interface RepeatableRowView {
   key: string
   index: number
   label: string
+  /** Id of the element with `label`, which names the group. */
+  labelId: string
+  /** Every value of the row, also those that `fields` does not describe. For rows with their own content. */
+  values: Readonly<RepeatableRowValues>
+  /** Form name of a control in this row, such as `team[0].name`. */
+  controlName(fieldName: string): string
   fields: RepeatableFieldView[]
   canRemove: boolean
   canDuplicate: boolean
   canMoveUp: boolean
   canMoveDown: boolean
+  duplicateText: string
   duplicateLabel: string
+  removeText: string
   removeLabel: string
   moveUpLabel: string
   moveDownLabel: string
@@ -101,6 +125,8 @@ export interface RepeatableRowsView {
   canAdd: boolean
   addLabel: string
   emptyText: string
+  /** Why no row can be added. Empty while one can. */
+  limitText: string
   groupLabel: string | undefined
   groupLabelledby: string | undefined
   describedBy: string | undefined
@@ -114,18 +140,36 @@ export interface RepeatableRowsView {
 export interface RepeatableRowsResult {
   changed: boolean
   value: RepeatableRowValues[]
-  focus?: { kind: 'field'; rowIndex: number } | { kind: 'action'; rowIndex: number; action: 'up' | 'down' } | { kind: 'add' }
+  focus?: RepeatableRowsFocus
+}
+
+/** Where the focus goes once the owner has accepted the change and the rows are rendered. */
+export type RepeatableRowsFocus =
+  | { kind: 'field'; rowKey: string }
+  | { kind: 'action'; rowKey: string; action: 'up' | 'down' }
+  | { kind: 'add' }
+
+/** Attributes that connect a control inside a row's own content to the shared state. */
+export interface RepeatableControlAttributes {
+  id: string
+  name: string
+  'data-row-index': number
+  'data-field-name': string
 }
 
 const defaultLabels: RepeatableRowsLabels = {
   group: 'Repeatable rows',
   rowLabel: 'Row {index}',
   add: 'Add row',
+  duplicateText: 'Copy',
   duplicate: 'Copy row {index}',
+  removeText: 'Remove',
   remove: 'Remove row {index}',
   moveUp: 'Move row {index} up',
   moveDown: 'Move row {index} down',
   empty: 'No rows yet.',
+  fieldRequired: 'Fill in {label}.',
+  choose: 'Choose…',
   required: 'Add at least {min} row.',
   minRows: 'At least {min} rows are required.',
   maxRows: 'You can add up to {max} rows.',
@@ -159,6 +203,25 @@ function cloneValues(fields: readonly RepeatableField[], source: RepeatableRowVa
   return values
 }
 
+const sameRows = (first: readonly RepeatableRowValues[], second: readonly RepeatableRowValues[]) =>
+  first.length === second.length && first.every((row, index) => {
+    const other = second[index]!
+    return [...new Set([...Object.keys(row), ...Object.keys(other)])].every(key => (row[key] ?? '') === (other[key] ?? ''))
+  })
+
+/**
+ * Attributes for a control in a row's own content. Render them on a native input, select, or textarea:
+ * its value then takes part in the row, in the form data, and in reset. A checkbox stores its `value` while ticked.
+ */
+export function repeatableControl(row: RepeatableRowView, fieldName: string): RepeatableControlAttributes {
+  return {
+    id: `${row.key}-${fieldName}`,
+    name: row.controlName(fieldName),
+    'data-row-index': row.index,
+    'data-field-name': fieldName,
+  }
+}
+
 export function formatRepeatableFieldName(groupName: string | undefined, rowIndex: number, fieldName: string): string {
   return groupName ? `${groupName}[${rowIndex}].${fieldName}` : `${fieldName}[]`
 }
@@ -169,18 +232,21 @@ export class RepeatableRowsState {
   private options: RepeatableRowsOptions
   private readonly id: string
   private keyCounter = 0
-  private internalRows: InternalRow[] = []
-  private controlledKeys: string[] = []
+  /** Uncontrolled rows, or the rows as the owner last accepted them, with their keys. */
+  private rows: InternalRow[]
+  private owned: readonly RepeatableRowValues[] | undefined
+  /** A change that waits for a controlled owner. Text edits are shown meanwhile, so the caret stays in place. */
+  private pending: { rows: InternalRow[]; status: string; visible: boolean } | undefined
   private status = ''
   private touched = false
+  /** Rows whose empty fields may be reported. A row added later is not blamed before anyone has filled it in. */
+  private checkedRows = new Set<string>()
 
   constructor(id: string, options: RepeatableRowsOptions) {
     this.id = id
     this.options = options
-    this.internalRows = this.buildInitialRows(options.defaultValue)
-    if (options.value) {
-      this.controlledKeys = options.value.map(() => this.nextKey())
-    }
+    this.owned = options.value
+    this.rows = options.value ? this.keyed(options.value) : this.buildInitialRows(options.defaultValue)
   }
 
   private nextKey(): string {
@@ -199,7 +265,7 @@ export class RepeatableRowsState {
 
   private buildInitialRows(source: readonly RepeatableRowValues[] | undefined): InternalRow[] {
     const fields = this.options.fields
-    const list = source ? source.map(row => ({ key: this.nextKey(), values: cloneValues(fields, row) })) : []
+    const list = source ? this.keyed(source) : []
     const min = this.options.minRows !== undefined && this.options.minRows > 0 ? this.options.minRows : 0
     while (list.length < min) {
       list.push({ key: this.nextKey(), values: createEmptyValues(fields) })
@@ -207,143 +273,135 @@ export class RepeatableRowsState {
     return list
   }
 
-  private get activeRows(): InternalRow[] {
-    const fields = this.options.fields
-    if (this.options.value !== undefined) {
-      while (this.controlledKeys.length < this.options.value.length) {
-        this.controlledKeys.push(this.nextKey())
-      }
-      if (this.controlledKeys.length > this.options.value.length) {
-        this.controlledKeys.length = this.options.value.length
-      }
-      return this.options.value.map((values, index) => ({
-        key: this.controlledKeys[index]!,
-        values: cloneValues(fields, values),
-      }))
-    }
-    return this.internalRows
+  private keyed(source: readonly RepeatableRowValues[], known: readonly InternalRow[] = []): InternalRow[] {
+    return source.map((row, index) => ({
+      key: known[index]?.key ?? this.nextKey(),
+      values: cloneValues(this.options.fields, row),
+    }))
   }
 
-  get values(): RepeatableRowValues[] {
-    return this.activeRows.map(row => ({ ...row.values }))
+  private get activeRows(): InternalRow[] {
+    const rows = this.pending?.visible ? this.pending.rows : this.rows
+    // Columns may arrive or change after the rows.
+    return rows.map(row => ({ key: row.key, values: cloneValues(this.options.fields, row.values) }))
   }
+
+  get values(): RepeatableRowValues[] { return this.valuesOf(this.activeRows) }
+
+  private valuesOf(rows: readonly InternalRow[]): RepeatableRowValues[] { return rows.map(row => ({ ...row.values })) }
 
   sync(options: RepeatableRowsOptions): void {
     this.options = options
+    const { value } = options
+    if (value === undefined || value === this.owned) return
+    const same = this.owned !== undefined && sameRows(value, this.owned)
+    this.owned = value
+    if (this.pending && sameRows(value, this.valuesOf(this.pending.rows))) {
+      // Accepted: moved and copied rows keep the keys, and so the elements, that they already have.
+      this.rows = this.pending.rows
+      this.status = this.pending.status
+      this.pending = undefined
+    } else if (!same) {
+      this.rows = this.keyed(value, this.rows)
+      this.pending = undefined
+    }
   }
 
   setValues(rows: readonly RepeatableRowValues[]): void {
-    this.internalRows = rows.map(row => ({ key: this.nextKey(), values: cloneValues(this.options.fields, row) }))
+    this.rows = this.keyed(rows)
+    this.pending = undefined
+  }
+
+  /** Forgets a change that the owner did not accept. Returns true when there was one. */
+  dropEdit(): boolean {
+    const waiting = this.pending !== undefined
+    this.pending = undefined
+    return waiting
+  }
+
+  /** True once the rows contain what the last change asked for. */
+  get settled(): boolean { return this.pending === undefined }
+
+  private unchanged(): RepeatableRowsResult { return { changed: false, value: this.values } }
+
+  private request(rows: InternalRow[], status: string, focus?: RepeatableRowsFocus): RepeatableRowsResult {
+    if (this.options.value === undefined) {
+      this.rows = rows
+      this.status = status
+    } else this.pending = { rows, status, visible: !focus }
+    return { changed: true, value: this.valuesOf(rows), focus }
   }
 
   updateField(rowIndex: number, fieldName: string, value: string): RepeatableRowsResult {
     const rows = this.activeRows
-    if (this.locked || rowIndex < 0 || rowIndex >= rows.length) {
-      return { changed: false, value: this.values }
-    }
-    const nextRows = rows.map((row, idx) =>
-      idx === rowIndex ? { ...row, values: { ...row.values, [fieldName]: value } } : row)
-    this.commitRows(nextRows)
-    return { changed: true, value: nextRows.map(r => ({ ...r.values })) }
+    const row = rows[rowIndex]
+    if (this.locked || !row || (row.values[fieldName] ?? '') === value) return this.unchanged()
+    return this.request(rows.map(item => item === row ? { ...row, values: { ...row.values, [fieldName]: value } } : item), '')
   }
 
   addRow(): RepeatableRowsResult {
     const rows = this.activeRows
-    const max = this.effectiveMax
-    if (this.locked || (max !== undefined && rows.length >= max)) {
-      return { changed: false, value: this.values }
-    }
-    const nextRow: InternalRow = { key: this.nextKey(), values: createEmptyValues(this.options.fields) }
-    const nextRows = [...rows, nextRow]
-    if (this.options.value !== undefined) this.controlledKeys = [...this.controlledKeys, nextRow.key]
-    this.commitRows(nextRows)
-    this.status = fill(this.labels.added, { index: String(nextRows.length), total: String(nextRows.length) })
-    return {
-      changed: true,
-      value: nextRows.map(r => ({ ...r.values })),
-      focus: { kind: 'field', rowIndex: nextRows.length - 1 },
-    }
+    if (this.locked || this.isFull(rows)) return this.unchanged()
+    const row: InternalRow = { key: this.nextKey(), values: createEmptyValues(this.options.fields) }
+    const total = String(rows.length + 1)
+    return this.request([...rows, row], fill(this.labels.added, { index: total, total }), { kind: 'field', rowKey: row.key })
   }
 
   duplicateRow(index: number): RepeatableRowsResult {
     const rows = this.activeRows
-    const max = this.effectiveMax
-    if (this.locked || this.options.allowDuplicate === false || index < 0 || index >= rows.length) {
-      return { changed: false, value: this.values }
-    }
-    if (max !== undefined && rows.length >= max) {
-      return { changed: false, value: this.values }
-    }
-    const copy: InternalRow = { key: this.nextKey(), values: { ...rows[index]!.values } }
-    const nextRows = [...rows.slice(0, index + 1), copy, ...rows.slice(index + 1)]
-    if (this.options.value !== undefined) {
-      this.controlledKeys = [...this.controlledKeys.slice(0, index + 1), copy.key, ...this.controlledKeys.slice(index + 1)]
-    }
-    this.commitRows(nextRows)
-    this.status = fill(this.labels.duplicated, { from: String(index + 1), to: String(index + 2) })
-    return {
-      changed: true,
-      value: nextRows.map(r => ({ ...r.values })),
-      focus: { kind: 'field', rowIndex: index + 1 },
-    }
+    const source = rows[index]
+    if (this.locked || this.options.allowDuplicate === false || !source || this.isFull(rows)) return this.unchanged()
+    const copy: InternalRow = { key: this.nextKey(), values: { ...source.values } }
+    const status = fill(this.labels.duplicated, { from: String(index + 1), to: String(index + 2) })
+    return this.request([...rows.slice(0, index + 1), copy, ...rows.slice(index + 1)], status, { kind: 'field', rowKey: copy.key })
   }
 
   removeRow(index: number): RepeatableRowsResult {
     const rows = this.activeRows
-    if (this.locked || index < 0 || index >= rows.length || rows.length <= this.effectiveMin) {
-      return { changed: false, value: this.values }
-    }
-    const nextRows = rows.filter((_, i) => i !== index)
-    if (this.options.value !== undefined) {
-      this.controlledKeys = this.controlledKeys.filter((_, i) => i !== index)
-    }
-    this.commitRows(nextRows)
-    this.status = fill(this.labels.removed, { index: String(index + 1) })
-    const focus = nextRows.length > 0
-      ? { kind: 'field' as const, rowIndex: Math.min(index, nextRows.length - 1) }
-      : { kind: 'add' as const }
-    return { changed: true, value: nextRows.map(r => ({ ...r.values })), focus }
+    if (this.locked || !rows[index] || rows.length <= this.effectiveMin) return this.unchanged()
+    const next = rows.filter((_, position) => position !== index)
+    const neighbour = next[index] ?? next.at(-1)
+    return this.request(
+      next,
+      fill(this.labels.removed, { index: String(index + 1) }),
+      neighbour ? { kind: 'field', rowKey: neighbour.key } : { kind: 'add' },
+    )
   }
 
   moveRow(index: number, direction: -1 | 1): RepeatableRowsResult {
     const rows = this.activeRows
     const target = index + direction
-    if (this.locked || this.options.allowReorder === false || index < 0 || index >= rows.length || target < 0 || target >= rows.length) {
-      return { changed: false, value: this.values }
-    }
-    const nextRows = [...rows]
-    const [moved] = nextRows.splice(index, 1)
-    nextRows.splice(target, 0, moved!)
-    if (this.options.value !== undefined) {
-      const nextKeys = [...this.controlledKeys]
-      const [movedKey] = nextKeys.splice(index, 1)
-      nextKeys.splice(target, 0, movedKey!)
-      this.controlledKeys = nextKeys
-    }
-    this.commitRows(nextRows)
-    this.status = fill(this.labels.moved, {
-      from: String(index + 1),
-      to: String(target + 1),
-      total: String(nextRows.length),
-    })
-    const action = direction === -1
-      ? (target === 0 ? 'down' : 'up')
-      : (target === nextRows.length - 1 ? 'up' : 'down')
-    return {
-      changed: true,
-      value: nextRows.map(r => ({ ...r.values })),
-      focus: { kind: 'action', rowIndex: target, action },
-    }
+    const row = rows[index]
+    if (this.locked || this.options.allowReorder === false || !row || !rows[target]) return this.unchanged()
+    const last = rows.length - 1
+    // The pressed button is disabled at the end of the list, so the focus goes to the other one.
+    const action = direction === -1 ? (target === 0 ? 'down' : 'up') : (target === last ? 'up' : 'down')
+    const next = [...rows]
+    next[index] = rows[target]!
+    next[target] = row
+    return this.request(
+      next,
+      fill(this.labels.moved, { from: String(index + 1), to: String(target + 1), total: String(rows.length) }),
+      { kind: 'action', rowKey: row.key, action },
+    )
+  }
+
+  private isFull(rows: readonly InternalRow[]): boolean {
+    const max = this.effectiveMax
+    return max !== undefined && rows.length >= max
   }
 
   showValidation(): void {
     this.touched = true
+    for (const row of this.activeRows) this.checkedRows.add(row.key)
   }
 
   reset(): void {
-    this.internalRows = this.buildInitialRows(this.options.defaultValue)
+    this.pending = undefined
+    if (this.options.value === undefined) this.rows = this.buildInitialRows(this.options.defaultValue)
     this.status = ''
     this.touched = false
+    this.checkedRows.clear()
   }
 
   get view(): RepeatableRowsView {
@@ -358,7 +416,9 @@ export class RepeatableRowsState {
     const allowDuplicate = this.options.allowDuplicate !== false
     const allowReorder = this.options.allowReorder !== false
     const behavior = this.options.validationBehavior ?? (this.noValidate ? 'aria' : 'native')
-    const canAdd = !this.locked && (max === undefined || rows.length < max)
+    const full = this.isFull(rows)
+    const canAdd = !this.locked && !full
+    const native = behavior === 'native'
 
     let problem = ''
     if (!this.locked && (required || min > 0) && rows.length < min) {
@@ -375,26 +435,40 @@ export class RepeatableRowsState {
         key: row.key,
         index,
         label: fill(labels.rowLabel, { index: n }),
-        fields: fields.map(field => ({
-          id: `${row.key}-${field.name}`,
-          name: formatRepeatableFieldName(name, index, field.name),
-          fieldName: field.name,
-          label: field.label,
-          type: field.type ?? 'text',
-          value: row.values[field.name] ?? '',
-          options: field.options ?? [],
-          placeholder: field.placeholder,
-          required: !!field.required,
-          autocomplete: field.autocomplete,
-          min: field.min !== undefined ? String(field.min) : undefined,
-          max: field.max !== undefined ? String(field.max) : undefined,
-          step: field.step !== undefined ? String(field.step) : undefined,
-        })),
+        labelId: `${row.key}-label`,
+        values: row.values,
+        controlName: fieldName => formatRepeatableFieldName(name, index, fieldName),
+        fields: fields.map(field => {
+          const id = `${row.key}-${field.name}`
+          const value = row.values[field.name] ?? ''
+          const missing = !!field.required && !this.locked && !value.trim()
+          const fieldError = missing && (!native || this.checkedRows.has(row.key)) ? fill(labels.fieldRequired, { label: field.label }) : ''
+          return {
+            id,
+            name: formatRepeatableFieldName(name, index, field.name),
+            fieldName: field.name,
+            label: field.label,
+            type: field.type ?? 'text',
+            value,
+            options: this.choices(field, value),
+            placeholder: field.placeholder,
+            required: !!field.required && native && !this.locked,
+            ariaRequired: !!field.required && !native,
+            error: fieldError,
+            describedBy: fieldError ? `${id}-error` : undefined,
+            autocomplete: field.autocomplete,
+            min: field.min !== undefined ? String(field.min) : undefined,
+            max: field.max !== undefined ? String(field.max) : undefined,
+            step: field.step !== undefined ? String(field.step) : undefined,
+          }
+        }),
         canRemove: !this.locked && rows.length > min,
-        canDuplicate: !this.locked && allowDuplicate && (max === undefined || rows.length < max),
+        canDuplicate: !this.locked && allowDuplicate && !full,
         canMoveUp: !this.locked && allowReorder && index > 0,
         canMoveDown: !this.locked && allowReorder && index < rows.length - 1,
+        duplicateText: labels.duplicateText,
         duplicateLabel: fill(labels.duplicate, { index: n }),
+        removeText: labels.removeText,
         removeLabel: fill(labels.remove, { index: n }),
         moveUpLabel: fill(labels.moveUp, { index: n }),
         moveDownLabel: fill(labels.moveDown, { index: n }),
@@ -406,6 +480,7 @@ export class RepeatableRowsState {
       canAdd,
       addLabel: labels.add,
       emptyText: labels.empty,
+      limitText: full && !this.locked ? fill(labels.maxRows, { max: String(max) }) : '',
       groupLabel: ariaLabel || (!label && !ariaLabelledby ? labels.group : undefined),
       groupLabelledby: ariaLabelledby || (label && !ariaLabel ? `${this.id}-label` : undefined),
       describedBy: mergeAriaIds(
@@ -421,12 +496,18 @@ export class RepeatableRowsState {
     }
   }
 
-  private commitRows(nextRows: InternalRow[]): void {
-    if (this.options.value === undefined) {
-      this.internalRows = nextRows
-    }
+  /** A native select without a matching option shows nothing and leaves its name out of the form. */
+  private choices(field: RepeatableField, value: string): readonly RepeatableFieldOption[] {
+    const options = field.options ?? []
+    if (field.type !== 'select' || options.some(option => option.value === value)) return options
+    return [{ value, label: value || field.placeholder || this.labels.choose }, ...options]
   }
 }
+
+type RowControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+
+const isCheckbox = (control: RowControl): control is HTMLInputElement =>
+  control instanceof HTMLInputElement && control.type === 'checkbox'
 
 /** Syncs live field values and hidden validity sentinel after render. */
 export function syncRepeatableRows(root: HTMLElement, view: RepeatableRowsView): void {
@@ -434,14 +515,15 @@ export function syncRepeatableRows(root: HTMLElement, view: RepeatableRowsView):
   if (sentinel) {
     sentinel.setCustomValidity(view.customValidity)
   }
-  const controls = root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-row-index][data-field-name]')
+  const controls = root.querySelectorAll<RowControl>('[data-row-index][data-field-name]')
   for (const control of controls) {
     const rowIdx = Number(control.dataset.rowIndex)
     const fieldName = control.dataset.fieldName
     const row = view.rows[rowIdx]
     if (!row || !fieldName) continue
-    const field = row.fields.find(f => f.fieldName === fieldName)
-    if (field && control.value !== field.value) control.value = field.value
+    const value = row.values[fieldName] ?? ''
+    if (isCheckbox(control)) control.checked = value !== ''
+    else if (control.value !== value) control.value = value
   }
 }
 
@@ -459,25 +541,18 @@ export function connectRepeatableRows(
   const events = new AbortController()
   const { signal } = events
 
-  const applyFocus = (focus: RepeatableRowsResult['focus']) => {
-    if (!focus) return
-    queueMicrotask(() => {
-      if (signal.aborted) return
+  const settleEdit = connectEditSettling(signal, () => { if (state.dropEdit()) finish() })
+
+  const applyFocus = (focus: RepeatableRowsFocus) => {
+    focusAfterRender(signal, () => {
+      if (!state.settled) return
       if (focus.kind === 'add') {
-        root.querySelector<HTMLButtonElement>('[data-repeatable-action="add"]')?.focus()
-        return
+        return root.querySelector('.repeatable-row') ? undefined : root.querySelector<HTMLElement>('[data-repeatable-action="add"]')
       }
-      if (focus.kind === 'field') {
-        const firstField = root.querySelector<HTMLElement>(
-          `.repeatable-row[data-row-index="${focus.rowIndex}"] input, .repeatable-row[data-row-index="${focus.rowIndex}"] select`,
-        )
-        firstField?.focus()
-        return
-      }
-      const btn = root.querySelector<HTMLButtonElement>(
-        `.repeatable-row[data-row-index="${focus.rowIndex}"] [data-repeatable-action="${focus.action}"]`,
-      )
-      btn?.focus()
+      const row = root.querySelector(`.repeatable-row[data-row-key="${CSS.escape(focus.rowKey)}"]`)
+      return row?.querySelector<HTMLElement>(focus.kind === 'action'
+        ? `[data-repeatable-action="${focus.action}"]:not(:disabled)`
+        : ':is(input, select, textarea):not([type="hidden"]):not(:disabled)')
     })
   }
 
@@ -485,17 +560,28 @@ export function connectRepeatableRows(
     syncRepeatableRows(root, state.view)
     if (result?.changed) binding.onValueChange(result.value)
     binding.render()
-    applyFocus(result?.focus)
+    if (result?.focus) applyFocus(result.focus)
+    if (result?.changed) settleEdit()
   }
 
   const handleFieldChange = (event: Event) => {
     const target = event.target
-    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return
     const rowIndex = Number(target.dataset.rowIndex)
-    const fieldName = target.dataset.fieldName
+    const { fieldName } = target.dataset
     if (!Number.isInteger(rowIndex) || !fieldName) return
-    finish(state.updateField(rowIndex, fieldName, target.value))
+    const value = isCheckbox(target) && !target.checked ? '' : target.value
+    const result = state.updateField(rowIndex, fieldName, value)
+    // `change` follows the `input` that already reported the same text.
+    if (result.changed || event.type === 'input') finish(result)
   }
+
+  // The browser moves the focus here to report a missing row. A hidden control cannot say why, and the button can help.
+  root.addEventListener('focusin', event => {
+    if (event.target instanceof Element && event.target.classList.contains('repeatable-rows-sentinel')) {
+      root.querySelector<HTMLElement>('[data-repeatable-action="add"]')?.focus()
+    }
+  }, { signal })
 
   root.addEventListener('input', handleFieldChange, { signal })
   root.addEventListener('change', handleFieldChange, { signal })

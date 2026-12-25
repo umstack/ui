@@ -1,4 +1,5 @@
 import { mergeAriaIds } from './a11y.js'
+import { connectFieldRender, fieldRendered } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import type { ValidationBehavior } from './types.js'
 
@@ -50,7 +51,11 @@ export interface ConsentFieldView {
   checkboxValue: string
   versionName: string
   hashName: string
+  /** Ids for the checkbox name. The text itself is always part of it: it is what the person agrees to. */
+  labelledBy: string
+  inputLabel: string | undefined
   describedBy: string | undefined
+  required: boolean
   error: string
   customValidity: string
   behavior: ValidationBehavior
@@ -141,7 +146,9 @@ export class ConsentFieldState {
   // Invariant: always starts false (never ticked in advance).
   private agreed = false
   private lastVersion: string
-  private lastHash: string
+  private lastText: string
+  private hash: string
+  private withdrawn = false
   private status = ''
   private touched = false
 
@@ -149,7 +156,8 @@ export class ConsentFieldState {
     this.id = id
     this.options = options
     this.lastVersion = options.version
-    this.lastHash = hashConsentText(options.text)
+    this.lastText = options.text
+    this.hash = hashConsentText(options.text)
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
@@ -159,21 +167,28 @@ export class ConsentFieldState {
     return {
       agreed: this.agreed,
       version: this.options.version,
-      hash: this.lastHash,
+      hash: this.hash,
     }
   }
 
   sync(options: ConsentFieldOptions): void {
     this.options = options
-    const nextHash = hashConsentText(options.text)
-    if (options.version !== this.lastVersion || nextHash !== this.lastHash) {
-      this.lastVersion = options.version
-      this.lastHash = nextHash
-      if (this.agreed) {
-        this.agreed = false
-        this.status = this.labels.textUpdated
-      }
-    }
+    const { text, version } = options
+    if (text === this.lastText && version === this.lastVersion) return
+    if (text !== this.lastText) this.hash = hashConsentText(text)
+    this.lastText = text
+    this.lastVersion = version
+    if (!this.agreed) return
+    this.agreed = false
+    this.withdrawn = true
+    this.status = this.labels.textUpdated
+  }
+
+  /** The record to report after a changed text took the consent back. Returned once. */
+  takeWithdrawal(): ConsentRecord | undefined {
+    if (!this.withdrawn) return
+    this.withdrawn = false
+    return this.record
   }
 
   toggle(checked: boolean): { changed: boolean; record: ConsentRecord } {
@@ -181,6 +196,7 @@ export class ConsentFieldState {
       return { changed: false, record: this.record }
     }
     this.agreed = checked
+    this.withdrawn = false
     this.status = ''
     return { changed: true, record: this.record }
   }
@@ -190,7 +206,7 @@ export class ConsentFieldState {
   }
 
   reset(): void {
-    this.agreed = false
+    this.agreed = this.withdrawn = false
     this.status = ''
     this.touched = false
   }
@@ -198,7 +214,7 @@ export class ConsentFieldState {
   get view(): ConsentFieldView {
     const {
       text, version, name = 'consent', versionName, hashName, value = 'agreed',
-      required = true, ariaDescribedby, description, errorMessage,
+      required = true, ariaLabel, ariaLabelledby, ariaDescribedby, description, errorMessage,
     } = this.options
     const labels = this.labels
     const behavior = this.options.validationBehavior ?? (this.noValidate ? 'aria' : 'native')
@@ -210,12 +226,18 @@ export class ConsentFieldState {
       agreed: this.agreed,
       text,
       version,
-      hash: this.lastHash,
+      hash: this.hash,
       versionLabel: `${labels.versionPrefix} ${version}`,
       checkboxName: name,
       checkboxValue: value,
       versionName: versionName || `${name}Version`,
       hashName: hashName || `${name}Hash`,
+      labelledBy: mergeAriaIds(
+        ariaLabelledby ?? (ariaLabel ? `${this.id}-input` : undefined),
+        `${this.id}-text`,
+      )!,
+      inputLabel: ariaLabel,
+      required: required && !this.locked,
       describedBy: mergeAriaIds(
         ariaDescribedby,
         `${this.id}-meta`,
@@ -239,6 +261,7 @@ export function syncConsentField(root: HTMLElement, view: ConsentFieldView): voi
     if (!pendingClicks?.has(root) && input.checked !== view.agreed) input.checked = view.agreed
     input.setCustomValidity(view.customValidity)
   }
+  fieldRendered(root)
 }
 
 export interface ConsentFieldBinding {
@@ -259,6 +282,19 @@ export function connectConsentField(
     if (change?.changed) binding.onConsentChange(change.record)
     binding.render()
   }
+
+  let reporting = false
+  // The text changes while a framework renders, so the owner is told right after that.
+  connectFieldRender(root, signal, () => {
+    if (reporting) return
+    reporting = true
+    queueMicrotask(() => {
+      reporting = false
+      if (signal.aborted) return
+      const record = state.takeWithdrawal()
+      if (record) finish({ changed: true, record })
+    })
+  })
 
   root.addEventListener('click', event => {
     const input = event.target instanceof HTMLInputElement && event.target.classList.contains('consent-field-input')

@@ -85,7 +85,8 @@ describe('CascadingSelect core logic', () => {
     await Promise.resolve()
     await Promise.resolve()
     expect(state.view.levels[1]!.status).toBe('error')
-    expect(state.view.levels[1]!.error).toBe('Network offline')
+    // The raw exception text is for developers, not for the person who fills in the form.
+    expect(state.view.levels[1]!.error).toBe('Could not load Department.')
 
     state.retry(1)
     await Promise.resolve()
@@ -129,5 +130,48 @@ describe('CascadingSelect core logic', () => {
     expect(state.values).toEqual(['f2', '', ''])
     expect(state.view.levels[1]!.options.map(o => o.value)).toEqual(['d2'])
     expect(state.view.levels[2]!.options).toEqual([])
+  })
+
+  it('starts an interrupted level again after the field was disconnected', async () => {
+    const answers: ((options: { value: string; label: string }[]) => void)[] = []
+    const signals: AbortSignal[] = []
+    const state = new CascadingSelectState('cs4', {
+      levels: [{
+        id: 'group',
+        label: 'Group',
+        loadOptions: (_, signal) => {
+          signals.push(signal)
+          return new Promise(resolve => { answers.push(resolve) })
+        },
+      }],
+    })
+    expect(state.load()).toBe(true)
+    state.dispose()
+    expect(signals[0]!.aborted).toBe(true)
+
+    expect(state.load()).toBe(true)
+    answers[0]!([{ value: 'old', label: 'Old' }])
+    answers[1]!([{ value: 'new', label: 'New' }])
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(state.view.levels[0]!.options.map(option => option.value)).toEqual(['new'])
+  })
+
+  it('reports a stored child of another parent once, and never empties a field nobody may change', () => {
+    const levels = [
+      { id: 'faculty', label: 'Faculty', options: [
+        { value: 'law', label: 'Law', children: [{ value: 'civil', label: 'Civil law' }] },
+        { value: 'it', label: 'IT', children: [{ value: 'ai', label: 'AI' }] },
+      ] },
+      { id: 'department', label: 'Department' },
+    ]
+    const state = new CascadingSelectState('cs5', { levels, value: ['law', 'ai'] })
+    expect(state.takeCorrection()).toEqual(['law', ''])
+    expect(state.view.error).toContain('Department')
+    expect(state.takeCorrection()).toBeUndefined()
+
+    const readOnly = new CascadingSelectState('cs6', { levels, value: ['law', 'ai'], readOnly: true })
+    expect(readOnly.takeCorrection()).toBeUndefined()
+    expect(readOnly.view.levels[1]!.hiddenValue).toBe('ai')
   })
 })

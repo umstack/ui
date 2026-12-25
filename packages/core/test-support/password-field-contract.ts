@@ -30,8 +30,12 @@ export function passwordFieldContract(
       await app.flush()
       return app
     }
+    let answer: (() => void | Promise<void>) | undefined
     const settle = async () => {
       await app!.flush()
+      const accept = answer
+      answer = undefined
+      await accept?.()
       await vi.advanceTimersByTimeAsync(0)
       await app!.flush()
     }
@@ -40,6 +44,27 @@ export function passwordFieldContract(
     const toggle = () => host.querySelector<HTMLButtonElement>('.password-field-toggle')!
     const rules = () => [...host.querySelectorAll<HTMLLIElement>('.password-field-rule')]
 
+    /** An owner that accepts every requested value, like a plain state variable. It answers in `settle`. */
+    const startOwned = async (props: PasswordFieldContractProps) => {
+      let current: PasswordFieldContractProps = {
+        ...props,
+        onValueChange: (value: string) => {
+          props.onValueChange?.(value)
+          current = { ...current, value }
+          answer = () => app!.update(current)
+        },
+      }
+      await start(current)
+      await settle()
+      return {
+        update: async (next: Partial<PasswordFieldContractProps>) => {
+          current = { ...current, ...next }
+          await app!.update(current)
+          await settle()
+        },
+      }
+    }
+
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
       host = document.createElement('div')
@@ -47,7 +72,7 @@ export function passwordFieldContract(
     })
     afterEach(async () => {
       await app?.destroy()
-      app = undefined
+      app = answer = undefined
       document.body.replaceChildren()
       vi.useRealTimers()
     })
@@ -63,7 +88,8 @@ export function passwordFieldContract(
 
       expect(input().type).toBe('password')
       expect(input().getAttribute('autocomplete')).toBe('new-password')
-      expect(toggle().getAttribute('aria-pressed')).toBe('false')
+      // The label says what the button does, so a pressed state would say it twice and the wrong way round.
+      expect([toggle().getAttribute('aria-label'), toggle().hasAttribute('aria-pressed')]).toEqual(['Show password', false])
 
       // Paste is never blocked
       const pasteEvent = new Event('paste', { bubbles: true, cancelable: true })
@@ -85,11 +111,11 @@ export function passwordFieldContract(
       expect(form().checkValidity()).toBe(true)
       expect(new FormData(form()).get('password')).toBe('correct-horse-battery')
 
-      // Show button reveals password and updates aria-pressed
+      // Show button reveals the password and then offers to hide it
       toggle().click()
       await settle()
       expect(input().type).toBe('text')
-      expect(toggle().getAttribute('aria-pressed')).toBe('true')
+      expect([toggle().getAttribute('aria-label'), toggle().hasAttribute('aria-pressed')]).toEqual(['Hide password', false])
       expect(host.querySelector('.password-field-status')?.textContent).toBe('Password shown.')
 
       // Reset clears password and re-masks it
@@ -124,6 +150,65 @@ export function passwordFieldContract(
       await view.update({ ...props, value: 'changed' })
       await settle()
       expect(input().value).toBe('changed')
+    })
+
+    it('never writes the password into the page source', async () => {
+      const bubbled: unknown[] = []
+      host.addEventListener('um-value-change', event => bubbled.push((event as CustomEvent).detail))
+      await start({ name: 'password', label: 'Password', defaultValue: 'stored-secret-1' })
+      expect(input().value).toBe('stored-secret-1')
+      input().value = 'typed-secret-2'
+      input().dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+      toggle().click()
+      await settle()
+      expect(new FormData(form()).get('password')).toBe('typed-secret-2')
+      expect(host.outerHTML).not.toMatch(/secret/)
+      expect(JSON.stringify(bubbled)).not.toContain('secret')
+      expect([input().getAttribute('spellcheck'), input().getAttribute('autocapitalize')]).toEqual(['false', 'none'])
+    })
+
+    it('keeps the caret when shown, and hides the password again before the form is sent', async () => {
+      await start({ name: 'password', label: 'Password', defaultValue: 'abcdef' })
+      input().focus()
+      input().setSelectionRange(3, 3)
+      toggle().click()
+      await settle()
+      expect([input().type, input().selectionStart, input().selectionEnd]).toEqual(['text', 3, 3])
+      const typesAtSubmit: string[] = []
+      form().addEventListener('submit', event => {
+        event.preventDefault()
+        typesAtSubmit.push(input().type)
+      })
+      form().requestSubmit()
+      await settle()
+      expect([typesAtSubmit, input().type]).toEqual([['password'], 'password'])
+    })
+
+    it('says how long a password must be, and counts letters rather than code units', async () => {
+      await start({ name: 'password', label: 'Password', minLength: 4, maxLength: 6 })
+      const enter = async (value: string) => {
+        input().value = value
+        input().dispatchEvent(new Event('input', { bubbles: true }))
+        await settle()
+        return input().validationMessage
+      }
+      expect(await enter('🙂🙂🙂')).toContain('4')
+      expect(await enter('їїйй'.normalize('NFD'))).toBe('')
+      expect(await enter('їїйййй'.normalize('NFD'))).toBe('')
+      expect(await enter('1234567')).toContain('6')
+    })
+
+    it.runIf(controlled)('keeps the caret while a controlled owner accepts every key', async () => {
+      await startOwned({ name: 'password', label: 'Password', value: 'acd' })
+      const field = input()
+      field.focus()
+      field.value = 'abcd'
+      field.setSelectionRange(2, 2)
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+      expect([field.value, field.selectionStart]).toEqual(['abcd', 2])
+      expect(input()).toBe(field)
     })
   })
 }

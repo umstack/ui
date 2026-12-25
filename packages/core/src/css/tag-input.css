@@ -212,6 +212,18 @@
     white-space: nowrap;
   }
 
+  @media (pointer: coarse) {
+    .tag-input-remove {
+      min-inline-size: 2rem;
+      min-block-size: 2rem;
+    }
+
+    .tag-input-input {
+      min-block-size: 2rem;
+      font-size: max(1rem, 16px);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .tag-input-box { transition: none; }
   }

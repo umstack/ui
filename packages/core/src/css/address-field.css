@@ -8,6 +8,7 @@
     flex-direction: column;
     gap: 0.625rem;
     inline-size: 100%;
+    min-inline-size: 0;
     border: 0;
     margin: 0;
     padding: 0;
@@ -72,11 +73,20 @@
       opacity: var(--um-opacity-disabled);
       cursor: not-allowed;
     }
+
+    &[aria-invalid="true"] { border-color: var(--um-danger); }
   }
 
   .address-field-error {
     font-size: var(--um-font-size-tiny);
     color: var(--um-danger-700);
+  }
+
+  @media (pointer: coarse) {
+    .address-field-input {
+      min-block-size: 2.75rem;
+      font-size: max(1rem, 16px);
+    }
   }
 
   @media (forced-colors: active) {

@@ -79,5 +79,29 @@ export function consentFieldContract(
       await settle()
       expect(checkbox().checked).toBe(false)
     })
+
+    it('tells the owner that a changed text took the consent back', async () => {
+      const onConsentChange = vi.fn()
+      const props: ConsentFieldContractProps = { name: 'consent', text: 'First\n  text', version: 'v1', onConsentChange }
+      const view = await start(props)
+      checkbox().click()
+      await settle()
+      await view.update({ ...props, text: 'Second text', version: 'v2' })
+      await settle()
+      expect(onConsentChange.mock.calls.map(([record]) => record)).toEqual([
+        { agreed: true, version: 'v1', hash: hashConsentText('First\n  text') },
+        { agreed: false, version: 'v2', hash: hashConsentText('Second text') },
+      ])
+      const data = new FormData(form())
+      expect([data.get('consent'), data.get('consentVersion'), data.get('consentHash')]).toEqual([null, null, null])
+      expect(host.querySelector('.consent-field-status')?.textContent).toContain('changed')
+    })
+
+    it('names the checkbox with exactly the hashed text, and does not block a read-only form', async () => {
+      const text = 'Я погоджуюся:\n  1. на обробку даних'
+      await start({ name: 'consent', text, version: 'v1', readOnly: true })
+      expect(document.getElementById(checkbox().getAttribute('aria-labelledby')!)?.textContent).toBe(text)
+      expect(form().checkValidity()).toBe(true)
+    })
   })
 }

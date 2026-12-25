@@ -92,5 +92,29 @@ export function surveyGridContract(
       await settle()
       expect(radioFor('clarity', '3').checked).toBe(true)
     })
+
+    it('names the unanswered questions, keeps the focus, and accepts questions that arrive later', async () => {
+      const props: SurveyGridContractProps = { name: 'survey', label: 'Feedback', questions: [], scale: [], defaultValue: { clarity: '2' }, required: true }
+      const view = await start(props)
+      await view.update({ ...props, questions: sampleQuestions, scale: sampleScale })
+      await settle()
+      expect(radioFor('clarity', '2').checked).toBe(true)
+      expect(form().checkValidity()).toBe(false)
+      await settle()
+      const error = () => host.querySelector('.survey-grid-error')!.textContent
+      expect(error()).toContain('Pace felt right')
+      expect(error()).not.toContain('Goals were clear')
+
+      const radio = radioFor('pace', '1')
+      radio.focus()
+      radio.click()
+      await settle()
+      expect([radioFor('pace', '1') === radio, document.activeElement === radio, error()]).toEqual([true, true, ''])
+    })
+
+    it('does not block a form that the person may only read', async () => {
+      await start({ name: 'survey', label: 'Feedback', questions: sampleQuestions, scale: sampleScale, required: true, readOnly: true })
+      expect(form().checkValidity()).toBe(true)
+    })
   })
 }
