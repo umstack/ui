@@ -1,4 +1,6 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../register.js'
+import { defaultWorkingHours } from '@umstack/core'
 import type { UmCalendar } from '../elements/um-calendar.js'
 import type { UmDurationField } from '../elements/um-duration-field.js'
 import type { UmMonthPicker } from '../elements/um-month-picker.js'
@@ -33,6 +35,8 @@ calendarMultiContract('Web', (host, initial) => {
     setAttr(el, 'readonly', props.readOnly)
     setAttr(el, 'unavailable-dates', props.unavailableDates ? JSON.stringify(props.unavailableDates) : undefined)
     setAttr(el, 'default-values', props.defaultValues ? JSON.stringify(props.defaultValues) : undefined)
+    setAttr(el, 'default-focused-value', props.defaultFocusedValue)
+    el.labels = props.labels
     if (props.values) el.values = props.values
   }
   el.addEventListener('um-values-change', event => {
@@ -60,6 +64,7 @@ monthPickerContract('Web', (host, initial) => {
     setAttr(el, 'default-focused-value', props.defaultFocusedValue)
     setAttr(el, 'min', props.min)
     setAttr(el, 'max', props.max)
+    setAttr(el, 'today', props.today)
     setAttr(el, 'unavailable-months', props.unavailableMonths ? JSON.stringify(props.unavailableMonths) : undefined)
     setAttr(el, 'clearable', props.clearable)
     setAttr(el, 'required', props.required)
@@ -92,6 +97,7 @@ weekPickerContract('Web', (host, initial) => {
     setAttr(el, 'default-focused-value', props.defaultFocusedValue)
     setAttr(el, 'min', props.min)
     setAttr(el, 'max', props.max)
+    setAttr(el, 'today', props.today)
     setAttr(el, 'unavailable-weeks', props.unavailableWeeks ? JSON.stringify(props.unavailableWeeks) : undefined)
     setAttr(el, 'clearable', props.clearable)
     setAttr(el, 'required', props.required)
@@ -190,3 +196,59 @@ repeatRuleContract('Web', (host, initial) => {
   host.append(form)
   return { update: apply, flush: () => {}, destroy: () => form.remove() }
 }, { controlled: false })
+
+describe('date field elements', () => {
+  const mount = <T extends HTMLElement>(html: string) => {
+    const form = document.createElement('form')
+    form.innerHTML = html
+    document.body.append(form)
+    return { form, el: form.firstElementChild as T, sent: () => new FormData(form).get('x') }
+  }
+  const reset = (form: HTMLFormElement) => {
+    form.reset()
+    vi.runAllTimers()
+  }
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
+  afterEach(() => {
+    document.body.replaceChildren()
+    vi.useRealTimers()
+  })
+
+  it.each([
+    ['um-month-picker', '2026-03'], ['um-week-picker', '2026-W13'], ['um-duration-field', 'PT1H'], ['um-repeat-rule', 'FREQ=DAILY'],
+  ])('%s is emptied by value = "" and goes back to its default on reset', (tag, value) => {
+    const { form, el, sent } = mount<UmMonthPicker>(`<${tag} name="x" default-value="${value}"></${tag}>`)
+    expect(sent()).toBe(value)
+    el.value = ''
+    expect(sent()).toBe('')
+    expect(el.value).toBe('')
+    reset(form)
+    expect(sent()).toBe(value)
+  })
+
+  it('does not let a control that is not shown block the form', () => {
+    const { form, el } = mount<UmRepeatRule>('<um-repeat-rule name="x" start-date="2026-01-05" default-value="FREQ=DAILY"></um-repeat-rule>')
+    const enabled = () => [...el.querySelectorAll<HTMLInputElement>('input[data-rr-field]')].filter(control => !control.disabled).map(control => control.dataset.rrField)
+    expect(enabled()).toEqual(['interval'])
+    el.value = 'FREQ=HOURLY'
+    expect(enabled()).toEqual([])
+    expect(form.checkValidity()).toBe(true)
+  })
+
+  it('takes a sentence for other languages from the page', () => {
+    const { el } = mount<UmRepeatRule>('<um-repeat-rule locale="de-DE" start-date="2026-01-05" default-value="FREQ=WEEKLY"></um-repeat-rule>')
+    el.formatSentence = spec => `Wiederholung: ${spec.freq}`
+    expect(el.querySelector('.repeat-rule-summary')!.textContent).toBe('Wiederholung: WEEKLY')
+  })
+
+  it('resets working hours to the first schedule, not to one set later', () => {
+    const { form, el } = mount<UmWorkingHours>('<um-working-hours name="x"></um-working-hours>')
+    const later = defaultWorkingHours()
+    later.mon.shifts = [{ start: '10:00', end: '11:00' }]
+    const start = () => el.querySelector<HTMLInputElement>('input[data-wh-day="mon"][data-wh-time="start"]')!.value
+    el.value = later
+    expect(start()).toBe('10:00')
+    reset(form)
+    expect(start()).toBe('09:00')
+  })
+})
