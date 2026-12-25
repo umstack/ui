@@ -1,9 +1,13 @@
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve, sep } from 'node:path'
+import { parseArgs } from 'node:util'
 import { vsCodeSnippetsJson } from './catalog'
+import { readTextFile } from './files'
 
-const USAGE = 'Usage: library snippets [directory] [--write] [--dry-run] [--output <path>]'
-const DEFAULT_SNIPPETS_PATH = '.vscode/umstack.code-snippets'
+const USAGE = 'Usage: library snippets [directory] [--write] [--output <path>]'
+const DEFAULT_OUTPUT = '.vscode/umstack.code-snippets'
+const HEADER = /^\/\/ Written by `library snippets` \(([0-9a-f]{16})\)\.[^\n]*\n/
 
 interface SnippetsOptions {
   directory: string
@@ -12,78 +16,79 @@ interface SnippetsOptions {
 }
 
 function parseOptions(args: string[]): SnippetsOptions | { error: string } {
-  let directory = '.'
-  let hasDirectory = false
-  let output = DEFAULT_SNIPPETS_PATH
-  let write = false
-  let dryRun = false
-
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i] ?? ''
-    if (arg === '--write') {
-      write = true
-    } else if (arg === '--dry-run') {
-      dryRun = true
-    } else if (arg === '-o' || arg === '--output' || arg.startsWith('--output=')) {
-      const value = arg.startsWith('--output=') ? arg.slice('--output='.length) : args[++i]
-      if (!value) return { error: `Missing value for ${arg === '-o' ? '-o' : '--output'}` }
-      output = value
-    } else if (arg.startsWith('-')) {
-      return { error: `Unknown option: ${arg}` }
-    } else if (hasDirectory) {
-      return { error: 'Pass one directory at a time.' }
-    } else {
-      directory = arg
-      hasDirectory = true
+  try {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: { write: { type: 'boolean' }, 'dry-run': { type: 'boolean' }, output: { type: 'string', short: 'o' } },
+    })
+    if (positionals.length > 1) return { error: 'Pass one directory at a time.' }
+    if (values.output === '') return { error: 'Missing value for --output' }
+    return {
+      directory: positionals[0] ?? '.',
+      output: values.output ?? DEFAULT_OUTPUT,
+      write: values.write === true && values['dry-run'] !== true,
     }
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) }
   }
-
-  return { directory, output, write: write && !dryRun }
 }
 
-/** Installs or previews VS Code autocomplete snippets generated from umstack source exports. */
+const checksum = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16)
+
+/** The first line lets a later version see whether a person has changed the file. */
+function withHeader(json: string): string {
+  return `// Written by \`library snippets\` (${checksum(json)}). Keep your own snippets in another file.\n${json}`
+}
+
+/** Whether the text is exactly what some version of this command wrote. */
+function isUntouched(text: string): boolean {
+  // Git may have changed the line endings.
+  const normal = text.replaceAll('\r\n', '\n')
+  const header = HEADER.exec(normal)
+  return header !== null && header[1] === checksum(normal.slice(header[0].length))
+}
+
+/** Writes the VS Code snippets into a project. A file that a person has changed is never replaced. */
 export function snippets(args: string[]): number {
-  const parsed = parseOptions(args)
-  if ('error' in parsed) {
-    console.error(parsed.error)
+  const options = parseOptions(args)
+  if ('error' in options) {
+    console.error(options.error)
     console.error(USAGE)
     return 1
   }
-
-  const root = resolve(process.cwd(), parsed.directory)
+  const root = resolve(process.cwd(), options.directory)
   if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
-    console.error(`Not a directory: ${parsed.directory}`)
+    console.error(`Not a directory: ${options.directory}`)
     return 1
   }
 
-  const target = resolve(root, parsed.output)
-  const displayPath = relative(root, target).split(sep).join('/') || parsed.output
-  const snippetCount = Object.keys(JSON.parse(vsCodeSnippetsJson) as Record<string, unknown>).length
+  const target = resolve(root, options.output)
+  const shown = relative(root, target).split(sep).join('/')
+  const content = withHeader(vsCodeSnippetsJson)
+  const count = `${Object.keys(JSON.parse(vsCodeSnippetsJson) as Record<string, unknown>).length} snippets`
 
-  if (existsSync(target)) {
-    const existing = readFileSync(target, 'utf8')
-    if (existing === vsCodeSnippetsJson) {
-      console.log(`VS Code snippets are already up to date at ${displayPath} (${snippetCount} snippets).`)
+  const exists = existsSync(target)
+  if (exists) {
+    const file = readTextFile(target)
+    const text = file.kind === 'text' ? file.text : undefined
+    if (text === undefined || !isUntouched(text)) {
+      console.error(`${shown} was not written by this command, or it was changed later. It was left as it is.`)
+      console.error('Move your own snippets to another file and delete this one, or pass --output with another path.')
+      return 1
+    }
+    if (text.replaceAll('\r\n', '\n') === content) {
+      console.log(`${shown} is up to date (${count}).`)
       return 0
     }
-    if (!parsed.write) {
-      console.log(`Would update ${displayPath} (${snippetCount} snippets).`)
-      console.log('This was a dry run. Run again with --write to write the file.')
-      return 0
-    }
-    writeFileSync(target, vsCodeSnippetsJson)
-    console.log(`Updated ${displayPath} (${snippetCount} snippets).`)
+  }
+  if (!options.write) {
+    console.log(`Would ${exists ? 'update' : 'create'} ${shown} (${count}).`)
+    console.log('This was a preview. Run it again with --write to write the file.')
     return 0
   }
-
-  if (!parsed.write) {
-    console.log(`Would create ${displayPath} (${snippetCount} snippets).`)
-    console.log('This was a dry run. Run again with --write to write the file.')
-    return 0
-  }
-
   mkdirSync(dirname(target), { recursive: true })
-  writeFileSync(target, vsCodeSnippetsJson)
-  console.log(`Created ${displayPath} (${snippetCount} snippets).`)
+  writeFileSync(target, content)
+  console.log(`${exists ? 'Updated' : 'Created'} ${shown} (${count}).`)
   return 0
 }

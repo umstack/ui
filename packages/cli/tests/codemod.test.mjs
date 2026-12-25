@@ -1,204 +1,162 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { chmodSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { checkReactTypes } from '../../../scripts/tests/support/check-types.mjs'
+import { commit, createProject, read, run, snapshot, write } from './support/project.mjs'
 
-const executable = fileURLToPath(new URL('../dist/index.js', import.meta.url))
+const fixtures = fileURLToPath(new URL('./fixtures/codemod/', import.meta.url))
 
-function createRepo(t, files) {
-  const root = mkdtempSync(join(tmpdir(), 'umstack-codemod-test-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  for (const [name, content] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, name)), { recursive: true })
-    writeFileSync(join(root, name), content)
-  }
-  const git = (...args) => {
-    const res = spawnSync(
-      'git',
-      ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args],
-      { cwd: root, encoding: 'utf8' },
-    )
-    assert.equal(res.status, 0, res.stderr)
-  }
-  git('init', '--quiet')
-  git('add', '--all')
-  git('commit', '--quiet', '--allow-empty', '--message', 'init')
-  return root
+function fixture(library, state) {
+  const folder = join(fixtures, library, state)
+  return Object.fromEntries(readdirSync(folder).map(name => [name, readFileSync(join(folder, name), 'utf8')]))
 }
 
-function runCli(root, ...args) {
-  const result = spawnSync(process.execPath, [executable, ...args], {
-    cwd: root,
-    encoding: 'utf8',
-    timeout: 20_000,
+/** Converts one file and returns its new text and the output. */
+function convert(t, library, source) {
+  const root = commit(createProject(t, { 'view.tsx': source }))
+  const { status, stdout, stderr } = run(root, 'codemod', library, '--write')
+  assert.equal(status, 0, stderr)
+  return { text: read(root, 'view.tsx'), stdout }
+}
+
+/** Nothing in the file may change, and the output must give the reason. */
+function assertKept(t, library, source, ...reasons) {
+  const { text, stdout } = convert(t, library, source)
+  assert.equal(text, source)
+  for (const reason of reasons) assert.match(stdout, reason)
+}
+
+for (const library of ['heroui', 'react-aria']) {
+  test(`${library}: previews, converts and then finds nothing more to do`, (t) => {
+    const root = commit(createProject(t, fixture(library, 'before')))
+    const before = snapshot(root)
+
+    const preview = run(root, 'codemod', library)
+    assert.equal(preview.status, 0, preview.stderr)
+    assert.match(preview.stdout, /2 files would change/)
+    assert.deepEqual(snapshot(root), before)
+    run(root, 'codemod', library, '--write', '--dry-run')
+    assert.deepEqual(snapshot(root), before)
+
+    assert.equal(run(root, 'codemod', library, '--write').status, 0)
+    for (const [name, content] of Object.entries(fixture(library, 'after'))) assert.equal(read(root, name), content, name)
+    assert.match(run(root, 'codemod', library).stdout, /0 files would change/)
   })
-  assert.ifError(result.error)
-  return result
 }
 
-test('codemod --list prints HeroUI and React Aria codemods', (t) => {
-  const root = createRepo(t, {})
-  const result = runCli(root, 'codemod', '--list')
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /heroui/)
-  assert.match(result.stdout, /react-aria/)
+test('the converted files compile against @umstack/react', () => {
+  const files = {
+    // The components that stay come from packages that are not installed here.
+    'others.d.ts': ['react-aria-components', '@nextui-org/react', '@mui/material'].map(name => `declare module '${name}'`).join('\n'),
+    'heroui.tsx': fixture('heroui', 'after')['everything.tsx'],
+    'react-aria.tsx': fixture('react-aria', 'after')['everything.tsx'],
+  }
+  assert.equal(checkReactTypes(files), '')
 })
 
-test('HeroUI codemod previews safely, transforms imports and props, reports manual items, and is idempotent', (t) => {
-  const before = `import {
-  Button,
-  Checkbox,
-  CircularProgress,
-  HeroUIProvider,
-  Input,
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalHeader,
-  Tooltip,
-  ToggleButton,
-  useDisclosure,
-} from '@heroui/react'
+test('heroui: a component stays whole when one use cannot be converted', (t) => {
+  const source = `import { Button, Modal, ModalBody, ModalContent, Select, SelectItem } from '@heroui/react'
 
-export function FormView({ onSave }: { onSave: (event: unknown) => void }) {
-  const modal = useDisclosure()
-  return (
-    <HeroUIProvider>
-      <Input label="Name" isRequired isReadOnly isInvalid />
-      <Checkbox isSelected defaultSelected isIndeterminate>Agree</Checkbox>
-      <Tooltip content="Hint" isDisabled><Button isIconOnly isLoading onPress={() => modal.onOpen()}>Go</Button></Tooltip>
-      <Button isDisabled onPress={onSave} classNames={{ base: 'x' }}>Save</Button>
-      <ToggleButton isSelected>Pinned</ToggleButton>
-      <CircularProgress aria-label="Loading" />
-      <Modal isOpen={modal.isOpen} isDismissable={false} isKeyboardDismissDisabled>
-        <ModalContent>
-          <ModalHeader>Title</ModalHeader>
-          <ModalBody>Body</ModalBody>
-        </ModalContent>
-      </Modal>
-    </HeroUIProvider>
-  )
-}
+export const View = (props: object) => (
+  <>
+    <Button isDisabled>One</Button>
+    <Button {...props} isDisabled>Two</Button>
+    <Modal isOpen classNames={{ base: 'wide' }}><ModalContent><ModalBody>Text</ModalBody></ModalContent></Modal>
+    <Select label="City"><SelectItem key="kyiv">Kyiv</SelectItem></Select>
+  </>
+)
 `
-  const root = createRepo(t, { 'src/form.tsx': before })
-
-  // 1. Dry run previews without modifying the file
-  const preview = runCli(root, 'codemod', 'heroui')
-  assert.equal(preview.status, 0, preview.stderr)
-  assert.match(preview.stdout, /1 file would change/)
-  assert.match(preview.stdout, /This was a dry run/)
-  assert.equal(readFileSync(join(root, 'src/form.tsx'), 'utf8'), before)
-
-  // 2. Write transforms supported imports/props and reports manual cases
-  const written = runCli(root, 'codemod', 'heroui', '--write')
-  assert.equal(written.status, 0, written.stderr)
-  assert.match(written.stdout, /1 file changed/)
-  assert.match(written.stdout, /HeroUIProvider/)
-  assert.match(written.stdout, /ModalContent/)
-  assert.match(written.stdout, /classNames/)
-  assert.match(written.stdout, /PressEvent/)
-  assert.match(written.stdout, /useDisclosure/)
-
-  const after = readFileSync(join(root, 'src/form.tsx'), 'utf8')
-  assert.match(after, /from '@umstack\/react'/)
-  assert.match(after, /import \{ HeroUIProvider, ModalContent \} from '@heroui\/react'/)
-  assert.match(after, /<Input label="Name" required readOnly validationState="invalid" \/>/)
-  assert.match(after, /<Checkbox checked defaultChecked indeterminate>Agree<\/Checkbox>/)
-  // Tooltip keeps isDisabled; ToggleButton keeps isSelected!
-  assert.match(after, /<Tooltip content="Hint" isDisabled>/)
-  assert.match(after, /<ToggleButton isSelected>Pinned<\/ToggleButton>/)
-  // Zero-arg onPress becomes onClick; event-taking onPress stays for manual check
-  assert.match(after, /<Button iconOnly loading onClick=\{\(\) => modal\.onOpen\(\)\}>Go<\/Button>/)
-  assert.match(after, /<Button disabled onPress=\{onSave\} classNames=\{\{ base: 'x' \}\}>Save<\/Button>/)
-  // CircularProgress renamed to ProgressCircle
-  assert.match(after, /<ProgressCircle aria-label="Loading" \/>/)
-  assert.match(after, /<Modal open=\{modal\.isOpen\} dismissable=\{false\} keyboardDismissDisabled>/)
-
-  // 3. Running a second time produces 0 changes (idempotent)
-  const second = runCli(root, 'codemod', 'heroui', '--write', '--allow-dirty')
-  assert.equal(second.status, 0, second.stderr)
-  assert.match(second.stdout, /0 files changed/)
-  assert.equal(readFileSync(join(root, 'src/form.tsx'), 'utf8'), after)
+  assertKept(t, 'heroui', source, /view\.tsx:6[^]*`Button` was left as it is\. Spread props/, /`Modal` was left as it is\.[^\n]*`classNames`/, /`ModalContent`/, /`Select`/, /`SelectItem`/)
 })
 
-test('React Aria codemod renames components and props, flags render props, and is idempotent', (t) => {
-  const before = `import {
-  Button,
-  Checkbox,
-  Column,
-  DialogTrigger,
-  ListBox,
-  ListBoxItem,
-  NumberField,
-  Separator,
-  Switch,
-} from 'react-aria-components'
+test('heroui: leaves uses that cannot be followed', (t) => {
+  assertKept(t, 'heroui', "import * as UI from '@heroui/react'\nexport const View = () => <UI.Button isDisabled>Save</UI.Button>\n", /imports all of HeroUI at once/)
+  assertKept(t, 'heroui', "import { Button } from '@heroui/react'\nexport const actions = [Button]\nexport const View = () => <Button isDisabled>Save</Button>\n", /`Button` was left/)
+  assertKept(t, 'heroui', "import { Button } from '@heroui/react'\nexport const View = ({ save }: { save: (event: unknown) => void }) => <Button onPress={save}>Save</Button>\n", /press event/)
+  assertKept(t, 'heroui', "import { Button } from '@heroui/react'\nexport function View({ Button }: { Button: 'p' }) { return <Button>Save</Button> }\n", /`Button` was left/)
+  assertKept(t, 'heroui', "export { Button } from '@heroui/react'\n", /export/)
+})
 
-export function View({ toggle, setVal }: { toggle: (v: boolean) => void; setVal: (v: boolean) => void }) {
-  return (
-    <DialogTrigger>
-      <Button isDisabled onPress={() => toggle(true)} className={({ isPressed }) => (isPressed ? 'a' : 'b')}>
-        Save
-      </Button>
-      <Checkbox isSelected onChange={setVal}>Accept</Checkbox>
-      <Switch isSelected onChange={setVal}>Emails</Switch>
-      <NumberField isRequired />
-      <Separator />
-      <Column>Name</Column>
-      <ListBox>
-        <ListBoxItem>{({ isSelected }) => (isSelected ? 'Yes' : 'No')}</ListBoxItem>
-      </ListBox>
-    </DialogTrigger>
-  )
-}
+test('heroui: keeps aliases, line endings, quotes and other libraries', (t) => {
+  const source = `import { Button as Save } from "@heroui/react";\r\nimport { Button } from "./button";\r\n\r\n// isDisabled\r\nexport const View = () => <><Save isDisabled>Save</Save><Button isDisabled /></>;\r\n`
+  assert.equal(convert(t, 'heroui', source).text, `import { Button as Save } from "@umstack/react";\r\nimport { Button } from "./button";\r\n\r\n// isDisabled\r\nexport const View = () => <><Save disabled>Save</Save><Button isDisabled /></>;\r\n`)
+})
+
+test('heroui: does not touch packages on HeroUI 3', (t) => {
+  const source = "import { Button } from '@heroui/react'\nexport const View = () => <Button isDisabled>Save</Button>\n"
+  const root = commit(createProject(t, {
+    'old/package.json': { dependencies: { '@heroui/react': '^2.8.0' } },
+    'old/view.tsx': source,
+    'new/package.json': { dependencies: { '@heroui/react': '^3.0.0' } },
+    'new/view.tsx': source,
+  }))
+  const { stdout } = run(root, 'codemod', 'heroui', '--write')
+  assert.match(stdout, /new\/view\.tsx:1[^]*HeroUI 3/)
+  assert.match(read(root, 'old/view.tsx'), /@umstack\/react/)
+  assert.equal(read(root, 'new/view.tsx'), source)
+})
+
+test('react-aria: leaves state styles, render functions and controlled parents', (t) => {
+  const source = `import { Button, Checkbox, DialogTrigger, Popover } from 'react-aria-components'
+export const View = () => (
+  <>
+    <DialogTrigger><Button>Open</Button><Popover>Text</Popover></DialogTrigger>
+    <Checkbox className={({ isSelected }) => (isSelected ? 'on' : 'off')}>Agree</Checkbox>
+  </>
+)
 `
-  const root = createRepo(t, { 'src/aria.tsx': before })
-
-  const preview = runCli(root, 'codemod', 'react-aria')
-  assert.equal(preview.status, 0, preview.stderr)
-  assert.match(preview.stdout, /1 file would change/)
-  assert.equal(readFileSync(join(root, 'src/aria.tsx'), 'utf8'), before)
-
-  const written = runCli(root, 'codemod', 'react-aria', '--write')
-  assert.equal(written.status, 0, written.stderr)
-  assert.match(written.stdout, /DialogTrigger/)
-  assert.match(written.stdout, /render function/)
-  assert.match(written.stdout, /render-prop child/)
-  assert.match(written.stdout, /Switch/)
-
-  const after = readFileSync(join(root, 'src/aria.tsx'), 'utf8')
-  assert.match(after, /from '@umstack\/react'/)
-  assert.match(after, /import \{ DialogTrigger \} from 'react-aria-components'/)
-  assert.match(after, /<Button disabled onClick=\{\(\) => toggle\(true\)\}/)
-  assert.match(after, /<Checkbox checked onValueChange=\{setVal\}>Accept<\/Checkbox>/)
-  assert.match(after, /<Switch checked onChange=\{setVal\}>Emails<\/Switch>/)
-  assert.match(after, /<NumberInput required \/>/)
-  assert.match(after, /<Divider \/>/)
-  assert.match(after, /<TableColumn>Name<\/TableColumn>/)
-  assert.match(after, /<Listbox>/)
-  assert.match(after, /<ListboxItem>/)
-
-  // Second run is a clean no-op
-  const second = runCli(root, 'codemod', 'react-aria', '--write', '--allow-dirty')
-  assert.equal(second.status, 0, second.stderr)
-  assert.match(second.stdout, /0 files changed/)
-  assert.equal(readFileSync(join(root, 'src/aria.tsx'), 'utf8'), after)
+  assertKept(t, 'react-aria', source, /`Button`[^\n]*DialogTrigger/, /`Checkbox`[^\n]*`className`/)
+  assertKept(t, 'react-aria', "import { Checkbox } from 'react-aria-components'\nexport const View = () => <Checkbox>{({ isSelected }) => String(isSelected)}</Checkbox>\n", /`Checkbox`/)
 })
 
-test('codemod refuses dirty git tree unless --allow-dirty is given, and works via migrate --only', (t) => {
-  const before = "import { Button } from '@heroui/button'\nexport const A = () => <Button isLoading>Go</Button>\n"
-  const root = createRepo(t, { 'src/a.tsx': before })
-  writeFileSync(join(root, 'untracked.txt'), 'dirty')
+test('stops before writing when work is not committed or a file cannot be read', (t) => {
+  const source = "import { Button } from '@heroui/react'\nexport const View = () => <Button isLoading>Go</Button>\n"
+  const root = commit(createProject(t, { 'a.tsx': source, 'b.tsx': source }))
 
-  const refused = runCli(root, 'codemod', 'heroui', '--write')
-  assert.equal(refused.status, 1)
-  assert.match(refused.stderr, /uncommitted changes/)
-  assert.equal(readFileSync(join(root, 'src/a.tsx'), 'utf8'), before)
+  write(root, { 'notes.txt': 'not committed' })
+  let before = snapshot(root)
+  const dirty = run(root, 'codemod', 'heroui', '--write')
+  assert.equal(dirty.status, 1)
+  assert.match(dirty.stderr, /uncommitted changes. No files were changed/)
+  assert.deepEqual(snapshot(root), before)
 
-  const viaMigrate = runCli(root, 'migrate', '--only', 'from-heroui', '--write', '--allow-dirty')
-  assert.equal(viaMigrate.status, 0, viaMigrate.stderr)
-  assert.match(readFileSync(join(root, 'src/a.tsx'), 'utf8'), /<Button loading>Go<\/Button>/)
+  chmodSync(join(root, 'b.tsx'), 0o000)
+  const unreadable = run(root, 'codemod', 'heroui', '--write', '--allow-dirty')
+  chmodSync(join(root, 'b.tsx'), 0o644)
+  assert.equal(unreadable.status, 1)
+  assert.match(unreadable.stderr, /Could not read b\.tsx[^]*No files were changed/)
+  assert.deepEqual(snapshot(root), before)
+
+  assert.equal(run(root, 'codemod', 'heroui', '--write', '--allow-dirty').status, 0)
+  assert.match(read(root, 'a.tsx'), /<Button loading>/)
+})
+
+test('reports files with broken syntax or another encoding and leaves them', (t) => {
+  const root = commit(createProject(t, {
+    'broken.tsx': "import { Button } from '@heroui/react'\nexport const View = <Button\n",
+    'latin.tsx': Buffer.from("import { Button } from '@heroui/react'\nexport const View = <Button isLoading>\xe9</Button>\n", 'latin1'),
+  }))
+  const before = snapshot(root)
+  const { status, stdout } = run(root, 'codemod', 'heroui', '--write')
+  assert.equal(status, 0)
+  assert.match(stdout, /broken\.tsx:\d+ [^]*could not be parsed/)
+  assert.match(stdout, /latin\.tsx:1 [^]*not UTF-8/)
+  assert.deepEqual(snapshot(root), before)
+})
+
+test('lists the codemods and explains wrong input', (t) => {
+  const root = createProject(t, {})
+  assert.match(run(root, 'codemod', '--list').stdout, /heroui[^]*react-aria/)
+  for (const [args, message] of [
+    [[], /Missing codemod name\.\nAvailable: heroui, react-aria/],
+    [['mui'], /Unknown codemod: mui/],
+    [['heroui', '--wirte'], /Unknown option: --wirte/],
+    [['heroui', 'missing'], /Not a directory: missing/],
+  ]) {
+    const { status, stderr } = run(root, 'codemod', ...args)
+    assert.equal(status, 1)
+    assert.match(stderr, message)
+  }
 })

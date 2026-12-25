@@ -1,6 +1,6 @@
 # @umstack/cli
 
-Developer tools and templates for umstack applications: project diagnostics (`doctor`), style/theme setup (`init`), VS Code snippets (`snippets`), HeroUI and React Aria codemods (`codemod`), cross-app usage reports (`report`), breaking-change migrations (`migrate`), and Remix 3 starter templates (`add`, `list`).
+Tools for applications that use umstack: checks, setup, codemods, usage reports, editor snippets, migrations and Remix 3 templates.
 
 ## Usage
 
@@ -16,36 +16,60 @@ pnpm add -D @umstack/cli
 pnpm exec library list
 ```
 
-## Check project health (`doctor`)
+`init`, `codemod`, `snippets` and `migrate` show what they would change. They write only with `--write`.
+
+## Check an application (`doctor`)
 
 ```sh
-npx @umstack/cli doctor                 # human-readable report
-npx @umstack/cli doctor apps/web --json # machine-readable JSON for CI
+npx @umstack/cli doctor
+npx @umstack/cli doctor apps/web --json
 ```
 
-Checks `@umstack/core` and adapter lockstep alignment, framework peer minimums (including `react`/`react-dom` parity and Remix-vs-React separation), duplicate `@umstack/*` packages in nested `node_modules` or lockfiles, and missing `@umstack/core/css` imports. Exits with code `1` when any error is found.
+`doctor` checks that:
 
-## Set up styles and theme (`init`)
+- `@umstack/core` and the adapters have one version
+- the framework has a version that the adapter supports, and `react` matches `react-dom`
+- the application does not load two copies of umstack
+- some file loads `@umstack/core/css`
+
+It works with npm, pnpm, Yarn and Bun, also inside a workspace. Installed packages count first; without them it reads the lockfile and `package.json`. With Yarn Plug'n'Play it can only use those two. The exit code is `1` when something must be fixed.
+
+## Set up the styles and a theme (`init`)
 
 ```sh
-npx @umstack/cli init --accent #2563eb          # dry run (preview only)
-npx @umstack/cli init --accent #2563eb --write  # create theme CSS and update entry file
+npx @umstack/cli init --accent 2563eb
+npx @umstack/cli init --accent 2563eb --write
 ```
 
-Detects the adapter and entry file, creates a light/dark `--um-*` override stylesheet, and inserts `@umstack/core/css` and theme imports. Safe to run twice: existing theme files and imports are left untouched.
+`init` creates `src/styles/umstack-theme.css` with your primary color, and imports it after `@umstack/core/css` in the file where the application starts. The text on the primary color becomes white or black, whichever has enough contrast. Write the color without `#`, or put it in quotes.
 
-## Migrate from HeroUI or React Aria Components (`codemod`)
+An existing theme file is never changed. `init` changes scripts and `.css` files only. For Sass, HTML, Svelte and similar entries it prints the two imports for you to add. `--write` stops when the entry file has uncommitted changes, unless you pass `--allow-dirty`.
+
+## Move from HeroUI or React Aria Components (`codemod`)
 
 ```sh
-npx @umstack/cli codemod --list
-npx @umstack/cli codemod heroui src             # dry run preview
-npx @umstack/cli codemod heroui src --write     # apply safe edits
+npx @umstack/cli codemod heroui src
+npx @umstack/cli codemod heroui src --write
 npx @umstack/cli codemod react-aria src --write
 ```
 
-Rewrites imports, component renames, and safe prop mappings via `@babel/parser`, verifies idempotency on every file, checks Git cleanliness before `--write` (override with `--allow-dirty`), and reports non-trivial differences (`HeroUIProvider`, `ModalContent`, `classNames`, `DialogTrigger`, render-prop children, `PressEvent` handlers) with line numbers. Also available via `library migrate --only from-heroui` and `--only from-react-aria`.
+| Codemod | From | Converts to `@umstack/react` |
+| --- | --- | --- |
+| `heroui` | HeroUI 2 and NextUI 2 | `Avatar`, `Badge`, `Button`, `ButtonGroup`, `Card`, `Checkbox`, `Chip`, `Code`, `Divider`, `Drawer`, `Input`, `Link`, `Modal`, `Progress`, `Skeleton`, `Spinner`, `Switch`, `Textarea`, `Tooltip`, `useDisclosure` |
+| `react-aria` | `react-aria-components` | `Button`, `Checkbox`, `Link`, `Separator`, `Switch`, and `TextField` with `Label` and `Input` |
 
-## Report component, prop, and version usage (`report`)
+A component is converted in a file only when every use there keeps its meaning. Otherwise its import and all its uses stay as they were, and the output names the line and the reason: spread props, a prop without an equal in umstack, a handler that needs the press event, a namespace import, and so on. Both libraries can work side by side, so you can convert the rest step by step.
+
+Before you merge the result:
+
+- Load `@umstack/core/css` once. `library init` does this.
+- Check screens where a component gets context from another file, for example a button that your own component places inside a `DialogTrigger`. The codemod reads one file at a time.
+- Closed umstack dialogs keep their content in the page. HeroUI removes it. State inside a dialog therefore survives closing.
+- Run your formatter, type check and tests.
+
+`--write` stops when the repository has uncommitted changes, or when a file cannot be read.
+
+## See what your applications use (`report`)
 
 ```sh
 npx @umstack/cli report apps/web apps/admin
@@ -53,16 +77,17 @@ npx @umstack/cli report apps/web apps/admin --markdown
 npx @umstack/cli report apps/web apps/admin --json
 ```
 
-Scans one or more application directories for `@umstack/*` versions, JSX imports/props (including renamed, namespace, and Remix `setup` props), and `um-*` custom elements in HTML/Vue/Svelte/Angular files. Highlights version drift across apps.
+`report` counts umstack components and their props in JSX, Vue, Svelte, HTML and Angular templates, and lists the package versions of each application. `{...}` stands for props that are passed as one object. Files that could not be read are named, because they are not in the numbers.
 
-## Install VS Code snippets (`snippets`)
+It reads only the given folders, without files that Git ignores. Git and web addresses in `package.json` are not printed, since they can hold tokens.
+
+## Add snippets to VS Code (`snippets`)
 
 ```sh
-npx @umstack/cli snippets           # dry run preview
-npx @umstack/cli snippets --write   # writes .vscode/umstack.code-snippets
+npx @umstack/cli snippets --write
 ```
 
-Generates autocomplete snippets from live workspace component exports, registered `um-*` Web Components, adapter imports, and core CSS theme tokens.
+This creates `.vscode/umstack.code-snippets`. Type `um-` in a JSX, Vue, Svelte, HTML or CSS file to see them. A later run updates the file, but only while nobody has changed it. Keep your own snippets in another file.
 
 ## Update your code for breaking changes (`migrate`)
 
@@ -78,7 +103,7 @@ A run without `--write` only prints the changes. `--write` stops when the Git re
 | `remix-component-props` | Typed Remix components written for the 0.x runtime, including `counter.tsx` and `toggle.tsx` copied before 2026-11-13: `(handle, setup)` and `(props) => ...` become reads from `handle.props`. Elements with `setup={...}` stay as they are. | Components it cannot change safely, and a `package.json` that still asks for the 0.x runtime |
 | `input-default-value` | `Input` from `@umstack/react` and `@umstack/solid`: a literal `value` without a change handler becomes `defaultValue`, because `value` now blocks typing | Other `value` expressions, spread props, and `um-inp` in Angular templates |
 
-`--list` shows the migrations and `--only <name>` runs one (`from-heroui` and `from-react-aria` are also accepted by `--only`). Migrations follow direct imports from the package, so they do not see an `Input` that your own module re-exports. No current migration affects Vue or Svelte files. Review the diff, then run your formatter, type check, and tests.
+`--list` shows the migrations and `--only <name>` runs one. Migrations follow direct imports from the package, so they do not see an `Input` that your own module re-exports. No current migration affects Vue or Svelte files. Review the diff, then run your formatter, type check, and tests.
 
 ## License
 

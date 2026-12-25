@@ -1,302 +1,207 @@
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, extname, join, relative, resolve, sep } from 'node:path'
+import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative, resolve, sep } from 'node:path'
+import { parseArgs } from 'node:util'
 import { cliCatalog } from './catalog'
-import { describeEdits } from './edits'
-import { readUtf8File } from './files'
+import { applyEdits } from './edits'
+import { EDITABLE_ENTRY, importPath, planEntry } from './entry'
+import type { EntryPlan } from './entry'
+import { dependenciesOf, isInside, readJsonObject, readTextFile, uncommittedWork } from './files'
+import { findLockfile, installCommand } from './installed'
+import { findStyleImports } from './styles'
+import { buildThemeCss, parseAccent } from './theme'
 
-const USAGE = 'Usage: library init [directory] [--write] [--dry-run] [--adapter <name>] [--accent <#hex>] [--entry <file>] [--theme-file <file>]'
-const VALID_ADAPTERS = new Set(['web', 'react', 'remix', 'vue', 'svelte', 'solid', 'angular'])
-const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
+const USAGE = `Usage: library init [directory] [--write] [--adapter <name>] [--accent <hex>] [--entry <file>] [--theme-file <file>] [--allow-dirty]`
+const ADAPTERS = ['web', 'react', 'remix', 'vue', 'svelte', 'solid', 'angular']
+/** The adapter for a framework that the project already uses. Remix comes first, as its projects may also hold React. */
+const FRAMEWORKS = [['@remix-run/component', 'remix'], ['react', 'react'], ['vue', 'vue'], ['svelte', 'svelte'], ['solid-js', 'solid'], ['@angular/core', 'angular']] as const
 
-const ENTRY_CANDIDATES = [
-  'src/main.tsx',
-  'src/main.ts',
-  'src/main.jsx',
-  'src/main.js',
-  'src/index.tsx',
-  'src/index.ts',
-  'src/index.jsx',
-  'src/index.js',
-  'src/entry.tsx',
-  'src/entry.ts',
-  'src/app.tsx',
-  'app/root.tsx',
-  'src/styles.css',
-  'src/index.css',
-  'index.html',
-]
+const SCRIPT_ENTRIES = [
+  // Files that a framework gives a fixed role come before files that are only named by habit.
+  'app/layout', 'src/app/layout', 'app/root', 'pages/_app', 'src/pages/_app',
+  'src/main', 'src/index', 'src/entry', 'src/app',
+].flatMap(name => ['tsx', 'ts', 'jsx', 'js'].map(extension => `${name}.${extension}`))
+const STYLE_ENTRIES = ['src/styles.css', 'src/index.css', 'src/style.css', 'src/app.css']
 
 interface InitOptions {
   directory: string
   write: boolean
-  adapter?: string
+  allowDirty: boolean
+  adapter: string | undefined
   accent: string
-  entry?: string
-  themeFile?: string
+  entry: string | undefined
+  themeFile: string | undefined
 }
 
 function parseOptions(args: string[]): InitOptions | { error: string } {
-  let directory = '.'
-  let hasDirectory = false
-  let write = false
-  let dryRun = false
-  let adapter: string | undefined
-  let accent = '#006fee'
-  let entry: string | undefined
-  let themeFile: string | undefined
-
-  const readFlagValue = (arg: string, flag: string, next: string | undefined): string | undefined => {
-    return arg.startsWith(`${flag}=`) ? arg.slice(flag.length + 1) : next
+  let parsed
+  try {
+    parsed = parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        write: { type: 'boolean' },
+        'dry-run': { type: 'boolean' },
+        'allow-dirty': { type: 'boolean' },
+        adapter: { type: 'string' },
+        accent: { type: 'string' },
+        entry: { type: 'string' },
+        'theme-file': { type: 'string' },
+      },
+    })
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) }
   }
-
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i] ?? ''
-    if (arg === '--write') {
-      write = true
-    } else if (arg === '--dry-run') {
-      dryRun = true
-    } else if (arg === '--adapter' || arg.startsWith('--adapter=')) {
-      const value = readFlagValue(arg, '--adapter', arg === '--adapter' ? args[++i] : undefined)
-      if (!value) return { error: 'Missing value for --adapter' }
-      if (!VALID_ADAPTERS.has(value)) {
-        return { error: `Unknown adapter: ${value}\nAvailable: ${[...VALID_ADAPTERS].join(', ')}` }
-      }
-      adapter = value
-    } else if (arg === '--accent' || arg.startsWith('--accent=')) {
-      const value = readFlagValue(arg, '--accent', arg === '--accent' ? args[++i] : undefined)
-      if (!value) return { error: 'Missing value for --accent' }
-      if (!HEX_COLOR.test(value)) {
-        return { error: `Invalid --accent color "${value}". Use a 3-digit or 6-digit hex color such as #006fee.` }
-      }
-      accent = value.toLowerCase()
-    } else if (arg === '--entry' || arg.startsWith('--entry=')) {
-      const value = readFlagValue(arg, '--entry', arg === '--entry' ? args[++i] : undefined)
-      if (!value) return { error: 'Missing value for --entry' }
-      entry = value
-    } else if (arg === '--theme-file' || arg.startsWith('--theme-file=')) {
-      const value = readFlagValue(arg, '--theme-file', arg === '--theme-file' ? args[++i] : undefined)
-      if (!value) return { error: 'Missing value for --theme-file' }
-      themeFile = value
-    } else if (arg.startsWith('-')) {
-      return { error: `Unknown option: ${arg}` }
-    } else if (hasDirectory) {
-      return { error: 'Pass one directory at a time.' }
-    } else {
-      directory = arg
-      hasDirectory = true
-    }
+  const { values, positionals } = parsed
+  if (positionals.length > 1) return { error: 'Pass one directory at a time.' }
+  for (const [name, value] of Object.entries(values)) if (value === '') return { error: `Missing value for --${name}` }
+  if (values.adapter !== undefined && !ADAPTERS.includes(values.adapter)) {
+    return { error: `Unknown adapter: ${values.adapter}\nAvailable: ${ADAPTERS.join(', ')}` }
   }
-
-  return { directory, write: write && !dryRun, adapter, accent, entry, themeFile }
+  const accent = parseAccent(values.accent ?? '006fee')
+  if (accent === undefined) {
+    return { error: `Invalid --accent color "${values.accent}". Use a hex color with 3 or 6 digits, such as 2563eb or "#2563eb".` }
+  }
+  return {
+    directory: positionals[0] ?? '.',
+    write: values.write === true && values['dry-run'] !== true,
+    allowDirty: values['allow-dirty'] === true,
+    adapter: values.adapter,
+    accent,
+    entry: values.entry,
+    themeFile: values['theme-file'],
+  }
 }
 
-function detectAdapter(root: string): { adapter: string; missingPackages: string[] } {
-  const manifestPath = join(root, 'package.json')
-  let deps: Record<string, string> = {}
-  if (existsSync(manifestPath)) {
-    try {
-      const parsed = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
-        dependencies?: Record<string, string>
-        devDependencies?: Record<string, string>
-      }
-      deps = { ...parsed.devDependencies, ...parsed.dependencies }
-    } catch {
-      deps = {}
-    }
-  }
-
-  const explicit = [...VALID_ADAPTERS].find(id => `@umstack/${id}` in deps)
-  let adapter = explicit
-  if (!adapter) {
-    if ('@remix-run/component' in deps) adapter = 'remix'
-    else if ('react' in deps) adapter = 'react'
-    else if ('vue' in deps) adapter = 'vue'
-    else if ('svelte' in deps) adapter = 'svelte'
-    else if ('solid-js' in deps) adapter = 'solid'
-    else if ('@angular/core' in deps) adapter = 'angular'
-    else adapter = 'web'
-  }
-
-  const missingPackages: string[] = []
-  const adapterPkg = `@umstack/${adapter}`
-  if (!('@umstack/core' in deps)) missingPackages.push('@umstack/core')
-  if (!(adapterPkg in deps)) missingPackages.push(adapterPkg)
-  const peers = cliCatalog.packages[adapterPkg]?.peerDependencies ?? {}
-  for (const peer of Object.keys(peers)) {
-    if (peer !== '@umstack/core' && !(peer in deps)) missingPackages.push(peer)
-  }
-
-  return { adapter, missingPackages }
+function chooseAdapter(dependencies: Map<string, string>): string {
+  return ADAPTERS.find(id => dependencies.has(`@umstack/${id}`))
+    ?? FRAMEWORKS.find(([framework]) => dependencies.has(framework))?.[1]
+    ?? 'web'
 }
 
-function relativeImportPath(fromFile: string, toFile: string): string {
-  const rel = relative(dirname(fromFile), toFile).split(sep).join('/')
-  return rel.startsWith('.') ? rel : `./${rel}`
+function missingPackages(adapter: string, dependencies: Map<string, string>): string[] {
+  const peers = Object.entries(cliCatalog.packages[`@umstack/${adapter}`]?.peerDependencies ?? {})
+  return [
+    ...['@umstack/core', `@umstack/${adapter}`].filter(name => !dependencies.has(name)),
+    ...peers.filter(([name]) => name !== '@umstack/core' && !dependencies.has(name)).map(([name, range]) => `${name}@${range}`),
+  ]
 }
 
-function buildThemeCss(accent: string): string {
-  return `/* umstack theme overrides — loaded after @umstack/core/css */
-:root,
-[data-theme="light"] {
-  --um-primary: ${accent};
-  --um-primary-foreground: #ffffff;
-  --um-focus: var(--um-primary);
-  --um-radius-small: 8px;
-  --um-radius-medium: 12px;
-  --um-radius-large: 14px;
+interface Plan {
+  adapter: string
+  theme: { path: string; exists: boolean }
+  /** The file that loads the styles and how to change it. */
+  entry: { path: string; source: string; change: EntryPlan } | undefined
+  /** Specifiers a person must import, because no file here can be changed safely. */
+  byHand: string[]
+  missing: string[]
 }
 
-[data-theme="dark"] {
-  --um-primary: ${accent};
-  --um-primary-foreground: #ffffff;
-  --um-focus: var(--um-primary);
-}
-`
-}
+function plan(root: string, options: InitOptions): Plan | { error: string } {
+  const manifest = readJsonObject(join(root, 'package.json'))
+  if (manifest.kind === 'missing') return { error: `There is no package.json in ${options.directory}. Run init in the folder of the application.` }
+  if (manifest.kind === 'invalid') return { error: `package.json cannot be read: ${manifest.reason}` }
+  const dependencies = dependenciesOf(manifest.value, 'peerDependencies', 'devDependencies', 'dependencies')
+  const adapter = options.adapter ?? chooseAdapter(dependencies)
 
-function findInsertionOffset(source: string): number {
-  let offset = 0
-  if (source.startsWith('\uFEFF')) offset = 1
-  if (source.startsWith('#!', offset)) {
-    const newline = source.indexOf('\n', offset)
-    offset = newline === -1 ? source.length : newline + 1
-  }
-  while (true) {
-    const directive = /^[ \t]*['"]use (?:strict|client|server)['"];?[ \t]*\r?\n/.exec(source.slice(offset))
-    if (!directive) break
-    offset += directive[0].length
-  }
-  return offset
-}
+  const hasSource = statSync(join(root, 'src'), { throwIfNoEntry: false })?.isDirectory() === true
+  const themeTarget = resolve(root, options.themeFile ?? (hasSource ? 'src/styles/umstack-theme.css' : 'styles/umstack-theme.css'))
+  if (!isInside(root, themeTarget)) return { error: `The theme file must be in ${options.directory}: ${options.themeFile}` }
+  if (!themeTarget.endsWith('.css')) return { error: `The theme file must end with .css: ${options.themeFile}` }
+  const inProject = (path: string): string => relative(root, path).split(sep).join('/')
+  const theme = { path: inProject(themeTarget), exists: existsSync(themeTarget) }
 
-interface EntryUpdate {
-  path: string
-  before: string
-  after: string
-  addedLines: string[]
-}
-
-function planEntryUpdate(root: string, entryRel: string, themeAbs: string, adapter: string): EntryUpdate | undefined {
-  const entryAbs = join(root, entryRel)
-  const before = readUtf8File(entryAbs)
-  if (before === undefined) return undefined
-
-  const ext = extname(entryRel).toLowerCase()
-  const themeSpecifier = relativeImportPath(entryAbs, themeAbs)
-  const eol = before.includes('\r\n') ? '\r\n' : '\n'
-  const hasCoreCss = /@umstack\/core\/css(?=['"])/.test(before) || (adapter === 'web' && /['"]@umstack\/web['"]/.test(before))
-  const hasThemeImport = before.includes(themeSpecifier)
-
-  if (ext === '.css' || ext === '.scss') {
-    const linesToAdd: string[] = []
-    if (!hasCoreCss) linesToAdd.push("@import '@umstack/core/css';")
-    if (!hasThemeImport) linesToAdd.push(`@import '${themeSpecifier}';`)
-    if (linesToAdd.length === 0) return undefined
-    const block = `${linesToAdd.join(eol)}${eol}`
-    const after = `${block}${before}`
-    return { path: entryRel, before, after, addedLines: linesToAdd }
+  let entryPath: string | undefined
+  if (options.entry !== undefined) {
+    const target = resolve(root, options.entry)
+    if (!statSync(target, { throwIfNoEntry: false })?.isFile()) return { error: `Entry file not found: ${options.entry}` }
+    if (!isInside(root, target)) return { error: `The entry file must be in ${options.directory}: ${options.entry}` }
+    if (!EDITABLE_ENTRY.test(target)) return { error: `init can change scripts and .css files, not ${options.entry}. Leave out --entry to see which lines to add.` }
+    entryPath = inProject(target)
   }
 
-  if (ext === '.html') {
-    if (hasThemeImport) return undefined
-    const linkTag = `  <link rel="stylesheet" href="${themeSpecifier}" />`
-    const headClose = before.indexOf('</head>')
-    if (headClose === -1) return undefined
-    const after = `${before.slice(0, headClose)}${linkTag}${eol}${before.slice(headClose)}`
-    return { path: entryRel, before, after, addedLines: [linkTag.trim()] }
+  const loaded = findStyleImports(root, theme.path)
+  const styleFiles = adapter === 'web' ? [...loaded.web, ...loaded.core] : [...loaded.core, ...loaded.web]
+  const styles = styleFiles.length > 0 ? undefined : adapter === 'web' ? '@umstack/web' : '@umstack/core/css'
+  const needsTheme = loaded.theme.length === 0
+  if (entryPath === undefined) {
+    // Next to imports that are already there. Angular only bundles the styles that angular.json names.
+    const candidates = adapter === 'angular' ? STYLE_ENTRIES : [...SCRIPT_ENTRIES, ...STYLE_ENTRIES]
+    entryPath = styleFiles.length > 0
+      ? styleFiles.find(path => EDITABLE_ENTRY.test(path))
+      : candidates.find(path => statSync(join(root, path), { throwIfNoEntry: false })?.isFile())
   }
 
-  const linesToAdd: string[] = []
-  if (!hasCoreCss) {
-    linesToAdd.push(adapter === 'web' ? "import '@umstack/web'" : "import '@umstack/core/css'")
+  const result: Plan = { adapter, theme, entry: undefined, byHand: [], missing: missingPackages(adapter, dependencies) }
+  if (styles === undefined && !needsTheme) return result
+  if (entryPath === undefined) {
+    return { ...result, byHand: [...styles ? [styles] : [], ...needsTheme ? [theme.path] : []] }
   }
-  if (!hasThemeImport) linesToAdd.push(`import '${themeSpecifier}'`)
-  if (linesToAdd.length === 0) return undefined
-
-  const offset = findInsertionOffset(before)
-  const block = `${linesToAdd.join(eol)}${eol}`
-  const after = `${before.slice(0, offset)}${block}${before.slice(offset)}`
-  return { path: entryRel, before, after, addedLines: linesToAdd }
+  const file = readTextFile(join(root, entryPath))
+  if (file.kind !== 'text') return { error: `${entryPath} cannot be read: ${file.kind === 'binary' ? 'it is not UTF-8 text' : file.reason}` }
+  // Stylesheets cannot load the custom elements, only their styles.
+  const styleModule = styles && entryPath.endsWith('.css') ? '@umstack/core/css' : styles
+  const change = planEntry(entryPath, file.text, { styles: styleModule, theme: needsTheme ? importPath(entryPath, theme.path) : undefined })
+  if ('error' in change) return { error: `${entryPath}: ${change.error}` }
+  return { ...result, entry: { path: entryPath, source: file.text, change } }
 }
 
-/** Sets up umstack shared styles and a theme stylesheet with dry-run preview by default. */
+/** Sets up the shared styles and a theme file. Shows the changes unless `--write` is given. */
 export function init(args: string[]): number {
-  const parsed = parseOptions(args)
-  if ('error' in parsed) {
-    console.error(parsed.error)
+  const options = parseOptions(args)
+  if ('error' in options) {
+    console.error(options.error)
     console.error(USAGE)
     return 1
   }
-
-  const root = resolve(process.cwd(), parsed.directory)
+  const root = resolve(process.cwd(), options.directory)
   if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
-    console.error(`Not a directory: ${parsed.directory}`)
+    console.error(`Not a directory: ${options.directory}`)
+    return 1
+  }
+  const planned = plan(root, options)
+  if ('error' in planned) {
+    console.error(`${planned.error}\nNo files were changed.`)
     return 1
   }
 
-  const detected = detectAdapter(root)
-  const adapter = parsed.adapter ?? detected.adapter
-  const hasSrcDir = statSync(join(root, 'src'), { throwIfNoEntry: false })?.isDirectory() ?? false
-  const themeRel = parsed.themeFile ?? (hasSrcDir ? 'src/styles/umstack-theme.css' : 'styles/umstack-theme.css')
-  const themeAbs = resolve(root, themeRel)
-  const themeExists = existsSync(themeAbs)
-  const themeCss = buildThemeCss(parsed.accent)
-
-  let entryRel: string | undefined
-  if (parsed.entry) {
-    const candidate = resolve(root, parsed.entry)
-    if (!existsSync(candidate)) {
-      console.error(`Entry file not found: ${parsed.entry}`)
+  const { theme, entry } = planned
+  if (options.write && entry && !options.allowDirty) {
+    const problem = uncommittedWork(root, entry.path)
+    if (problem) {
+      console.error(`${problem} No files were changed.`)
+      console.error('Commit your work first, or pass --allow-dirty to write anyway.')
       return 1
     }
-    entryRel = relative(root, candidate).split(sep).join('/')
+  }
+
+  console.log(`umstack init, adapter: @umstack/${planned.adapter}`)
+  if (theme.exists) {
+    console.log(`  skip ${theme.path} (already exists)`)
+  } else if (options.write) {
+    mkdirSync(dirname(join(root, theme.path)), { recursive: true })
+    writeFileSync(join(root, theme.path), buildThemeCss(options.accent), { flag: 'wx' })
+    console.log(`  created ${theme.path}`)
   } else {
-    entryRel = ENTRY_CANDIDATES.find(candidate => existsSync(join(root, candidate)))
+    console.log(`  would create ${theme.path}`)
   }
 
-  const entryUpdate = entryRel ? planEntryUpdate(root, entryRel, themeAbs, adapter) : undefined
-  const plannedWrites = (themeExists ? 0 : 1) + (entryUpdate ? 1 : 0)
-
-  console.log(`umstack init — adapter: @umstack/${adapter}`)
-  if (themeExists) {
-    console.log(`  skip ${themeRel} (already exists)`)
-  } else if (parsed.write) {
-    mkdirSync(dirname(themeAbs), { recursive: true })
-    writeFileSync(themeAbs, themeCss)
-    console.log(`  created ${themeRel}`)
+  if (entry) {
+    if (options.write) writeFileSync(join(root, entry.path), applyEdits(entry.source, entry.change.edits))
+    console.log(`  ${options.write ? 'updated' : 'would update'} ${entry.path}`)
+    for (const line of entry.change.lines) console.log(`      + ${line}`)
+  } else if (planned.byHand.length > 0) {
+    console.log('\nLoad these in the file where your application starts, in this order:')
+    for (const specifier of planned.byHand) console.log(`  ${specifier}`)
   } else {
-    console.log(`  would create ${themeRel}`)
+    console.log('  skip the imports (the styles and the theme are already loaded)')
   }
 
-  if (entryUpdate) {
-    if (parsed.write) {
-      writeFileSync(join(root, entryUpdate.path), entryUpdate.after)
-      console.log(`  updated ${entryUpdate.path}`)
-    } else {
-      console.log(`  would update ${entryUpdate.path}`)
-      const insertionOffset = findInsertionOffset(entryUpdate.before)
-      const addedBlock = `${entryUpdate.addedLines.join('\n')}\n`
-      for (const line of describeEdits(entryUpdate.before, [{ start: insertionOffset, end: insertionOffset, text: addedBlock }])) {
-        console.log(`  ${line}`)
-      }
-    }
-  } else if (entryRel) {
-    console.log(`  skip ${entryRel} (styles already imported)`)
-  } else {
-    console.log(`  note: no entry file detected; import '@umstack/core/css' and './${themeRel}' in your entry file.`)
-  }
+  if (theme.exists && !entry) console.log('\nNothing to change.')
+  else if (!options.write) console.log('\nThis was a preview. Run it again with --write to change the files.')
+  else console.log('\nDone. For the dark theme, set data-theme="dark" on the <html> element.')
 
-  if (plannedWrites === 0) {
-    console.log('\nAlready initialized; nothing to change.')
-  } else if (!parsed.write) {
-    console.log('\nThis was a dry run. Run again with --write to apply these changes.')
-  } else {
-    console.log('\nInitialization complete. Toggle dark mode with: document.documentElement.dataset.theme = "dark"')
+  if (planned.missing.length > 0) {
+    console.log(`\nNot in package.json yet:\n  ${installCommand(findLockfile(root)?.manager, ...planned.missing)}`)
   }
-
-  if (detected.missingPackages.length > 0) {
-    console.log(`\nPackages not yet in package.json:\n  pnpm add ${detected.missingPackages.join(' ')}`)
-  }
-
   return 0
 }

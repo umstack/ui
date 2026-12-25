@@ -1,371 +1,215 @@
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { realpathSync, statSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
-import type { JSXOpeningElement } from '@babel/types'
-import { cliCatalog } from './catalog'
-import { listProjectFiles, readUtf8File } from './files'
-import { parseSource, walk } from './syntax'
+import { countLabel, dependenciesOf, listProjectFiles, readJsonObject, readTextFile } from './files'
+import { findInstalled } from './installed'
+import { findUsage } from './usage'
+import { printableRequest } from './versions'
 
-const USAGE = 'Usage: library report [directory...] [--json] [--markdown] [--format <text|json|markdown>]'
-const JS_FILE = /\.[cm]?[jt]sx?$/
-const MARKUP_FILE = /\.(?:html|vue|svelte|[cm]?[jt]sx?)$/
-const UMSTACK_ADAPTER = /^@umstack\/(react|remix|solid|vue|svelte|angular|web)(?:\/|$)/
+const USAGE = 'Usage: library report [directory...] [--json] [--markdown]'
+const SOURCE_FILE = /\.(?:html|vue|svelte|[cm]?[jt]sx?)$/
+const PROPS_SHOWN = 6
 
-export interface AppReport {
+interface PackageVersions {
+  declared: string
+  installed?: string
+}
+
+interface AppReport {
   name: string
+  /** The directory as it was given, so the report does not show where it lies on this computer. */
   directory: string
-  versions: Record<string, { declared?: string; installed?: string }>
+  versions: Record<string, PackageVersions>
   filesScanned: number
+  /** Files that could not be read or parsed. Their components are not in the numbers. */
+  filesSkipped: string[]
   components: Record<string, { count: number; props: Record<string, number>; files: string[] }>
 }
 
-export interface UsageSummary {
+interface UsageSummary {
   apps: AppReport[]
-  components: {
-    name: string
-    total: number
-    apps: string[]
-    props: Record<string, number>
-  }[]
-  versionDrift: {
-    package: string
-    versions: Record<string, string[]>
-  }[]
+  components: { name: string; total: number; apps: string[]; props: Record<string, number> }[]
+  versionDrift: { package: string; versions: Record<string, string[]> }[]
 }
 
-interface ReportOptions {
-  directories: string[]
-  format: 'text' | 'json' | 'markdown'
-}
+type Format = 'text' | 'json' | 'markdown'
 
-function parseOptions(args: string[]): ReportOptions | { error: string } {
+function parseOptions(args: string[]): { directories: string[]; format: Format } | { error: string } {
   const directories: string[] = []
-  let format: 'text' | 'json' | 'markdown' = 'text'
-
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i] ?? ''
+  let format: Format = 'text'
+  for (const arg of args) {
     if (arg === '--json') format = 'json'
-    else if (arg === '--markdown' || arg === '--md') format = 'markdown'
-    else if (arg === '--format' || arg.startsWith('--format=')) {
-      const value = arg === '--format' ? args[++i] : arg.slice('--format='.length)
-      if (value !== 'text' && value !== 'json' && value !== 'markdown') {
-        return { error: `Unknown format: ${value ?? '(missing)'}. Use text, json, or markdown.` }
-      }
-      format = value
-    } else if (arg.startsWith('-')) {
-      return { error: `Unknown option: ${arg}` }
-    } else {
-      directories.push(arg)
-    }
+    else if (arg === '--markdown') format = 'markdown'
+    else if (arg.startsWith('-')) return { error: `Unknown option: ${arg}` }
+    else directories.push(arg)
   }
-
   return { directories: directories.length > 0 ? directories : ['.'], format }
 }
 
-function readAppVersions(root: string): { name: string; versions: Record<string, { declared?: string; installed?: string }> } {
-  const versions: Record<string, { declared?: string; installed?: string }> = {}
-  let name = basename(root)
-  const manifestPath = join(root, 'package.json')
-  if (existsSync(manifestPath)) {
-    try {
-      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
-        name?: string
-        dependencies?: Record<string, string>
-        devDependencies?: Record<string, string>
-        peerDependencies?: Record<string, string>
-      }
-      if (typeof manifest.name === 'string' && manifest.name.trim()) name = manifest.name
-      const merged = { ...manifest.peerDependencies, ...manifest.devDependencies, ...manifest.dependencies }
-      for (const [pkg, spec] of Object.entries(merged)) {
-        if (!pkg.startsWith('@umstack/')) continue
-        versions[pkg] = { declared: spec }
-      }
-    } catch {
-      // Ignore malformed manifest.
-    }
+/** Counts names. A `Map`, because a prop may be called `constructor`. */
+class Counter {
+  readonly #counts = new Map<string, number>()
+
+  add(name: string, count = 1): void {
+    this.#counts.set(name, (this.#counts.get(name) ?? 0) + count)
   }
 
-  for (const pkg of Object.keys(versions)) {
-    const installedPath = join(root, 'node_modules', ...pkg.split('/'), 'package.json')
-    if (!existsSync(installedPath)) continue
-    try {
-      const installed = JSON.parse(readFileSync(installedPath, 'utf8')) as { version?: unknown }
-      if (typeof installed.version === 'string') versions[pkg]!.installed = installed.version
-    } catch {
-      // Ignore unreadable installed manifest.
-    }
-  }
-
-  return { name, versions }
-}
-
-const knownComponents = new Set(cliCatalog.components)
-const customElementToComponent = new Map(Object.entries(cliCatalog.customElements))
-
-function recordUsage(
-  components: AppReport['components'],
-  name: string,
-  props: string[],
-  filePath: string,
-) {
-  let entry = components[name]
-  if (!entry) {
-    entry = { count: 0, props: {}, files: [] }
-    components[name] = entry
-  }
-  entry.count += 1
-  if (!entry.files.includes(filePath)) entry.files.push(filePath)
-  for (const prop of props) {
-    entry.props[prop] = (entry.props[prop] ?? 0) + 1
+  /** Most used first. */
+  toRecord(): Record<string, number> {
+    return Object.fromEntries([...this.#counts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)))
   }
 }
 
-function collectJsxProps(opening: JSXOpeningElement): string[] {
-  const props: string[] = []
-  for (const attribute of opening.attributes) {
-    if (attribute.type !== 'JSXAttribute') continue
-    const attrName = attribute.name.type === 'JSXIdentifier'
-      ? attribute.name.name
-      : `${attribute.name.namespace.name}:${attribute.name.name.name}`
-    props.push(attrName)
-    if (
-      attrName === 'setup'
-      && attribute.value?.type === 'JSXExpressionContainer'
-      && attribute.value.expression.type === 'ObjectExpression'
-    ) {
-      for (const property of attribute.value.expression.properties) {
-        if (property.type !== 'ObjectProperty' || property.computed) continue
-        const key = property.key.type === 'Identifier'
-          ? property.key.name
-          : property.key.type === 'StringLiteral'
-            ? property.key.value
-            : undefined
-        if (key) props.push(`setup.${key}`)
-      }
-    }
-  }
-  return props
+function readVersions(root: string, manifest: Record<string, unknown>): Record<string, PackageVersions> {
+  const declared = [...dependenciesOf(manifest, 'peerDependencies', 'devDependencies', 'dependencies')]
+  return Object.fromEntries(declared
+    .filter(([name]) => name.startsWith('@umstack/'))
+    // Only the folder itself: a report must not read what lies above it.
+    .map(([name, request]) => [name, { declared: printableRequest(request), installed: findInstalled(root, name, [root])?.version }]))
 }
 
-function scanJsxFile(path: string, source: string, components: AppReport['components']) {
-  if (!source.includes('@umstack/')) return
-  const parsed = parseSource(path, source)
-  if (!parsed.ok) return
+function scanApp(directory: string, root: string): AppReport {
+  const manifest = readJsonObject(join(root, 'package.json'))
+  const name = manifest.kind === 'object' && typeof manifest.value.name === 'string' ? manifest.value.name.trim() : ''
+  const components = new Map<string, { count: number; props: Counter; files: Set<string> }>()
+  const filesSkipped = manifest.kind === 'invalid' ? ['package.json'] : []
 
-  const namedImports = new Map<string, string>()
-  const namespaces = new Set<string>()
-
-  for (const statement of parsed.file.program.body) {
-    if (statement.type !== 'ImportDeclaration' || !UMSTACK_ADAPTER.test(statement.source.value)) continue
-    for (const specifier of statement.specifiers) {
-      if (specifier.type === 'ImportNamespaceSpecifier') {
-        namespaces.add(specifier.local.name)
-      } else if (specifier.type === 'ImportSpecifier') {
-        const imported = specifier.imported.type === 'Identifier' ? specifier.imported.name : specifier.imported.value
-        const normalized = imported.replace(/^Um(?=[A-Z])/, '')
-        if (knownComponents.has(normalized) || /^[A-Z]/.test(normalized)) {
-          namedImports.set(specifier.local.name, normalized)
-        }
-      }
+  const paths = listProjectFiles(root).filter(path => SOURCE_FILE.test(path))
+  for (const path of paths) {
+    const file = readTextFile(join(root, path))
+    const usage = file.kind === 'text' ? findUsage(path, file.text) : undefined
+    if (usage === undefined) filesSkipped.push(path)
+    for (const { component, props } of usage ?? []) {
+      let entry = components.get(component)
+      if (!entry) components.set(component, entry = { count: 0, props: new Counter(), files: new Set() })
+      entry.count++
+      entry.files.add(path)
+      for (const prop of new Set(props)) entry.props.add(prop)
     }
   }
 
-  if (namedImports.size === 0 && namespaces.size === 0) return
-
-  walk(parsed.file, node => {
-    if (node.type !== 'JSXOpeningElement') return
-    let componentName: string | undefined
-    if (node.name.type === 'JSXIdentifier') {
-      componentName = namedImports.get(node.name.name)
-    } else if (node.name.type === 'JSXMemberExpression' && node.name.object.type === 'JSXIdentifier' && namespaces.has(node.name.object.name)) {
-      const candidate = node.name.property.name.replace(/^Um(?=[A-Z])/, '')
-      if (/^[A-Z]/.test(candidate)) componentName = candidate
-    }
-    if (!componentName) return
-    recordUsage(components, componentName, collectJsxProps(node), path)
-  })
-}
-
-function scanCustomElements(path: string, source: string, components: AppReport['components']) {
-  if (!source.includes('<um-')) return
-  const tagPattern = /<(um-[a-z0-9-]+)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^'">])*)\/?>/g
-  for (const match of source.matchAll(tagPattern)) {
-    const [, tag, rawAttrs = ''] = match
-    if (!tag) continue
-    const componentName = customElementToComponent.get(tag)
-    if (!componentName) continue
-    const attrs: string[] = []
-    const stripped = rawAttrs.replace(/=\s*(?:"[^"]*"|'[^']*'|\{[^}]*\})/g, '')
-    for (const attrMatch of stripped.matchAll(/(?:^|\s)([:[(@]?[A-Za-z_][\w:.-]*[\])]?)/g)) {
-      const attr = attrMatch[1]?.replace(/^[[(]+|[\])]+$/g, '').replace(/^[:@]/, '')
-      if (attr) attrs.push(attr)
-    }
-    recordUsage(components, componentName, attrs, path)
-  }
-}
-
-export function scanApp(root: string): AppReport {
-  const { name, versions } = readAppVersions(root)
-  const files = listProjectFiles(root).filter(path => MARKUP_FILE.test(path))
-  const components: AppReport['components'] = {}
-
-  for (const path of files) {
-    const source = readUtf8File(join(root, path))
-    if (!source) continue
-    if (JS_FILE.test(path)) scanJsxFile(path, source, components)
-    scanCustomElements(path, source, components)
-  }
-
-  const sortedComponents = Object.fromEntries(
-    Object.entries(components)
+  return {
+    name: name || basename(root),
+    directory,
+    versions: manifest.kind === 'object' ? readVersions(root, manifest.value) : {},
+    filesScanned: paths.length,
+    filesSkipped,
+    components: Object.fromEntries([...components]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([comp, info]) => [
-        comp,
-        {
-          count: info.count,
-          props: Object.fromEntries(Object.entries(info.props).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))),
-          files: info.files.sort(),
-        },
-      ]),
-  )
-
-  return { name, directory: root, versions, filesScanned: files.length, components: sortedComponents }
+      .map(([component, { count, props, files }]) => [component, { count, props: props.toRecord(), files: [...files] }])),
+  }
 }
 
-export function buildUsageSummary(roots: string[]): UsageSummary {
-  const apps = roots.map(scanApp)
-  const byComponent = new Map<string, { total: number; apps: Set<string>; props: Record<string, number> }>()
-  const versionsByPackage = new Map<string, Map<string, string[]>>()
+const versionOf = ({ declared, installed }: PackageVersions): string => installed ?? declared
 
+function summarize(apps: AppReport[]): UsageSummary {
+  const components = new Map<string, { total: number; apps: string[]; props: Counter }>()
+  const packages = new Map<string, Map<string, string[]>>()
   for (const app of apps) {
-    for (const [pkg, info] of Object.entries(app.versions)) {
-      const version = info.installed ?? info.declared ?? 'unknown'
-      let map = versionsByPackage.get(pkg)
-      if (!map) {
-        map = new Map()
-        versionsByPackage.set(pkg, map)
-      }
-      const list = map.get(version) ?? []
-      list.push(app.name)
-      map.set(version, list)
+    for (const [name, versions] of Object.entries(app.versions)) {
+      let users = packages.get(name)
+      if (!users) packages.set(name, users = new Map())
+      users.set(versionOf(versions), [...users.get(versionOf(versions)) ?? [], app.name])
     }
-
-    for (const [name, data] of Object.entries(app.components)) {
-      let agg = byComponent.get(name)
-      if (!agg) {
-        agg = { total: 0, apps: new Set(), props: {} }
-        byComponent.set(name, agg)
-      }
-      agg.total += data.count
-      agg.apps.add(app.name)
-      for (const [prop, count] of Object.entries(data.props)) {
-        agg.props[prop] = (agg.props[prop] ?? 0) + count
-      }
+    for (const [name, { count, props }] of Object.entries(app.components)) {
+      let entry = components.get(name)
+      if (!entry) components.set(name, entry = { total: 0, apps: [], props: new Counter() })
+      entry.total += count
+      entry.apps.push(app.name)
+      for (const [prop, uses] of Object.entries(props)) entry.props.add(prop, uses)
     }
   }
-
-  const components = [...byComponent.entries()]
-    .map(([name, data]) => ({
-      name,
-      total: data.total,
-      apps: [...data.apps].sort(),
-      props: Object.fromEntries(Object.entries(data.props).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))),
-    }))
-    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
-
-  const versionDrift = [...versionsByPackage.entries()]
-    .filter(([, map]) => map.size > 1)
-    .map(([pkg, map]) => ({ package: pkg, versions: Object.fromEntries(map) }))
-    .sort((a, b) => a.package.localeCompare(b.package))
-
-  return { apps, components, versionDrift }
+  return {
+    apps,
+    components: [...components]
+      .map(([name, entry]) => ({ name, total: entry.total, apps: entry.apps.sort(), props: entry.props.toRecord() }))
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
+    versionDrift: [...packages]
+      .filter(([, versions]) => versions.size > 1)
+      .map(([name, versions]) => ({ package: name, versions: Object.fromEntries(versions) }))
+      .sort((a, b) => a.package.localeCompare(b.package)),
+  }
 }
 
-function formatText(summary: UsageSummary): string {
-  const lines: string[] = []
-  lines.push('umstack usage report')
-  lines.push('')
-  lines.push('Apps:')
-  for (const app of summary.apps) {
-    const pkgs = Object.entries(app.versions)
-      .map(([pkg, info]) => `${pkg}@${info.installed ?? info.declared ?? '?'}`)
-      .join(', ') || 'no @umstack/* in package.json'
-    const totalUsages = Object.values(app.components).reduce((sum, c) => sum + c.count, 0)
-    lines.push(`  ${app.name} (${app.filesScanned} files, ${Object.keys(app.components).length} components, ${totalUsages} usages)`)
-    lines.push(`    packages: ${pkgs}`)
-  }
+/** The most used props and how many more there are. */
+function mainProps(props: Record<string, number>, show: (name: string) => string): string {
+  const all = Object.entries(props)
+  const shown = all.slice(0, PROPS_SHOWN).map(([name, count]) => `${show(name)} (${count})`)
+  return [...shown, ...all.length > PROPS_SHOWN ? [`${all.length - PROPS_SHOWN} more`] : []].join(', ')
+}
 
-  lines.push('')
-  if (summary.components.length === 0) {
-    lines.push('Components: none found.')
-  } else {
-    lines.push('Components:')
-    for (const item of summary.components) {
-      const topProps = Object.entries(item.props).slice(0, 6).map(([p, c]) => `${p}(${c})`).join(', ') || 'none'
-      lines.push(`  ${item.name.padEnd(20)} ${String(item.total).padStart(4)}  apps: ${item.apps.join(', ')}  props: ${topProps}`)
-    }
+function formatText({ apps, components, versionDrift }: UsageSummary): string {
+  const lines = ['umstack usage report', '', 'Apps:']
+  for (const app of apps) {
+    const uses = Object.values(app.components).reduce((sum, item) => sum + item.count, 0)
+    lines.push(`  ${app.name} (${countLabel(app.filesScanned, 'file')}, ${countLabel(Object.keys(app.components).length, 'component')}, ${countLabel(uses, 'use')})`)
+    lines.push(`    packages: ${Object.entries(app.versions).map(([name, versions]) => `${name}@${versionOf(versions)}`).join(', ') || 'no @umstack/* in package.json'}`)
+    if (app.filesSkipped.length > 0) lines.push(`    not counted, could not be read: ${app.filesSkipped.join(', ')}`)
   }
-
-  if (summary.versionDrift.length > 0) {
-    lines.push('')
-    lines.push('Version drift across apps:')
-    for (const drift of summary.versionDrift) {
-      const detail = Object.entries(drift.versions).map(([ver, appList]) => `${ver} (${appList.join(', ')})`).join(' vs ')
-      lines.push(`  ${drift.package}: ${detail}`)
+  lines.push('', components.length === 0 ? 'Components: none found.' : 'Components:')
+  const width = Math.max(...components.map(item => item.name.length))
+  for (const item of components) {
+    lines.push(`  ${item.name.padEnd(width)}  ${String(item.total).padStart(4)}  apps: ${item.apps.join(', ')}  props: ${mainProps(item.props, name => name) || 'none'}`)
+  }
+  if (versionDrift.length > 0) {
+    lines.push('', 'Different versions:')
+    for (const drift of versionDrift) {
+      lines.push(`  ${drift.package}: ${Object.entries(drift.versions).map(([version, users]) => `${version} (${users.join(', ')})`).join(' and ')}`)
     }
   }
   return lines.join('\n')
 }
 
-function formatMarkdown(summary: UsageSummary): string {
-  const lines: string[] = ['# umstack Usage Report', '', '## Apps', '', '| App | Packages | Files | Components |', '| --- | --- | ---: | ---: |']
-  for (const app of summary.apps) {
-    const pkgs = Object.entries(app.versions)
-      .map(([pkg, info]) => `\`${pkg}@${info.installed ?? info.declared ?? '?'}\``)
-      .join(', ') || '—'
-    lines.push(`| ${app.name} | ${pkgs} | ${app.filesScanned} | ${Object.keys(app.components).length} |`)
+function formatMarkdown({ apps, components, versionDrift }: UsageSummary): string {
+  const text = (value: string): string => value.replace(/[\\|<>*_[\]`]/g, '\\$&')
+  // A range such as `^18 || ^19` holds pipes, which end a table cell even inside code.
+  const code = (value: string): string => `\`${value.replaceAll('|', '\\|')}\``
+  const lines = ['# umstack usage report', '', '## Apps', '', '| App | Packages | Files | Components |', '| --- | --- | ---: | ---: |']
+  for (const app of apps) {
+    const packages = Object.entries(app.versions).map(([name, versions]) => code(`${name}@${versionOf(versions)}`)).join(', ')
+    lines.push(`| ${text(app.name)} | ${packages || 'none'} | ${app.filesScanned} | ${Object.keys(app.components).length} |`)
   }
+  const skipped = apps.filter(app => app.filesSkipped.length > 0)
+  if (skipped.length > 0) lines.push('', 'Not counted, because these files could not be read:', '')
+  for (const app of skipped) lines.push(`- ${text(app.name)}: ${app.filesSkipped.map(code).join(', ')}`)
+
   lines.push('', '## Components', '')
-  if (summary.components.length === 0) {
-    lines.push('No umstack components found.')
-  } else {
-    lines.push('| Component | Usages | Apps | Top props |', '| --- | ---: | --- | --- |')
-    for (const item of summary.components) {
-      const topProps = Object.entries(item.props).slice(0, 6).map(([p, c]) => `\`${p}\` (${c})`).join(', ') || '—'
-      lines.push(`| \`${item.name}\` | ${item.total} | ${item.apps.join(', ')} | ${topProps} |`)
-    }
+  if (components.length === 0) lines.push('No umstack components found.')
+  else lines.push('| Component | Uses | Apps | Main props |', '| --- | ---: | --- | --- |')
+  for (const item of components) {
+    lines.push(`| ${code(item.name)} | ${item.total} | ${item.apps.map(text).join(', ')} | ${mainProps(item.props, code) || 'none'} |`)
   }
-  if (summary.versionDrift.length > 0) {
-    lines.push('', '## Version Drift', '')
-    for (const drift of summary.versionDrift) {
-      const detail = Object.entries(drift.versions).map(([ver, appList]) => `\`${ver}\` (${appList.join(', ')})`).join(' vs ')
-      lines.push(`- \`${drift.package}\`: ${detail}`)
-    }
+  if (versionDrift.length > 0) lines.push('', '## Different versions', '')
+  for (const drift of versionDrift) {
+    lines.push(`- ${code(drift.package)}: ${Object.entries(drift.versions).map(([version, users]) => `${code(version)} (${users.map(text).join(', ')})`).join(' and ')}`)
   }
   return lines.join('\n')
 }
 
-/** Reports which apps use which umstack components, props, and package versions. */
+/** Reports which applications use which components, props and package versions. */
 export function report(args: string[]): number {
-  const parsed = parseOptions(args)
-  if ('error' in parsed) {
-    console.error(parsed.error)
+  const options = parseOptions(args)
+  if ('error' in options) {
+    console.error(options.error)
     console.error(USAGE)
     return 1
   }
 
-  const roots: string[] = []
-  for (const dir of parsed.directories) {
-    const full = resolve(process.cwd(), dir)
-    if (!statSync(full, { throwIfNoEntry: false })?.isDirectory()) {
-      console.error(`Not a directory: ${dir}`)
+  const roots = new Map<string, string>()
+  for (const directory of options.directories) {
+    const root = resolve(process.cwd(), directory)
+    if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
+      console.error(`Not a directory: ${directory}`)
       return 1
     }
-    roots.push(full)
+    const real = realpathSync(root)
+    if (!roots.has(real)) roots.set(real, directory)
   }
 
-  const summary = buildUsageSummary(roots)
-  if (parsed.format === 'json') console.log(JSON.stringify(summary, null, 2))
-  else if (parsed.format === 'markdown') console.log(formatMarkdown(summary))
-  else console.log(formatText(summary))
+  const apps = [...roots].map(([root, directory]) => scanApp(directory, root))
+  const names = apps.map(app => app.name)
+  for (const app of apps) if (names.indexOf(app.name) !== names.lastIndexOf(app.name)) app.name += ` (${app.directory})`
+  const summary = summarize(apps)
+  const format = { json: (value: UsageSummary) => JSON.stringify(value, null, 2), markdown: formatMarkdown, text: formatText }[options.format]
+  console.log(format(summary))
   return 0
 }

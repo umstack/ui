@@ -1,494 +1,287 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, realpathSync, statSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { cliCatalog } from './catalog'
-import { listProjectFiles, readUtf8File } from './files'
+import { dependenciesOf, readJsonObject } from './files'
+import { findInstalled, findLockfile, installCommand, loadedPackages } from './installed'
+import type { LoadedPackage, Lockfile } from './installed'
+import { findStyleImports } from './styles'
+import { overlap, printableRequest, satisfies } from './versions'
 
 const USAGE = 'Usage: library doctor [directory] [--json]'
 
-const ADAPTER_PACKAGES = [
-  '@umstack/web',
-  '@umstack/remix',
-  '@umstack/react',
-  '@umstack/vue',
-  '@umstack/svelte',
-  '@umstack/solid',
-  '@umstack/angular',
-]
+const ADAPTERS = ['web', 'remix', 'react', 'vue', 'svelte', 'solid', 'angular'].map(id => `@umstack/${id}`)
+/** Packages that run in the application and must share one version. Tools such as the CLI may differ. */
+const RUNTIME_PACKAGES = new Set(['@umstack/core', ...ADAPTERS])
 
-const STYLE_FILE_PATTERN = /\.(?:[cm]?[jt]sx?|css|scss|less|html|vue|svelte)$/
+type CheckLevel = 'pass' | 'warn' | 'error'
 
-export type DiagnosticLevel = 'pass' | 'warn' | 'error'
-
-export interface DoctorCheck {
+interface DoctorCheck {
   id: string
-  level: DiagnosticLevel
+  level: CheckLevel
   title: string
   detail: string
   fix?: string
 }
 
-export interface DoctorReport {
+interface PackageVersions {
+  declared?: string
+  installed?: string
+}
+
+interface DoctorReport {
   directory: string
   ok: boolean
-  packages: Record<string, { declared?: string; installed?: string }>
+  packages: Record<string, PackageVersions>
   checks: DoctorCheck[]
 }
 
-interface ParsedManifest {
-  name?: string
-  dependencies?: Record<string, string>
-  devDependencies?: Record<string, string>
-  peerDependencies?: Record<string, string>
-  optionalDependencies?: Record<string, string>
+/** What the checks read about the application. */
+interface Project {
+  root: string
+  declared: Map<string, string>
+  packages: Record<string, PackageVersions>
+  adapters: string[]
+  loaded: LoadedPackage[]
+  lockfile: Lockfile | undefined
 }
 
-interface DoctorOptions {
-  directory: string
-  json: boolean
-}
-
-function parseOptions(args: string[]): DoctorOptions | { error: string } {
-  let directory = '.'
-  let hasDirectory = false
+function parseOptions(args: string[]): { directory: string; json: boolean } | { error: string } {
+  let directory: string | undefined
   let json = false
-
   for (const arg of args) {
-    if (arg === '--json') {
-      json = true
-    } else if (arg.startsWith('-')) {
-      return { error: `Unknown option: ${arg}` }
-    } else if (hasDirectory) {
-      return { error: 'Pass one directory at a time.' }
-    } else {
-      directory = arg
-      hasDirectory = true
-    }
+    if (arg === '--json') json = true
+    else if (arg.startsWith('-')) return { error: `Unknown option: ${arg}` }
+    else if (directory !== undefined) return { error: 'Pass one directory at a time.' }
+    else directory = arg
   }
-  return { directory, json }
+  return { directory: directory ?? '.', json }
 }
 
-function allDependencies(manifest: ParsedManifest): Map<string, string> {
-  const deps = new Map<string, string>()
-  for (const section of [manifest.optionalDependencies, manifest.peerDependencies, manifest.devDependencies, manifest.dependencies]) {
-    if (!section) continue
-    for (const [name, version] of Object.entries(section)) {
-      if (typeof version === 'string') deps.set(name, version)
-    }
+function readProject(root: string, manifest: Record<string, unknown>): Project {
+  const declared = dependenciesOf(manifest, 'optionalDependencies', 'peerDependencies', 'devDependencies', 'dependencies')
+  const packages: Record<string, PackageVersions> = {}
+  for (const name of new Set([...declared.keys(), ...RUNTIME_PACKAGES])) {
+    if (!name.startsWith('@umstack/')) continue
+    const request = declared.get(name)
+    const installed = findInstalled(root, name)?.version
+    if (request === undefined && (installed === undefined || declared.size === 0)) continue
+    packages[name] = { declared: request && printableRequest(request), installed }
   }
-  return deps
-}
-
-function parseSemver(spec: string): [number, number, number] | undefined {
-  const match = /(\d+)\.(\d+)\.(\d+)/.exec(spec)
-  if (!match) return undefined
-  return [Number(match[1]), Number(match[2]), Number(match[3])]
-}
-
-function compareSemver(a: [number, number, number], b: [number, number, number]): number {
-  for (let i = 0; i < 3; i++) {
-    const diff = a[i]! - b[i]!
-    if (diff !== 0) return diff
+  // A package that only a neighbour in the workspace uses is not part of this application.
+  const loaded = loadedPackages(root, manifest)
+  for (const name of Object.keys(packages)) {
+    if (!declared.has(name) && !loaded.some(item => item.name === name)) delete packages[name]
   }
-  return 0
-}
-
-function normalizeDeclaredVersion(spec: string): string {
-  const trimmed = spec.trim()
-  if (trimmed.startsWith('workspace:')) return trimmed
-  const parsed = parseSemver(trimmed)
-  return parsed ? parsed.join('.') : trimmed
-}
-
-function readInstalledVersion(root: string, pkgName: string): string | undefined {
-  const manifestPath = join(root, 'node_modules', ...pkgName.split('/'), 'package.json')
-  if (!existsSync(manifestPath)) return undefined
-  try {
-    const parsed = JSON.parse(readFileSync(manifestPath, 'utf8')) as { version?: unknown }
-    return typeof parsed.version === 'string' ? parsed.version : undefined
-  } catch {
-    return undefined
+  return {
+    root,
+    declared,
+    packages,
+    adapters: ADAPTERS.filter(name => name in packages),
+    loaded,
+    lockfile: findLockfile(root),
   }
 }
 
-function collectNodeModulesCopies(root: string): Map<string, Map<string, string[]>> {
-  const found = new Map<string, Map<string, string[]>>()
-  const nodeModules = join(root, 'node_modules')
-  if (!statSync(nodeModules, { throwIfNoEntry: false })?.isDirectory()) return found
-
-  const record = (name: string, version: string, location: string) => {
-    let versions = found.get(name)
-    if (!versions) {
-      versions = new Map()
-      found.set(name, versions)
-    }
-    let paths = versions.get(version)
-    if (!paths) {
-      paths = []
-      versions.set(version, paths)
-    }
-    paths.push(location)
-  }
-
-  const scanScope = (scopeDir: string) => {
-    if (!statSync(scopeDir, { throwIfNoEntry: false })?.isDirectory()) return
-    for (const entry of readdirSync(scopeDir, { withFileTypes: true })) {
-      if (!entry.isDirectory() && !entry.isSymbolicLink()) continue
-      const pkgDir = join(scopeDir, entry.name)
-      const manifestPath = join(pkgDir, 'package.json')
-      if (!existsSync(manifestPath)) continue
-      try {
-        const parsed = JSON.parse(readFileSync(manifestPath, 'utf8')) as { name?: unknown; version?: unknown }
-        if (typeof parsed.name === 'string' && parsed.name.startsWith('@umstack/') && typeof parsed.version === 'string') {
-          record(parsed.name, parsed.version, relative(root, pkgDir).split(sep).join('/'))
-        }
-      } catch {
-        // Ignore unreadable nested manifests.
-      }
-    }
-  }
-
-  const walkNested = (dir: string, depth: number) => {
-    if (depth > 4) return
-    scanScope(join(dir, '@umstack'))
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue
-      if (entry.name === '.pnpm') {
-        const pnpmDir = join(dir, '.pnpm')
-        for (const storeEntry of readdirSync(pnpmDir, { withFileTypes: true })) {
-          if (!storeEntry.isDirectory() || !storeEntry.name.startsWith('@umstack+')) continue
-          scanScope(join(pnpmDir, storeEntry.name, 'node_modules', '@umstack'))
-        }
-        continue
-      }
-      if (entry.name.startsWith('.')) continue
-      if (entry.name.startsWith('@')) {
-        if (entry.name === '@umstack') continue
-        const scopedDir = join(dir, entry.name)
-        for (const sub of readdirSync(scopedDir, { withFileTypes: true })) {
-          if (!sub.isDirectory()) continue
-          const nested = join(scopedDir, sub.name, 'node_modules')
-          if (statSync(nested, { throwIfNoEntry: false })?.isDirectory()) walkNested(nested, depth + 1)
-        }
-        continue
-      }
-      const nested = join(dir, entry.name, 'node_modules')
-      if (statSync(nested, { throwIfNoEntry: false })?.isDirectory()) walkNested(nested, depth + 1)
-    }
-  }
-
-  walkNested(nodeModules, 0)
-  return found
-}
-
-function collectLockfileCopies(root: string): Map<string, Set<string>> {
-  const found = new Map<string, Set<string>>()
-  const record = (name: string, version: string) => {
-    let set = found.get(name)
-    if (!set) {
-      set = new Set()
-      found.set(name, set)
-    }
-    set.add(version)
-  }
-
-  const pnpmLock = join(root, 'pnpm-lock.yaml')
-  if (existsSync(pnpmLock)) {
-    const content = readFileSync(pnpmLock, 'utf8')
-    for (const match of content.matchAll(/['"]?\/?(@umstack\/[a-z-]+)@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)['"(:]/g)) {
-      const [, name, version] = match
-      if (name && version) record(name, version)
-    }
-  }
-
-  const npmLock = join(root, 'package-lock.json')
-  if (existsSync(npmLock)) {
-    try {
-      const parsed = JSON.parse(readFileSync(npmLock, 'utf8')) as { packages?: Record<string, { version?: string }> }
-      for (const [key, entry] of Object.entries(parsed.packages ?? {})) {
-        const match = /node_modules\/(@umstack\/[a-z-]+)$/.exec(key)
-        if (match?.[1] && typeof entry?.version === 'string') record(match[1], entry.version)
-      }
-    } catch {
-      // Ignore invalid lockfile JSON.
-    }
-  }
-
-  return found
-}
-
-interface StyleScanResult {
-  hasCoreCss: boolean
-  hasWebAutoCss: boolean
-  matchedFiles: string[]
-}
-
-function scanStyles(root: string): StyleScanResult {
-  const files = listProjectFiles(root).filter(path => STYLE_FILE_PATTERN.test(path))
-  const matchedFiles: string[] = []
-  let hasCoreCss = false
-  let hasWebAutoCss = false
-
-  for (const path of files) {
-    const text = readUtf8File(join(root, path))
-    if (!text) continue
-    const importsCoreCss = /@umstack\/core\/(?:css(?:\/(?:index\.css|theme(?:\.css)?))?|dist\/index\.css)['"]/.test(text)
-    const importsWebRoot = /(?:import\s+['"]@umstack\/web['"]|from\s+['"]@umstack\/web['"])/.test(text)
-    if (importsCoreCss) {
-      hasCoreCss = true
-      matchedFiles.push(path)
-    } else if (importsWebRoot) {
-      hasWebAutoCss = true
-      matchedFiles.push(path)
-    }
-  }
-
-  return { hasCoreCss, hasWebAutoCss, matchedFiles }
-}
-
-export function diagnoseProject(root: string): DoctorReport {
-  const checks: DoctorCheck[] = []
-  const packages: Record<string, { declared?: string; installed?: string }> = {}
-  const manifestPath = join(root, 'package.json')
-
-  if (!existsSync(manifestPath)) {
-    checks.push({
-      id: 'manifest',
-      level: 'error',
-      title: 'Missing package.json',
-      detail: `No package.json found in ${root}.`,
-      fix: 'Run this command from your application root directory.',
-    })
-    return { directory: root, ok: false, packages, checks }
-  }
-
-  let manifest: ParsedManifest
-  try {
-    manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ParsedManifest
-  } catch (error) {
-    checks.push({
-      id: 'manifest',
-      level: 'error',
-      title: 'Invalid package.json',
-      detail: `Could not parse package.json: ${error instanceof Error ? error.message : String(error)}`,
-      fix: 'Fix the JSON syntax in package.json and run doctor again.',
-    })
-    return { directory: root, ok: false, packages, checks }
-  }
-
-  const deps = allDependencies(manifest)
-  const umstackDeclared = [...deps.entries()].filter(([name]) => name.startsWith('@umstack/')).sort(([a], [b]) => a.localeCompare(b))
-  const installedAdapters = ADAPTER_PACKAGES.filter(name => deps.has(name) || readInstalledVersion(root, name) !== undefined)
-
-  for (const [name, declared] of umstackDeclared) {
-    packages[name] = { declared, installed: readInstalledVersion(root, name) }
-  }
-  for (const name of installedAdapters) {
-    if (!packages[name]) packages[name] = { installed: readInstalledVersion(root, name) }
-  }
-  const coreInstalled = readInstalledVersion(root, '@umstack/core')
-  if (!packages['@umstack/core'] && coreInstalled) {
-    packages['@umstack/core'] = { installed: coreInstalled }
-  }
-
-  // 1. Check whether any umstack package is installed
-  if (Object.keys(packages).length === 0) {
-    checks.push({
-      id: 'packages',
-      level: 'warn',
-      title: 'No @umstack/* packages found',
-      detail: 'package.json does not declare any @umstack/* package.',
-      fix: 'Install an adapter and core, for example: pnpm add @umstack/core @umstack/react',
-    })
-  } else {
-    checks.push({
+function checkPackages({ root, packages, lockfile }: Project, manifest: Record<string, unknown>): DoctorCheck {
+  const found = Object.entries(packages)
+  if (found.length > 0) {
+    return {
       id: 'packages',
       level: 'pass',
       title: 'Found umstack packages',
-      detail: Object.entries(packages)
-        .map(([name, info]) => `${name}@${info.installed ?? info.declared ?? 'unknown'}`)
-        .join(', '),
+      detail: found.map(([name, info]) => `${name}@${info.installed ?? `${info.declared} (not installed)`}`).join(', '),
+    }
+  }
+  if ('workspaces' in manifest || existsSync(join(root, 'pnpm-workspace.yaml'))) {
+    return {
+      id: 'packages',
+      level: 'warn',
+      title: 'This is a workspace root without @umstack/* packages',
+      detail: 'The applications inside it have their own package.json.',
+      fix: 'Run the check on one application, for example: library doctor apps/web',
+    }
+  }
+  return {
+    id: 'packages',
+    level: 'warn',
+    title: 'No @umstack/* packages found',
+    detail: 'package.json does not name any @umstack/* package.',
+    fix: `Install core and one adapter, for example: ${installCommand(lockfile?.manager, '@umstack/core', '@umstack/react')}`,
+  }
+}
+
+function checkVersions({ packages, declared }: Project): DoctorCheck[] {
+  const runtime = Object.entries(packages).filter(([name]) => RUNTIME_PACKAGES.has(name))
+  if (runtime.length === 0) return []
+  const installed = runtime.every(([, info]) => info.installed !== undefined)
+  const differ = installed
+    ? new Set(runtime.map(([, info]) => info.installed)).size > 1
+    : runtime.some(([a], i) => runtime.slice(i + 1).some(([b]) => overlap(declared.get(a) ?? '', declared.get(b) ?? '') === false))
+  if (!differ) {
+    return [{ id: 'version-alignment', level: 'pass', title: 'umstack versions match', detail: 'Core and the adapters use one version.' }]
+  }
+  return [{
+    id: 'version-alignment',
+    level: 'error',
+    title: 'Core and adapter versions differ',
+    detail: runtime.map(([name, info]) => `${name}@${installed ? info.installed : info.declared ?? info.installed}`).join(', '),
+    fix: 'Give @umstack/core and every adapter the same version, then install again.',
+  }]
+}
+
+function checkPeers({ root, adapters, declared, lockfile }: Project): DoctorCheck[] {
+  const checks: DoctorCheck[] = []
+  for (const adapter of adapters) {
+    for (const [peer, range] of Object.entries(cliCatalog.packages[adapter]?.peerDependencies ?? {})) {
+      const installed = findInstalled(root, peer)?.version
+      const request = declared.get(peer)
+      if (installed === undefined && request === undefined) {
+        checks.push({
+          id: `peer-${peer}`,
+          level: 'error',
+          title: `Missing ${peer}`,
+          detail: `${adapter} needs ${peer} ${range}.`,
+          fix: installCommand(lockfile?.manager, `${peer}@${range}`),
+        })
+        continue
+      }
+      const fits = installed !== undefined ? satisfies(installed, range) : overlap(request!, range)
+      if (fits !== false) continue
+      checks.push({
+        id: `peer-${peer}`,
+        level: 'error',
+        title: `Wrong version of ${peer}`,
+        detail: `Found ${peer}@${installed ?? printableRequest(request!)}, but ${adapter} needs ${range}.`,
+        fix: installCommand(lockfile?.manager, `${peer}@${range}`),
+      })
+    }
+  }
+  return checks
+}
+
+function checkFrameworks({ root, adapters, declared }: Project): DoctorCheck[] {
+  const checks: DoctorCheck[] = []
+  if (adapters.includes('@umstack/react')) {
+    const [react, dom] = ['react', 'react-dom'].map(name => findInstalled(root, name)?.version)
+    const requests = [declared.get('react'), declared.get('react-dom')] as const
+    const differ = react !== undefined && dom !== undefined
+      ? react !== dom
+      : requests[0] !== undefined && requests[1] !== undefined && overlap(requests[0], requests[1]) === false
+    if (differ) {
+      checks.push({
+        id: 'react-pair-mismatch',
+        level: 'error',
+        title: 'react and react-dom versions differ',
+        detail: `react is ${react ?? printableRequest(requests[0]!)}, react-dom is ${dom ?? printableRequest(requests[1]!)}.`,
+        fix: 'Give react and react-dom the same version.',
+      })
+    }
+  }
+  if (adapters.includes('@umstack/remix') && (declared.has('react') || adapters.includes('@umstack/react'))) {
+    checks.push({
+      id: 'remix-not-react',
+      level: 'warn',
+      title: 'Remix 3 and React in one package',
+      detail: '@umstack/remix uses @remix-run/component, not React. One package can have only one default JSX runtime.',
+      fix: 'Keep them in separate packages, or give each its own TypeScript JSX settings.',
     })
   }
+  return checks
+}
 
-  // 2. Check @umstack/core presence when an adapter is installed
-  const needsCore = installedAdapters.length > 0
-  if (needsCore && !packages['@umstack/core']) {
+function checkDuplicates({ root, loaded, lockfile, packages }: Project): DoctorCheck[] {
+  const real = realpathSync(root)
+  const copies = loaded.filter(item => RUNTIME_PACKAGES.has(item.name))
+  const several = [...RUNTIME_PACKAGES]
+    .map(name => [name, copies.filter(item => item.name === name)] as const)
+    .filter(([, items]) => items.length > 1)
+  if (several.length > 0) {
+    const versionsDiffer = several.some(([, items]) => new Set(items.map(item => item.version)).size > 1)
+    return [{
+      id: 'duplicate-packages',
+      level: versionsDiffer ? 'error' : 'warn',
+      title: versionsDiffer ? 'The application loads several versions of umstack' : 'The application loads umstack more than once',
+      detail: several.map(([name, items]) => `${name}: ${items.map(item =>
+        `${item.version} for ${item.loadedBy ?? 'the application'} (${relative(real, item.directory).split(sep).join('/')})`).join('; ')}`).join(' | '),
+      fix: versionsDiffer
+        ? 'Ask for one version everywhere and install again.'
+        : 'Give the packages above the same peer versions, such as one version of react, and install again.',
+    }]
+  }
+  // The installed packages are the better evidence, so the lockfile only counts without them.
+  const inLockfile = copies.length > 0 ? [] : [...lockfile?.versions ?? []].filter(([, versions]) => versions.size > 1)
+  if (inLockfile.length > 0) {
+    const shared = resolve(lockfile!.directory) !== resolve(root)
+    return [{
+      id: 'duplicate-packages',
+      level: shared ? 'warn' : 'error',
+      title: 'The lockfile holds several versions of umstack',
+      detail: inLockfile.map(([name, versions]) => `${name}: ${[...versions].sort().join(', ')}`).join(' | '),
+      fix: shared
+        ? 'Other applications in the workspace may need them. Install the packages and run doctor again for a sure answer.'
+        : 'Ask for one version everywhere and install again.',
+    }]
+  }
+  if (Object.keys(packages).length === 0) return []
+  return copies.length > 0 || lockfile
+    ? [{ id: 'duplicate-packages', level: 'pass', title: 'Each umstack package is there once', detail: copies.length > 0 ? 'Checked the installed packages.' : `Checked the ${lockfile!.manager} lockfile.` }]
+    : [{ id: 'duplicate-packages', level: 'warn', title: 'Could not look for double packages', detail: 'The packages are not installed and there is no lockfile.', fix: 'Install the packages and run doctor again.' }]
+}
+
+function checkStyles({ root, adapters, loaded }: Project): DoctorCheck[] {
+  if (adapters.length === 0) return []
+  const styles = findStyleImports(root)
+  if (styles.core.length > 0) {
+    return [{ id: 'styles', level: 'pass', title: 'Shared styles are loaded', detail: `@umstack/core/css is imported in ${styles.core.slice(0, 3).join(', ')}.` }]
+  }
+  if (styles.web.length > 0) {
+    return [{ id: 'styles', level: 'pass', title: 'Shared styles are loaded by @umstack/web', detail: `@umstack/web is imported in ${styles.web.slice(0, 3).join(', ')}.` }]
+  }
+  // Packages of the same workspace are linked, not copied, and one of them may load the styles.
+  const linked = loaded.find(item => !item.directory.split(sep).includes('node_modules') && findStyleImports(item.directory).core.length > 0)
+  if (linked) {
+    return [{ id: 'styles', level: 'pass', title: 'Shared styles are loaded', detail: `@umstack/core/css is imported in the workspace package ${linked.name}.` }]
+  }
+  return [{
+    id: 'styles',
+    level: 'error',
+    title: 'The shared styles are not loaded',
+    detail: 'No file of the project imports "@umstack/core/css".',
+    fix: "Run `library init`, or add `import '@umstack/core/css'` to the first file of the application.",
+  }]
+}
+
+function diagnose(root: string, directory: string): DoctorReport {
+  const manifest = readJsonObject(join(root, 'package.json'))
+  if (manifest.kind !== 'object') {
+    const check: DoctorCheck = manifest.kind === 'missing'
+      ? { id: 'manifest', level: 'error', title: 'Missing package.json', detail: `There is no package.json in ${directory}.`, fix: 'Run doctor in the folder of the application.' }
+      : { id: 'manifest', level: 'error', title: 'package.json cannot be read', detail: manifest.reason, fix: 'Repair package.json and run doctor again.' }
+    return { directory, ok: false, packages: {}, checks: [check] }
+  }
+
+  const project = readProject(root, manifest.value)
+  const checks = [checkPackages(project, manifest.value)]
+  if (project.adapters.length > 0 && !project.packages['@umstack/core']) {
     checks.push({
       id: 'core-missing',
       level: 'error',
       title: 'Missing @umstack/core',
-      detail: `Installed ${installedAdapters.join(', ')} without @umstack/core.`,
-      fix: 'Install @umstack/core at the same version as your adapter.',
+      detail: `${project.adapters.join(', ')} is there without @umstack/core, which holds the shared styles.`,
+      fix: installCommand(project.lockfile?.manager, '@umstack/core'),
     })
   }
-
-  // 3. Check lockstep version alignment between @umstack/core and adapters
-  const versionedCoreAndAdapters = Object.entries(packages).filter(([name]) =>
-    name === '@umstack/core' || ADAPTER_PACKAGES.includes(name),
+  checks.push(
+    ...checkVersions(project),
+    ...checkPeers(project),
+    ...checkFrameworks(project),
+    ...checkDuplicates(project),
+    ...checkStyles(project),
   )
-  const declaredVersions = new Map<string, string[]>()
-  const installedVersions = new Map<string, string[]>()
-  for (const [name, info] of versionedCoreAndAdapters) {
-    if (info.declared) {
-      const normalized = normalizeDeclaredVersion(info.declared)
-      const list = declaredVersions.get(normalized) ?? []
-      list.push(`${name} (${info.declared})`)
-      declaredVersions.set(normalized, list)
-    }
-    if (info.installed) {
-      const list = installedVersions.get(info.installed) ?? []
-      list.push(`${name}@${info.installed}`)
-      installedVersions.set(info.installed, list)
-    }
-  }
-  if (declaredVersions.size > 1) {
-    checks.push({
-      id: 'version-alignment',
-      level: 'error',
-      title: 'Mismatched @umstack/* declared versions',
-      detail: [...declaredVersions.entries()].map(([version, list]) => `${version}: ${list.join(', ')}`).join('; '),
-      fix: 'Keep @umstack/core and all @umstack/* adapters on the same version.',
-    })
-  } else if (installedVersions.size > 1) {
-    checks.push({
-      id: 'version-alignment',
-      level: 'error',
-      title: 'Mismatched @umstack/* installed versions',
-      detail: [...installedVersions.entries()].map(([version, list]) => `${version}: ${list.join(', ')}`).join('; '),
-      fix: 'Reinstall so node_modules/@umstack/* packages share one version.',
-    })
-  } else if (versionedCoreAndAdapters.length > 0) {
-    checks.push({
-      id: 'version-alignment',
-      level: 'pass',
-      title: 'umstack versions aligned',
-      detail: 'Core and adapter versions match.',
-    })
-  }
-
-  // 4. Check required framework peer dependencies & minimum versions
-  for (const adapter of installedAdapters) {
-    const metadata = cliCatalog.packages[adapter]
-    if (!metadata) continue
-    for (const [peerName, requiredRange] of Object.entries(metadata.peerDependencies)) {
-      if (peerName === '@umstack/core') continue
-      const declared = deps.get(peerName)
-      const installed = readInstalledVersion(root, peerName)
-      if (!declared && !installed) {
-        checks.push({
-          id: `peer-${peerName}`,
-          level: 'error',
-          title: `Missing peer dependency ${peerName}`,
-          detail: `${adapter} requires ${peerName} ${requiredRange}.`,
-          fix: `Install ${peerName}: pnpm add '${peerName}@${requiredRange}'`,
-        })
-        continue
-      }
-      const minVersion = parseSemver(requiredRange)
-      const actualSpec = installed ?? declared ?? ''
-      const actualVersion = parseSemver(actualSpec)
-      if (minVersion && actualVersion && compareSemver(actualVersion, minVersion) < 0) {
-        checks.push({
-          id: `peer-${peerName}`,
-          level: 'error',
-          title: `Outdated peer dependency ${peerName}`,
-          detail: `Found ${peerName}@${actualSpec}, but ${adapter} requires ${requiredRange}.`,
-          fix: `Upgrade ${peerName} to ${requiredRange}.`,
-        })
-      }
-    }
-  }
-
-  // React & React-DOM alignment
-  const reactVer = readInstalledVersion(root, 'react') ?? deps.get('react')
-  const reactDomVer = readInstalledVersion(root, 'react-dom') ?? deps.get('react-dom')
-  if (reactVer && reactDomVer && normalizeDeclaredVersion(reactVer) !== normalizeDeclaredVersion(reactDomVer)) {
-    checks.push({
-      id: 'react-pair-mismatch',
-      level: 'error',
-      title: 'react and react-dom versions differ',
-      detail: `react is ${reactVer} while react-dom is ${reactDomVer}.`,
-      fix: 'Keep react and react-dom on the exact same release.',
-    })
-  }
-
-  // Remix is not React
-  if (installedAdapters.includes('@umstack/remix') && (deps.has('react') || deps.has('@umstack/react'))) {
-    checks.push({
-      id: 'remix-not-react',
-      level: 'warn',
-      title: 'Remix 3 paired with React in one package',
-      detail: '@umstack/remix uses @remix-run/component, not React. Mixing both in one package can cause JSX runtime conflicts.',
-      fix: 'Keep Remix 3 and React in separate packages or separate TypeScript/JSX configs.',
-    })
-  }
-
-  // 5. Check duplicate / double @umstack/* packages in node_modules and lockfiles
-  const nodeModulesCopies = collectNodeModulesCopies(root)
-  const lockfileCopies = collectLockfileCopies(root)
-  const duplicates: string[] = []
-  for (const [name, versionMap] of nodeModulesCopies) {
-    if (versionMap.size > 1) {
-      const details = [...versionMap.entries()].map(([version, locations]) => `${version} (${locations.join(', ')})`).join('; ')
-      duplicates.push(`${name} in node_modules: ${details}`)
-    }
-  }
-  for (const [name, versions] of lockfileCopies) {
-    if (versions.size > 1 && !(nodeModulesCopies.get(name)?.size && nodeModulesCopies.get(name)!.size > 1)) {
-      duplicates.push(`${name} in lockfile: ${[...versions].sort().join(', ')}`)
-    }
-  }
-  if (duplicates.length > 0) {
-    checks.push({
-      id: 'duplicate-packages',
-      level: 'error',
-      title: 'Duplicate @umstack/* packages detected',
-      detail: duplicates.join(' | '),
-      fix: 'Align all @umstack/* ranges to one version and run pnpm dedupe (or reinstall).',
-    })
-  } else {
-    checks.push({
-      id: 'duplicate-packages',
-      level: 'pass',
-      title: 'No duplicate @umstack/* packages',
-      detail: 'No double installations found in node_modules or lockfiles.',
-    })
-  }
-
-  // 6. Check missing shared styles
-  if (installedAdapters.length > 0 || packages['@umstack/core']) {
-    const styles = scanStyles(root)
-    const onlyWeb = installedAdapters.length === 1 && installedAdapters[0] === '@umstack/web'
-    if (styles.hasCoreCss) {
-      checks.push({
-        id: 'styles',
-        level: 'pass',
-        title: 'Shared styles loaded',
-        detail: `Found @umstack/core/css import in ${styles.matchedFiles.slice(0, 3).join(', ')}.`,
-      })
-    } else if (onlyWeb && styles.hasWebAutoCss) {
-      checks.push({
-        id: 'styles',
-        level: 'pass',
-        title: 'Shared styles loaded via @umstack/web',
-        detail: `Found @umstack/web root import in ${styles.matchedFiles.slice(0, 3).join(', ')}.`,
-      })
-    } else {
-      checks.push({
-        id: 'styles',
-        level: 'error',
-        title: 'Missing @umstack/core/css import',
-        detail: 'No import of "@umstack/core/css" (or "@umstack/web") was found in project source or stylesheets.',
-        fix: "Run `library init --write` or add `import '@umstack/core/css'` to your application entry.",
-      })
-    }
-  }
-
-  const ok = !checks.some(check => check.level === 'error')
-  return { directory: root, ok, packages, checks }
+  return { directory, ok: !checks.some(check => check.level === 'error'), packages: project.packages, checks }
 }
 
-/** Runs `library doctor` and returns the process exit code (0 when healthy, 1 on errors). */
+/** Runs `library doctor` and returns the process exit code: 1 when a check found an error. */
 export function doctor(args: string[]): number {
   const parsed = parseOptions(args)
   if ('error' in parsed) {
@@ -496,34 +289,28 @@ export function doctor(args: string[]): number {
     console.error(USAGE)
     return 1
   }
-
   const root = resolve(process.cwd(), parsed.directory)
   if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
     console.error(`Not a directory: ${parsed.directory}`)
     return 1
   }
 
-  const report = diagnoseProject(root)
+  const report = diagnose(root, parsed.directory)
   if (parsed.json) {
     console.log(JSON.stringify(report, null, 2))
     return report.ok ? 0 : 1
   }
 
   const tag = { pass: 'PASS', warn: 'WARN', error: 'FAIL' } as const
-  console.log(`umstack doctor — ${report.directory}\n`)
+  console.log(`umstack doctor: ${report.directory}\n`)
   for (const check of report.checks) {
     console.log(`[${tag[check.level]}] ${check.title}`)
     console.log(`       ${check.detail}`)
     if (check.fix) console.log(`       Fix: ${check.fix}`)
   }
-
-  const errors = report.checks.filter(c => c.level === 'error').length
-  const warnings = report.checks.filter(c => c.level === 'warn').length
+  const errors = report.checks.filter(check => check.level === 'error').length
+  const warnings = report.checks.filter(check => check.level === 'warn').length
   console.log('')
-  if (errors === 0 && warnings === 0) {
-    console.log('All checks passed.')
-  } else {
-    console.log(`Summary: ${errors} error${errors === 1 ? '' : 's'}, ${warnings} warning${warnings === 1 ? '' : 's'}.`)
-  }
+  console.log(errors + warnings === 0 ? 'All checks passed.' : `${errors} to fix, ${warnings} to look at.`)
   return report.ok ? 0 : 1
 }

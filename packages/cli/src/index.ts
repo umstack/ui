@@ -147,33 +147,41 @@ function printHelp() {
 Commands:
   add <component...> [-o dir]   Copy starter components into your project
   list                          Show available components
-  doctor [dir]                  Check versions, missing styles, and duplicate packages
-  init [dir]                    Set up shared styles and a theme file (dry run by default)
-  codemod <name> [dir]          Migrate from HeroUI or React Aria Components
-  report [dir...]               Report component, prop, and version usage across apps
-  snippets [dir]                Install VS Code autocomplete snippets (.vscode/umstack.code-snippets)
-  migrate [dir]                 Preview updates for umstack breaking changes
+  doctor [dir]                  Check versions, missing styles and double packages
+  init [dir]                    Set up the shared styles and a theme file
+  codemod <name> [dir]          Move React code from heroui or react-aria to umstack
+  report [dir...]               Show which apps use which components, props and versions
+  snippets [dir]                Add snippets for VS Code (.vscode/umstack.code-snippets)
+  migrate [dir]                 Update code for breaking changes in umstack
+
+init, codemod, snippets and migrate only show their changes until you add --write.
 
 Options:
-  -o, --output <dir>  Output directory (default: components)
-  --write             Write planned changes (init, codemod, snippets, migrate)
-  --dry-run           Preview changes without writing files
-  --allow-dirty       Write even with uncommitted changes or without Git
-  --json              Emit machine-readable JSON (doctor, report)
-  -h, --help          Show this help
+  -o, --output <dir>   Output directory (default: components). For snippets, the output file
+  --write              Write the changes
+  --allow-dirty        Write even with uncommitted changes or without Git (init, codemod, migrate)
+  --json               Print JSON (doctor, report)
+  --markdown           Print Markdown (report)
+  -h, --help           Show this help
 
-Migrate options:
-  --only <name>       Run one migration
-  --list              Show the migrations
+Init options:
+  --accent <hex>       Primary color, for example 2563eb
+  --adapter <name>     web, react, remix, vue, svelte, solid or angular
+  --entry <file>       File that loads the styles
+  --theme-file <file>  Where to write the theme
+
+Codemod and migrate options:
+  --list               Show what is available
+  --only <name>        Run one migration (migrate)
 
 Examples:
   npx @umstack/cli add counter
   npx @umstack/cli add counter toggle -o src/components
   npx @umstack/cli list
   npx @umstack/cli doctor
-  npx @umstack/cli init --accent #2563eb --write
+  npx @umstack/cli init --accent 2563eb --write
   npx @umstack/cli codemod heroui src --write
-  npx @umstack/cli codemod react-aria src --write
+  npx @umstack/cli codemod react-aria src
   npx @umstack/cli report apps/web apps/admin --markdown
   npx @umstack/cli snippets --write
   npx @umstack/cli migrate
