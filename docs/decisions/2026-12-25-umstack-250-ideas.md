@@ -66,6 +66,20 @@ English and Ukrainian. The library still ships four languages; French, Spanish a
 the way an application adds its own language. The long component descriptions are translated in the second pass, when
 the groups no longer change them.
 
+## Playground for people and for AI
+
+On 25 December the owner said: "Playground must be pleasant to use for ai and understand for humans in case they would
+like to work manually and read docs". This is the 29th group, `playground-people-ai`. It starts when docs-site,
+agent-tools and localization are combined, because they change the same files.
+
+- For AI: the build also writes plain text pages (`llms.txt`, one Markdown file per component and framework, guides,
+  the props list) from the sources of the site. A component page has content without JavaScript and a real address; the
+  old `#` addresses keep working.
+- For people: the first screen says what umstack is and how to start, words are plain, examples follow the chosen
+  framework, and guides can be read from start to end.
+- Only public text goes there, through the allowlist of the docs-site group. Publishing the site stays a separate owner
+  decision.
+
 ## Limits
 
 - Browser, Playwright and visual runs need the owner's permission. Until then their specs are written but not run.
