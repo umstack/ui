@@ -1088,6 +1088,71 @@
         font-size: max(1rem * var(--um-text-scale), 16px);
       }
     }
+    /* overflow-list.css */
+    &.overflow-list-item, &.overflow-list-trigger {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.overflow-list-menu-item {
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.overflow-list-item, &.overflow-list-trigger, &.overflow-list-menu-item {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* split-tabs.css */
+    &.split-tabs-tab {
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.split-tabs-tab {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* snap-row.css */
+    &.snap-row-button {
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.snap-row-button, &.snap-row-dot {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* typography.css */
+    &.typography-text, &.typography-heading {
+      font-size: var(--um-font-size-medium);
+      &[data-size="xs"] {
+        font-size: var(--um-font-size-tiny);
+      }
+      &[data-size="sm"] {
+        font-size: var(--um-font-size-small);
+      }
+      &[data-size="md"] {
+        font-size: var(--um-font-size-medium);
+      }
+      &[data-size="lg"] {
+        font-size: var(--um-font-size-large);
+      }
+      &[data-size="xl"] {
+        font-size: calc(1.25rem * var(--um-text-scale));
+        line-height: calc(1.75rem * var(--um-text-scale));
+      }
+      &[data-size="2xl"] {
+        font-size: calc(1.5rem * var(--um-text-scale));
+        line-height: calc(2rem * var(--um-text-scale));
+      }
+      &[data-size="3xl"] {
+        font-size: calc(1.875rem * var(--um-text-scale));
+        line-height: calc(2.25rem * var(--um-text-scale));
+      }
+      &[data-size="4xl"] {
+        font-size: calc(2.25rem * var(--um-text-scale));
+        line-height: calc(2.5rem * var(--um-text-scale));
+      }
+    }
   }
 
   /* Larger text wraps instead of running out of its box. */
