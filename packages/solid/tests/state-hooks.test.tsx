@@ -29,7 +29,7 @@ function StateHooksExample(props: { env: StateHooksContractEnv }) {
   const unsaved = useUnsavedChanges()
   const draft = useFormDraft<{ title: string; password?: string }>({ key: 'sh-contract-draft', version: 1 })
   const [restoredTitle, setRestoredTitle] = createSignal('')
-  const action = useAsyncAction(() => props.env.runAsyncAction())
+  const action = useAsyncAction((): Promise<string> => props.env.runAsyncAction(action.signal()))
   const [loading, setLoading] = createSignal(false)
   const spinnerVisible = useDelayedLoading(loading, { delayMs: 200, minDurationMs: 400 })
   let step = 0
@@ -40,6 +40,8 @@ function StateHooksExample(props: { env: StateHooksContractEnv }) {
   const viewport = useInViewport(viewportEl)
   const [scrollerEl, setScrollerEl] = createSignal<HTMLDivElement | undefined>(undefined)
   const scroll = useScrollPosition(scrollerEl)
+  const pageScroll = useScrollPosition()
+  const missingScroll = useScrollPosition(() => undefined)
   const [fsEl, setFsEl] = createSignal<HTMLDivElement | undefined>(undefined)
   const fullscreen = useFullscreen(fsEl)
   const visibility = usePageVisibility()
@@ -60,13 +62,16 @@ function StateHooksExample(props: { env: StateHooksContractEnv }) {
     <div>
       <button type="button" data-sh="dirty-toggle" onClick={() => unsaved.setDirty(!unsaved.state().dirty)}>Dirty</button>
       <output data-sh="dirty">{String(unsaved.state().dirty)}</output>
+      <button type="button" data-sh="leave" onClick={() => { void unsaved.guardNavigation(props.env.navigate) }}>Leave</button>
 
       <output data-sh="draft-has">{String(draft.state().hasDraft)}</output>
       <output data-sh="draft-title">{restoredTitle()}</output>
       <button type="button" data-sh="draft-restore" onClick={() => setRestoredTitle(draft.restore()?.title ?? '')}>Restore</button>
       <button type="button" data-sh="draft-save" onClick={() => draft.save({ title: 'Геометрія', password: 'secret' })}>Save</button>
+      <button type="button" data-sh="draft-clear" onClick={() => draft.clear()}>Clear</button>
 
       <button type="button" data-sh="action-run" onClick={() => { void action.run() }}>Run</button>
+      <button type="button" data-sh="action-cancel" onClick={() => action.cancel()}>Cancel</button>
       <output data-sh="action-status">{action.state().status}</output>
       <output data-sh="action-count">{String(action.state().runCount)}</output>
 
@@ -83,6 +88,7 @@ function StateHooksExample(props: { env: StateHooksContractEnv }) {
         {`${table.state().sort?.column ?? 'none'}:${table.state().sort?.direction ?? 'none'}:${table.state().page}:${table.state().pageSize}`}
       </output>
       <button type="button" data-sh="table-sort" onClick={() => table.toggleSort('name')}>Sort</button>
+      <button type="button" data-sh="table-sync" onClick={() => table.syncFromLocation()}>Sync</button>
 
       <output data-sh="net-quality">{net().quality}</output>
       <div ref={setViewportEl} data-sh="viewport-box">Box</div>
@@ -90,6 +96,8 @@ function StateHooksExample(props: { env: StateHooksContractEnv }) {
 
       <div ref={setScrollerEl} data-sh="scroller">Scroll</div>
       <output data-sh="scroll-info">{`${scroll().y}:${scroll().directionY}`}</output>
+      <output data-sh="page-scroll">{`${pageScroll().y}:${pageScroll().directionY}`}</output>
+      <output data-sh="missing-scroll">{`${missingScroll().y}:${missingScroll().directionY}`}</output>
 
       <div ref={setFsEl} data-sh="fs-box">FS</div>
       <button type="button" data-sh="fs-toggle" onClick={() => { void fullscreen.toggle() }}>FS Toggle</button>
@@ -122,6 +130,8 @@ function StateHooksExample(props: { env: StateHooksContractEnv }) {
 
       <output data-sh="dictation-status">{`${dictation.state().status}:${dictation.state().onDevice}`}</output>
       <button type="button" data-sh="dictation-start" onClick={() => dictation.start()}>Start Dictation</button>
+      <button type="button" data-sh="dictation-stop" onClick={() => dictation.stop()}>Stop Dictation</button>
+      <output data-sh="dictation-text">{dictation.state().transcript}</output>
       <button type="button" data-sh="dictation-allow" onClick={() => dictation.acknowledgeDisclosure()}>Allow</button>
     </div>
   )
@@ -166,4 +176,44 @@ it('is safe to initialize all 20 Solid state hooks during SSR without browser gl
   } finally {
     vi.unstubAllGlobals()
   }
+})
+
+it('renders the server state first and reads the browser only after mounting', () => {
+  localStorage.setItem('hydration', JSON.stringify({ version: 1, savedAt: Date.now(), data: { title: 'A' } }))
+  window.history.replaceState(null, '', '/?page=4')
+  createRoot(dispose => {
+    const draft = useFormDraft({ key: 'hydration', version: 1 })
+    const table = useTableUrlState()
+    const share = useShare()
+    expect(draft.state()).toMatchObject({ hasDraft: false, storageStatus: 'unavailable' })
+    expect(table.state().page).toBe(1)
+    expect(share.state().canCopyFallback).toBe(false)
+    flush()
+    expect(draft.state().hasDraft).toBe(true)
+    expect(table.state().page).toBe(4)
+    dispose()
+  })
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+})
+
+it('stays seen in once mode when the element is replaced', () => {
+  const callbacks: IntersectionObserverCallback[] = []
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback: IntersectionObserverCallback) { callbacks.push(callback) }
+    observe() {}
+    disconnect() {}
+  })
+  const first = document.createElement('div')
+  const [element, setElement] = createSignal<Element>(first)
+  const { seen, dispose } = createRoot(dispose => ({ seen: useInViewport(element, { once: true }), dispose }))
+  flush()
+  callbacks[0]!([{ target: first, isIntersecting: true, intersectionRatio: 1 } as unknown as IntersectionObserverEntry], {} as IntersectionObserver)
+  flush()
+  expect(seen().inView).toBe(true)
+  setElement(document.createElement('div'))
+  flush()
+  expect(seen().inView).toBe(true)
+  dispose()
+  vi.unstubAllGlobals()
 })

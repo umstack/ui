@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, untrack } from 'solid-js'
+import { createEffect, createSignal, onCleanup, onSettled, untrack } from 'solid-js'
 import {
   AsyncActionController,
   CountdownController,
@@ -75,24 +75,19 @@ function useSolidController<
   },
 >(initial: TSnapshot, factory: () => TController) {
   let controller: TController | undefined
-  if (typeof window !== 'undefined') {
-    controller = untrack(factory)
-  }
-  const [state, setState] = createSignal<{ value: TSnapshot }>({
-    value: controller ? controller.getSnapshot() : initial,
-  })
+  const [state, setState] = createSignal<{ value: TSnapshot }>({ value: initial })
 
-  if (controller) {
-    const active = controller
-    const unsub = active.subscribe(() => {
-      setState({ value: active.getSnapshot() })
-    })
-    onCleanup(() => {
-      unsub()
+  // The first render must match the server, so browser state is read only after it.
+  onSettled(() => {
+    const active = untrack(factory)
+    controller = active
+    setState({ value: active.getSnapshot() })
+    active.subscribe(() => setState({ value: active.getSnapshot() }))
+    return () => {
       active.dispose()
       controller = undefined
-    })
-  }
+    }
+  })
 
   return { state: () => state().value, get: () => controller }
 }
@@ -169,6 +164,8 @@ export interface AsyncActionHandle<TArgs extends unknown[], TResult> {
   run: (...args: TArgs) => Promise<TResult | undefined>
   cancel: () => void
   reset: () => void
+  /** Signal of the current run: read it at the start of the action and pass it to `fetch`. */
+  signal: () => AbortSignal | undefined
 }
 
 export function useAsyncAction<TArgs extends unknown[] = [], TResult = void>(
@@ -187,6 +184,7 @@ export function useAsyncAction<TArgs extends unknown[] = [], TResult = void>(
     run: (...args) => controller.run(...args),
     cancel: () => controller.cancel(),
     reset: () => controller.reset(),
+    signal: () => controller.signal,
   }
 }
 
@@ -256,6 +254,8 @@ export interface TableUrlStateHandle {
   setPage: (page: number) => void
   setPageSize: (pageSize: number) => void
   reset: () => void
+  /** Read the address again after a client-side router changed it without the back button. */
+  syncFromLocation: () => void
 }
 
 export function useTableUrlState(options: TableUrlStateOptions = {}): TableUrlStateHandle {
@@ -273,6 +273,7 @@ export function useTableUrlState(options: TableUrlStateOptions = {}): TableUrlSt
     setPage: page => get()?.setPage(page),
     setPageSize: size => get()?.setPageSize(size),
     reset: () => get()?.reset(),
+    syncFromLocation: () => get()?.syncFromLocation(),
   }
 }
 
@@ -303,17 +304,13 @@ export function useInViewport(
     intersectionRatio: fallback ? 1 : 0,
     supported: false,
   })
-  createEffect(target, computed => {
-    const element = computed ?? untrack(target)
-    const controller = new InViewportController(options)
-    const unsub = controller.subscribe(() => setState(() => controller.getSnapshot()))
-    controller.observe(element ?? null)
+  const controller = new InViewportController(options)
+  controller.subscribe(() => setState(() => controller.getSnapshot()))
+  createEffect(target, element => {
+    controller.observe(element)
     setState(() => controller.getSnapshot())
-    return () => {
-      unsub()
-      controller.dispose()
-    }
   })
+  onCleanup(() => controller.dispose())
   return state
 }
 
@@ -331,9 +328,9 @@ export function useScrollPosition(
     atBottom: false,
   })
   createEffect(
-    () => (target ? target() : undefined),
-    computed => {
-      const resolved = computed ?? (target ? untrack(target) : undefined)
+    // Without a target follow the page; an element that is not mounted yet is not the page.
+    () => (target ? target() ?? null : undefined),
+    resolved => {
       const controller = new ScrollPositionController(options)
       const unsub = controller.subscribe(() => setState(() => controller.getSnapshot()))
       controller.observe(resolved)

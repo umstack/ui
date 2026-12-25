@@ -1,4 +1,4 @@
-import { afterRenderEffect, DestroyRef, effect, inject, signal, untracked } from '@angular/core'
+import { afterNextRender, afterRenderEffect, DestroyRef, effect, inject, signal, untracked } from '@angular/core'
 import type { ElementRef, Signal } from '@angular/core'
 import {
   AsyncActionController,
@@ -94,21 +94,17 @@ function injectClientController<
   const destroyRef = inject(DestroyRef)
   const state = signal<TSnapshot>(initial)
   let controller: TController | undefined
-  let unsub: (() => void) | undefined
 
-  if (typeof window !== 'undefined') {
-    controller = factory()
-    state.set(controller.getSnapshot())
-    unsub = controller.subscribe(() => {
-      if (controller) state.set(controller.getSnapshot())
+  // The first render must match the server, so browser state is read only after it.
+  afterNextRender(() => {
+    const active = factory()
+    controller = active
+    state.set(active.getSnapshot())
+    active.subscribe(() => state.set(active.getSnapshot()))
+    destroyRef.onDestroy(() => {
+      active.dispose()
+      controller = undefined
     })
-  }
-
-  destroyRef.onDestroy(() => {
-    unsub?.()
-    unsub = undefined
-    controller?.dispose()
-    controller = undefined
   })
 
   return { state: state.asReadonly(), get: () => controller }
@@ -186,6 +182,8 @@ export interface AsyncActionState<TArgs extends unknown[], TResult> {
   readonly run: (...args: TArgs) => Promise<TResult | undefined>
   readonly cancel: () => void
   readonly reset: () => void
+  /** Signal of the current run: read it at the start of the action and pass it to `fetch`. */
+  readonly signal: () => AbortSignal | undefined
 }
 
 export function injectAsyncAction<TArgs extends unknown[] = [], TResult = void>(
@@ -205,6 +203,7 @@ export function injectAsyncAction<TArgs extends unknown[] = [], TResult = void>(
     run: (...args) => controller.run(...args),
     cancel: () => controller.cancel(),
     reset: () => controller.reset(),
+    signal: () => controller.signal,
   }
 }
 
@@ -274,6 +273,8 @@ export interface TableUrlStateHandle {
   readonly setPage: (page: number) => void
   readonly setPageSize: (pageSize: number) => void
   readonly reset: () => void
+  /** Read the address again after a client-side router changed it without the back button. */
+  readonly syncFromLocation: () => void
 }
 
 export function injectTableUrlState(options: TableUrlStateOptions = {}): TableUrlStateHandle {
@@ -291,6 +292,7 @@ export function injectTableUrlState(options: TableUrlStateOptions = {}): TableUr
     setPage: page => get()?.setPage(page),
     setPageSize: size => get()?.setPageSize(size),
     reset: () => get()?.reset(),
+    syncFromLocation: () => get()?.syncFromLocation(),
   }
 }
 
@@ -321,17 +323,13 @@ export function injectInViewport(
     intersectionRatio: fallback ? 1 : 0,
     supported: false,
   })
-  afterRenderEffect((onCleanup) => {
-    const element = unwrapAngularElement(readVal(target))
-    const controller = new InViewportController(options)
-    const unsub = controller.subscribe(() => state.set(controller.getSnapshot()))
-    controller.observe(element)
+  const controller = new InViewportController(options)
+  controller.subscribe(() => state.set(controller.getSnapshot()))
+  afterRenderEffect(() => {
+    controller.observe(unwrapAngularElement(readVal(target)))
     state.set(controller.getSnapshot())
-    onCleanup(() => {
-      unsub()
-      controller.dispose()
-    })
   })
+  inject(DestroyRef).onDestroy(() => controller.dispose())
   return state.asReadonly()
 }
 
@@ -349,10 +347,9 @@ export function injectScrollPosition(
     atBottom: false,
   })
   afterRenderEffect((onCleanup) => {
-    const raw = target !== undefined ? readVal(target) : undefined
-    const resolved = raw === undefined
-      ? undefined
-      : (typeof Window !== 'undefined' && raw instanceof Window ? raw : unwrapAngularElement(raw as AngularElementTarget))
+    // Without a target follow the page; an element that is not rendered yet is not the page.
+    const raw = target !== undefined ? readVal(target) ?? null : undefined
+    const resolved = !raw || 'window' in raw ? raw : unwrapAngularElement(raw)
     const controller = new ScrollPositionController(options)
     const unsub = controller.subscribe(() => state.set(controller.getSnapshot()))
     controller.observe(resolved)

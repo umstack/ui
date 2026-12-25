@@ -35,7 +35,7 @@ import {
   injectUnsavedChanges,
 } from '../dist/hooks.js'
 
-let currentEnv: StateHooksContractEnv = { runAsyncAction: async () => 'ok' }
+let currentEnv: StateHooksContractEnv = { runAsyncAction: async () => 'ok', navigate: () => {} }
 
 class StateHooksExample {
   private readonly hostRef = inject(ElementRef<HTMLElement>)
@@ -47,7 +47,7 @@ class StateHooksExample {
   readonly unsaved = injectUnsavedChanges()
   readonly draft = injectFormDraft<{ title: string; password?: string }>({ key: 'sh-contract-draft', version: 1 })
   readonly restoredTitle = signal('')
-  readonly action = injectAsyncAction(() => currentEnv.runAsyncAction())
+  readonly action = injectAsyncAction((): Promise<string> => currentEnv.runAsyncAction(this.action.signal()))
   readonly loading = signal(false)
   readonly spinnerVisible = injectDelayedLoading(this.loading, { delayMs: 200, minDurationMs: 400 })
   step = 0
@@ -56,6 +56,8 @@ class StateHooksExample {
   readonly net = injectNetworkStatus()
   readonly viewport = injectInViewport(this.viewportEl)
   readonly scroll = injectScrollPosition(this.scrollerEl)
+  readonly pageScroll = injectScrollPosition()
+  readonly missingScroll = injectScrollPosition(() => undefined)
   readonly fullscreen = injectFullscreen(this.fsEl)
   readonly visibility = injectPageVisibility()
   readonly idle = injectIdle({ timeoutMs: 5000 })
@@ -76,6 +78,10 @@ class StateHooksExample {
     this.scrollerEl.set(new ElementRef(root.querySelector<HTMLElement>('[data-sh="scroller"]')!))
     this.fsEl.set(new ElementRef(root.querySelector<HTMLElement>('[data-sh="fs-box"]')!))
     this.printEl.set(new ElementRef(root.querySelector<HTMLElement>('[data-sh="print-area"]')!))
+  }
+
+  leave(): void {
+    void this.unsaved.guardNavigation(currentEnv.navigate)
   }
 
   restoreDraft(): void {
@@ -120,13 +126,16 @@ Component({
   template: `
     <button type="button" data-sh="dirty-toggle" (click)="unsaved.setDirty(!unsaved.state().dirty)">Dirty</button>
     <output data-sh="dirty">{{ unsaved.state().dirty }}</output>
+    <button type="button" data-sh="leave" (click)="leave()">Leave</button>
 
     <output data-sh="draft-has">{{ draft.state().hasDraft }}</output>
     <output data-sh="draft-title">{{ restoredTitle() }}</output>
     <button type="button" data-sh="draft-restore" (click)="restoreDraft()">Restore</button>
     <button type="button" data-sh="draft-save" (click)="saveDraft()">Save</button>
+    <button type="button" data-sh="draft-clear" (click)="draft.clear()">Clear</button>
 
     <button type="button" data-sh="action-run" (click)="action.run()">Run</button>
+    <button type="button" data-sh="action-cancel" (click)="action.cancel()">Cancel</button>
     <output data-sh="action-status">{{ action.state().status }}</output>
     <output data-sh="action-count">{{ action.state().runCount }}</output>
 
@@ -141,6 +150,7 @@ Component({
 
     <output data-sh="table-state">{{ tableSummary() }}</output>
     <button type="button" data-sh="table-sort" (click)="table.toggleSort('name')">Sort</button>
+    <button type="button" data-sh="table-sync" (click)="table.syncFromLocation()">Sync</button>
 
     <output data-sh="net-quality">{{ net().quality }}</output>
     <div data-sh="viewport-box">Box</div>
@@ -148,6 +158,8 @@ Component({
 
     <div data-sh="scroller">Scroll</div>
     <output data-sh="scroll-info">{{ scrollSummary() }}</output>
+    <output data-sh="page-scroll">{{ pageScroll().y + ':' + pageScroll().directionY }}</output>
+    <output data-sh="missing-scroll">{{ missingScroll().y + ':' + missingScroll().directionY }}</output>
 
     <div data-sh="fs-box">FS</div>
     <button type="button" data-sh="fs-toggle" (click)="fullscreen.toggle()">FS Toggle</button>
@@ -180,6 +192,8 @@ Component({
 
     <output data-sh="dictation-status">{{ dictationSummary() }}</output>
     <button type="button" data-sh="dictation-start" (click)="dictation.start()">Start Dictation</button>
+    <button type="button" data-sh="dictation-stop" (click)="dictation.stop()">Stop Dictation</button>
+    <output data-sh="dictation-text">{{ dictation.state().transcript }}</output>
     <button type="button" data-sh="dictation-allow" (click)="dictation.acknowledgeDisclosure()">Allow</button>
   `,
 })(StateHooksExample)
@@ -234,5 +248,50 @@ it('is safe to invoke all 20 Angular state hooks during SSR when browser globals
     vi.unstubAllGlobals()
     injector.destroy()
     app.destroy()
+  }
+})
+
+it('renders the server state first and reads the browser only after rendering', async () => {
+  localStorage.setItem('hydration', JSON.stringify({ version: 1, savedAt: Date.now(), data: { title: 'A' } }))
+  window.history.replaceState(null, '', '/?page=4')
+  const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
+  try {
+    const { draft, table } = runInInjectionContext(app.injector, () => ({
+      draft: injectFormDraft({ key: 'hydration', version: 1 }),
+      table: injectTableUrlState(),
+    }))
+    expect(draft.state()).toMatchObject({ hasDraft: false, storageStatus: 'unavailable' })
+    expect(table.state().page).toBe(1)
+    app.tick()
+    expect(draft.state().hasDraft).toBe(true)
+    expect(table.state().page).toBe(4)
+  } finally {
+    app.destroy()
+    localStorage.clear()
+    window.history.replaceState(null, '', '/')
+  }
+})
+
+it('stays seen in once mode when the element is replaced', async () => {
+  const callbacks: IntersectionObserverCallback[] = []
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback: IntersectionObserverCallback) { callbacks.push(callback) }
+    observe() {}
+    disconnect() {}
+  })
+  const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
+  try {
+    const first = document.createElement('div')
+    const element = signal<Element>(first)
+    const seen = runInInjectionContext(app.injector, () => injectInViewport(element, { once: true }))
+    app.tick()
+    callbacks[0]!([{ target: first, isIntersecting: true, intersectionRatio: 1 } as unknown as IntersectionObserverEntry], {} as IntersectionObserver)
+    expect(seen().inView).toBe(true)
+    element.set(document.createElement('div'))
+    app.tick()
+    expect(seen().inView).toBe(true)
+  } finally {
+    app.destroy()
+    vi.unstubAllGlobals()
   }
 })
