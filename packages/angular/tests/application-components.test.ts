@@ -39,6 +39,7 @@ applicationComponentsContract('Angular compiled package', async (initial) => {
   const empty = mount(UmEmptyState, {
     title: 'No courses',
     description: 'Create a course',
+    illustration: options.emptyIllustration,
   })
   const stat = mount(UmStat, {
     label: 'Courses',
@@ -133,6 +134,7 @@ applicationComponentsContract('Angular compiled package', async (initial) => {
         }
       }
       link.ref.setInput('disabled', options.disabledLink)
+      if ('emptyIllustration' in next) empty.ref.setInput('illustration', options.emptyIllustration)
       await flush()
     },
     destroy: () => {

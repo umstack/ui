@@ -2,6 +2,17 @@
 import { createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/solid/layout'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/solid'
+import { OverflowList } from '@umstack/solid/overflow-list'
+import { ContainerVisibility } from '@umstack/solid/container-visibility'
+import { StickySection } from '@umstack/solid/sticky-section'
+import { Masonry } from '@umstack/solid/masonry'
+import { SplitTabs } from '@umstack/solid/split-tabs'
+import { SnapRow } from '@umstack/solid/snap-row'
+import { AutoHideHeader } from '@umstack/solid/auto-hide-header'
+import { Heading, Text } from '@umstack/solid/typography'
+import { VisuallyHidden } from '@umstack/solid/visually-hidden'
 import { Timeline, TimelineItem } from '@umstack/solid/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/solid/key-value'
 import { Banner } from '@umstack/solid/banner'
@@ -10,6 +21,11 @@ import { ChatMessage, ChatMessageList } from '@umstack/solid/chat-message'
 import { CopyButton } from '@umstack/solid/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/solid/diff-viewer'
 import { FileViewer } from '@umstack/solid/file-viewer'
+import { QrCode } from '@umstack/solid/qr-code'
+import { ImageGallery } from '@umstack/solid/image-gallery'
+import { ImageCompare } from '@umstack/solid/image-compare'
+import { AudioPlayer } from '@umstack/solid/audio-player'
+import { VideoPlayer } from '@umstack/solid/video-player'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -48,11 +64,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/solid/hooks'
 import {
   accentSwatches,
@@ -81,6 +108,9 @@ import {
   workload,
   applications,
   libraryVisits,
+  masonryNotes,
+  overflowTopics,
+  snapCourseCards,
   roomLoad,
   type CatalogKind,
   exportHint,
@@ -91,10 +121,12 @@ import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
 import { naturalDateExample } from './natural-date-example'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
 import { overlayDemoData } from './overlays-example-data'
 
 const tileStyle: JSX.CSSProperties = {
@@ -124,6 +156,18 @@ const fabStageStyle: JSX.CSSProperties = {
   padding: '1rem',
   background: 'var(--um-content1, #ffffff)',
   overflow: 'hidden',
+}
+
+function IconsDemo() {
+  const [size, setSize] = createSignal(20)
+  return (
+    <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+      <span><UmIcon icon={iconCheck} size={size()} /> Saved</span>
+      <UmIcon icon={iconInfo} size={size()} label="Solid information" />
+      <span dir="rtl"><UmIcon icon={iconChevronRight} size={size()} /></span>
+      <button type="button" onClick={() => setSize(size() === 20 ? 32 : 20)}>Change icon size</button>
+    </div>
+  )
 }
 
 function StackDemo() {
@@ -373,6 +417,75 @@ function FileViewerDemo() {
     <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
       <FileViewer label="Solid course attachments" files={files} index={index()} onIndexChange={next => setIndex(next)} />
       <output>Showing file {index() + 1}</output>
+    </div>
+  )
+}
+
+function QrCodeDemo() {
+  const [downloads, setDownloads] = createSignal(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'justify-items': 'start' }}>
+      <QrCode value={qrSampleUrl} label="Solid course QR" caption="Course invite link" showDownload onDownload={() => setDownloads(n => n + 1)} />
+      <output>Downloads triggered: {downloads()}</output>
+    </div>
+  )
+}
+
+function ImageGalleryDemo() {
+  const [index, setIndex] = createSignal(0)
+  const [open, setOpen] = createSignal(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
+      <ImageGallery label="Solid campus photos" items={campusGalleryItems} index={index()} open={open()} onIndexChange={setIndex} onOpenChange={setOpen} />
+      <output>Active image: {index() + 1} ({open() ? 'open' : 'closed'})</output>
+    </div>
+  )
+}
+
+function ImageCompareDemo() {
+  const [position, setPosition] = createSignal(50)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%', 'max-inline-size': '36rem' }}>
+      <ImageCompare {...compareDemo} label="Solid room comparison" position={position()} onPositionChange={setPosition} />
+      <output>Split position: {position()}%</output>
+    </div>
+  )
+}
+
+function AudioPlayerDemo() {
+  const [rate, setRate] = createSignal(1)
+  const [marker, setMarker] = createSignal('Introduction')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%', 'max-inline-size': '38rem' }}>
+      <AudioPlayer
+        src="/media/demo-lecture.wav"
+        title="Solid: Linear Algebra — Audio Notes"
+        subtitle="Prof. Olena Koval"
+        duration={9}
+        playbackRate={rate()}
+        markers={lectureMarkers}
+        onPlaybackRateChange={setRate}
+        onMarkerSelect={m => setMarker(m.label)}
+      />
+      <output>Speed: {rate()}× · Section: {marker()}</output>
+    </div>
+  )
+}
+
+function VideoPlayerDemo() {
+  const [captions, setCaptions] = createSignal('English')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%', 'max-inline-size': '40rem' }}>
+      <VideoPlayer
+        src="/media/demo-video.mp4"
+        poster="/media/video-poster.svg"
+        title="Solid: Linear Algebra — Week 1"
+        duration={9}
+        tracks={videoCaptionTracks}
+        showTranscript
+        onCaptionsChange={(enabled, track) => setCaptions(enabled && track ? track.label : 'Off')}
+      />
+      <output>Captions: {captions()}</output>
     </div>
   )
 }
@@ -1257,6 +1370,91 @@ function HooksDemo() {
   )
 }
 
+function InteractionHooksDemo() {
+  const t = interactionHooksCopy()
+  const [lastEvent, setLastEvent] = createSignal(t.ready)
+  const [rootEl, setRootEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [rovingEl, setRovingEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [trapEl, setTrapEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [longPressEl, setLongPressEl] = createSignal<HTMLButtonElement | undefined>(undefined)
+  const [swipeEl, setSwipeEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [dragEl, setDragEl] = createSignal<HTMLButtonElement | undefined>(undefined)
+  const [presenceEl, setPresenceEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [trapActive, setTrapActive] = createSignal(false)
+  const [scrollLocked, setScrollLocked] = createSignal(false)
+  const [noticeOpen, setNoticeOpen] = createSignal(false)
+  const [place, setPlace] = createSignal({ x: 0, y: 0 })
+
+  const selection = useRowSelection({ keys: t.subjects, disabledKeys: [t.closedSubject] })
+  useRovingFocus(rovingEl)
+  useFocusTrap(trapEl, { active: trapActive, onEscape: () => setTrapActive(false) })
+  useScrollLock(scrollLocked)
+  const viewport = useVisualViewport()
+  const longPress = useLongPress(longPressEl, { onLongPress: () => setLastEvent(t.archived) })
+  useSwipe(swipeEl, { axis: 'horizontal', onSwipe: ({ direction }) => setLastEvent(t.swiped(t.directions[direction])) })
+  const drag = useDrag(dragEl, {
+    label: t.dragName,
+    labels: t.dragLabels,
+    onEnd: ({ delta }) => {
+      setPlace(({ x, y }) => ({ x: x + delta.x, y: y + delta.y }))
+      setLastEvent(t.dropped(delta))
+    },
+  })
+  const translate = () => {
+    const { x, y } = drag().dragging ? drag().delta : { x: 0, y: 0 }
+    return `${place().x + x}px ${place().y + y}px`
+  }
+  // The page around this demo takes files too, so this one listens on its own element.
+  const files = () => ({ target: rootEl(), disabled: !rootEl() })
+  const pageDrop = usePageDrop(() => ({ ...files(), accept: 'image/*,.pdf', onDrop: dropped => setLastEvent(t.filesDropped(dropped)) }))
+  usePasteImage(() => ({ ...files(), onPaste: pasted => setLastEvent(t.filesPasted(pasted)) }))
+  const presence = usePresence(noticeOpen, presenceEl)
+
+  return (
+    <div ref={setRootEl} style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '30rem', 'margin-block-start': '1rem', 'padding-block-start': '1rem', 'border-block-start': '1px solid var(--um-default-200,#e4e4e7)' }}>
+      <div role="group" aria-label={t.subjectsLabel} style={{ display: 'flex', gap: '0.375rem', 'flex-wrap': 'wrap', 'align-items': 'center' }}>
+        <button type="button" onClick={() => selection.toggleAll()}>{t.selectAll}</button>
+        <For each={t.subjects}>
+          {key => (
+            <button
+              type="button"
+              disabled={selection.isDisabled(key)}
+              aria-pressed={selection.isSelected(key) ? 'true' : 'false'}
+              onClick={event => selection.toggle(key, { shiftKey: event.shiftKey })}
+            >
+              {selection.isSelected(key) ? '✓ ' : ''}{key}
+            </button>
+          )}
+        </For>
+        <span>{t.selected(selection.selectedCount())}</span>
+      </div>
+      <div ref={setRovingEl} role="toolbar" aria-label={t.toolbar} style={{ display: 'flex', gap: '0.375rem' }}>
+        <button type="button">{t.bold}</button>
+        <button type="button" disabled>{t.italic}</button>
+        <button type="button">{t.code}</button>
+      </div>
+      <div ref={setTrapEl} style={{ ...frameStyle, display: 'flex', gap: '0.5rem', 'flex-wrap': 'wrap' }}>
+        <button type="button" onClick={() => setTrapActive(active => !active)}>{trapActive() ? t.trapOff : t.trapOn}</button>
+        <button type="button" onClick={() => setScrollLocked(locked => !locked)}>{scrollLocked() ? t.lockOff : t.lockOn}</button>
+        <button ref={setLongPressEl} type="button">{longPress.pressing() ? t.holding : t.hold}</button>
+        <button ref={setDragEl} type="button" style={{ translate: translate() }}>{t.dragCard}</button>
+      </div>
+      <div ref={setSwipeEl} style={frameStyle}>{t.swipe}</div>
+      <div style={frameStyle}>{pageDrop.dragging() ? t.filesOver : t.filesHint}</div>
+      <div style={{ display: 'flex', gap: '0.5rem', 'align-items': 'center', 'flex-wrap': 'wrap' }}>
+        <button type="button" onClick={() => setNoticeOpen(open => !open)}>{noticeOpen() ? t.noticeHide : t.noticeShow}</button>
+        {presence.present() && (
+          <div ref={setPresenceEl} data-state={presence.state()} style={{ ...tileStyle, animation: `var(--um-animation-appearance-${presence.state() === 'closing' ? 'out' : 'in'})` }}>
+            {t.notice}
+          </div>
+        )}
+      </div>
+      <span>{t.viewport(viewport().width, viewport().height)}</span>
+      <output aria-live="polite">{lastEvent()}</output>
+    </div>
+  )
+}
+
 function NaturalDateInputDemo() {
   const example = naturalDateExample()
   const [value, setValue] = createSignal(example.defaultValue)
@@ -1322,7 +1520,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'checkbox-group'}><CheckboxGroupDemo /></Match>
       <Match when={props.kind === 'pagination'}><PaginationDemo /></Match>
       <Match when={props.kind === 'command-palette'}><CommandPaletteDemo /></Match>
-      <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
+      <Match when={props.kind === 'hooks'}><HooksDemo /><InteractionHooksDemo /></Match>
       <Match when={props.kind === 'carousel'}><CarouselDemo /></Match>
       <Match when={props.kind === 'diff-viewer'}><DiffViewerDemo /></Match>
       <Match when={props.kind === 'line-chart'}>
@@ -1344,12 +1542,28 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'donut-chart'}><DonutChart {...workload} /></Match>
       <Match when={props.kind === 'product-tour'}><ProductTourDemo /></Match>
       <Match when={props.kind === 'feature-hint'}><FeatureHintDemo /></Match>
+      <Match when={props.kind === 'icons'}><IconsDemo /></Match>
       <Match when={props.kind === 'sparkline'}><Sparkline {...applications} dataTable /></Match>
       <Match when={props.kind === 'heatmap'}><Heatmap {...roomLoad} /></Match>
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
       <Match when={props.kind === 'natural-date-input'}><NaturalDateInputDemo /></Match>
+      <Match when={props.kind === 'overflow-list'}><OverflowListDemo /></Match>
+      <Match when={props.kind === 'container-visibility'}><ContainerVisibilityDemo /></Match>
+      <Match when={props.kind === 'sticky-section'}><StickySectionDemo /></Match>
+      <Match when={props.kind === 'masonry'}><MasonryDemo /></Match>
+      <Match when={props.kind === 'split-tabs'}><SplitTabsDemo /></Match>
+      <Match when={props.kind === 'snap-row'}><SnapRowDemo /></Match>
+      <Match when={props.kind === 'auto-hide-header'}><AutoHideHeaderDemo /></Match>
+      <Match when={props.kind === 'text'}><TextDemo /></Match>
+      <Match when={props.kind === 'heading'}><HeadingDemo /></Match>
+      <Match when={props.kind === 'visually-hidden'}><VisuallyHiddenDemo /></Match>
+      <Match when={props.kind === 'qr-code'}><QrCodeDemo /></Match>
+      <Match when={props.kind === 'image-gallery'}><ImageGalleryDemo /></Match>
+      <Match when={props.kind === 'image-compare'}><ImageCompareDemo /></Match>
+      <Match when={props.kind === 'audio-player'}><AudioPlayerDemo /></Match>
+      <Match when={props.kind === 'video-player'}><VideoPlayerDemo /></Match>
       <Match when={props.kind === 'confirm-popover'}><ConfirmPopoverDemo /></Match>
       <Match when={props.kind === 'selection-bar'}><SelectionBarDemo /></Match>
       <Match when={props.kind === 'unsaved-changes-bar'}><UnsavedChangesBarDemo /></Match>
@@ -1361,6 +1575,142 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'swipe-actions'}><SwipeActionsDemo /></Match>
       <Match when={props.kind === 'pull-to-refresh'}><PullToRefreshDemo /></Match>
     </Switch>
+  )
+}
+
+function OverflowListDemo() {
+  const [selected, setSelected] = createSignal('None')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <OverflowList label="Solid course topics" items={overflowTopics} onSelect={(_k, item) => setSelected(item.label)} />
+      <output aria-live="polite">Selected: {selected()}</output>
+    </div>
+  )
+}
+
+function ContainerVisibilityDemo() {
+  return (
+    <div style={{ padding: '0.75rem', border: '1px dashed var(--um-default-300)', 'border-radius': '8px' }}>
+      <ContainerVisibility above="sm"><div>Solid shown at &ge; 480px</div></ContainerVisibility>
+      <ContainerVisibility below="sm"><div>Solid compact below 480px</div></ContainerVisibility>
+    </div>
+  )
+}
+
+function StickySectionDemo() {
+  return (
+    <StickySection label="Solid checkpoints" maxHeight={220} bordered header={<strong>Solid Sticky Header</strong>} footer={<span>Sticky Footer</span>}>
+      <For each={Array.from({ length: 8 }, (_, i) => i)}>
+        {i => (
+          <div style={{ 'padding-block': '0.5rem', display: 'flex', 'justify-content': 'space-between' }}>
+            <span>Module {i + 1}</span>
+            <button type="button">Inspect {i + 1}</button>
+          </div>
+        )}
+      </For>
+    </StickySection>
+  )
+}
+
+function MasonryDemo() {
+  return (
+    <Masonry minItemWidth={180} gap={12}>
+      <For each={masonryNotes.slice(0, 4)}>
+        {(note, idx) => (
+          <article style={{ padding: '0.75rem', border: '1px solid var(--um-divider)', 'border-radius': '8px' }}>
+            <strong>{idx() + 1}. {note.title}</strong>
+            <p style={{ margin: '0.25rem 0 0', 'font-size': '0.875rem' }}>{note.body}</p>
+          </article>
+        )}
+      </For>
+    </Masonry>
+  )
+}
+
+function SplitTabsDemo() {
+  const [side, setSide] = createSignal<'start' | 'end'>('start')
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem', 'max-inline-size': '420px' }}>
+      <SplitTabs
+        startLabel="Notes"
+        endLabel="Checklist"
+        label="Solid split workspace"
+        breakpoint="md"
+        activeSide={side()}
+        onActiveSideChange={setSide}
+        start={<input aria-label="Solid note" value="Draft note" style={{ 'inline-size': '100%' }} />}
+        end={<input aria-label="Solid status" value="Ready" style={{ 'inline-size': '100%' }} />}
+      />
+      <output aria-live="polite">Active side: {side()}</output>
+    </div>
+  )
+}
+
+function SnapRowDemo() {
+  const [index, setIndex] = createSignal(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <SnapRow label="Solid course strip" itemWidth={200} gap={12} index={index()} onIndexChange={setIndex}>
+        <For each={snapCourseCards}>
+          {card => (
+            <article style={{ padding: '0.75rem', border: '1px solid var(--um-divider)', 'border-radius': '8px' }}>
+              <strong>{card.title}</strong>
+              <div style={{ 'font-size': '0.8125rem' }}>{card.subtitle}</div>
+            </article>
+          )}
+        </For>
+      </SnapRow>
+      <output aria-live="polite">Active card: {index() + 1}</output>
+    </div>
+  )
+}
+
+function AutoHideHeaderDemo() {
+  const [hidden, setHidden] = createSignal(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <div style={{ 'block-size': '200px', 'overflow-y': 'auto', border: '1px solid var(--um-divider)', 'border-radius': '8px' }}>
+        <AutoHideHeader scrollTarget="nearest" threshold={40} delta={8} bordered onHiddenChange={setHidden}>
+          <div style={{ display: 'flex', 'justify-content': 'space-between', 'align-items': 'center' }}>
+            <strong>Solid Reader</strong>
+            <button type="button">Outline</button>
+          </div>
+        </AutoHideHeader>
+        <div style={{ padding: '0.75rem' }}>
+          <For each={Array.from({ length: 10 }, (_, i) => i)}>
+            {i => <p>Paragraph {i + 1}: scroll down to hide header.</p>}
+          </For>
+        </div>
+      </div>
+      <output aria-live="polite">Header: {hidden() ? 'hidden' : 'visible'}</output>
+    </div>
+  )
+}
+
+function TextDemo() {
+  return (
+    <div style={{ display: 'grid', gap: '0.375rem' }}>
+      <Text size="lg" weight="semibold">Solid Text (lg, semibold)</Text>
+      <Text size="sm" tone="muted">Secondary metadata on the same scale.</Text>
+    </div>
+  )
+}
+
+function HeadingDemo() {
+  return (
+    <div style={{ display: 'grid', gap: '0.375rem' }}>
+      <Heading level={3} size="2xl">Semantic h3 rendered at 2xl</Heading>
+      <Heading level={1} size="md" tone="muted">Semantic h1 rendered compact</Heading>
+    </div>
+  )
+}
+
+function VisuallyHiddenDemo() {
+  return (
+    <div style={{ display: 'flex', gap: '0.75rem', 'align-items': 'center' }}>
+      <VisuallyHidden focusable><a href="#solid-skip">Skip to Solid demo</a></VisuallyHidden>
+      <button type="button"><span aria-hidden="true">&#9733;</span><VisuallyHidden>Bookmark item</VisuallyHidden></button>
+    </div>
   )
 }
 

@@ -6,6 +6,13 @@ import { workflowPreview } from './workflow-example'
 import { copyButtonPreview, emptyStatePreview, navLinkPreview, searchInputPreview, statPreview, stepperPreview } from './umsystem-examples'
 import { fileViewerPreview } from './file-viewer-previews'
 import {
+  audioPlayerPreview,
+  imageComparePreview,
+  imageGalleryPreview,
+  qrCodePreview,
+  videoPlayerPreview,
+} from './media-viewers-previews'
+import {
   aspectRatioPreview,
   bannerPreview,
   carouselPreview,
@@ -26,6 +33,7 @@ import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-pr
 import { areaChartPreview, comboChartPreview, smallMultiplesPreview } from './charts-bars-previews'
 import { calendarHeatmapPreview, heatmapPreview, sparklinePreview } from './small-chart-previews'
 import { hooksPreview } from './hooks-preview'
+import { interactionHooksPreview } from './interaction-hooks-previews'
 import { featureHintPreview, productTourPreview } from './product-tour-previews'
 import { chatMessagePreview } from './chat-message-previews'
 import { buttonGroupPreview, buttonPreview, iconButtonPreview, togglePreview } from './action-previews'
@@ -85,6 +93,38 @@ import {
 import { transferListPreview } from './transfer-list-previews'
 import { languagesPreview, naturalDateInputPreview } from './languages-previews'
 import { browserFeaturesPreview } from './browser-features-previews'
+import {
+  chartColorblindPreview,
+  densityPreview,
+  emailStylesPreview,
+  iconsPreview,
+  motionTokensPreview,
+  nativeTokensPreview,
+} from './themes-previews'
+import {
+  autoHideHeaderPreview,
+  containerVisibilityPreview,
+  headingPreview,
+  masonryPreview,
+  overflowListPreview,
+  snapRowPreview,
+  splitTabsPreview,
+  stickySectionPreview,
+  textPreview,
+  visuallyHiddenPreview,
+} from './layout-group-previews'
+import {
+  angularNgAddPreview,
+  angularSignalFormsRecipePreview,
+  aspnetRazorGuidePreview,
+  astroGuidePreview,
+  cdnStandalonePreview,
+  htmlFormParticipationPreview,
+  nextjsGuidePreview,
+  nuxtModulePreview,
+  sveltekitGuidePreview,
+  tanstackFormRecipePreview,
+} from './frameworks-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -181,7 +221,16 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'calendar-heatmap': withCatalogPreview(calendarHeatmapPreview, 'calendar-heatmap'),
   tag: tagPreview,
   counter: counterPreview,
-  hooks: withCatalogPreview(hooksPreview, 'hooks'),
+  hooks: withCatalogPreview((c) => {
+    const stopBase = hooksPreview(c)
+    const extra = document.createElement('div')
+    c.append(extra)
+    const stopInteraction = interactionHooksPreview(extra)
+    return () => {
+      stopInteraction()
+      stopBase()
+    }
+  }, 'hooks'),
   'browser-features': browserFeaturesPreview,
   carousel: withCatalogPreview(carouselPreview, 'carousel'),
   'product-tour': withCatalogPreview(productTourPreview, 'product-tour'),
@@ -191,6 +240,37 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
   'natural-date-input': withCatalogPreview(naturalDateInputPreview, 'natural-date-input'),
   languages: languagesPreview,
+  density: densityPreview,
+  'motion-tokens': motionTokensPreview,
+  'chart-colorblind': chartColorblindPreview,
+  icons: withCatalogPreview(iconsPreview, 'icons'),
+  'native-tokens': nativeTokensPreview,
+  'email-styles': emailStylesPreview,
+  'overflow-list': withCatalogPreview(overflowListPreview, 'overflow-list'),
+  'container-visibility': withCatalogPreview(containerVisibilityPreview, 'container-visibility'),
+  'sticky-section': withCatalogPreview(stickySectionPreview, 'sticky-section'),
+  masonry: withCatalogPreview(masonryPreview, 'masonry'),
+  'split-tabs': withCatalogPreview(splitTabsPreview, 'split-tabs'),
+  'snap-row': withCatalogPreview(snapRowPreview, 'snap-row'),
+  'auto-hide-header': withCatalogPreview(autoHideHeaderPreview, 'auto-hide-header'),
+  text: withCatalogPreview(textPreview, 'text'),
+  heading: withCatalogPreview(headingPreview, 'heading'),
+  'visually-hidden': withCatalogPreview(visuallyHiddenPreview, 'visually-hidden'),
+  'qr-code': withCatalogPreview(qrCodePreview, 'qr-code'),
+  'image-gallery': withCatalogPreview(imageGalleryPreview, 'image-gallery'),
+  'image-compare': withCatalogPreview(imageComparePreview, 'image-compare'),
+  'audio-player': withCatalogPreview(audioPlayerPreview, 'audio-player'),
+  'video-player': withCatalogPreview(videoPlayerPreview, 'video-player'),
+  'nextjs-guide': nextjsGuidePreview,
+  'nuxt-module': nuxtModulePreview,
+  'sveltekit-guide': sveltekitGuidePreview,
+  'angular-ng-add': angularNgAddPreview,
+  'aspnet-razor-guide': aspnetRazorGuidePreview,
+  'astro-guide': astroGuidePreview,
+  'cdn-standalone': cdnStandalonePreview,
+  'tanstack-form-recipe': tanstackFormRecipePreview,
+  'angular-signal-forms-recipe': angularSignalFormsRecipePreview,
+  'html-form-participation': htmlFormParticipationPreview,
   'confirm-popover': withCatalogPreview(confirmPopoverPreview, 'confirm-popover'),
   'selection-bar': withCatalogPreview(selectionBarPreview, 'selection-bar'),
   'unsaved-changes-bar': withCatalogPreview(unsavedChangesBarPreview, 'unsaved-changes-bar'),

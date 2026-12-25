@@ -7,7 +7,7 @@
 > (`@layer base` / `@layer components`), Vite 8, Vitest 5, pnpm `12.30.1` workspace
 > (`Node >=24.15.0`, CI matrix on Node `24` and `26`).
 > **Verified at HEAD:** `d2494ac` (`2026-12-22`, full read) — 11 workspace
-> packages (10 public at `0.1.0`, 1 private `playground`; `@umstack/oxlint-plugin` was added on `2026-12-24`), 1053 manifest entry targets,
+> packages (10 public at `0.1.0`, 1 private `playground`; `@umstack/oxlint-plugin` was added on `2026-12-24`, `@umstack/icons` on `2026-12-25`), 1053 manifest entry targets,
 > 69 core CSS files, 44 decision records under `docs/decisions/`, 180 Markdown docs under `docs/`,
 > and 13 chat-mined owner rulings in [chat-logic.md](chat-logic.md).
 > **Cross-Repo Neighbors:** See [Cross-Project Connections](#cross-project-connections) below for
@@ -39,6 +39,7 @@
 | `@umstack/cli` | `packages/cli/` | Node ESM (`bin: library`) | 0 subpath exports (1 bin target) | `node --test` |
 | `@umstack/mcp` | `packages/mcp/` | `@modelcontextprotocol/server@2.6.0`, `zod@4.6.7` | 1 export + `bin` + `dist/skills/` (3 targets) | `node --test` + `tsc` |
 | `@umstack/oxlint-plugin` | `packages/oxlint-plugin/` | `oxlint ^1.98.0` | 1 export (4 targets), 7 rules for React, Remix and Solid JSX | `node --test` (`dist/`) |
+| `@umstack/icons` | `packages/icons/` | Optional `react`, `vue`, `@remix-run/component` | 8 exports (16 targets), 34 icons | `vitest run` |
 | `playground` | `playground/` | Private Vite 8 demo site (port `3000`) | Private (not published) | `node --test` |
 
 ## System Logic Graph
@@ -53,6 +54,7 @@ flowchart TD
   moreNativeAdapters["Native Adapters (@umstack/react, @umstack/solid, @umstack/angular)"]
   playground["playground (Multi-Framework Vite Demos & Registry)"]
   cli["@umstack/cli (Remix counter/toggle Templates)"]
+  icons["@umstack/icons (34 SVG Icons, One Entry per Framework)"]
   oxlintPlugin["@umstack/oxlint-plugin (Consumer Lint Rules)"]
   exportsCheck["Export & Guide Gates (check-package-exports, generate-component-guides)"]
   mcp["@umstack/mcp + skills/ (Static Text Snapshot + Stdio Server)"]
@@ -147,7 +149,7 @@ flowchart TD
 11. **Manifest-to-disk export parity & lockstep release gating:**
     `scripts/check-package-exports.mjs:6-24` verifies all 1354 entry targets (`exports`, `main`,
     `module`, `types`, `svelte`, `bin`) are files on disk after `pnpm build`.
-    `scripts/check-release.mjs:14-26` fails closed unless all 11 public packages match the `v*`
+    `scripts/check-release.mjs:14-26` fails closed unless all 12 public packages match the `v*`
     tag (`latest` vs `next`), and `scripts/prepare-nightly.mjs:11-64` rewrites internal
     workspace specs to exact nightly versions.
 12. **Read-only MCP stdio isolation & static catalog generation:**
@@ -159,9 +161,9 @@ flowchart TD
 ## Verification & Shared-Checkout Runbook
 
 - **Workspace gates:** `pnpm peers check`, `node --test scripts/tests/*.test.mjs`,
-  `pnpm docs:components --check`, `pnpm build` (builds all 12 packages + export check),
+  `pnpm docs:components --check`, `pnpm build` (builds all 13 packages + export check),
   `pnpm typecheck` (builds `@umstack/core` first, then checks all packages), `pnpm test` (runs
-  all 12 packages).
+  all 13 packages).
 - **Build-order traps:** Build `@umstack/core` before targeted adapter typechecks/builds; build
   `@umstack/angular` before running its tests (`dist/` is tested). Avoid concurrent
   `@umstack/core` builds in a shared checkout (`packages/core/dist/` collisions).

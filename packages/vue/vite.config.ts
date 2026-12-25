@@ -2,10 +2,12 @@ import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import dts from 'vite-plugin-dts'
+import { vueManifestPlugin } from './scripts/vue-manifest.mjs'
 
 export default defineConfig({
   plugins: [
     vue(),
+    vueManifestPlugin(import.meta.dirname),
     dts({ include: ['src'] }),
   ],
   build: {
@@ -42,7 +44,13 @@ export default defineConfig({
         kanban: resolve(import.meta.dirname, 'src/kanban.ts'),
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.ts'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.ts'),
+        'qr-code': resolve(import.meta.dirname, 'src/qr-code.ts'),
+        'image-gallery': resolve(import.meta.dirname, 'src/image-gallery.ts'),
+        'image-compare': resolve(import.meta.dirname, 'src/image-compare.ts'),
+        'audio-player': resolve(import.meta.dirname, 'src/audio-player.ts'),
+        'video-player': resolve(import.meta.dirname, 'src/video-player.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
+        nuxt: resolve(import.meta.dirname, 'src/nuxt.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),
         pagination: resolve(import.meta.dirname, 'src/pagination.ts'),
@@ -95,6 +103,15 @@ export default defineConfig({
         drawer: resolve(import.meta.dirname, 'src/drawer.ts'),
         'alert-dialog': resolve(import.meta.dirname, 'src/alert-dialog.ts'),
         'natural-date-input': resolve(import.meta.dirname, 'src/natural-date-input.ts'),
+        'overflow-list': resolve(import.meta.dirname, 'src/overflow-list.ts'),
+        'container-visibility': resolve(import.meta.dirname, 'src/container-visibility.ts'),
+        'sticky-section': resolve(import.meta.dirname, 'src/sticky-section.ts'),
+        masonry: resolve(import.meta.dirname, 'src/masonry.ts'),
+        'split-tabs': resolve(import.meta.dirname, 'src/split-tabs.ts'),
+        'snap-row': resolve(import.meta.dirname, 'src/snap-row.ts'),
+        'auto-hide-header': resolve(import.meta.dirname, 'src/auto-hide-header.ts'),
+        typography: resolve(import.meta.dirname, 'src/typography.ts'),
+        'visually-hidden': resolve(import.meta.dirname, 'src/visually-hidden.ts'),
         'confirm-popover': resolve(import.meta.dirname, 'src/confirm-popover.ts'),
         'selection-bar': resolve(import.meta.dirname, 'src/selection-bar.ts'),
         'unsaved-changes-bar': resolve(import.meta.dirname, 'src/unsaved-changes-bar.ts'),

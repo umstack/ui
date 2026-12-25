@@ -4,9 +4,15 @@
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
+      "ignore": [
+        // Standalone framework examples keep their own dependencies outside the workspace.
+        "examples/**"
+      ],
       "entry": [
         ".claude/hooks/*.mjs",
         "scripts/*.mjs",
+        // scripts/tests/server-components.test.mjs starts it in a process of its own.
+        "scripts/tests/support/render-server-components.mjs",
         "scripts/bench/*.{mjs,bench.tsx}",
         "scripts/bench/vitest.config.ts",
         // An entry, not a Playwright config: it refuses to load outside its container.
@@ -20,9 +26,17 @@
         "@arethetypeswrong/cli",
         // scripts/bench runs with the Vitest installed in packages/remix.
         "vitest",
+        // scripts/tests/support/render-server-components.mjs runs inside packages/react.
+        "react",
         // tsconfig.base.json names the JSX runtime; each package installs its own.
         "@remix-run/component"
-      ]
+      ],
+      // Part of Xcode. scripts/tests/native-tokens.test.mjs skips the Swift check without it.
+      "ignoreBinaries": ["swiftc"]
+    },
+    "packages/core": {
+      // Types of the stylesheet entries. Only `exports` in package.json names it.
+      "entry": ["src/stylesheet.ts"]
     },
     "packages/cli": {
       // Input and expected output of the migrations, compared as text.

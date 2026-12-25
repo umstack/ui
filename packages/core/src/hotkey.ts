@@ -1,4 +1,5 @@
 import { callListener } from './call-listener.js'
+import { isEditable } from './editable.js'
 
 export interface HotkeyOptions {
   /** Listen on this target instead of the document. */
@@ -72,25 +73,20 @@ export function describeHotkey(hotkey: string): HotkeyHint {
   }
 }
 
+/** Lowercase key. Cyrillic and other non-Latin layouts report their own letter, so those give the letter of the physical key. */
+export function pressedKey(event: KeyboardEvent): string {
+  const key = event.key.toLowerCase()
+  if (key.length !== 1 || key.charCodeAt(0) <= 127) return key
+  return /^Key([A-Z])$/.exec(event.code)?.[1]?.toLowerCase() ?? key
+}
+
 function matches(hotkey: ParsedHotkey, event: KeyboardEvent): boolean {
   if (event.ctrlKey !== hotkey.ctrl || event.metaKey !== hotkey.meta || event.altKey !== hotkey.alt) return false
   const key = event.key.toLowerCase()
   // A symbol such as "?" already implies the Shift state its layout needs.
   const symbol = hotkey.key.length === 1 && !/[a-z0-9 ]/.test(hotkey.key)
   if (!symbol && event.shiftKey !== hotkey.shift) return false
-  if (key === hotkey.key) return true
-  // Cyrillic and other non-Latin layouts report their own letter, so use the physical key.
-  return key.length === 1 && key.charCodeAt(0) > 127 && event.code.toLowerCase() === `key${hotkey.key}`
-}
-
-export function isEditable(event: Event): boolean {
-  const target = event.composedPath()[0]
-  if (!(target instanceof HTMLElement)) return false
-  if (target instanceof HTMLInputElement) {
-    return !['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit'].includes(target.type)
-  }
-  return target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
-    || target.isContentEditable || target.closest('[contenteditable=""], [contenteditable="true"]') !== null
+  return key === hotkey.key || pressedKey(event) === hotkey.key
 }
 
 interface HotkeyEntry {

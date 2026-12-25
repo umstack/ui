@@ -79,8 +79,8 @@
 		border-radius: var(--checkbox-radius);
 		cursor: pointer;
 		transition:
-			background-color 200ms,
-			border-color 200ms;
+			background-color var(--um-motion-normal),
+			border-color var(--um-motion-normal);
 		flex-shrink: 0;
 
 		.checkbox[data-radius="none"] & {
@@ -136,8 +136,8 @@
 		opacity: 0;
 		scale: 0.5;
 		transition:
-			opacity 200ms,
-			scale 200ms;
+			opacity var(--um-motion-normal),
+			scale var(--um-motion-normal);
 
 		.checkbox-input:checked ~ &,
 		.checkbox-input:indeterminate ~ & {

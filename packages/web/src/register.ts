@@ -61,6 +61,15 @@ import { UmListbox, UmListboxItem, UmListboxSection } from './elements/um-listbo
 import { UmMenu, UmMenuItem, UmMenuSection, UmMenuDivider } from './elements/um-menu.js'
 import { UmToastRegion, UmToast, UmToaster } from './elements/um-toast.js'
 import { UmForm } from './elements/um-form.js'
+import { UmOverflowList } from './elements/um-overflow-list.js'
+import { UmContainerVisibility } from './elements/um-container-visibility.js'
+import { UmStickySection } from './elements/um-sticky-section.js'
+import { UmMasonry } from './elements/um-masonry.js'
+import { UmSplitTabs } from './elements/um-split-tabs.js'
+import { UmSnapRow } from './elements/um-snap-row.js'
+import { UmAutoHideHeader } from './elements/um-auto-hide-header.js'
+import { UmText, UmHeading } from './elements/um-typography.js'
+import { UmVisuallyHidden } from './elements/um-visually-hidden.js'
 
 customElements.define('um-calendar', UmCalendar)
 customElements.define('um-color-picker', UmColorPicker)
@@ -188,6 +197,11 @@ import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
 import { UmNaturalDateInput } from './elements/um-natural-date-input.js'
+import { UmQrCode } from './elements/um-qr-code.js'
+import { UmImageGallery } from './elements/um-image-gallery.js'
+import { UmImageCompare } from './elements/um-image-compare.js'
+import { UmAudioPlayer } from './elements/um-audio-player.js'
+import { UmVideoPlayer } from './elements/um-video-player.js'
 import { UmConfirmPopover } from './elements/um-confirm-popover.js'
 import { UmSelectionBar } from './elements/um-selection-bar.js'
 import { UmUnsavedChangesBar } from './elements/um-unsaved-changes-bar.js'
@@ -241,6 +255,21 @@ customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
 customElements.define('um-natural-date-input', UmNaturalDateInput)
+customElements.define('um-overflow-list', UmOverflowList)
+customElements.define('um-container-visibility', UmContainerVisibility)
+customElements.define('um-sticky-section', UmStickySection)
+customElements.define('um-masonry', UmMasonry)
+customElements.define('um-split-tabs', UmSplitTabs)
+customElements.define('um-snap-row', UmSnapRow)
+customElements.define('um-auto-hide-header', UmAutoHideHeader)
+customElements.define('um-text', UmText)
+customElements.define('um-heading', UmHeading)
+customElements.define('um-visually-hidden', UmVisuallyHidden)
+customElements.define('um-qr-code', UmQrCode)
+customElements.define('um-image-gallery', UmImageGallery)
+customElements.define('um-image-compare', UmImageCompare)
+customElements.define('um-audio-player', UmAudioPlayer)
+customElements.define('um-video-player', UmVideoPlayer)
 customElements.define('um-confirm-popover', UmConfirmPopover)
 customElements.define('um-selection-bar', UmSelectionBar)
 customElements.define('um-unsaved-changes-bar', UmUnsavedChangesBar)

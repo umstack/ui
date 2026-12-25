@@ -1,6 +1,17 @@
 import { createApp, defineComponent, h, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/vue/layout'
+import { OverflowList } from '@umstack/vue/overflow-list'
+import { ContainerVisibility } from '@umstack/vue/container-visibility'
+import { StickySection } from '@umstack/vue/sticky-section'
+import { Masonry } from '@umstack/vue/masonry'
+import { SplitTabs } from '@umstack/vue/split-tabs'
+import { SnapRow } from '@umstack/vue/snap-row'
+import { AutoHideHeader } from '@umstack/vue/auto-hide-header'
+import { Heading, Text } from '@umstack/vue/typography'
+import { VisuallyHidden } from '@umstack/vue/visually-hidden'
 import { Timeline, TimelineItem } from '@umstack/vue/timeline'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/vue'
 import { KeyValue, KeyValueItem } from '@umstack/vue/key-value'
 import { Banner } from '@umstack/vue/banner'
 import { Carousel, CarouselSlide } from '@umstack/vue/carousel'
@@ -8,6 +19,11 @@ import { ChatMessage, ChatMessageList } from '@umstack/vue/chat-message'
 import { CopyButton } from '@umstack/vue/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/vue/diff-viewer'
 import { FileViewer } from '@umstack/vue/file-viewer'
+import { QrCode } from '@umstack/vue/qr-code'
+import { ImageGallery } from '@umstack/vue/image-gallery'
+import { ImageCompare } from '@umstack/vue/image-compare'
+import { AudioPlayer } from '@umstack/vue/audio-player'
+import { VideoPlayer } from '@umstack/vue/video-player'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -46,11 +62,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/vue/hooks'
 import {
   accentSwatches,
@@ -79,6 +106,9 @@ import {
   workload,
   applications,
   libraryVisits,
+  masonryNotes,
+  overflowTopics,
+  snapCourseCards,
   roomLoad,
   type CatalogKind,
   exportHint,
@@ -88,11 +118,13 @@ import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { naturalDateExample } from './natural-date-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
 import { overlayDemoData } from './overlays-example-data'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
@@ -219,6 +251,89 @@ const VueHooksDemo = defineComponent({
   },
 })
 
+const VueInteractionHooksDemo = defineComponent({
+  setup() {
+    const t = interactionHooksCopy()
+    const status = ref(t.ready)
+    const rootRef = ref<HTMLDivElement | null>(null)
+    const rovingRef = ref<HTMLDivElement | null>(null)
+    const trapRef = ref<HTMLDivElement | null>(null)
+    const longPressRef = ref<HTMLButtonElement | null>(null)
+    const swipeRef = ref<HTMLDivElement | null>(null)
+    const dragRef = ref<HTMLButtonElement | null>(null)
+    const presenceRef = ref<HTMLDivElement | null>(null)
+    const trapActive = ref(false)
+    const scrollLocked = ref(false)
+    const noticeOpen = ref(false)
+    const place = ref({ x: 0, y: 0 })
+
+    const selection = useRowSelection({ keys: t.subjects, disabledKeys: [t.closedSubject] })
+    useRovingFocus(rovingRef)
+    useFocusTrap(trapRef, { active: trapActive, onEscape: () => { trapActive.value = false } })
+    useScrollLock(scrollLocked)
+    const viewport = useVisualViewport()
+    const longPress = useLongPress(longPressRef, { onLongPress: () => { status.value = t.archived } })
+    useSwipe(swipeRef, { axis: 'horizontal', onSwipe: ({ direction }) => { status.value = t.swiped(t.directions[direction]) } })
+    const drag = useDrag(dragRef, {
+      label: t.dragName,
+      labels: t.dragLabels,
+      onEnd: ({ delta }) => {
+        place.value = { x: place.value.x + delta.x, y: place.value.y + delta.y }
+        status.value = t.dropped(delta)
+      },
+    })
+    // The page around this demo takes files too, so this one listens on its own element.
+    const files = () => ({ target: rootRef.value ?? undefined, disabled: !rootRef.value })
+    const pageDrop = usePageDrop(() => ({ ...files(), accept: 'image/*,.pdf', onDrop: dropped => { status.value = t.filesDropped(dropped) } }))
+    usePasteImage(() => ({ ...files(), onPaste: pasted => { status.value = t.filesPasted(pasted) } }))
+    const presence = usePresence(noticeOpen, presenceRef)
+
+    return () => {
+      const offset = drag.value.dragging ? drag.value.delta : { x: 0, y: 0 }
+      return h('div', { ref: rootRef, style: 'display:grid;gap:0.75rem;max-inline-size:32rem;margin-block-start:1rem;padding-block-start:1rem;border-block-start:1px solid var(--um-default-200,#e4e4e7)' }, [
+        h('div', { role: 'group', 'aria-label': t.subjectsLabel, style: 'display:flex;gap:0.375rem;flex-wrap:wrap;align-items:center' }, [
+          h('button', { type: 'button', onClick: selection.toggleAll }, t.selectAll),
+          ...t.subjects.map(key =>
+            h('button', {
+              key,
+              type: 'button',
+              disabled: selection.isDisabled(key),
+              'aria-pressed': selection.isSelected(key),
+              onClick: (event: MouseEvent) => selection.toggle(key, { shiftKey: event.shiftKey }),
+            }, `${selection.isSelected(key) ? '✓ ' : ''}${key}`),
+          ),
+          h('span', t.selected(selection.selectedCount.value)),
+        ]),
+        h('div', { ref: rovingRef, role: 'toolbar', 'aria-label': t.toolbar, style: 'display:flex;gap:0.375rem' }, [
+          h('button', { type: 'button' }, t.bold),
+          h('button', { type: 'button', disabled: true }, t.italic),
+          h('button', { type: 'button' }, t.code),
+        ]),
+        h('div', { ref: trapRef, style: `${frameStyle};display:flex;gap:0.5rem;flex-wrap:wrap` }, [
+          h('button', { type: 'button', onClick: () => { trapActive.value = !trapActive.value } }, trapActive.value ? t.trapOff : t.trapOn),
+          h('button', { type: 'button', onClick: () => { scrollLocked.value = !scrollLocked.value } }, scrollLocked.value ? t.lockOff : t.lockOn),
+          h('button', { ref: longPressRef, type: 'button' }, longPress.pressing.value ? t.holding : t.hold),
+          h('button', { ref: dragRef, type: 'button', style: `translate:${place.value.x + offset.x}px ${place.value.y + offset.y}px` }, t.dragCard),
+        ]),
+        h('div', { ref: swipeRef, style: frameStyle }, t.swipe),
+        h('div', { style: frameStyle }, pageDrop.dragging.value ? t.filesOver : t.filesHint),
+        h('div', { style: 'display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap' }, [
+          h('button', { type: 'button', onClick: () => { noticeOpen.value = !noticeOpen.value } }, noticeOpen.value ? t.noticeHide : t.noticeShow),
+          presence.present.value
+            ? h('div', {
+                ref: presenceRef,
+                'data-state': presence.state.value,
+                style: `${tileStyle};animation:var(--um-animation-appearance-${presence.state.value === 'closing' ? 'out' : 'in'})`,
+              }, t.notice)
+            : null,
+        ]),
+        h('span', t.viewport(viewport.value.width, viewport.value.height)),
+        h('output', { 'aria-live': 'polite' }, status.value),
+      ])
+    }
+  },
+})
+
 const ChatMessageDemo = defineComponent({
   setup() {
     const chat = new ChatExample(next => { state.value = next })
@@ -263,12 +378,20 @@ const ChatMessageDemo = defineComponent({
 export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const result = ref('')
   const bannerDismissed = ref(false)
+  const iconSize = ref(20)
   const bannerKey = ref(0)
   const fabCount = ref(0)
   const slideIndex = ref(0)
   const diffView = ref<DiffViewerView>('split')
   const fileIndex = ref(0)
   const sampleFiles = kind === 'file-viewer' ? createSampleFiles() : []
+  const qrDownloads = ref(0)
+  const galleryIndex = ref(0)
+  const galleryOpen = ref(false)
+  const comparePos = ref(50)
+  const audioRate = ref(1)
+  const audioMarker = ref('Introduction')
+  const videoCaption = ref('English')
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
@@ -315,7 +438,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
 
   const app = createApp({
     render: () => {
-      if (kind === 'hooks') return h(VueHooksDemo)
+      if (kind === 'hooks') return [h(VueHooksDemo), h(VueInteractionHooksDemo)]
 
       if (kind === 'stack') {
         return h('div', { style: 'display:grid;gap:1rem' }, [
@@ -398,6 +521,16 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
               ),
           ),
           h('output', { 'aria-live': 'polite' }, 'Rendered 16/9, 4/3, and 1/1 aspect ratios'),
+        ])
+      }
+
+      if (kind === 'icons') {
+        const size = iconSize.value
+        return h('div', { style: 'display:flex;flex-wrap:wrap;gap:1rem;align-items:center' }, [
+          h('span', [h(UmIcon, { icon: iconCheck, size }), ' Saved']),
+          h(UmIcon, { icon: iconInfo, size, label: 'Vue information' }),
+          h('span', { dir: 'rtl' }, [h(UmIcon, { icon: iconChevronRight, size })]),
+          h('button', { type: 'button', onClick: () => { iconSize.value = size === 20 ? 32 : 20 } }, 'Change icon size'),
         ])
       }
 
@@ -543,6 +676,78 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             'onUpdate:index': (next: number) => { fileIndex.value = next },
           }),
           h('output', `Showing file ${fileIndex.value + 1}`),
+        ])
+      }
+
+      if (kind === 'qr-code') {
+        return h('div', { style: 'display:grid;gap:0.75rem;justify-items:start' }, [
+          h(QrCode, {
+            value: qrSampleUrl,
+            label: 'Vue course QR',
+            caption: 'Course invite link',
+            showDownload: true,
+            onDownload: () => { qrDownloads.value++ },
+          }),
+          h('output', `Downloads triggered: ${qrDownloads.value}`),
+        ])
+      }
+
+      if (kind === 'image-gallery') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
+          h(ImageGallery, {
+            label: 'Vue campus photos',
+            items: campusGalleryItems,
+            index: galleryIndex.value,
+            open: galleryOpen.value,
+            'onUpdate:index': (next: number) => { galleryIndex.value = next },
+            'onUpdate:open': (next: boolean) => { galleryOpen.value = next },
+          }),
+          h('output', `Active image: ${galleryIndex.value + 1} (${galleryOpen.value ? 'open' : 'closed'})`),
+        ])
+      }
+
+      if (kind === 'image-compare') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem' }, [
+          h(ImageCompare, {
+            ...compareDemo,
+            label: 'Vue room comparison',
+            position: comparePos.value,
+            'onUpdate:position': (next: number) => { comparePos.value = next },
+          }),
+          h('output', `Split position: ${comparePos.value}%`),
+        ])
+      }
+
+      if (kind === 'audio-player') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:38rem' }, [
+          h(AudioPlayer, {
+            src: '/media/demo-lecture.wav',
+            title: 'Vue: Linear Algebra — Audio Notes',
+            subtitle: 'Prof. Olena Koval',
+            duration: 9,
+            playbackRate: audioRate.value,
+            markers: lectureMarkers,
+            'onUpdate:playbackRate': (next: number) => { audioRate.value = next },
+            onMarkerSelect: (marker: { label: string }) => { audioMarker.value = marker.label },
+          }),
+          h('output', `Speed: ${audioRate.value}× · Section: ${audioMarker.value}`),
+        ])
+      }
+
+      if (kind === 'video-player') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:40rem' }, [
+          h(VideoPlayer, {
+            src: '/media/demo-video.mp4',
+            poster: '/media/video-poster.svg',
+            title: 'Vue: Linear Algebra — Week 1',
+            duration: 9,
+            tracks: videoCaptionTracks,
+            showTranscript: true,
+            onCaptionsChange: (enabled: boolean, track: { label: string } | null) => {
+              videoCaption.value = enabled && track ? track.label : 'Off'
+            },
+          }),
+          h('output', `Captions: ${videoCaption.value}`),
         ])
       }
 
@@ -1131,6 +1336,116 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         ])
       }
 
+      if (kind === 'overflow-list') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h(OverflowList, {
+            label: 'Vue course topics',
+            items: overflowTopics,
+            onSelect: (_key: string, item: { label: string }) => { result.value = `Selected: ${item.label}` },
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Selected: None'),
+        ])
+      }
+
+      if (kind === 'container-visibility') {
+        return h('div', { style: 'padding:0.75rem;border:1px dashed var(--um-default-300);border-radius:8px' }, [
+          h(ContainerVisibility, { above: 'sm' }, { default: () => h('div', 'Vue shown at >= 480px') }),
+          h(ContainerVisibility, { below: 'sm' }, { default: () => h('div', 'Vue compact below 480px') }),
+        ])
+      }
+
+      if (kind === 'sticky-section') {
+        return h(StickySection, { label: 'Vue checkpoints', maxHeight: 220, bordered: true }, {
+          header: () => h('strong', 'Vue Sticky Header'),
+          default: () => Array.from({ length: 8 }, (_, i) => h('div', { style: 'padding-block:0.5rem;display:flex;justify-content:space-between' }, [
+            h('span', `Module ${i + 1}`),
+            h('button', { type: 'button' }, `Inspect ${i + 1}`),
+          ])),
+          footer: () => h('span', 'Sticky Footer'),
+        })
+      }
+
+      if (kind === 'masonry') {
+        return h(Masonry, { minItemWidth: 180, gap: 12 }, {
+          default: () => masonryNotes.slice(0, 4).map((note, idx) => h('article', {
+            style: 'padding:0.75rem;border:1px solid var(--um-divider);border-radius:8px',
+          }, [h('strong', `${idx + 1}. ${note.title}`), h('p', { style: 'margin:0.25rem 0 0;font-size:0.875rem' }, note.body)])),
+        })
+      }
+
+      if (kind === 'split-tabs') {
+        return h('div', { style: 'display:grid;gap:0.5rem;max-inline-size:420px' }, [
+          h(SplitTabs, {
+            startLabel: 'Notes',
+            endLabel: 'Checklist',
+            label: 'Vue split workspace',
+            breakpoint: 'md',
+            onActiveSideChange: (side: string) => { result.value = `Active side: ${side}` },
+          }, {
+            start: () => h('input', { 'aria-label': 'Vue note', value: 'Draft note', style: 'inline-size:100%' }),
+            end: () => h('input', { 'aria-label': 'Vue status', value: 'Ready', style: 'inline-size:100%' }),
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Active side: start'),
+        ])
+      }
+
+      if (kind === 'snap-row') {
+        return h('div', { style: 'display:grid;gap:0.5rem' }, [
+          h(SnapRow, {
+            label: 'Vue course strip',
+            itemWidth: 200,
+            gap: 12,
+            onIndexChange: (next: number) => { result.value = `Active card: ${next + 1}` },
+          }, {
+            default: () => snapCourseCards.map(card => h('article', {
+              style: 'padding:0.75rem;border:1px solid var(--um-divider);border-radius:8px',
+            }, [h('strong', card.title), h('div', { style: 'font-size:0.8125rem' }, card.subtitle)])),
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Active card: 1'),
+        ])
+      }
+
+      if (kind === 'auto-hide-header') {
+        return h('div', { style: 'display:grid;gap:0.5rem' }, [
+          h('div', { style: 'block-size:200px;overflow-y:auto;border:1px solid var(--um-divider);border-radius:8px' }, [
+            h(AutoHideHeader, {
+              scrollTarget: 'nearest',
+              threshold: 40,
+              delta: 8,
+              bordered: true,
+              onHiddenChange: (hidden: boolean) => { result.value = `Header: ${hidden ? 'hidden' : 'visible'}` },
+            }, {
+              default: () => h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, [
+                h('strong', 'Vue Reader'),
+                h('button', { type: 'button' }, 'Outline'),
+              ]),
+            }),
+            h('div', { style: 'padding:0.75rem' }, Array.from({ length: 10 }, (_, i) => h('p', `Paragraph ${i + 1}: scroll down to hide header.`))),
+          ]),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Header: visible'),
+        ])
+      }
+
+      if (kind === 'text') {
+        return h('div', { style: 'display:grid;gap:0.375rem' }, [
+          h(Text, { size: 'lg', weight: 'semibold' }, { default: () => 'Vue Text (lg, semibold)' }),
+          h(Text, { size: 'sm', tone: 'muted' }, { default: () => 'Secondary metadata on the same scale.' }),
+        ])
+      }
+
+      if (kind === 'heading') {
+        return h('div', { style: 'display:grid;gap:0.375rem' }, [
+          h(Heading, { level: 3, size: '2xl' }, { default: () => 'Semantic h3 rendered at 2xl' }),
+          h(Heading, { level: 1, size: 'md', tone: 'muted' }, { default: () => 'Semantic h1 rendered compact' }),
+        ])
+      }
+
+      if (kind === 'visually-hidden') {
+        return h('div', { style: 'display:flex;gap:0.75rem;align-items:center' }, [
+          h(VisuallyHidden, { focusable: true }, { default: () => h('a', { href: '#vue-skip' }, 'Skip to Vue demo') }),
+          h('button', { type: 'button' }, [h('span', { 'aria-hidden': 'true' }, '\u2605'), h(VisuallyHidden, {}, { default: () => 'Bookmark item' })]),
+        ])
+      }
       if (kind === 'confirm-popover') {
         return h('div', { style: 'display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap' }, [
           h(ConfirmPopover, {

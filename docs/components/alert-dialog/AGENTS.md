@@ -89,7 +89,7 @@ export function Example() {
     <>
       <div>
         <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Review removal</button>
-        <AlertDialog open={open} onOpenChange={setOpen} initialFocus="#dialog-cancel" noDismiss noKeyboardDismiss>
+        <AlertDialog open={open} onOpenChange={setOpen} initialFocus="#dialog-cancel" dismissable={false} keyboardDismissDisabled>
           <AlertDialogHeader>
             <AlertDialogIcon>!</AlertDialogIcon>
             <AlertDialogHeading>Remove this draft?</AlertDialogHeading>

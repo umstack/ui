@@ -1,5 +1,5 @@
 import { Announcer } from './announcer.js'
-import { isEditable } from './hotkey.js'
+import { isEditable } from './editable.js'
 import { xIcon } from './icons.js'
 import { createButton, createStrokeIcon, FocusOrigin, KeyedContent, returnFocus, setText } from './overlay-parts.js'
 import { hasOpenAutoPopover, isEscapeRequest, topLayerIn } from './overlay-stack.js'

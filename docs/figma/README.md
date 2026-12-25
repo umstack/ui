@@ -46,6 +46,22 @@ The top of [not-exported.md](not-exported.md) says how many variables the collec
 Figma updates the variables whose name and type match. Its help page does not say what happens to
 variables that were added, renamed or removed, so check those by hand.
 
+## Bring changes back from Figma
+
+1. In Figma, export the mode you changed as a JSON file.
+2. In this repository, see what the file would change:
+
+   ```sh
+   pnpm tokens:figma:import --light path/to/light.tokens.json --dark path/to/dark.tokens.json
+   ```
+
+3. Run it again with `--write` to put the values into `packages/core/src/css/theme.css`.
+4. Run `pnpm tokens:figma` and `pnpm tokens:native`, then review the changed files.
+
+Nothing is written when one value is wrong, for example a color where the theme has a size, or a link
+to a variable that does not exist. Figma stores durations as plain numbers, so a plain number gets the
+unit the theme uses: `px` for sizes and seconds for durations.
+
 ## How names and values change
 
 The Figma name is the kind of value, then the CSS name without `--um-`. For example,
@@ -89,3 +105,7 @@ The files follow the [Design Tokens format, version 2025.10](https://www.designt
 limited to what [Figma's import page](https://help.figma.com/hc/en-us/articles/15343816063383-Modes-for-variables)
 lists. Renaming a CSS property also renames the Figma variable, which breaks the match on the next
 update.
+
+## Connect components with the code
+
+To show `@umstack/react` code for a selected component, follow [code-connect.md](code-connect.md).

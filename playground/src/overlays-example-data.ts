@@ -77,14 +77,14 @@ export function overlayDemoData() {
 
   const cookieCategories: CookieCategory[] = uk
     ? [
-        { id: 'essential', label: 'Необхідні', description: 'Потрібні для безпеки та базової роботи сайту.', required: true, defaultEnabled: true },
-        { id: 'preferences', label: 'Налаштування', description: 'Запамʼятовують мову й тему.', defaultEnabled: false },
-        { id: 'analytics', label: 'Аналітика', description: 'Допомагають покращувати сервіс.', defaultEnabled: false },
+        { id: 'essential', label: 'Необхідні', description: 'Потрібні для безпеки та базової роботи сайту.', required: true },
+        { id: 'preferences', label: 'Налаштування', description: 'Запамʼятовують мову й тему.' },
+        { id: 'analytics', label: 'Аналітика', description: 'Допомагають покращувати сервіс.' },
       ]
     : [
-        { id: 'essential', label: 'Essential', description: 'Required for core site security and functionality.', required: true, defaultEnabled: true },
-        { id: 'preferences', label: 'Preferences', description: 'Remembers language and display settings.', defaultEnabled: false },
-        { id: 'analytics', label: 'Analytics', description: 'Helps us understand aggregate site usage.', defaultEnabled: false },
+        { id: 'essential', label: 'Essential', description: 'Required for core site security and functionality.', required: true },
+        { id: 'preferences', label: 'Preferences', description: 'Remembers language and display settings.' },
+        { id: 'analytics', label: 'Analytics', description: 'Helps us understand aggregate site usage.' },
       ]
 
   return {

@@ -2,6 +2,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/react/layout'
+import { OverflowList } from '@umstack/react/overflow-list'
+import { ContainerVisibility } from '@umstack/react/container-visibility'
+import { StickySection } from '@umstack/react/sticky-section'
+import { Masonry } from '@umstack/react/masonry'
+import { SplitTabs } from '@umstack/react/split-tabs'
+import { SnapRow } from '@umstack/react/snap-row'
+import { AutoHideHeader } from '@umstack/react/auto-hide-header'
+import { Heading, Text } from '@umstack/react/typography'
+import { VisuallyHidden } from '@umstack/react/visually-hidden'
 import { Timeline, TimelineItem } from '@umstack/react/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/react/key-value'
 import { Banner } from '@umstack/react/banner'
@@ -10,6 +19,11 @@ import { ChatMessage, ChatMessageList } from '@umstack/react/chat-message'
 import { CopyButton } from '@umstack/react/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/react/diff-viewer'
 import { FileViewer } from '@umstack/react/file-viewer'
+import { QrCode } from '@umstack/react/qr-code'
+import { ImageGallery } from '@umstack/react/image-gallery'
+import { ImageCompare } from '@umstack/react/image-compare'
+import { AudioPlayer } from '@umstack/react/audio-player'
+import { VideoPlayer } from '@umstack/react/video-player'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -18,6 +32,8 @@ import { TransferList } from '@umstack/react/transfer-list'
 import { Kanban, moveKanbanCard } from '@umstack/react/kanban'
 import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
 import { NavLink } from '@umstack/react/nav-link'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/react'
 import { Calendar } from '@umstack/react/calendar'
 import { ColorPicker } from '@umstack/react/color-picker'
 import { MaskedInput } from '@umstack/react/masked-input'
@@ -48,11 +64,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/react/hooks'
 import {
   accentSwatches,
@@ -81,6 +108,9 @@ import {
   workload,
   applications,
   libraryVisits,
+  masonryNotes,
+  overflowTopics,
+  snapCourseCards,
   roomLoad,
   type CatalogKind,
   exportHint,
@@ -91,11 +121,13 @@ import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
 import { naturalDateExample } from './natural-date-example'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import type { ChatExampleState } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
 import { overlayDemoData } from './overlays-example-data'
 
 const tileStyle: CSSProperties = {
@@ -125,6 +157,18 @@ const fabStageStyle: CSSProperties = {
   padding: '1rem',
   background: 'var(--um-content1, #ffffff)',
   overflow: 'hidden',
+}
+
+function IconsDemo() {
+  const [size, setSize] = useState(20)
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+      <span><UmIcon icon={iconCheck} size={size} /> Saved</span>
+      <UmIcon icon={iconInfo} size={size} label="React information" />
+      <span dir="rtl"><UmIcon icon={iconChevronRight} size={size} /></span>
+      <button type="button" onClick={() => setSize(size === 20 ? 32 : 20)}>Change icon size</button>
+    </div>
+  )
 }
 
 function StackDemo() {
@@ -377,6 +421,75 @@ function FileViewerDemo() {
     <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
       <FileViewer label="React course attachments" files={files} index={index} onIndexChange={setIndex} />
       <output>Showing file {index + 1}</output>
+    </div>
+  )
+}
+
+function QrCodeDemo() {
+  const [downloads, setDownloads] = useState(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', justifyItems: 'start' }}>
+      <QrCode value={qrSampleUrl} label="React course QR" caption="Course invite link" showDownload onDownload={() => setDownloads(n => n + 1)} />
+      <output>Downloads triggered: {downloads}</output>
+    </div>
+  )
+}
+
+function ImageGalleryDemo() {
+  const [index, setIndex] = useState(0)
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <ImageGallery label="React campus photos" items={campusGalleryItems} index={index} open={open} onIndexChange={setIndex} onOpenChange={setOpen} />
+      <output>Active image: {index + 1} ({open ? 'open' : 'closed'})</output>
+    </div>
+  )
+}
+
+function ImageCompareDemo() {
+  const [position, setPosition] = useState(50)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '36rem' }}>
+      <ImageCompare {...compareDemo} label="React room comparison" position={position} onPositionChange={setPosition} />
+      <output>Split position: {position}%</output>
+    </div>
+  )
+}
+
+function AudioPlayerDemo() {
+  const [rate, setRate] = useState(1)
+  const [marker, setMarker] = useState('Introduction')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '38rem' }}>
+      <AudioPlayer
+        src="/media/demo-lecture.wav"
+        title="React: Linear Algebra — Audio Notes"
+        subtitle="Prof. Olena Koval"
+        duration={9}
+        playbackRate={rate}
+        markers={lectureMarkers}
+        onPlaybackRateChange={setRate}
+        onMarkerSelect={m => setMarker(m.label)}
+      />
+      <output>Speed: {rate}× · Section: {marker}</output>
+    </div>
+  )
+}
+
+function VideoPlayerDemo() {
+  const [captions, setCaptions] = useState('English')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '40rem' }}>
+      <VideoPlayer
+        src="/media/demo-video.mp4"
+        poster="/media/video-poster.svg"
+        title="React: Linear Algebra — Week 1"
+        duration={9}
+        tracks={videoCaptionTracks}
+        showTranscript
+        onCaptionsChange={(enabled, track) => setCaptions(enabled && track ? track.label : 'Off')}
+      />
+      <output>Captions: {captions}</output>
     </div>
   )
 }
@@ -1269,6 +1382,86 @@ function HooksDemo() {
   )
 }
 
+function InteractionHooksDemo() {
+  const t = interactionHooksCopy()
+  const [lastEvent, setLastEvent] = useState(t.ready)
+  const rovingRef = useRef<HTMLDivElement>(null)
+  const trapRef = useRef<HTMLDivElement>(null)
+  const longPressRef = useRef<HTMLButtonElement>(null)
+  const swipeRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<HTMLButtonElement>(null)
+  const [trapActive, setTrapActive] = useState(false)
+  const [scrollLocked, setScrollLocked] = useState(false)
+  const [noticeOpen, setNoticeOpen] = useState(false)
+  const [place, setPlace] = useState({ x: 0, y: 0 })
+  // The page around this demo takes files too, so this one listens on its own element.
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  const files = { target: root ?? undefined, disabled: !root }
+
+  const selection = useRowSelection({ keys: t.subjects, disabledKeys: [t.closedSubject] })
+  useRovingFocus(rovingRef)
+  useFocusTrap(trapRef, { active: trapActive, onEscape: () => setTrapActive(false) })
+  useScrollLock(scrollLocked)
+  const viewport = useVisualViewport()
+  const longPress = useLongPress(longPressRef, { onLongPress: () => setLastEvent(t.archived) })
+  useSwipe(swipeRef, { axis: 'horizontal', onSwipe: ({ direction }) => setLastEvent(t.swiped(t.directions[direction])) })
+  const drag = useDrag(dragRef, {
+    label: t.dragName,
+    labels: t.dragLabels,
+    onEnd: ({ delta }) => {
+      setPlace(({ x, y }) => ({ x: x + delta.x, y: y + delta.y }))
+      setLastEvent(t.dropped(delta))
+    },
+  })
+  const offset = drag.dragging ? drag.delta : { x: 0, y: 0 }
+  const pageDrop = usePageDrop({ ...files, accept: 'image/*,.pdf', onDrop: dropped => setLastEvent(t.filesDropped(dropped)) })
+  usePasteImage({ ...files, onPaste: pasted => setLastEvent(t.filesPasted(pasted)) })
+  const presence = usePresence<HTMLDivElement>(noticeOpen)
+
+  return (
+    <div ref={setRoot} style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '30rem', marginBlockStart: '1rem', paddingBlockStart: '1rem', borderBlockStart: '1px solid var(--um-default-200,#e4e4e7)' }}>
+      <div role="group" aria-label={t.subjectsLabel} style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <button type="button" onClick={selection.toggleAll}>{t.selectAll}</button>
+        {t.subjects.map(key => (
+          <button
+            key={key}
+            type="button"
+            disabled={selection.isDisabled(key)}
+            aria-pressed={selection.isSelected(key)}
+            onClick={event => selection.toggle(key, { shiftKey: event.shiftKey })}
+          >
+            {selection.isSelected(key) ? '✓ ' : ''}{key}
+          </button>
+        ))}
+        <span>{t.selected(selection.selectedCount)}</span>
+      </div>
+      <div ref={rovingRef} role="toolbar" aria-label={t.toolbar} style={{ display: 'flex', gap: '0.375rem' }}>
+        <button type="button">{t.bold}</button>
+        <button type="button" disabled>{t.italic}</button>
+        <button type="button">{t.code}</button>
+      </div>
+      <div ref={trapRef} style={{ ...frameStyle, display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <button type="button" onClick={() => setTrapActive(active => !active)}>{trapActive ? t.trapOff : t.trapOn}</button>
+        <button type="button" onClick={() => setScrollLocked(locked => !locked)}>{scrollLocked ? t.lockOff : t.lockOn}</button>
+        <button ref={longPressRef} type="button">{longPress.pressing ? t.holding : t.hold}</button>
+        <button ref={dragRef} type="button" style={{ translate: `${place.x + offset.x}px ${place.y + offset.y}px` }}>{t.dragCard}</button>
+      </div>
+      <div ref={swipeRef} style={frameStyle}>{t.swipe}</div>
+      <div style={frameStyle}>{pageDrop.dragging ? t.filesOver : t.filesHint}</div>
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <button type="button" onClick={() => setNoticeOpen(open => !open)}>{noticeOpen ? t.noticeHide : t.noticeShow}</button>
+        {presence.present && (
+          <div ref={presence.ref} data-state={presence.state} style={{ ...tileStyle, animation: `var(--um-animation-appearance-${presence.state === 'closing' ? 'out' : 'in'})` }}>
+            {t.notice}
+          </div>
+        )}
+      </div>
+      <span>{t.viewport(viewport.width, viewport.height)}</span>
+      <output aria-live="polite">{lastEvent}</output>
+    </div>
+  )
+}
+
 function NaturalDateInputDemo() {
   const example = naturalDateExample()
   const [value, setValue] = useState(example.defaultValue)
@@ -1333,7 +1526,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'tree-view': return <TreeViewDemo />
     case 'transfer-list': return <TransferListDemo />
     case 'kanban': return <KanbanDemo />
-    case 'hooks': return <HooksDemo />
+    case 'hooks': return <><HooksDemo /><InteractionHooksDemo /></>
     case 'carousel': return <CarouselDemo />
     case 'diff-viewer': return <DiffViewerDemo />
     case 'line-chart': return (
@@ -1355,12 +1548,28 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'donut-chart': return <DonutChart {...workload} />
     case 'product-tour': return <ProductTourDemo />
     case 'feature-hint': return <FeatureHintDemo />
+    case 'icons': return <IconsDemo />
     case 'sparkline': return <Sparkline {...applications} dataTable />
     case 'heatmap': return <Heatmap {...roomLoad} />
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
     case 'natural-date-input': return <NaturalDateInputDemo />
+    case 'overflow-list': return <OverflowListDemo />
+    case 'container-visibility': return <ContainerVisibilityDemo />
+    case 'sticky-section': return <StickySectionDemo />
+    case 'masonry': return <MasonryDemo />
+    case 'split-tabs': return <SplitTabsDemo />
+    case 'snap-row': return <SnapRowDemo />
+    case 'auto-hide-header': return <AutoHideHeaderDemo />
+    case 'text': return <TextDemo />
+    case 'heading': return <HeadingDemo />
+    case 'visually-hidden': return <VisuallyHiddenDemo />
+    case 'qr-code': return <QrCodeDemo />
+    case 'image-gallery': return <ImageGalleryDemo />
+    case 'image-compare': return <ImageCompareDemo />
+    case 'audio-player': return <AudioPlayerDemo />
+    case 'video-player': return <VideoPlayerDemo />
     case 'confirm-popover': return <ConfirmPopoverDemo />
     case 'selection-bar': return <SelectionBarDemo />
     case 'unsaved-changes-bar': return <UnsavedChangesBarDemo />
@@ -1372,6 +1581,151 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'swipe-actions': return <SwipeActionsDemo />
     case 'pull-to-refresh': return <PullToRefreshDemo />
   }
+}
+
+function OverflowListDemo() {
+  const [selected, setSelected] = useState('None')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <OverflowList
+        label="React course topics"
+        items={overflowTopics}
+        onSelect={(_key, item) => setSelected(item.label)}
+      />
+      <output aria-live="polite">Selected: {selected}</output>
+    </div>
+  )
+}
+
+function ContainerVisibilityDemo() {
+  const [width, setWidth] = useState(520)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <label style={{ fontSize: '0.875rem' }}>
+        Width: {width}px{' '}
+        <input type="range" min={260} max={720} step={20} value={width} onChange={e => setWidth(Number(e.target.value))} />
+      </label>
+      <div style={{ inlineSize: width, maxInlineSize: '100%', padding: '0.75rem', border: '1px dashed var(--um-default-300)', borderRadius: 8 }}>
+        <ContainerVisibility above="sm"><div>Shown at &ge; 480px (above=&quot;sm&quot;)</div></ContainerVisibility>
+        <ContainerVisibility below="sm"><div>Compact below 480px (below=&quot;sm&quot;)</div></ContainerVisibility>
+      </div>
+    </div>
+  )
+}
+
+function StickySectionDemo() {
+  return (
+    <StickySection
+      label="React checkpoints"
+      maxHeight={220}
+      bordered
+      header={<strong>React Sticky Header</strong>}
+      footer={<span>Sticky Footer</span>}
+    >
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} style={{ paddingBlock: '0.5rem', display: 'flex', justifyContent: 'space-between' }}>
+          <span>Module {i + 1}</span>
+          <button type="button">Inspect {i + 1}</button>
+        </div>
+      ))}
+    </StickySection>
+  )
+}
+
+function MasonryDemo() {
+  return (
+    <Masonry minItemWidth={180} gap={12}>
+      {masonryNotes.slice(0, 4).map((note, idx) => (
+        <article key={note.title} style={{ padding: '0.75rem', border: '1px solid var(--um-divider)', borderRadius: 8 }}>
+          <strong>{idx + 1}. {note.title}</strong>
+          <p style={{ margin: '0.25rem 0 0', fontSize: '0.875rem' }}>{note.body}</p>
+        </article>
+      ))}
+    </Masonry>
+  )
+}
+
+function SplitTabsDemo() {
+  const [side, setSide] = useState<'start' | 'end'>('start')
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem', maxInlineSize: 420 }}>
+      <SplitTabs
+        startLabel="Notes"
+        endLabel="Checklist"
+        label="React split workspace"
+        breakpoint="md"
+        activeSide={side}
+        onActiveSideChange={setSide}
+        start={<input aria-label="React note" defaultValue="Draft note" style={{ inlineSize: '100%' }} />}
+        end={<input aria-label="React status" defaultValue="Ready" style={{ inlineSize: '100%' }} />}
+      />
+      <output aria-live="polite">Active side: {side}</output>
+    </div>
+  )
+}
+
+function SnapRowDemo() {
+  const [index, setIndex] = useState(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <SnapRow label="React course strip" itemWidth={200} gap={12} index={index} onIndexChange={setIndex}>
+        {snapCourseCards.map(card => (
+          <article key={card.title} style={{ padding: '0.75rem', border: '1px solid var(--um-divider)', borderRadius: 8 }}>
+            <strong>{card.title}</strong>
+            <div style={{ fontSize: '0.8125rem' }}>{card.subtitle}</div>
+          </article>
+        ))}
+      </SnapRow>
+      <output aria-live="polite">Active card: {index + 1}</output>
+    </div>
+  )
+}
+
+function AutoHideHeaderDemo() {
+  const [hidden, setHidden] = useState(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <div style={{ blockSize: 200, overflowY: 'auto', border: '1px solid var(--um-divider)', borderRadius: 8 }}>
+        <AutoHideHeader scrollTarget="nearest" threshold={40} delta={8} bordered onHiddenChange={setHidden}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <strong>React Reader</strong>
+            <button type="button">Outline</button>
+          </div>
+        </AutoHideHeader>
+        <div style={{ padding: '0.75rem' }}>
+          {Array.from({ length: 10 }, (_, i) => <p key={i}>Paragraph {i + 1}: scroll down to hide header.</p>)}
+        </div>
+      </div>
+      <output aria-live="polite">Header: {hidden ? 'hidden' : 'visible'}</output>
+    </div>
+  )
+}
+
+function TextDemo() {
+  return (
+    <div style={{ display: 'grid', gap: '0.375rem' }}>
+      <Text size="lg" weight="semibold">React Text (lg, semibold)</Text>
+      <Text size="sm" tone="muted">Secondary metadata on the same scale.</Text>
+    </div>
+  )
+}
+
+function HeadingDemo() {
+  return (
+    <div style={{ display: 'grid', gap: '0.375rem' }}>
+      <Heading level={3} size="2xl">Semantic h3 rendered at 2xl</Heading>
+      <Heading level={1} size="md" tone="muted">Semantic h1 rendered compact</Heading>
+    </div>
+  )
+}
+
+function VisuallyHiddenDemo() {
+  return (
+    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+      <VisuallyHidden focusable><a href="#react-skip">Skip to React demo</a></VisuallyHidden>
+      <button type="button"><span aria-hidden="true">&#9733;</span><VisuallyHidden>Bookmark item</VisuallyHidden></button>
+    </div>
+  )
 }
 
 export function mount(container: HTMLElement, kind: CatalogKind) {

@@ -9,7 +9,7 @@ const ruleNames = Object.keys(plugin.rules).sort()
 
 test('Oxlint loads the recommended config and reports every rule', async () => {
   const code = `import { useState } from 'react'
-import { Button, Checkbox, Modal, ModalBody } from '@umstack/remix'
+import { Button, Checkbox, Link, Modal, ModalBody } from '@umstack/remix'
 export function Example(handle) {
   let danger = false
   const warn = () => { danger = true; handle.update() }
@@ -17,6 +17,9 @@ export function Example(handle) {
     <form action="/save">
       <Button setup={{ color: danger ? 'danger' : 'primary' }}>Save</Button>
       <Button setup={{ iconOnly: true }} mix={warn}><svg /></Button>
+      <Checkbox isDisabled>Accept</Checkbox>
+      <Link href="/a"><Button setup={{ type: 'button' }}>Open</Button></Link>
+      <div style={{ color: '#ff0000' }}>Alert</div>
       <Checkbox />
       <Modal open={danger}><ModalBody>Text</ModalBody></Modal>
     </form>
@@ -26,9 +29,10 @@ export function Example(handle) {
   assert.deepEqual(diagnostics.map(({ code }) => code).sort(), ruleNames.map(name => `@umstack(${name})`))
 })
 
-test('the recommended config turns on every rule as an error', async () => {
+test('the recommended config turns on every rule, and only warns about old names and colors', async () => {
   const { rules } = JSON.parse(await packageFile('recommended.json')) as { rules: Record<string, string> }
-  assert.deepEqual(rules, Object.fromEntries(ruleNames.map(name => [`@umstack/${name}`, 'error'])))
+  assert.deepEqual(rules, Object.fromEntries(ruleNames.map(name =>
+    [`@umstack/${name}`, name === 'no-deprecated-props' || name === 'no-raw-colors' ? 'warn' : 'error'])))
 })
 
 test('the README has a section for every rule', async () => {
