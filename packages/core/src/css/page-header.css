@@ -26,6 +26,8 @@
       background: color-mix(in oklch, var(--um-background) 92%, transparent);
       backdrop-filter: blur(8px);
     }
+
+    & [hidden] { display: none; }
   }
 
   .page-header-top {

@@ -2,6 +2,7 @@
 import '@umstack/core/css/page-header'
 import { computed, ref } from 'vue'
 import {
+  acceptsSelection,
   normalizePageHeaderLevel,
   resolvePageHeaderActiveTab,
   resolvePageHeaderBreadcrumbs,
@@ -51,10 +52,7 @@ const safeBack = computed(() => safeNavigationHref(props.backHref))
 const headingTag = computed(() => `h${normalizePageHeaderLevel(props.headingLevel)}`)
 
 function handleTabClick(tab: PageHeaderTab, event: MouseEvent) {
-  if (tab.disabled) {
-    event.preventDefault()
-    return
-  }
+  if (!acceptsSelection(event, tab.disabled)) return
   if (props.activeTab === undefined) internalTab.value = tab.value
   emit('update:activeTab', tab.value)
   emit('tabSelect', tab.value, tab, event)

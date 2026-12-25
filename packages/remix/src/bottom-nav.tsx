@@ -2,6 +2,7 @@ import '@umstack/core/css/bottom-nav'
 import { on } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import {
+  acceptsSelection,
   cls,
   handleBottomNavKeyDown,
   resolveBottomNavValue,
@@ -31,10 +32,7 @@ export function BottomNav(handle: Handle<BottomNavProps>) {
     const itemValue = target.dataset.value
     const item = handle.props.items.find(entry => entry.value === itemValue)
     if (!item) return
-    if (item.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, item.disabled)) return
     if (handle.props.value === undefined) {
       internalValue = item.value
       void handle.update()

@@ -7,6 +7,7 @@ import {
   type BottomNavContractProps,
   type PageHeaderContractProps,
 } from '../../../core/test-support/app-frame-contracts.js'
+import { describe, expect, it } from 'vitest'
 import type { BottomNavItem, PageHeaderTab } from '@umstack/core'
 import type { UmAppFrame } from '../elements/um-app-frame.js'
 import type { UmBottomNav } from '../elements/um-bottom-nav.js'
@@ -104,4 +105,28 @@ pageHeaderContract('Web', async initial => {
     flush,
     destroy: () => container.remove(),
   }
+})
+
+describe('UmPageHeader', () => {
+  it('shows a badge added later and keeps focus on the back link when only the title changes', async () => {
+    const el = document.createElement('um-page-header') as UmPageHeader
+    el.setAttribute('title', 'Algorithms')
+    el.setAttribute('back-href', '#courses')
+    document.body.append(el)
+    const back = el.querySelector<HTMLAnchorElement>('.page-header-back')!
+    back.focus()
+
+    const badge = document.createElement('span')
+    badge.slot = 'badge'
+    badge.textContent = 'Draft'
+    el.append(badge)
+    await flush()
+    expect(el.querySelector('.page-header-title-row')?.contains(badge)).toBe(true)
+    expect(badge.closest('[hidden]')).toBeNull()
+
+    el.setAttribute('title', 'Data structures')
+    expect(el.querySelector('.page-header-title')?.textContent).toBe('Data structures')
+    expect(document.activeElement).toBe(back)
+    el.remove()
+  })
 })

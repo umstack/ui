@@ -2,6 +2,7 @@
   import '@umstack/core/css/bottom-nav'
   import { untrack } from 'svelte'
   import {
+    acceptsSelection,
     cls,
     handleBottomNavKeyDown,
     resolveBottomNavValue,
@@ -35,10 +36,7 @@
   }))
 
   function handleClick(item: BottomNavItem, event: MouseEvent) {
-    if (item.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, item.disabled)) return
     if (value === undefined) internalValue = item.value
     onSelect?.(item.value, item, event)
   }

@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core'
 import {
+  acceptsSelection,
   cls,
   handleBottomNavKeyDown,
   resolveBottomNavValue,
@@ -137,10 +138,7 @@ export class UmBottomNav {
   }
 
   protected onActivate(item: BottomNavItem, event: MouseEvent): void {
-    if (item.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, item.disabled)) return
     if (this.value() === undefined) this.internalValue.set(item.value)
     this.valueChange.emit(item.value)
     this.select.emit({ value: item.value, item, event })

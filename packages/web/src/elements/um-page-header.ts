@@ -1,4 +1,5 @@
 import {
+  acceptsSelection,
   normalizePageHeaderLevel,
   resolvePageHeaderActiveTab,
   resolvePageHeaderBreadcrumbs,
@@ -40,6 +41,7 @@ export class UmPageHeader extends HTMLElement {
   private _breadcrumbs: readonly PageHeaderBreadcrumb[] = []
   private _tabs: readonly PageHeaderTab[] = []
   private _renderedTabs: readonly PageHeaderTab[] | undefined
+  private _renderedTop: string | undefined
   private _internalTab: string | undefined
   private _initialized = false
   private _header: HTMLElement | undefined
@@ -168,20 +170,22 @@ export class UmPageHeader extends HTMLElement {
       else if (slot === 'badge') this._badgeSlot!.append(node)
       else this._extraSlot!.append(node)
     }
+    this._badgeSlot!.hidden = this._badgeSlot!.childNodes.length === 0
     this._actionsSlot!.hidden = this._actionsSlot!.childNodes.length === 0
     this._extraSlot!.hidden = this._extraSlot!.childNodes.length === 0
   }
 
-  private _render() {
-    const header = this._header!
-    const variant = this.getAttribute('variant') || 'bordered'
-    header.dataset.variant = variant
-    if (this.hasAttribute('sticky') && this.getAttribute('sticky') !== 'false') header.dataset.sticky = 'true'
-    else delete header.dataset.sticky
-
-    // Top row: back link + breadcrumbs
-    const topNodes: HTMLElement[] = []
+  /** Back link and breadcrumbs: rebuilt only when they change, so a new title does not take focus from a link here. */
+  private _renderTop() {
     const backHref = safeNavigationHref(this.getAttribute('back-href') ?? undefined)
+    const backLabel = this.getAttribute('back-label') || 'Back'
+    const crumbsLabel = this.getAttribute('breadcrumbs-label') || 'Breadcrumb'
+    const crumbs = resolvePageHeaderBreadcrumbs(this._breadcrumbs)
+    const key = JSON.stringify([backHref, backLabel, crumbsLabel, crumbs])
+    if (key === this._renderedTop) return
+    this._renderedTop = key
+
+    const topNodes: HTMLElement[] = []
     if (backHref) {
       const back = document.createElement('a')
       back.className = 'page-header-back'
@@ -196,14 +200,13 @@ export class UmPageHeader extends HTMLElement {
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
       path.setAttribute('d', 'M19 12H5M12 19l-7-7 7-7')
       svg.appendChild(path)
-      back.append(svg, document.createTextNode(this.getAttribute('back-label') || 'Back'))
+      back.append(svg, document.createTextNode(backLabel))
       topNodes.push(back)
     }
 
-    const crumbs = resolvePageHeaderBreadcrumbs(this._breadcrumbs)
     if (crumbs.length > 0) {
       const nav = document.createElement('nav')
-      nav.setAttribute('aria-label', this.getAttribute('breadcrumbs-label') || 'Breadcrumb')
+      nav.setAttribute('aria-label', crumbsLabel)
       const ol = document.createElement('ol')
       ol.className = 'page-header-breadcrumbs'
       crumbs.forEach(crumb => {
@@ -238,6 +241,16 @@ export class UmPageHeader extends HTMLElement {
     }
     this._top!.replaceChildren(...topNodes)
     this._top!.hidden = topNodes.length === 0
+  }
+
+  private _render() {
+    const header = this._header!
+    const variant = this.getAttribute('variant') || 'bordered'
+    header.dataset.variant = variant
+    if (this.hasAttribute('sticky') && this.getAttribute('sticky') !== 'false') header.dataset.sticky = 'true'
+    else delete header.dataset.sticky
+
+    this._renderTop()
 
     // Heading + subtitle
     const level = normalizePageHeaderLevel(Number(this.getAttribute('heading-level') || 1))
@@ -246,8 +259,7 @@ export class UmPageHeader extends HTMLElement {
     const h = document.createElement(`h${level}`)
     h.className = 'page-header-title'
     h.textContent = this.getAttribute('title') || ''
-    titleRow.appendChild(h)
-    if (this._badgeSlot!.childNodes.length > 0) titleRow.appendChild(this._badgeSlot!)
+    titleRow.append(h, this._badgeSlot!)
 
     const headingNodes: HTMLElement[] = [titleRow]
     const subtitle = this.getAttribute('subtitle')
@@ -306,10 +318,7 @@ export class UmPageHeader extends HTMLElement {
           control.appendChild(badge)
         }
         control.addEventListener('click', event => {
-          if (view.disabled) {
-            event.preventDefault()
-            return
-          }
+          if (!acceptsSelection(event, view.disabled)) return
           if (!this.hasAttribute('active-tab')) {
             this._internalTab = view.tab.value
             this._syncActiveTab()

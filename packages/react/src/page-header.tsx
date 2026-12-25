@@ -1,5 +1,6 @@
 import '@umstack/core/css/page-header'
 import {
+  acceptsSelection,
   cls,
   normalizePageHeaderLevel,
   resolvePageHeaderActiveTab,
@@ -60,10 +61,7 @@ export function PageHeader({
   const level = normalizePageHeaderLevel(headingLevel)
 
   const handleTabClick = (tab: PageHeaderTab, event: MouseEvent<HTMLElement>) => {
-    if (tab.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, tab.disabled)) return
     if (!isTabControlled) setInternalTab(tab.value)
     onTabSelect?.(tab.value, tab, event.nativeEvent)
   }

@@ -12,4 +12,8 @@ describe('app navigation styles', () => {
   it.each(files)('%s takes its motion from the shared tokens', name => {
     expect(read(name).match(/(?:transition|animation)[-a-z]*:[^;]*?\b[1-9][\d.]*m?s\b/g)).toBeNull()
   })
+
+  it.each(['app-frame', 'page-header'])('%s keeps its empty parts hidden', name => {
+    expect(read(name)).toMatch(/\[hidden\][^{]*\{\s*display: none/)
+  })
 })

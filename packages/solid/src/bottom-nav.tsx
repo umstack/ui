@@ -2,6 +2,7 @@ import '@umstack/core/css/bottom-nav'
 import { createSignal, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import {
+  acceptsSelection,
   cls,
   handleBottomNavKeyDown,
   resolveBottomNavValue,
@@ -23,10 +24,7 @@ export function BottomNav(props: BottomNavProps) {
   const activeValue = () => resolveBottomNavValue(props.items, props.value, internalValue())
 
   const handleActivate = (item: BottomNavItem, event: MouseEvent) => {
-    if (item.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, item.disabled)) return
     if (untrack(() => props.value) === undefined) setInternalValue(item.value)
     untrack(() => props.onSelect)?.(item.value, item, event)
   }

@@ -2,6 +2,7 @@
   import '@umstack/core/css/page-header'
   import { untrack } from 'svelte'
   import {
+    acceptsSelection,
     cls,
     normalizePageHeaderLevel,
     resolvePageHeaderActiveTab,
@@ -42,10 +43,7 @@
   const headingTag = $derived(`h${normalizePageHeaderLevel(headingLevel)}`)
 
   function handleTabClick(tab: PageHeaderTab, event: MouseEvent) {
-    if (tab.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, tab.disabled)) return
     if (activeTab === undefined) internalTab = tab.value
     onTabSelect?.(tab.value, tab, event)
   }

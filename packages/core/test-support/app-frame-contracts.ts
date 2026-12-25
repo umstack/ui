@@ -205,6 +205,20 @@ export function bottomNavContract(
       expect(document.activeElement).toBe(moreBtn)
     })
 
+    it('stays on the current item when a link opens in a new tab', async () => {
+      const onSelect = vi.fn()
+      view = await mount({ items: sampleBottomNavItems, defaultValue: 'home', onSelect })
+      await view.flush()
+
+      const courses = view.container.querySelector<HTMLElement>('a[href="#courses"]')!
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true })
+      courses.dispatchEvent(click)
+      await view.flush()
+      expect(click.defaultPrevented).toBe(false)
+      expect(onSelect).not.toHaveBeenCalled()
+      expect(courses.getAttribute('aria-current')).toBeNull()
+    })
+
     it('honors controlled value', async () => {
       const onSelect = vi.fn((_v: string, _item: BottomNavItem, event: Event) => event.preventDefault())
       view = await mount({ items: sampleBottomNavItems, value: 'home', onSelect })
@@ -298,6 +312,13 @@ export function pageHeaderContract(
       expect(onTabSelect).toHaveBeenCalledWith('students', sampleHeaderTabs[1], expect.any(Event))
       expect(studentsTab.getAttribute('aria-current')).toBe('page')
       expect(overviewTab.getAttribute('aria-current')).toBeNull()
+
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true })
+      overviewTab.dispatchEvent(click)
+      await view.flush()
+      expect(click.defaultPrevented).toBe(false)
+      expect(onTabSelect).toHaveBeenCalledTimes(1)
+      expect(studentsTab.getAttribute('aria-current')).toBe('page')
     })
   })
 }

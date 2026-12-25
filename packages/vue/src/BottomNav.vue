@@ -2,6 +2,7 @@
 import '@umstack/core/css/bottom-nav'
 import { computed, ref } from 'vue'
 import {
+  acceptsSelection,
   handleBottomNavKeyDown,
   resolveBottomNavValue,
   safeNavigationHref,
@@ -31,10 +32,7 @@ const internalValue = ref<string | undefined>(props.defaultValue)
 const activeValue = computed(() => resolveBottomNavValue(props.items, props.value, internalValue.value))
 
 function handleClick(item: BottomNavItem, event: MouseEvent) {
-  if (item.disabled) {
-    event.preventDefault()
-    return
-  }
+  if (!acceptsSelection(event, item.disabled)) return
   if (props.value === undefined) internalValue.value = item.value
   emit('update:value', item.value)
   emit('select', item.value, item, event)

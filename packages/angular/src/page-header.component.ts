@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core'
 import {
+  acceptsSelection,
   cls,
   normalizePageHeaderLevel,
   resolvePageHeaderActiveTab,
@@ -188,10 +189,7 @@ export class UmPageHeader {
   protected readonly tabViews = computed(() => resolvePageHeaderTabs(this.tabs(), this.resolvedTab()))
 
   protected onTabClick(tab: PageHeaderTab, event: MouseEvent): void {
-    if (tab.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, tab.disabled)) return
     if (this.activeTab() === undefined) this.internalTab.set(tab.value)
     this.activeTabChange.emit(tab.value)
     this.tabSelect.emit({ value: tab.value, tab, event })

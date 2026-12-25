@@ -1,4 +1,5 @@
 import {
+  acceptsSelection,
   handleBottomNavKeyDown,
   resolveBottomNavValue,
   safeNavigationHref,
@@ -189,10 +190,7 @@ export class UmBottomNav extends HTMLElement {
       control.prepend(iconWrap, labelSpan)
 
       control.addEventListener('click', event => {
-        if (disabled) {
-          event.preventDefault()
-          return
-        }
+        if (!acceptsSelection(event, disabled)) return
         if (!this.hasAttribute('value')) {
           this._internalValue = item.value
           this._syncActive()

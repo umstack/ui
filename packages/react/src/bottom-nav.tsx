@@ -1,5 +1,6 @@
 import '@umstack/core/css/bottom-nav'
 import {
+  acceptsSelection,
   cls,
   handleBottomNavKeyDown,
   resolveBottomNavValue,
@@ -34,10 +35,7 @@ export function BottomNav({
   const activeValue = resolveBottomNavValue(items, value, internalValue)
 
   const handleActivate = (item: BottomNavItem, event: MouseEvent<HTMLElement>) => {
-    if (item.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, item.disabled)) return
     if (!isControlled) setInternalValue(item.value)
     onSelect?.(item.value, item, event.nativeEvent)
   }

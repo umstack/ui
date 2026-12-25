@@ -2,6 +2,7 @@ import '@umstack/core/css/page-header'
 import { on } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import {
+  acceptsSelection,
   cls,
   normalizePageHeaderLevel,
   resolvePageHeaderActiveTab,
@@ -50,10 +51,7 @@ export function PageHeader(handle: Handle<PageHeaderProps>) {
     if (!target) return
     const tab = handle.props.tabs?.find(entry => entry.value === target.dataset.value)
     if (!tab) return
-    if (tab.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, tab.disabled)) return
     if (handle.props.activeTab === undefined) {
       internalTab = tab.value
       void handle.update()

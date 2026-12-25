@@ -2,6 +2,7 @@ import '@umstack/core/css/page-header'
 import { createSignal, For, omit, Show, Switch, Match, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import {
+  acceptsSelection,
   cls,
   normalizePageHeaderLevel,
   resolvePageHeaderActiveTab,
@@ -45,10 +46,7 @@ export function PageHeader(props: PageHeaderProps) {
   const level = () => normalizePageHeaderLevel(props.headingLevel)
 
   const handleTabClick = (tab: PageHeaderTab, event: MouseEvent) => {
-    if (tab.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, tab.disabled)) return
     if (untrack(() => props.activeTab) === undefined) setInternalTab(tab.value)
     untrack(() => props.onTabSelect)?.(tab.value, tab, event)
   }
