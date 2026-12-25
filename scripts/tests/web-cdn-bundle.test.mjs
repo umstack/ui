@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
@@ -24,7 +25,7 @@ function createPlainHtmlDom(bodyHtml, options = {}) {
   return new JSDOM(
     `<!doctype html>
     <html lang="uk">
-      <head><meta charset="utf-8"><title>CDN test</title></head>
+      <head><meta charset="utf-8"><title>CDN test</title>${options.head ?? ''}</head>
       <body>
         ${bodyHtml}
         <script${nonceAttr}>${bundle}</script>
@@ -34,6 +35,7 @@ function createPlainHtmlDom(bodyHtml, options = {}) {
     {
       runScripts: 'dangerously',
       url: 'https://example.test/',
+      beforeParse: options.beforeParse,
     },
   )
 }
@@ -73,6 +75,61 @@ describe('@umstack/web one-file CDN bundle (Item 714)', () => {
     } finally {
       dom.window.close()
     }
+  })
+
+  it('keeps one toast queue when loaded twice, so a page can still show toasts', () => {
+    const dom = createPlainHtmlDom('<um-toaster></um-toaster>', { loadTwice: true })
+    try {
+      dom.window.Umstack.defaultToastQueue.add({ title: 'Збережено' })
+      assert.match(dom.window.document.querySelector('um-toaster').textContent, /Збережено/)
+    } finally {
+      dom.window.close()
+    }
+  })
+
+  it('lets the styles of the page win over the bundled ones', () => {
+    const dom = createPlainHtmlDom('', { head: '<style id="page">@layer base { :root { --um-primary: hotpink } }</style>' })
+    try {
+      const styles = [...dom.window.document.querySelectorAll('style')]
+      assert.deepEqual(styles.map(style => style.id), ['', 'page'])
+    } finally {
+      dom.window.close()
+    }
+  })
+
+  it('adopts the styles when the security policy of the page blocks a style element', () => {
+    // jsdom has no CSP. Browsers leave `sheet` empty on a style element that the policy blocked.
+    const dom = createPlainHtmlDom('', {
+      beforeParse(window) {
+        Object.defineProperty(window.HTMLStyleElement.prototype, 'sheet', { get: () => null })
+      },
+    })
+    try {
+      const { adoptedStyleSheets } = dom.window.document
+      assert.equal(adoptedStyleSheets.length, 1)
+      assert.ok(adoptedStyleSheets[0].cssRules.length > 0)
+      assert.equal(dom.window.document.querySelectorAll('style').length, 0)
+    } finally {
+      dom.window.close()
+    }
+  })
+
+  it('needs no eval and writes no inline style attribute, which a strict policy forbids', () => {
+    const bundle = loadBundle()
+    assert.doesNotMatch(bundle, /\beval\(|new Function\(/)
+    assert.doesNotMatch(bundle, /setAttribute\(\s*[`'"]style|<[a-z][^<>]*\sstyle=/)
+  })
+
+  it('has minified styles, keeps the license notices, and records its integrity value', () => {
+    const bundle = loadBundle()
+    assert.match(bundle.slice(0, 5000), /Copyright \(c\) 2020 Next UI Inc\.[\s\S]*Permission is hereby granted/)
+    assert.match(bundle.slice(0, 5000), /@internationalized\/date[\s\S]*Apache-2\.0/)
+    assert.doesNotMatch(bundle, /Full colors keep color-mix/)
+
+    const { file, integrity, bytes } = JSON.parse(readFileSync(resolve(cdnBundlePath, '../umstack.cdn.integrity.json'), 'utf8'))
+    assert.equal(file, 'umstack.cdn.js')
+    assert.equal(bytes, Buffer.byteLength(bundle))
+    assert.equal(integrity, `sha384-${createHash('sha384').update(bundle).digest('base64')}`)
   })
 
   it('is idempotent when loaded twice on the same plain HTML page', () => {
