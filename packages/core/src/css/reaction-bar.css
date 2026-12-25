@@ -25,7 +25,7 @@
     line-height: 1.25;
     cursor: pointer;
     user-select: none;
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+    transition: background-color var(--um-motion-fast) ease, border-color var(--um-motion-fast) ease, color var(--um-motion-fast) ease, transform 120ms ease;
 
     .reaction-bar[data-size="sm"] & {
       min-block-size: 1.625rem;
@@ -85,7 +85,7 @@
     font: inherit;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    transition: background-color var(--um-motion-fast) ease, border-color var(--um-motion-fast) ease, color var(--um-motion-fast) ease;
 
     .reaction-bar[data-size="sm"] & {
       min-inline-size: 1.625rem;
@@ -185,7 +185,7 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 150ms ease, visibility 150ms ease;
+    transition: opacity var(--um-motion-fast) ease, visibility var(--um-motion-fast) ease;
   }
 
   .reaction-chip-wrapper:not([data-dismissed]):is(:hover, :has(:focus-visible)) > .reaction-chip-tooltip {

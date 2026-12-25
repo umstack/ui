@@ -78,7 +78,7 @@
     inline-size: var(--meter-value, 0%);
     block-size: 100%;
     background-color: var(--meter-color);
-    transition: inline-size 300ms ease, background-color 200ms ease;
+    transition: inline-size var(--um-motion-slow) ease, background-color var(--um-motion-normal) ease;
 
     .meter:not([data-radius]) &,
     .meter[data-radius="full"] & { border-radius: 9999px; }
