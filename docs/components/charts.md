@@ -1,22 +1,53 @@
 # Charts
 
-LineChart, BarChart, DonutChart, Heatmap, CalendarHeatmap, and Sparkline are exported from the root and `./chart` subpath of all seven adapters (with the `Um` prefix in Web and Angular). They share `@umstack/core/css/chart` and have no charting dependency.
+LineChart, BarChart, AreaChart, ComboChart, SmallMultiples, DonutChart, Heatmap, CalendarHeatmap, and Sparkline are exported from the root and `./chart` subpath of all seven adapters (with the `Um` prefix in Web and Angular). They share `@umstack/core/css/chart` and have no charting dependency.
 
-Core's `lineChartView`, `barChartView`, `donutChartView`, `heatmapView`, and `calendarHeatmapView` turn the options into one complete description: axis, SVG paths, legend, data table, and the text for each point. `ChartController` handles the pointer, keyboard focus, dismissal, and width. Adapters only render that description, so do not compute geometry or text in an adapter. `sparklineView` returns a smaller description without a controller.
+Core's `lineChartView`, `barChartView`, `areaChartView`, `comboChartView`, `donutChartView`, `heatmapView`, and `calendarHeatmapView` turn options into one complete `ChartView` description: axis, SVG paths, legend, data table, and the text for each point. `smallMultiplesView` computes one shared domain across several panels and builds one `ChartView` per panel. `ChartController` handles the pointer, keyboard focus, dismissal, and width. Adapters only render that description, so do not compute geometry or text in an adapter. `sparklineView` returns a smaller description without a controller.
 
 ## Data
 
 | Case | Result |
 | --- | --- |
-| Missing value (`null`, `undefined`, `NaN`, infinity) | The line breaks and the bar is absent. The readout and table say “No data”. A point between two gaps keeps its marker. |
-| Zero in a bar chart | No visible bar; the readout and table show `0`. |
-| Negative value | Bars and lines cross the zero baseline. A donut item gets no slice or share, but stays in the legend and table. |
+| Missing value (`null`, `undefined`, `NaN`, infinity) | The line or area breaks and the bar is absent. In stacked bars it contributes `0` to the stack; in 100%-stacked bars it takes no share. The readout and table say “No data”. A point between two gaps keeps its marker. |
+| Zero in a bar chart | No visible bar; the readout and table show `0` (and `0%` in 100%-stacked bars when the category has positive values). |
+| Negative value | Grouped bars and lines cross the zero baseline. Stacked bars and stacked areas diverge from zero: positive values stack upward and negative values stack downward so segments never overlap. In 100%-stacked bars and donuts, negative values get no bar/slice and no share (`–`), while staying in the legend, readout, and data table. |
 | More values than categories | The extra positions are numbered. |
 | No values at all | A visible “No data to display” message and no Tab stop. A chart that already has the focus keeps it while data reloads. |
 | Long category names | The axis skips, then shortens names. The readout and table keep them complete. |
 | More than eight series | Later series are neutral gray and differ by marker or texture only. Shapes repeat after sixteen, so group small series before that. |
 
-The value axis starts at zero. LineChart accepts `zeroBaseline={false}` (`zero-baseline="false"` in Web) to fit the data; bars always start at zero.
+The value axis starts at zero. LineChart and unstacked AreaChart accept `zeroBaseline={false}` (`zero-baseline="false"` in Web) to fit the data; bars and stacked areas always include zero.
+
+## Stacked bars, area charts, and combo charts
+
+- **BarChart `layout`** (`'grouped' | 'stacked' | 'percent'`, default `'grouped'`):
+  - `'stacked'` diverges positive sums upward and negative sums downward from zero, rounds only the outermost end of each stack, and adds a `Total` column and readout entry when there are multiple series.
+  - `'percent'` scales each category's positive values to `0%–100%` (scaling by the largest value to stay finite on huge numbers). Negative and missing values take no share (`–`) and draw no bar, while their raw values remain in the readout and table. When no positive value exists in any category, the chart shows “No data to display” while keeping the table.
+- **AreaChart**: draws translucent fills (`data-kind="area"`), textures for series past the first, top lines, and markers. Set `stacked` to stack areas cumulatively around zero with `Total` in the readout and table. Gaps break both polygons and lines; isolated points keep their marker.
+- **ComboChart**: combines `type: 'bar'` and `type: 'line'` series in one chart, drawing bars behind lines.
+  - Uses **one shared left value axis by default**.
+  - When any series sets `axis: 'secondary'`, a right value axis is drawn with its own ticks and optional `formatSecondaryValue`. Both axes are always clearly labelled at the top of the plot (`primaryAxisLabel` / `secondaryAxisLabel`, falling back to the series name or `labels.primaryAxis` / `labels.secondaryAxis`) and named in the image summary, legend, and table.
+
+## Target lines and marked ranges
+
+All cartesian charts (`LineChart`, `BarChart`, `AreaChart`, `ComboChart`, and `SmallMultiples`) accept:
+
+- `targets`: `{ label, value, axis?, color? }[]` — horizontal dashed reference lines drawn above data marks.
+- `ranges`: `{ label, from, to, axis?, color? }[]` — shaded, dashed-outline bands drawn behind data marks (`from` and `to` may be in either order).
+
+Finite targets and ranges widen the automatic value scale so they never clip (in `layout="percent"`, pass fractions in `0..1`, e.g. `0.5` for `50%`). Every target line and marked range is named with its formatted value or bounds in **the legend, the point readout (`aria-valuetext` and tooltip), and the data table**.
+
+## Several small charts with one scale
+
+- Every cartesian chart accepts optional `min` and `max` bounds (data outside them widens the axis) for manual synchronization using `sharedChartDomain`.
+- `SmallMultiples` renders a responsive CSS grid of `line`, `bar`, or `area` panels sharing one automatically computed domain (`sharedChartDomain`), consistent series colors by series name, and a single hoisted legend when all panels share the same series. Each panel mounts its own native range input, controller, and data table.
+
+## Comparison with the previous period
+
+All cartesian charts accept `comparison: { label?, series, categories? }`, aligned by position with `categories` and `series`:
+
+- Previous-period series inherit their paired series' palette slot and render with a distinct non-color cue: dashed strokes and hollow markers (`comparison-line`, `comparison-marker`) for lines/areas, and outlined tinted bars (`comparison-bar`) paired beside current bars.
+- The readout (`aria-valuetext` and tooltip) and data table report the current value, previous-period value, and signed difference with relative percentage change (`diff / |previous|`, omitting percentage when `previous === 0` or either value is missing).
 
 ## Heatmaps
 
@@ -51,6 +82,20 @@ A sparkline is one image named with its label and a summary (count, extremes, fi
 - Give rows that readers compare the same `min` and `max`.
 - CSS sizes it: set `--sparkline-width` (6rem) and `--sparkline-height` (1.5rem) on it or on a parent. It draws the same on a server and in the browser.
 
+## Extension points (for future chart types)
+
+Future chart groups (scatter, histogram, gauge, funnel, treemap, zoom, export) extend the same `ChartView` + `ChartController` + `@umstack/core/css/chart` pipeline instead of starting a second system:
+
+- **Composable primitives in `packages/core/src/chart.ts`** (re-exported from `@umstack/core` where public):
+  - `chartTicks(min, max, target)` and `createValueScale(options)` compute rounded ticks, truncated labels, and finite overflow-safe `y(value)` projections (including shared `explicitMin`/`explicitMax` and `fixedPercent`).
+  - `stackSeries(rows, count, mode)` computes diverging `'stacked'` or positive-only `'percent'` segments and totals.
+  - `buildAnnotations(targets, ranges, context)` emits `behindMarks`, `aboveMarks`, `legend`, `readoutRows`, `readoutText`, and `tableColumns` for any cartesian view.
+  - `compareValue(current, previous, formats)` computes signed absolute and percentage differences.
+  - `sharedChartDomain(panels, options)` computes unified bounds across panels.
+  - `chartIdentities(colors)`, `ChartTextures`, `markerPath(shape, x, y, radius)`, `categoryAxis`, `numberFormats`, `frame`, `resolveLabels`, `safeId`, and `emptyPoint` provide shared identity, formatting, and frame plumbing.
+- **Rendering contract**: `ChartFrame` in all seven adapters renders any `ChartView` automatically—adding a new `ChartMark['kind']` only requires adding CSS rules (including `@media (forced-colors: active)`) in `packages/core/src/css/chart.css`.
+- **Zoom and export hooks**: because every chart emits a pure `ChartView` (with `width`, `height`, `patterns`, `grid`, `marks`, `axis`, `table`), zoom can wrap/slice the data or scale bounds passed into the view function, and SVG/PNG/CSV export can serialize `ChartView` directly without touching framework internals.
+
 ## Accessibility
 
 - `label` is required. It names the figure and is the visible title; `hideLabel` hides it visually only.
@@ -58,7 +103,7 @@ A sparkline is one image named with its label and a summary (count, extremes, fi
 - A native range input covers the plot. Tab reaches it once, arrow keys, Home, and End move between categories or slices, and `aria-valuetext` speaks every series at that point. It belongs to no form and its input events do not leave the chart.
 - Pointer movement and a tap show the same readout. Escape, a press elsewhere, or leaving the chart hides it, and Escape does not also close a surrounding dialog. The pointer can rest on the readout; on a dense chart it may move to the next value first, so use the arrow keys or the table there.
 - “Data table” is a native disclosure with a captioned table of all values.
-- Series differ by marker shape (lines) or texture (bars, donut) in addition to color. In forced colors, marks use system colors and these shapes alone identify the series.
+- Series differ by marker shape (lines), texture (bars, areas, donut), dash pattern (targets, comparison lines), or outline (comparison bars) in addition to color. In forced colors, marks use system colors and these shapes alone identify the series.
 - Charts have no entrance or update animation, so reduced motion needs no special handling.
 
 The plot is always left to right, also in a right-to-left page, so the arrow keys match what is drawn.
@@ -71,7 +116,7 @@ The plot is always left to right, also in a right-to-left page, so the arrow key
 
 | Adapter | Server rendering |
 | --- | --- |
-| React, Vue | Tested, including hydration without a mismatch. |
+| React, Vue | Tested, including hydration without a mismatch (including AreaChart, ComboChart, SmallMultiples, stacked bars, annotations, and period comparison). |
 | Remix | Tested: the server and client draw the same paths. |
 | Svelte | Works from the packaged source; hydration has no test. |
 | Solid | The published build targets the browser, so no `@umstack/solid` component renders on a server. |
@@ -80,4 +125,4 @@ The plot is always left to right, also in a right-to-left page, so the arrow key
 
 The server draws at 640 pixels, and the browser redraws at the measured width after mounting. The height never changes, so the page does not shift. Numbers use `en-US` unless `locale` is set; the browser's own locale is never used, because it could differ from the server. `labels` replaces every built-in string, and `formatValue` the number format.
 
-In Web, `categories`, `series`, and `items` accept a JSON attribute or a property, and a property wins until it is set to `undefined`. `labels` and `formatValue` are properties.
+In Web, `categories`, `series`, `items`, `targets`, `ranges`, `comparison`, and `panels` accept a JSON attribute or a property, and a property wins until it is set to `undefined`. `labels`, `formatValue`, and `formatSecondaryValue` are properties.
