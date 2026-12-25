@@ -37,12 +37,12 @@ describe('observeSwipe', () => {
     expect(onSwipe.mock.calls[0]![0].direction).toBe('left')
     expect(onSwipe.mock.calls[0]![0].distance).toBe(80)
 
-    // Vertical scroll gesture must cancel swipe tracking without firing onSwipe
+    // Vertical scroll gesture locks onto scroll during pointermove and must not fire swipe even if the pointer later drifts horizontally
     area.dispatchEvent(pointerEvent('pointerdown', { clientX: 100, clientY: 100, timeStamp: 300 }))
     document.dispatchEvent(pointerEvent('pointermove', { clientX: 104, clientY: 130, timeStamp: 340 }))
-    document.dispatchEvent(pointerEvent('pointerup', { clientX: 160, clientY: 220, timeStamp: 400 }))
-    expect(onSwipe).toHaveBeenCalledTimes(1)
     expect(onSwipeCancel).toHaveBeenCalledTimes(1)
+    document.dispatchEvent(pointerEvent('pointerup', { clientX: 260, clientY: 140, timeStamp: 400 }))
+    expect(onSwipe).toHaveBeenCalledTimes(1)
 
     stop()
   })
