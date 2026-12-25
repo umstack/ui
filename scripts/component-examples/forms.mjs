@@ -163,6 +163,31 @@ export const examples = [
     markup: '<DatePicker label="Booking date" name="booking" min="2026-09-10" max="2026-10-20" required></DatePicker>',
   },
   {
+    components: ['month-picker'],
+    notes: 'The value and submitted form field are a plain ISO year-month string (YYYY-MM). Set min, max, and unavailableMonths with plain year-month or ISO date strings; pass translated labels when the page is not in English.',
+    markup: '<MonthPicker label="Billing month" name="month" locale="uk-UA" defaultValue="2026-09" min="2026-01" max="2027-12" clearable required></MonthPicker>',
+  },
+  {
+    components: ['week-picker'],
+    notes: 'The value and submitted form field are an ISO 8601 week string (YYYY-Www), while the calendar grid follows the first weekday of the locale (or firstDayOfWeek). Bounds and unavailableWeeks accept ISO week strings.',
+    markup: '<WeekPicker label="Sprint week" name="week" locale="uk-UA" defaultValue="2026-W53" clearable required></WeekPicker>',
+  },
+  {
+    components: ['duration-field'],
+    notes: 'Submits canonical ISO 8601 duration (PT1H30M) under name and whole minutes (90) under minutesName. Bounds accept ISO 8601 strings or numbers of minutes.',
+    markup: '<DurationField label="Lesson duration" name="duration" minutesName="minutes" defaultValue="PT1H30M" min="PT15M" max="PT8H" step={15} clearable required></DurationField>',
+  },
+  {
+    components: ['working-hours'],
+    notes: 'Manages a seven-day schedule with breaks, closed days, copy-to-other-days, overnight shifts past midnight, and automatic same-day and cross-midnight overlap validation. Submits canonical JSON under name.',
+    markup: '<WorkingHours label="Clinic hours" name="hours" locale="uk-UA" required></WorkingHours>',
+  },
+  {
+    components: ['repeat-rule'],
+    notes: 'Produces an RFC 5545 RRULE string for the supported subset (FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT), displays a localized readable sentence, and previews the next five plain calendar dates starting from startDate.',
+    markup: '<RepeatRule label="Lecture recurrence" name="rrule" locale="uk-UA" startDate="2026-01-05" defaultValue="FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;UNTIL=20260630" required></RepeatRule>',
+  },
+  {
     components: ['search-input'],
     notes: 'Add a visible search label and a name so the query participates in form submission. Use the debounced search callback for suggestions and the immediate value callback if the UI needs to reflect edits as they occur.',
     markup: '<SearchInput label="Search courses" name="query" placeholder="Course title" debounceMs={250}></SearchInput>',

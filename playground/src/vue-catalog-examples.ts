@@ -22,6 +22,12 @@ import { MaskedInput } from '@umstack/vue/masked-input'
 import { SignaturePad } from '@umstack/vue/signature-pad'
 import { PhoneField } from '@umstack/vue/phone-field'
 import { MoneyField } from '@umstack/vue/money-field'
+import { MonthPicker } from '@umstack/vue/month-picker'
+import { WeekPicker } from '@umstack/vue/week-picker'
+import { DurationField } from '@umstack/vue/duration-field'
+import { WorkingHours } from '@umstack/vue/working-hours'
+import { RepeatRule } from '@umstack/vue/repeat-rule'
+import { dateFieldsExample } from './date-fields-example-data'
 import { DateInput } from '@umstack/vue/date-input'
 import { MultiAutocomplete } from '@umstack/vue/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
@@ -252,6 +258,13 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const sampleFiles = kind === 'file-viewer' ? createSampleFiles() : []
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
+  const dateFields = dateFieldsExample()
+  const monthValue = ref(dateFields.month.defaultValue)
+  const weekValue = ref(dateFields.week.defaultValue)
+  const durationValue = ref(dateFields.duration.defaultValue)
+  const durationMinutes = ref<number | null>(90)
+  const workingHoursValue = ref(dateFields.workingHours.defaultValue)
+  const repeatRuleValue = ref(dateFields.repeatRule.defaultValue)
   const accent = ref(defaultAccent)
   const iban = ref('')
   const ibanShown = ref('')
@@ -1052,6 +1065,58 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             },
           }),
           h('output', { 'aria-live': 'polite' }, result.value || `Page ${page.value} of 12`),
+        ])
+      }
+
+      if (kind === 'month-picker') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h(MonthPicker, {
+            name: 'month', label: `Vue: ${dateFields.month.label}`, locale: dateFields.locale, labels: dateFields.month.labels,
+            value: monthValue.value, min: dateFields.month.min, max: dateFields.month.max, clearable: true,
+            onValueChange: (next: string) => { monthValue.value = next },
+          }),
+          h('output', { 'aria-live': 'polite' }, `Value: ${monthValue.value || '—'}`),
+        ])
+      }
+      if (kind === 'week-picker') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h(WeekPicker, {
+            name: 'week', label: `Vue: ${dateFields.week.label}`, locale: dateFields.locale, labels: dateFields.week.labels,
+            value: weekValue.value, min: dateFields.week.min, max: dateFields.week.max, clearable: true,
+            onValueChange: (next: string) => { weekValue.value = next },
+          }),
+          h('output', { 'aria-live': 'polite' }, `Week: ${weekValue.value || '—'}`),
+        ])
+      }
+      if (kind === 'duration-field') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(DurationField, {
+            name: 'duration', minutesName: 'minutes', label: `Vue: ${dateFields.duration.label}`, labels: dateFields.duration.labels,
+            value: durationValue.value, step: dateFields.duration.step, clearable: true,
+            onValueChange: (next: string, mins: number | null) => { durationValue.value = next; durationMinutes.value = mins },
+          }),
+          h('output', { 'aria-live': 'polite' }, `ISO: ${durationValue.value || '—'} · min: ${durationMinutes.value ?? '—'}`),
+        ])
+      }
+      if (kind === 'working-hours') {
+        const openDays = Object.values(workingHoursValue.value).filter(d => !d.closed).length
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:36rem' }, [
+          h(WorkingHours, {
+            name: 'hours', label: `Vue: ${dateFields.workingHours.label}`, locale: dateFields.locale, labels: dateFields.workingHours.labels,
+            value: workingHoursValue.value,
+            onValueChange: (next: typeof workingHoursValue.value) => { workingHoursValue.value = next },
+          }),
+          h('output', { 'aria-live': 'polite' }, `Open days: ${openDays} / 7`),
+        ])
+      }
+      if (kind === 'repeat-rule') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:34rem' }, [
+          h(RepeatRule, {
+            name: 'rrule', label: `Vue: ${dateFields.repeatRule.label}`, locale: dateFields.locale,
+            startDate: dateFields.repeatRule.startDate, value: repeatRuleValue.value,
+            onValueChange: (next: string) => { repeatRuleValue.value = next },
+          }),
+          h('output', { 'aria-live': 'polite' }, `RRULE: ${repeatRuleValue.value}`),
         ])
       }
 

@@ -24,6 +24,12 @@ import { MaskedInput } from '@umstack/react/masked-input'
 import { SignaturePad } from '@umstack/react/signature-pad'
 import { PhoneField } from '@umstack/react/phone-field'
 import { MoneyField } from '@umstack/react/money-field'
+import { MonthPicker } from '@umstack/react/month-picker'
+import { WeekPicker } from '@umstack/react/week-picker'
+import { DurationField } from '@umstack/react/duration-field'
+import { WorkingHours } from '@umstack/react/working-hours'
+import { RepeatRule } from '@umstack/react/repeat-rule'
+import { dateFieldsExample } from './date-fields-example-data'
 import { DateInput } from '@umstack/react/date-input'
 import { MultiAutocomplete } from '@umstack/react/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/react/checkbox-group'
@@ -1092,7 +1098,69 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
+    case 'month-picker': return <MonthPickerDemo />
+    case 'week-picker': return <WeekPickerDemo />
+    case 'duration-field': return <DurationFieldDemo />
+    case 'working-hours': return <WorkingHoursDemo />
+    case 'repeat-rule': return <RepeatRuleDemo />
   }
+}
+
+function MonthPickerDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = useState(ex.month.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <MonthPicker name="month" label={`React: ${ex.month.label}`} locale={ex.locale} labels={ex.month.labels} value={value} min={ex.month.min} max={ex.month.max} clearable onValueChange={setValue} />
+      <output aria-live="polite">Value: {value || '—'}</output>
+    </div>
+  )
+}
+
+function WeekPickerDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = useState(ex.week.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <WeekPicker name="week" label={`React: ${ex.week.label}`} locale={ex.locale} labels={ex.week.labels} value={value} min={ex.week.min} max={ex.week.max} clearable onValueChange={setValue} />
+      <output aria-live="polite">Week: {value || '—'}</output>
+    </div>
+  )
+}
+
+function DurationFieldDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = useState(ex.duration.defaultValue)
+  const [minutes, setMinutes] = useState<number | null>(90)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '22rem' }}>
+      <DurationField name="duration" minutesName="minutes" label={`React: ${ex.duration.label}`} labels={ex.duration.labels} value={value} step={ex.duration.step} clearable onValueChange={(next, mins) => { setValue(next); setMinutes(mins) }} />
+      <output aria-live="polite">ISO: {value || '—'} · min: {minutes ?? '—'}</output>
+    </div>
+  )
+}
+
+function WorkingHoursDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = useState(ex.workingHours.defaultValue)
+  const openDays = Object.values(value).filter(day => !day.closed).length
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '36rem' }}>
+      <WorkingHours name="hours" label={`React: ${ex.workingHours.label}`} locale={ex.locale} labels={ex.workingHours.labels} value={value} onValueChange={setValue} />
+      <output aria-live="polite">Open days: {openDays} / 7</output>
+    </div>
+  )
+}
+
+function RepeatRuleDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = useState(ex.repeatRule.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '34rem' }}>
+      <RepeatRule name="rrule" label={`React: ${ex.repeatRule.label}`} locale={ex.locale} startDate={ex.repeatRule.startDate} value={value} onValueChange={setValue} />
+      <output aria-live="polite">RRULE: {value}</output>
+    </div>
+  )
 }
 
 export function mount(container: HTMLElement, kind: CatalogKind) {

@@ -50,6 +50,7 @@ import { phoneFieldPreview } from './phone-field-previews'
 import { moneyFieldPreview } from './money-field-previews'
 import { autocompletePreview, multiAutocompletePreview } from './autocomplete-previews'
 import { calendarPreview, dateInputPreview, datePickerPreview } from './date-previews'
+import { durationFieldPreview, monthPickerPreview, repeatRulePreview, weekPickerPreview, workingHoursPreview } from './date-fields-previews'
 import {
   avatarPreview,
   badgePreview,
@@ -170,6 +171,11 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'month-picker': withCatalogPreview(monthPickerPreview, 'month-picker'),
+  'week-picker': withCatalogPreview(weekPickerPreview, 'week-picker'),
+  'duration-field': withCatalogPreview(durationFieldPreview, 'duration-field'),
+  'working-hours': withCatalogPreview(workingHoursPreview, 'working-hours'),
+  'repeat-rule': withCatalogPreview(repeatRulePreview, 'repeat-rule'),
 }
 
 let activeCleanup: (() => void) | undefined

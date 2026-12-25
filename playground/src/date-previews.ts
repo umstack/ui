@@ -5,12 +5,17 @@ import { grid, section, showcase } from './showcase'
 export function calendarPreview(c: HTMLElement) {
   c.innerHTML = showcase(
     section('Keyboard navigation', '<um-calendar label="Appointment dates" locale="en-US" default-value="2026-09-15"></um-calendar><output aria-live="polite">Selected: 2026-09-15</output>'),
+    section('Multiple separate dates', `<um-calendar id="multi-calendar" label="Workshop dates" selection-mode="multiple" locale="en-US" default-values='["2026-09-15","2026-09-18","2026-09-24"]' min="2026-09-10" max="2026-09-30" unavailable-dates='["2026-09-16"]'></um-calendar><output id="multi-calendar-output" aria-live="polite">Selected: 2026-09-15, 2026-09-18, 2026-09-24</output>`),
     section('Bounded selection', `<um-calendar label="Available dates" locale="en-US" default-value="2026-09-15" min="2026-09-10" max="2026-09-20" unavailable-dates='["2026-09-16"]'></um-calendar>`),
     section('Multiple months', '<um-calendar label="Travel dates" locale="uk-UA" default-value="2026-09-15" visible-months="2" show-month-and-year-pickers></um-calendar>'),
     section('Calendar systems', '<um-calendar label="Buddhist calendar" locale="th-TH-u-ca-buddhist" default-value="2026-09-15"></um-calendar>'),
   )
   c.querySelector('um-calendar')!.addEventListener('um-value-change', event => {
     c.querySelector('output')!.textContent = `Selected: ${(event as CustomEvent<{ value: string }>).detail.value}`
+  })
+  c.querySelector('#multi-calendar')!.addEventListener('um-values-change', event => {
+    const values = (event as CustomEvent<{ values: string[] }>).detail.values
+    c.querySelector('#multi-calendar-output')!.textContent = `Selected: ${values.join(', ') || 'none'}`
   })
 }
 

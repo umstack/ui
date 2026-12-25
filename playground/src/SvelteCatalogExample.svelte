@@ -20,6 +20,12 @@
   import { SignaturePad } from '@umstack/svelte/signature-pad'
   import { PhoneField } from '@umstack/svelte/phone-field'
   import { MoneyField } from '@umstack/svelte/money-field'
+  import { MonthPicker } from '@umstack/svelte/month-picker'
+  import { WeekPicker } from '@umstack/svelte/week-picker'
+  import { DurationField } from '@umstack/svelte/duration-field'
+  import { WorkingHours } from '@umstack/svelte/working-hours'
+  import { RepeatRule } from '@umstack/svelte/repeat-rule'
+  import { dateFieldsExample } from './date-fields-example-data'
   import { DateInput } from '@umstack/svelte/date-input'
   import { MultiAutocomplete } from '@umstack/svelte/multi-autocomplete'
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
@@ -111,6 +117,13 @@
   const money = moneyExample()
   let price = $state(money.defaultPrice)
   let priceCurrency = $state(money.defaultCurrency)
+  const dateFields = dateFieldsExample()
+  let monthValue = $state(dateFields.month.defaultValue)
+  let weekValue = $state(dateFields.week.defaultValue)
+  let durationValue = $state(dateFields.duration.defaultValue)
+  let durationMinutes = $state<number | null>(90)
+  let workingHoursValue = $state(dateFields.workingHours.defaultValue)
+  let repeatRuleValue = $state(dateFields.repeatRule.defaultValue)
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
   let audience = $state(defaultAudience)
@@ -832,5 +845,30 @@
       Viewport &gt;= 48rem: {$isWide ? 'yes' : 'no'} · Motion: {$reducedMotion ? 'reduced' : 'standard'}
     </div>
     <output aria-live="polite">{hookStatus}</output>
+  </div>
+{:else if kind === 'month-picker'}
+  <div style="display:grid;gap:0.75rem">
+    <MonthPicker name="month" label={`Svelte: ${dateFields.month.label}`} locale={dateFields.locale} labels={dateFields.month.labels} value={monthValue} min={dateFields.month.min} max={dateFields.month.max} clearable onValueChange={next => { monthValue = next }} />
+    <output aria-live="polite">Value: {monthValue || '—'}</output>
+  </div>
+{:else if kind === 'week-picker'}
+  <div style="display:grid;gap:0.75rem">
+    <WeekPicker name="week" label={`Svelte: ${dateFields.week.label}`} locale={dateFields.locale} labels={dateFields.week.labels} value={weekValue} min={dateFields.week.min} max={dateFields.week.max} clearable onValueChange={next => { weekValue = next }} />
+    <output aria-live="polite">Week: {weekValue || '—'}</output>
+  </div>
+{:else if kind === 'duration-field'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+    <DurationField name="duration" minutesName="minutes" label={`Svelte: ${dateFields.duration.label}`} labels={dateFields.duration.labels} value={durationValue} step={dateFields.duration.step} clearable onValueChange={(next, mins) => { durationValue = next; durationMinutes = mins }} />
+    <output aria-live="polite">ISO: {durationValue || '—'} · min: {durationMinutes ?? '—'}</output>
+  </div>
+{:else if kind === 'working-hours'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:36rem">
+    <WorkingHours name="hours" label={`Svelte: ${dateFields.workingHours.label}`} locale={dateFields.locale} labels={dateFields.workingHours.labels} value={workingHoursValue} onValueChange={next => { workingHoursValue = next }} />
+    <output aria-live="polite">Open days: {Object.values(workingHoursValue).filter(d => !d.closed).length} / 7</output>
+  </div>
+{:else if kind === 'repeat-rule'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:34rem">
+    <RepeatRule name="rrule" label={`Svelte: ${dateFields.repeatRule.label}`} locale={dateFields.locale} startDate={dateFields.repeatRule.startDate} value={repeatRuleValue} onValueChange={next => { repeatRuleValue = next }} />
+    <output aria-live="polite">RRULE: {repeatRuleValue}</output>
   </div>
 {/if}
