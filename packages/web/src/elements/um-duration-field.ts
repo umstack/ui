@@ -1,6 +1,6 @@
 import '@umstack/core/css/number-input'
 import '@umstack/core/css/duration-field'
-import { accessibilityAttributes, connectDurationField, DurationFieldState, syncDurationField } from '@umstack/core'
+import { accessibilityAttributes, connectDurationField, createSvgIcon, DurationFieldState, syncDurationField } from '@umstack/core'
 import type { DurationFieldLabels, DurationFieldOptions, ValidationBehavior } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
 
@@ -16,7 +16,14 @@ function stepButton(step: '1' | '-1', path: string) {
   const button = el('button', 'number-input-stepper')
   button.type = 'button'
   button.dataset.durationStep = step
-  button.innerHTML = `<svg class="number-input-stepper-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
+  button.append(createSvgIcon({
+    className: 'number-input-stepper-icon',
+    viewBox: '0 0 24 24',
+    strokeWidth: '2.25',
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    children: [{ tag: 'path', attrs: { d: path } }],
+  }))
   return button
 }
 
