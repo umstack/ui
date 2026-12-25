@@ -67,7 +67,7 @@ import type {
 } from '@umstack/core'
 
 function useSolidController<
-  TSnapshot,
+  TSnapshot extends object,
   TController extends {
     getSnapshot(): TSnapshot
     subscribe(listener: () => void): () => void
@@ -78,12 +78,14 @@ function useSolidController<
   if (typeof window !== 'undefined') {
     controller = untrack(factory)
   }
-  const [state, setState] = createSignal<TSnapshot>(controller ? controller.getSnapshot() : initial)
+  const [state, setState] = createSignal<{ value: TSnapshot }>({
+    value: controller ? controller.getSnapshot() : initial,
+  })
 
   if (controller) {
     const active = controller
     const unsub = active.subscribe(() => {
-      setState(() => active.getSnapshot())
+      setState({ value: active.getSnapshot() })
     })
     onCleanup(() => {
       unsub()
@@ -92,7 +94,7 @@ function useSolidController<
     })
   }
 
-  return { state, get: () => controller }
+  return { state: () => state().value, get: () => controller }
 }
 
 // 619: Unsaved changes
