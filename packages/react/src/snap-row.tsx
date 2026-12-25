@@ -133,7 +133,7 @@ export function SnapRow({
             />
           ))}
         </div>
-        <output className="snap-row-position" aria-live="polite">
+        <output className="snap-row-position" aria-live="off">
           {snapRowPositionText(activeIndex, state.total, copy.position)}
         </output>
       </div>

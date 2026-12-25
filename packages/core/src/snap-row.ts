@@ -1,6 +1,8 @@
+import { Announcer } from './announcer.js'
 import { observeChildSizes } from './child-size.js'
 import { inlineArrowStep, isRtl } from './direction.js'
 import { cssLength } from './layout.js'
+import { liveStatusInterval } from './live-status.js'
 import { createMediaQuery, reducedMotionQuery } from './media-query.js'
 
 export type SnapRowAlign = 'start' | 'center' | 'end'
@@ -134,6 +136,8 @@ export class SnapRowController {
   private scrollingTo: number | undefined
   /** Card the reader scrolled to that a controlled owner has not answered for yet. */
   private requested: number | undefined
+  /** Passing several cards quickly speaks only the last one. */
+  private announcer: Announcer | undefined
   private readonly options: SnapRowControllerOptions
 
   constructor(options: SnapRowControllerOptions) {
@@ -149,6 +153,7 @@ export class SnapRowController {
   connect(track: HTMLElement) {
     this.disconnect()
     this.track = track
+    this.announcer = new Announcer({ minInterval: liveStatusInterval })
     this.listeners = new AbortController()
     const { signal } = this.listeners
     const passive = { signal, passive: true }
@@ -165,6 +170,8 @@ export class SnapRowController {
   }
 
   disconnect() {
+    this.announcer?.dispose()
+    this.announcer = undefined
     this.listeners?.abort()
     this.listeners = undefined
     this.stopSizes?.()
@@ -184,7 +191,7 @@ export class SnapRowController {
     this.activeIndex = clamped
     // The reader's own scroll already brought this card into place.
     if (!scrolledHere) this.scrollToItem(clamped)
-    this.options.onUpdate(this.state)
+    this.moved()
   }
 
   syncCount() {
@@ -219,7 +226,7 @@ export class SnapRowController {
     if (opts.index === undefined) {
       this.activeIndex = next
       this.scrollToItem(next)
-      this.options.onUpdate(this.state)
+      this.moved()
     }
     opts.onIndexChange?.(next)
   }
@@ -241,6 +248,12 @@ export class SnapRowController {
       while (previous > 0 && stops[previous]! >= from - samePlace) previous -= 1
       this.goTo(previous)
     }
+  }
+
+  private moved() {
+    this.options.onUpdate(this.state)
+    const { label, labels } = this.options.getOptions()
+    this.announcer?.announce(snapRowPositionText(this.activeIndex, this.total, snapRowLabels(labels, label).position))
   }
 
   private onKeyDown(event: KeyboardEvent) {
@@ -293,7 +306,7 @@ export class SnapRowController {
     const opts = this.options.getOptions()
     if (opts.index === undefined) {
       this.activeIndex = measured
-      this.options.onUpdate(this.state)
+      this.moved()
     } else {
       this.requested = measured
     }

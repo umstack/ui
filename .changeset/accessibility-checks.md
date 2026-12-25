@@ -10,7 +10,7 @@
 "@umstack/mcp": patch
 ---
 
-Screen readers now get at most one live message a second from components whose text changes quickly: Autocomplete, MultiAutocomplete, CommandPalette, TransferList, TreeSelect, PhoneField, MoneyField, NaturalDateInput, Carousel and ChatMessageList. The last message is always spoken, and failures do not wait.
+Screen readers now get at most one live message a second from components whose text changes quickly: Autocomplete, MultiAutocomplete, CommandPalette, TransferList, TreeSelect, PhoneField, MoneyField, NaturalDateInput, Carousel, SnapRow and ChatMessageList. The last message is always spoken, and failures do not wait.
 
 `Announcer`, `useAnnouncer` and `injectAnnouncer` accept `minInterval` and `assertiveMinInterval`, and `announce` accepts `{ immediate: true }`. `Announcer` also has `clear()`.
 
