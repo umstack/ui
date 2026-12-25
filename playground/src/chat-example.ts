@@ -81,7 +81,10 @@ export class ChatExample {
   private stream: ReturnType<typeof setInterval> | undefined
   private readonly timers = new Set<ReturnType<typeof setTimeout>>()
 
-  constructor(private readonly onChange: (state: ChatExampleState) => void) {
+  private readonly onChange: (state: ChatExampleState) => void
+
+  constructor(onChange: (state: ChatExampleState) => void) {
+    this.onChange = onChange
     const { text } = this
     this.state = {
       hasOlder: true,
