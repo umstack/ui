@@ -1,0 +1,86 @@
+{
+  "$schema": "Exceptions for automated accessibility checks. Never weaken a check to pass; fix clear defects or document a concrete reason here.",
+  "targetSize": [],
+  "reflow": [
+    {
+      "target": "table",
+      "reason": "WCAG 1.4.10 2D data table exception: wide multi-column tables scroll horizontally inside their own scroll region rather than breaking row/column semantics."
+    },
+    {
+      "target": "diff-viewer",
+      "reason": "WCAG 1.4.10 2D side-by-side diff exception: code diff lines preserve indentation and scroll horizontally inside the viewer."
+    },
+    {
+      "target": "kanban",
+      "reason": "WCAG 1.4.10 2D board exception: multi-column Kanban lanes scroll horizontally inside the board container while staying reachable by keyboard."
+    }
+  ],
+  "textSpacing": [
+    {
+      "target": "packages/core/src/css/autocomplete.css:.autocomplete-listbox[data-virtualized]",
+      "reason": "Virtualized listbox rows require a fixed row height (--autocomplete-item-height) for scroll window positioning."
+    }
+  ],
+  "labelInName": [],
+  "dragAlternatives": [
+    {
+      "target": "packages/core/src/signature-pad.ts",
+      "kind": "essential-with-alternative",
+      "reason": "Freehand canvas drawing is essential dragging under WCAG 2.5.7, and SignaturePad also supplies a typed-name text field alternative."
+    },
+    {
+      "target": "packages/core/src/command-palette.ts",
+      "kind": "not-dragging",
+      "reason": "Uses pointermove only to unlock hover highlighting after keyboard navigation, not to drag."
+    },
+    {
+      "target": "packages/core/src/phone-field.ts",
+      "kind": "not-dragging",
+      "reason": "Uses pointermove only to unlock hover highlighting after keyboard navigation, not to drag."
+    },
+    {
+      "target": "packages/core/src/chart-controller.ts",
+      "kind": "pointer-explore-with-alternative",
+      "reason": "Pointer movement explores chart points; keyboard arrow keys and single-click selection reach every point without dragging."
+    }
+  ],
+  "errorMessages": [
+    {
+      "target": "packages/core/src/date.ts:Enter a valid date.",
+      "reason": "Pinned by existing unit tests (packages/core/src/__tests__/date.test.ts). Keep until breaking copy updates are scheduled."
+    },
+    {
+      "target": "packages/core/src/date.ts:This date is unavailable.",
+      "reason": "Pinned by existing browser spec (e2e/date.spec.ts). Keep until copy updates are scheduled."
+    },
+    {
+      "target": "packages/core/src/upload.ts:file type is not allowed",
+      "reason": "Pinned by existing unit and adapter tests (upload.test.ts, upload-regressions.test.tsx)."
+    },
+    {
+      "target": "packages/core/src/upload.ts:file is too large",
+      "reason": "Pinned by existing unit and adapter tests (upload.test.ts, ignored-props.test.ts)."
+    },
+    {
+      "target": "packages/core/src/upload.ts:too many files",
+      "reason": "Pinned by existing unit and adapter tests (upload.test.ts, ignored-props.test.ts)."
+    },
+    {
+      "target": "packages/core/src/phone-field.ts:tooShort",
+      "reason": "Pinned by existing unit and contract tests (phone-field.test.ts, phone-field-contract.ts)."
+    },
+    {
+      "target": "packages/core/src/phone-field.ts:tooLong",
+      "reason": "Pinned by existing unit tests (phone-field.test.ts)."
+    },
+    {
+      "target": "packages/core/src/phone-field.ts:unavailable",
+      "reason": "Pinned by existing unit tests (phone-field.test.ts)."
+    },
+    {
+      "target": "packages/core/src/file-viewer.ts:error",
+      "reason": "Pinned by existing contract tests (file-viewer-contract.ts); rendered beside an explicit Try again button."
+    }
+  ],
+  "headingsAndRegions": []
+}

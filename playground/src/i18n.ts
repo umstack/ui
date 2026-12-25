@@ -59,7 +59,7 @@ const en = {
   'preview.narrow': 'Narrow · 320px',
   'preview.direction': 'Direction',
   'preview.rtl': 'RTL',
-  'preview.rtlLabel': 'Right-to-left preview',
+  'preview.rtlLabel': 'Right-to-left preview (RTL)',
   'preview.dirRtlDone': 'Preview direction set to right-to-left (RTL).',
   'preview.dirLtrDone': 'Preview direction set to left-to-right (LTR).',
   'preview.loadingAdapter': 'Loading {framework} demo…',
