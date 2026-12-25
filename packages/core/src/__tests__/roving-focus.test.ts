@@ -38,7 +38,59 @@ describe('rovingFocusNextIndex', () => {
   })
 })
 
+describe('rovingFocusNextIndex in a grid', () => {
+  it('stays in its column over a short last row and over disabled cells', () => {
+    // 0 1 2 3 / 4 5 6 7 / 8 9
+    const enabled = () => false
+    expect(rovingFocusNextIndex(10, 6, 4, enabled)).toBe(2)
+    expect(rovingFocusNextIndex(10, 2, -4, enabled)).toBe(6)
+    expect(rovingFocusNextIndex(10, 1, -4, enabled)).toBe(9)
+    expect(rovingFocusNextIndex(10, 1, 4, index => index === 5)).toBe(9)
+    expect(rovingFocusNextIndex(10, 6, 4, enabled, false)).toBe(-1)
+  })
+})
+
 describe('observeRovingFocus', () => {
+  it('starts at the selected item and gives every tabindex back on dispose', () => {
+    const { root, buttons } = createButtons(['Day', 'Week', 'Month'])
+    buttons[1]!.setAttribute('aria-selected', 'true')
+    buttons[2]!.tabIndex = 0
+    buttons[2]!.setAttribute('tabindex', '5')
+    const stop = observeRovingFocus(root)
+    expect(buttons.map(b => b.getAttribute('tabindex'))).toEqual(['-1', '0', '-1'])
+    stop()
+    expect(buttons.map(b => b.getAttribute('tabindex'))).toEqual([null, null, '5'])
+  })
+
+  it('skips items hidden by CSS or by a disabled fieldset', () => {
+    const { root, buttons } = createButtons(['One', 'Two', 'Three', 'Four'])
+    buttons[1]!.style.display = 'none'
+    const fieldset = document.createElement('fieldset')
+    fieldset.disabled = true
+    buttons[2]!.before(fieldset)
+    fieldset.append(buttons[2]!)
+    const stop = observeRovingFocus(root)
+    buttons[0]!.focus()
+    keydown(buttons[0]!, 'ArrowRight')
+    expect(document.activeElement).toBe(buttons[3])
+    stop()
+  })
+
+  it('reports a tab stop that moves because its item went away, without taking focus from elsewhere', async () => {
+    const onActiveChange = vi.fn()
+    const { root, buttons } = createButtons(['A', 'B'])
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    const stop = observeRovingFocus(root, { onActiveChange })
+    buttons[0]!.focus()
+    outside.focus()
+    buttons[0]!.remove()
+    await Promise.resolve()
+    expect(onActiveChange).toHaveBeenCalledExactlyOnceWith(buttons[1], 0)
+    expect(document.activeElement).toBe(outside)
+    stop()
+  })
+
   it('maintains a single Tab stop and navigates both axes while skipping disabled items', () => {
     const onActiveChange = vi.fn()
     const { root, buttons } = createButtons(['Bold', 'Italic', 'Underline', 'Code'], [1])

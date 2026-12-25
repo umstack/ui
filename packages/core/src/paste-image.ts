@@ -1,3 +1,4 @@
+import { isEditable } from './editable.js'
 import { selectUploadFiles } from './upload.js'
 import type { RejectedFile, UploadOptions } from './upload.js'
 
@@ -21,15 +22,6 @@ const IMAGE_EXTENSION = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico|heic|heif)$/i
 function isImageFile(file: File): boolean {
   if (file.type) return file.type.toLowerCase().startsWith('image/')
   return IMAGE_EXTENSION.test(file.name)
-}
-
-function isEditableTarget(event: Event): boolean {
-  const target = event.composedPath()[0] ?? event.target
-  if (!(target instanceof HTMLElement)) return false
-  if (target instanceof HTMLInputElement) {
-    return !['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit'].includes(target.type)
-  }
-  return target instanceof HTMLTextAreaElement || target.isContentEditable
 }
 
 /** Extract image `File` objects from a clipboard `DataTransfer`, deduplicating `items` and `files`. */
@@ -63,7 +55,8 @@ export function extractClipboardImages(data: DataTransfer | null | undefined): F
 
 /**
  * Listen for pasted clipboard images (e.g. screenshots or copied graphics) and validate them.
- * Plain-text pastes pass through untouched without calling `preventDefault`.
+ * Text pastes pass through untouched without calling `preventDefault`, also when a text field receives
+ * text that the source application copied together with a picture of it.
  */
 export function observePasteImage(options: PasteImageOptions | (() => PasteImageOptions)): () => void {
   if (typeof document === 'undefined') return () => {}
@@ -77,7 +70,10 @@ export function observePasteImage(options: PasteImageOptions | (() => PasteImage
     const event = raw as ClipboardEvent
     const opts = readOptions()
     if (opts.disabled || event.defaultPrevented) return
-    if (opts.ignoreInputs && isEditableTarget(event)) return
+    if (isEditable(event)) {
+      // Office apps copy text together with a picture of it. A field must receive that text.
+      if (opts.ignoreInputs || event.clipboardData?.getData?.('text/plain')) return
+    }
 
     const images = extractClipboardImages(event.clipboardData)
     if (images.length === 0) return

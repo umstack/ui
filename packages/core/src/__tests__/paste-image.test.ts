@@ -74,4 +74,22 @@ describe('observePasteImage', () => {
     expect(onPasteIgnored).not.toHaveBeenCalled()
     stopIgnored()
   })
+
+  it('lets a text field receive text that an office app copied together with its picture', () => {
+    const field = document.createElement('textarea')
+    document.body.append(field)
+    const files = [new File(['img'], 'image.png', { type: 'image/png' })] as unknown as FileList
+    const clipboard = { files, getData: (type: string) => (type === 'text/plain' ? 'Оцінка\t95' : '') }
+    const onPaste = vi.fn()
+    const stop = observePasteImage({ onPaste })
+
+    const inField = pasteEvent(clipboard)
+    field.dispatchEvent(inField)
+    expect(inField.defaultPrevented).toBe(false)
+    expect(onPaste).not.toHaveBeenCalled()
+
+    document.body.dispatchEvent(pasteEvent(clipboard))
+    expect(onPaste).toHaveBeenCalledTimes(1)
+    stop()
+  })
 })

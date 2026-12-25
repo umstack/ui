@@ -1,3 +1,5 @@
+import { isEditable } from './editable.js'
+
 export type LongPressSource = 'pointer' | 'keyboard'
 export type LongPressCancelReason = 'move' | 'up' | 'cancel' | 'blur' | 'escape' | 'disabled' | 'dispose'
 
@@ -30,11 +32,14 @@ export interface LongPressOptions {
 }
 
 const DEFAULT_KEYS: readonly string[] = ['Enter', ' ']
+const ENTER_ACTIVATES = 'button, summary, a[href], input:is([type="button"], [type="submit"], [type="reset"], [type="image"])'
+const SPACE_ACTIVATES = 'button, summary, input'
 
 /**
  * Detect a sustained press via mouse, touch, pen, or keyboard (holding Space or Enter).
  * Cancels if the pointer moves past `threshold` px, is released early, blurs, or Escape is pressed.
- * Swallows the trailing click and touch context menu after a completed long press.
+ * A completed press swallows the click and touch context menu that follow its release. A short press still clicks,
+ * with the keyboard too. Text fields inside the element keep their own keys and touch selection.
  */
 export function observeLongPress(
   element: HTMLElement,
@@ -42,170 +47,159 @@ export function observeLongPress(
 ): () => void {
   if (typeof document === 'undefined') return () => {}
 
+  const doc = element.ownerDocument
   const readOptions = (): LongPressOptions => (typeof options === 'function' ? options() : options) ?? {}
   const events = new AbortController()
   const { signal } = events
 
-  let pressing = false
-  let swallowClick = false
-  let swallowContextMenu = false
-  let swallowTimer: ReturnType<typeof setTimeout> | undefined
+  let session: { source: LongPressSource; touch: boolean; key?: string; end: AbortController } | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
-  let activeSession: {
-    source: LongPressSource
-    pointerId?: number
-    key?: string
-    startX: number
-    startY: number
-    end: AbortController
-  } | undefined
+  /** Set from the end of a completed press until its release has passed. */
+  let release: { source: LongPressSource; touch: boolean; end: AbortController } | undefined
+  let releaseTimer: ReturnType<typeof setTimeout> | undefined
 
-  const setPressing = (next: boolean, opts = readOptions()) => {
-    if (pressing === next) return
-    pressing = next
+  const setPressing = (next: boolean, opts: LongPressOptions) => {
     if (next) element.setAttribute('data-long-pressing', 'true')
     else element.removeAttribute('data-long-pressing')
     opts.onPressingChange?.(next)
   }
 
-  const clearPending = () => {
+  const endRelease = () => {
+    clearTimeout(releaseTimer)
+    release?.end.abort()
+    release = undefined
+  }
+
+  const endSession = () => {
     clearTimeout(timer)
-    timer = undefined
-    if (activeSession) {
-      activeSession.end.abort()
-      activeSession = undefined
-    }
+    session?.end.abort()
+    session = undefined
   }
 
   const cancel = (reason: LongPressCancelReason, event?: Event) => {
-    const session = activeSession
     if (!session) return
-    clearPending()
+    const { source } = session
+    endSession()
     const opts = readOptions()
     setPressing(false, opts)
-    opts.onCancel?.({ source: session.source, reason, event })
+    opts.onCancel?.({ source, reason, event })
   }
 
-  const complete = (detail: LongPressEvent) => {
-    clearPending()
-    const opts = readOptions()
-    setPressing(false, opts)
-    swallowClick = true
-    swallowContextMenu = detail.source === 'pointer'
-    clearTimeout(swallowTimer)
-    swallowTimer = setTimeout(() => {
-      swallowClick = false
-      swallowContextMenu = false
-    }, 0)
-    opts.onLongPress?.(detail)
+  /** The button, finger, or key is still down. Its release must not click, open a menu, or reach a newly focused control. */
+  const swallowRelease = (source: LongPressSource, touch: boolean, key?: string) => {
+    endRelease()
+    const end = new AbortController()
+    release = { source, touch, end }
+    // The click follows the release in the same task, before any timer.
+    const finish = () => { releaseTimer = setTimeout(endRelease, 0) }
+    const listen = { capture: true, signal: end.signal }
+    if (source === 'pointer') {
+      doc.addEventListener('pointerup', finish, listen)
+      doc.addEventListener('pointercancel', finish, listen)
+    } else {
+      doc.addEventListener('keydown', event => {
+        if (event.key !== key || !event.repeat) return
+        event.preventDefault()
+        event.stopPropagation()
+      }, listen)
+      doc.addEventListener('keyup', event => {
+        if (event.key !== key) return
+        event.preventDefault()
+        finish()
+      }, listen)
+    }
+    doc.defaultView?.addEventListener('blur', endRelease, { signal: end.signal })
+  }
+
+  const start = (detail: LongPressEvent, touch: boolean, opts: LongPressOptions, key?: string) => {
+    endRelease()
+    const end = new AbortController()
+    session = { source: detail.source, touch, key, end }
+    timer = setTimeout(() => {
+      endSession()
+      const current = readOptions()
+      setPressing(false, current)
+      if (current.disabled) {
+        current.onCancel?.({ source: detail.source, reason: 'disabled' })
+        return
+      }
+      swallowRelease(detail.source, touch, key)
+      current.onLongPress?.(detail)
+    }, Math.max(0, opts.delay ?? 500))
+    setPressing(true, opts)
+    opts.onStart?.(detail)
+    return end.signal
   }
 
   element.addEventListener('click', event => {
-    if (!swallowClick) return
-    swallowClick = false
-    clearTimeout(swallowTimer)
+    if (!release) return
     event.preventDefault()
     event.stopPropagation()
   }, { capture: true, signal })
 
   element.addEventListener('contextmenu', event => {
-    if (!swallowContextMenu && activeSession?.source !== 'pointer') return
-    event.preventDefault()
+    // The menu of a touch or pen opens from the same long press. A mouse asks for it with another button.
+    if ((session ?? release)?.touch) event.preventDefault()
   }, { signal })
 
   element.addEventListener('pointerdown', event => {
-    swallowClick = false
-    swallowContextMenu = false
-    clearTimeout(swallowTimer)
     const opts = readOptions()
-    if (opts.disabled || !event.isPrimary || event.button !== 0 || event.defaultPrevented || activeSession) return
+    if (opts.disabled || !event.isPrimary || event.button !== 0 || event.defaultPrevented || session || isEditable(event)) return
 
-    const delay = Math.max(0, opts.delay ?? 500)
-    const end = new AbortController()
     const { pointerId, clientX: startX, clientY: startY } = event
-    activeSession = { source: 'pointer', pointerId, startX, startY, end }
-
-    const doc = element.ownerDocument || document
-    setPressing(true, opts)
-    opts.onStart?.({ source: 'pointer', event })
+    const ended = start({ source: 'pointer', event }, event.pointerType !== 'mouse', opts)
 
     doc.addEventListener('pointermove', moveEvent => {
-      if (!activeSession || moveEvent.pointerId !== activeSession.pointerId) return
-      const currentOpts = readOptions()
-      if (currentOpts.disabled) {
-        cancel('disabled', moveEvent)
-        return
-      }
-      const threshold = currentOpts.threshold ?? 10
-      const distance = Math.hypot(moveEvent.clientX - activeSession.startX, moveEvent.clientY - activeSession.startY)
-      if (distance > threshold) {
-        cancel('move', moveEvent)
-      }
-    }, { passive: true, signal: end.signal })
-
+      if (moveEvent.pointerId !== pointerId) return
+      const current = readOptions()
+      if (current.disabled) cancel('disabled', moveEvent)
+      else if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) > (current.threshold ?? 10)) cancel('move', moveEvent)
+    }, { passive: true, signal: ended })
     doc.addEventListener('pointerup', upEvent => {
-      if (!activeSession || upEvent.pointerId !== activeSession.pointerId) return
-      cancel('up', upEvent)
-    }, { signal: end.signal })
-
+      if (upEvent.pointerId === pointerId) cancel('up', upEvent)
+    }, { signal: ended })
     doc.addEventListener('pointercancel', cancelEvent => {
-      if (!activeSession || cancelEvent.pointerId !== activeSession.pointerId) return
-      cancel('cancel', cancelEvent)
-    }, { signal: end.signal })
-
-    timer = setTimeout(() => {
-      if (!activeSession || activeSession.pointerId !== pointerId) return
-      complete({ source: 'pointer', event })
-    }, delay)
+      if (cancelEvent.pointerId === pointerId) cancel('cancel', cancelEvent)
+    }, { signal: ended })
   }, { signal })
 
   element.addEventListener('keydown', event => {
     const opts = readOptions()
     if (opts.disabled || opts.keyboard === false || event.defaultPrevented || event.isComposing) return
-    if (event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.altKey || event.ctrlKey || event.metaKey || isEditable(event)) return
 
-    if (event.key === 'Escape' && activeSession) {
+    if (event.key === 'Escape' && session) {
       event.preventDefault()
+      event.stopPropagation()
+      const { source, touch, key } = session
       cancel('escape', event)
+      swallowRelease(source, touch, key)
       return
     }
 
-    const keys = opts.keys ?? DEFAULT_KEYS
-    if (!keys.includes(event.key)) return
-    if (event.repeat) return
-    if (activeSession) return
-
-    if (event.key === ' ') event.preventDefault()
-    const delay = Math.max(0, opts.delay ?? 500)
-    const end = new AbortController()
-    activeSession = { source: 'keyboard', key: event.key, startX: 0, startY: 0, end }
-    setPressing(true, opts)
-    opts.onStart?.({ source: 'keyboard', event })
-
-    timer = setTimeout(() => {
-      if (!activeSession || activeSession.source !== 'keyboard') return
-      complete({ source: 'keyboard', event })
-    }, delay)
+    if (!(opts.keys ?? DEFAULT_KEYS).includes(event.key)) return
+    const target = event.target as Element
+    // Enter clicks on key down, and again on every repeat, so a short press clicks on key up instead.
+    // Space clicks on key up by itself, and scrolls the page from anything that is not a control.
+    if (event.key === 'Enter' && target.matches(ENTER_ACTIVATES) || event.key === ' ' && !target.matches(SPACE_ACTIVATES)) event.preventDefault()
+    if (event.repeat || session) return
+    start({ source: 'keyboard', event }, false, opts, event.key)
   }, { signal })
 
   element.addEventListener('keyup', event => {
-    if (swallowClick && (event.key === ' ' || event.key === 'Enter')) {
-      event.preventDefault()
-    }
-    if (activeSession?.source === 'keyboard' && activeSession.key === event.key) {
-      cancel('up', event)
-    }
+    if (session?.source !== 'keyboard' || session.key !== event.key) return
+    const target = event.target
+    cancel('up', event)
+    if (event.key === 'Enter' && target instanceof HTMLElement && target.matches(ENTER_ACTIVATES)) target.click()
   }, { signal })
 
-  element.addEventListener('blur', event => {
-    if (activeSession) cancel('blur', event)
+  element.addEventListener('focusout', event => {
+    if (session?.source === 'keyboard') cancel('blur', event)
   }, { signal })
 
   return () => {
-    if (activeSession) cancel('dispose')
+    cancel('dispose')
+    endRelease()
     events.abort()
-    clearPending()
-    clearTimeout(swallowTimer)
-    element.removeAttribute('data-long-pressing')
   }
 }

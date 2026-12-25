@@ -45,14 +45,20 @@ describe('observeLongPress', () => {
     expect(onLongPress.mock.calls[0]![0].source).toBe('pointer')
     expect(btn.hasAttribute('data-long-pressing')).toBe(false)
 
-    // Context menu and trailing click are suppressed right after long press
+    // The finger rests a while longer. The menu and the click come with the release.
+    await vi.advanceTimersByTimeAsync(700)
     const ctx = new Event('contextmenu', { bubbles: true, cancelable: true })
     btn.dispatchEvent(ctx)
     expect(ctx.defaultPrevented).toBe(true)
 
+    document.dispatchEvent(pointerEvent('pointerup', { clientX: 50, clientY: 50 }))
     btn.click()
     expect(onClick).not.toHaveBeenCalled()
 
+    // The next click is a new one.
+    await vi.advanceTimersByTimeAsync(0)
+    btn.click()
+    expect(onClick).toHaveBeenCalledTimes(1)
     stop()
   })
 
@@ -106,5 +112,84 @@ describe('observeLongPress', () => {
     expect(onLongPress.mock.calls[0]![0].source).toBe('keyboard')
 
     stop()
+  })
+
+  function key(target: Element, type: 'keydown' | 'keyup', name: string, repeat = false) {
+    const event = new KeyboardEvent(type, { key: name, repeat, bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  it('keeps the normal click of a short key press', async () => {
+    const btn = document.createElement('button')
+    document.body.append(btn)
+    const onClick = vi.fn()
+    btn.addEventListener('click', onClick)
+    const stop = observeLongPress(btn, { delay: 300 })
+
+    // Enter clicks on key down in a browser, so the helper moves that click to the release.
+    expect(key(btn, 'keydown', 'Enter').defaultPrevented).toBe(true)
+    expect(key(btn, 'keydown', 'Enter', true).defaultPrevented).toBe(true)
+    expect(onClick).not.toHaveBeenCalled()
+    key(btn, 'keyup', 'Enter')
+    expect(onClick).toHaveBeenCalledTimes(1)
+
+    // Space clicks a button on key up by itself, if nothing prevents it.
+    expect(key(btn, 'keydown', ' ').defaultPrevented).toBe(false)
+    expect(key(btn, 'keyup', ' ').defaultPrevented).toBe(false)
+    stop()
+  })
+
+  it('keeps the held key away from a control that the long press focused', async () => {
+    const btn = document.createElement('button')
+    const menuItem = document.createElement('button')
+    document.body.append(btn, menuItem)
+    const stop = observeLongPress(btn, { delay: 300, onLongPress: () => menuItem.focus() })
+    for (const name of ['Enter', ' ']) {
+      btn.focus()
+      key(btn, 'keydown', name)
+      await vi.advanceTimersByTimeAsync(300)
+      expect(document.activeElement).toBe(menuItem)
+      expect(key(menuItem, 'keydown', name, true).defaultPrevented).toBe(true)
+      expect(key(menuItem, 'keyup', name).defaultPrevented).toBe(true)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(key(menuItem, 'keydown', name).defaultPrevented).toBe(false)
+    }
+    stop()
+  })
+
+  it('leaves text fields inside the element alone', async () => {
+    const row = document.createElement('div')
+    const field = document.createElement('input')
+    row.append(field)
+    document.body.append(row)
+    const onLongPress = vi.fn()
+    const stop = observeLongPress(row, { delay: 300, onLongPress })
+    expect(key(field, 'keydown', ' ').defaultPrevented).toBe(false)
+    field.dispatchEvent(pointerEvent('pointerdown'))
+    await vi.advanceTimersByTimeAsync(300)
+    expect(onLongPress).not.toHaveBeenCalled()
+    stop()
+  })
+
+  it('leaves nothing behind when it stops during a press or before the release', async () => {
+    const btn = document.createElement('button')
+    document.body.append(btn)
+    const onLongPress = vi.fn()
+    const onCancel = vi.fn()
+    observeLongPress(btn, { onLongPress, onCancel })()
+    expect(onCancel).not.toHaveBeenCalled()
+
+    const stopEarly = observeLongPress(btn, { onLongPress, onCancel })
+    btn.dispatchEvent(pointerEvent('pointerdown'))
+    stopEarly()
+    expect(onCancel).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ reason: 'dispose' }))
+    expect(vi.getTimerCount()).toBe(0)
+
+    const stopLate = observeLongPress(btn, { onLongPress })
+    key(btn, 'keydown', 'Enter')
+    await vi.advanceTimersByTimeAsync(500)
+    stopLate()
+    expect(key(btn, 'keydown', 'Enter', true).defaultPrevented).toBe(false)
   })
 })
