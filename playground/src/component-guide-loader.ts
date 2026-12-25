@@ -4,6 +4,7 @@ import {
   resolveDocSlug,
   type ParsedFrameworkGuide,
 } from './component-docs'
+import { getReadyScreenGuide } from './ready-screens-guides'
 import type { FrameworkId } from './framework-preference'
 
 const rawGuideLoaders = import.meta.glob<string>('../../docs/components/*/AGENTS.md', {
@@ -17,6 +18,8 @@ export function getCachedComponentGuide(
   slug: string,
 ): Partial<Record<FrameworkId, ParsedFrameworkGuide>> | null {
   if (slug === 'hooks') return getHooksGuide()
+  const screenGuide = getReadyScreenGuide(slug)
+  if (screenGuide) return screenGuide
   const docSlug = resolveDocSlug(slug)
   if (!docSlug) return null
   return cache.get(docSlug) ?? null
@@ -26,6 +29,8 @@ export async function loadComponentGuide(
   slug: string,
 ): Promise<Partial<Record<FrameworkId, ParsedFrameworkGuide>> | null> {
   if (slug === 'hooks') return getHooksGuide()
+  const screenGuide = getReadyScreenGuide(slug)
+  if (screenGuide) return screenGuide
   const docSlug = resolveDocSlug(slug)
   if (!docSlug) return null
 

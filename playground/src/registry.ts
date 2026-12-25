@@ -24,6 +24,7 @@ export const categories = [
   'Navigation',
   'Overlay',
   'Hooks',
+  'Screens',
 ] as const
 
 const dialogLifecycleProps: PropEntry[] = [
@@ -2067,6 +2068,164 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // Framework packages expose matching hooks (e.g. useDisclosure, useCopy,
 // useDebouncedValue, useHotkey, useInteractOutside, useElementSize, useAnnouncer,
 // useMediaQuery, useReducedMotion; Angular uses inject* names).`,
+  },
+
+  // ── Screens ──────────────────────────────────────────────
+  {
+    name: 'Auth Screen',
+    slug: 'screen-auth',
+    category: 'Screens',
+    description: 'Complete sign-in, sign-up, password reset, and 6-digit verification code screen with empty, loading, and error states.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// Complete Auth Screen: sign-in, sign-up, new password, and 6-digit code check.`,
+  },
+  {
+    name: 'Filterable List',
+    slug: 'screen-list',
+    category: 'Screens',
+    description: 'Searchable, filterable collection screen with table, pagination, status chips, and empty, loading, and error states.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// Filterable List: search, status and department filters, table, pagination, empty and error states.`,
+  },
+  {
+    name: 'Detail Page',
+    slug: 'screen-detail',
+    category: 'Screens',
+    description: 'Record detail screen with breadcrumbs, summary actions, tabbed overview, key-value metadata, timeline history, and notes.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// Detail Page: breadcrumbs, actions, tabs, key-value metadata, timeline history, and notes.`,
+  },
+  {
+    name: 'Settings Screen',
+    slug: 'screen-settings',
+    category: 'Screens',
+    description: 'Sectioned workspace settings screen with dirty tracking, validation, saved confirmation, and reset controls.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// Settings Screen: sectioned workspace settings with unsaved tracking and saved state.`,
+  },
+  {
+    name: 'Members & Invitations',
+    slug: 'screen-members',
+    category: 'Screens',
+    description: 'Team roster and invitation management screen with role updates, invite form, copyable invite links, and revoke actions.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// Members & Invitations: active members, role selector, invite form, copyable links, revoke.`,
+  },
+  {
+    name: 'Approval Inbox',
+    slug: 'screen-approvals',
+    category: 'Screens',
+    description: 'Two-pane approval queue with status filters, request review details, reviewer note validation, and approve or reject decisions.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// Approval Inbox: pending queue, detail review, note validation, approve/changes/reject.`,
+  },
+  {
+    name: 'Analytics Dashboard',
+    slug: 'screen-dashboard',
+    category: 'Screens',
+    description: 'Executive overview screen combining KPI stat cards, period filter, line, bar, and donut charts, and live status alerts.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// Analytics Dashboard: KPI stats, period filter, line, bar, and donut charts.`,
+  },
+  {
+    name: 'Assistant Chat',
+    slug: 'screen-chat',
+    category: 'Screens',
+    description: 'Interactive assistant conversation screen with cited sources, quick prompts, message retry, and empty, loading, and error states.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// Assistant Chat: message thread with cited sources, copy actions, and prompt composer.`,
+  },
+  {
+    name: 'File Manager',
+    slug: 'screen-files',
+    category: 'Screens',
+    description: 'Folder tree, breadcrumbs, local upload dropzone, searchable file list, and detail inspector with empty, loading, and error states.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// File Manager: folder tree, local upload dropzone, searchable files, and detail inspector.`,
+  },
+  {
+    name: 'Notification Settings',
+    slug: 'screen-notifications',
+    category: 'Screens',
+    description: 'Notification preference matrix organized by event type and delivery channel with quiet hours, digest cadence, and saved state.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// Notification Settings: event-by-channel matrix, mute toggle, digest schedule, and save state.`,
+  },
+  {
+    name: 'Audit Log',
+    slug: 'screen-audit-log',
+    category: 'Screens',
+    description: 'Security and activity audit trail with search, severity filters, inspectable event metadata, and safe CSV or JSON export.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// Audit Log: search, severity filters, event inspector, and formula-safe CSV/JSON export.`,
+  },
+  {
+    name: 'Printable Report',
+    slug: 'screen-report',
+    category: 'Screens',
+    description: 'Structured summary report with print-friendly CSS rules, KPI strip, comparison chart, breakdown table, and print trigger.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// Printable Report: quarter selector, print CSS rules, KPIs, bar chart, and totals table.`,
+  },
+  {
+    name: 'First-Steps Checklist',
+    slug: 'screen-onboarding',
+    category: 'Screens',
+    description: 'Guided onboarding checklist with completion progress, expandable step actions, skip controls, and celebration state.',
+    status: 'stable',
+    props: [
+      { name: 'viewState', type: "'ready' | 'empty' | 'loading' | 'error'", default: "'ready'", description: 'Switches the ready screen between populated, empty, loading, and error states.' },
+      { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Selects English or Ukrainian copy and invented sample data for the ready screen.' },
+    ],
+    example: `import '@umstack/web'\n\n// First-Steps Checklist: progress bar, checkable and skippable steps, and completion banner.`,
   },
 ]
 

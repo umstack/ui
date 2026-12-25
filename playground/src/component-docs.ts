@@ -52,11 +52,13 @@ const HEADING_TO_FRAMEWORK: Record<string, FrameworkId> = {
 }
 
 export function resolveDocSlug(slug: string): string | null {
+  if (slug.startsWith('screen-')) return null
   if (slug in DOC_SLUG_ALIASES) return DOC_SLUG_ALIASES[slug] ?? null
   return slug
 }
 
 export function resolveExportSubpath(slug: string): string | null {
+  if (slug.startsWith('screen-')) return null
   if (slug in SUBPATH_ALIASES) return SUBPATH_ALIASES[slug] ?? null
   return `./${slug}`
 }

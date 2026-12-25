@@ -709,7 +709,22 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Announce screen-reader status messages, relocating into open modal dialogs.": "Оголошує статусні повідомлення для читачів екрана, переміщуючи область у відкритий модальний діалог.",
   "Track CSS media queries and prefers-reduced-motion safely during SSR.": "Безпечно відстежує CSS медіазапити та prefers-reduced-motion під час SSR.",
   "Multiple checkbox selection with shared labels, validation, and native form support.": "Множинний вибір прапорців зі спільними назвами, перевіркою та підтримкою нативних форм.",
-  "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом."
+  "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом.",
+  "Switches the ready screen between populated, empty, loading, and error states.": "Перемикає готовий екран між заповненим, порожнім станом, станом завантаження та помилки.",
+  "Selects English or Ukrainian copy and invented sample data for the ready screen.": "Обирає англійські або українські тексти та вигадані демонстраційні дані для готового екрана.",
+  "Complete sign-in, sign-up, password reset, and 6-digit verification code screen with empty, loading, and error states.": "Повний екран входу, реєстрації, скидання пароля та перевірки 6-значного коду зі станами порожньо, завантаження й помилки.",
+  "Searchable, filterable collection screen with table, pagination, status chips, and empty, loading, and error states.": "Екран колекції з пошуком, фільтрами, таблицею, пагінацією, мітками стану та станами порожньо, завантаження й помилки.",
+  "Record detail screen with breadcrumbs, summary actions, tabbed overview, key-value metadata, timeline history, and notes.": "Сторінка запису з навігаційним ланцюжком, діями, вкладками огляду, парами ключ-значення, історією та нотатками.",
+  "Sectioned workspace settings screen with dirty tracking, validation, saved confirmation, and reset controls.": "Екран налаштувань робочого простору з розділами, відстеженням незбережених змін, перевіркою, підтвердженням збереження та скиданням.",
+  "Team roster and invitation management screen with role updates, invite form, copyable invite links, and revoke actions.": "Екран керування учасниками й запрошеннями зі зміною ролей, формою запрошення, копіюванням посилань і відкликанням.",
+  "Two-pane approval queue with status filters, request review details, reviewer note validation, and approve or reject decisions.": "Двопанельна черга погоджень із фільтрами статусу, переглядом деталей, перевіркою коментаря та діями погодження або відхилення.",
+  "Executive overview screen combining KPI stat cards, period filter, line, bar, and donut charts, and live status alerts.": "Оглядова панель із картками показників, вибором періоду, лінійною, стовпчастою та кільцевою діаграмами й сповіщеннями.",
+  "Interactive assistant conversation screen with cited sources, quick prompts, message retry, and empty, loading, and error states.": "Інтерактивний екран чату з помічником, посиланнями на джерела, швидкими підказками, повтором надсилання та станами порожньо, завантаження й помилки.",
+  "Folder tree, breadcrumbs, local upload dropzone, searchable file list, and detail inspector with empty, loading, and error states.": "Дерево тек, навігаційний шлях, локальне завантаження файлів, пошук і перегляд деталей зі станами порожньо, завантаження й помилки.",
+  "Notification preference matrix organized by event type and delivery channel with quiet hours, digest cadence, and saved state.": "Матриця налаштувань сповіщень за типами подій і каналами доставки з тихими годинами, періодичністю дайджесту та збереженням.",
+  "Security and activity audit trail with search, severity filters, inspectable event metadata, and safe CSV or JSON export.": "Журнал подій безпеки та дій із пошуком, фільтрами серйозності, деталями події та безпечним експортом у CSV або JSON.",
+  "Structured summary report with print-friendly CSS rules, KPI strip, comparison chart, breakdown table, and print trigger.": "Структурований підсумковий звіт із друкованими стилями CSS, блоком показників, діаграмою, таблицею та кнопкою друку.",
+  "Guided onboarding checklist with completion progress, expandable step actions, skip controls, and celebration state.": "Керований чекліст налаштування для нового користувача з прогресом виконання, діями кроків, пропуском і станом завершення."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */
@@ -722,4 +737,5 @@ export const categoryNamesUk: Readonly<Record<string, string>> = {
   Navigation: "Навігація",
   Overlay: "Накладки",
   Hooks: "Хуки",
+  Screens: "Екрани",
 }
