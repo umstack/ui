@@ -2,8 +2,8 @@ export type AmountInWordsLocale = 'uk' | 'en'
 export type AmountInWordsCurrency = 'UAH' | 'USD' | 'EUR'
 
 export interface AmountInWordsOptions {
-  /** Output language (`'uk'` or `'en'`). Defaults to `'uk'`. */
-  locale?: AmountInWordsLocale
+  /** Output language: `'uk'`, `'en'`, or a regional tag such as `'uk-UA'`. Defaults to `'uk'`. */
+  locale?: AmountInWordsLocale | `${AmountInWordsLocale}-${string}`
   /** Contract currency (`'UAH'`, `'USD'`, `'EUR'`). Defaults to `'UAH'`. */
   currency?: AmountInWordsCurrency
   /**
@@ -267,6 +267,15 @@ function enIntegerToWords(value: bigint): string {
   return parts.join(' ')
 }
 
+/** Refuses an unknown language: any fallback would put the wrong words into a contract. */
+function readLanguage(locale: string): AmountInWordsLocale {
+  const language = locale.toLowerCase().split('-')[0]
+  if (language !== 'uk' && language !== 'en') {
+    throw new RangeError(`Amounts in words support Ukrainian and English, not "${locale}".`)
+  }
+  return language
+}
+
 function capitalizeFirst(value: string, locale: AmountInWordsLocale): string {
   if (!value) return value
   const [first, ...rest] = [...value]
@@ -276,11 +285,12 @@ function capitalizeFirst(value: string, locale: AmountInWordsLocale): string {
 /**
  * Converts a monetary amount into words in Ukrainian or English for contracts and legal documents.
  * Supports UAH (hryvnia/kopiyky), USD (dollars/cents), and EUR (euro/cents) up to 999 trillion,
- * with correct grammatical gender and case. Refuses values that lose precision.
+ * with correct grammatical gender and case. Throws a `RangeError` for values that lose precision,
+ * and for other languages and currencies.
  */
 export function amountInWords(amount: string | number | bigint, options: AmountInWordsOptions = {}): string {
   const {
-    locale = 'uk',
+    locale: requestedLocale = 'uk',
     currency = 'UAH',
     minorFormat = 'words',
     includeZeroMinor = false,
@@ -288,6 +298,10 @@ export function amountInWords(amount: string | number | bigint, options: AmountI
     capitalize = false,
   } = options
 
+  const locale = readLanguage(requestedLocale)
+  if (!Object.hasOwn(ukCurrencies, currency)) {
+    throw new RangeError(`Amounts in words support UAH, USD and EUR, not "${currency}".`)
+  }
   const parsed = parseExactAmount(amount)
   const showMajor = parsed.major > 0n || parsed.minor === 0 || includeZeroMajor
   const showMinor = parsed.minor > 0 || minorFormat === 'digits' || includeZeroMinor

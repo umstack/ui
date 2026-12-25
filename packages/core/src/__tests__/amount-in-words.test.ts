@@ -94,3 +94,21 @@ describe('amountInWords — precision safety', () => {
     expect(() => amountInWords('1e5')).toThrow(RangeError)
   })
 })
+
+describe('amountInWords — language and currency', () => {
+  it('reads the language from a regional tag and refuses one it does not know', () => {
+    expect(amountInWords('2', { locale: 'uk-UA' })).toBe('дві гривні')
+    expect(amountInWords('2', { locale: 'en-GB' })).toBe('two hryvnias')
+    // Falling back to English would put the wrong language into a contract.
+    expect(() => amountInWords('2', { locale: 'pl' as never })).toThrow(RangeError)
+    expect(() => amountInWords('2', { currency: 'PLN' as never })).toThrow(RangeError)
+  })
+
+  it('keeps 11 to 14 in the many form at every scale and skips empty groups', () => {
+    expect(amountInWords('11012.13')).toBe('одинадцять тисяч дванадцять гривень тринадцять копійок')
+    expect(amountInWords('114000014.14')).toBe('сто чотирнадцять мільйонів чотирнадцять гривень чотирнадцять копійок')
+    expect(amountInWords('21000000001')).toBe('двадцять один мільярд одна гривня')
+    expect(amountInWords('2000000000000', { currency: 'USD' })).toBe('два трильйони доларів США')
+    expect(amountInWords('999999999999999.99').split(' ')).toHaveLength(23)
+  })
+})
