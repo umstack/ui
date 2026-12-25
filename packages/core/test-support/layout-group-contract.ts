@@ -183,12 +183,11 @@ export function layoutGroupContract(
 
     it('610 OverflowList fits the items to the width and follows new items', async () => {
       const track = get('.overflow-list-track')
-      const place = () => {
-        for (const entry of track.querySelectorAll<HTMLElement>('[data-overflow-item]')) placeElement(entry, () => ({ width: 100 }))
-        placeElement(get('.overflow-list-trigger'), () => ({ width: 40 }))
-      }
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const width = this.closest('[hidden]') ? 0 : this.matches('[data-overflow-item]') ? 100 : this.matches('.overflow-list-trigger') ? 40 : 0
+        return new DOMRect(0, 0, width, 0)
+      })
       const shown = () => [...track.querySelectorAll('.overflow-list-entry:not([hidden]) .overflow-list-item')].map(el => el.textContent?.trim())
-      place()
       // One item and the button need 100 + 8 + 40.
       await resize(track, 200)
       expect(shown()).toEqual(['Design'])
@@ -196,10 +195,9 @@ export function layoutGroupContract(
       expect(trigger.textContent?.trim()).toBe('+4')
       expect(trigger.getAttribute('aria-label')).toBe('Show 4 more items')
 
+      // The new items are measured once they are rendered, without waiting for a resize.
       await app.update({ overflowItems: LAYOUT_GROUP_OVERFLOW_ITEMS.slice(1, 3) })
       await app.flush()
-      place()
-      await resize(track, 201)
       expect(shown()).toEqual(['Accessibility'])
       expect(trigger.getAttribute('aria-label')).toBe('Show 1 more item')
       await resize(track, 400)

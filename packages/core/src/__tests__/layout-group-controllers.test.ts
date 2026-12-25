@@ -511,7 +511,7 @@ describe('615 SnapRow', () => {
 })
 
 describe('616 AutoHideHeader', () => {
-  function renderPage(options: { reduced?: boolean } = {}) {
+  function renderPage(options: { reduced?: boolean; delta?: number } = {}) {
     if (options.reduced) {
       vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
     }
@@ -528,7 +528,7 @@ describe('616 AutoHideHeader', () => {
     const scrollTo = scroller.scrollTo = vi.fn()
     const onHiddenChange = vi.fn()
     let target: HTMLElement | 'window' = scroller
-    const controller = new AutoHideHeaderController(() => ({ scrollTarget: target, onHiddenChange }))
+    const controller = new AutoHideHeaderController(() => ({ scrollTarget: target, delta: options.delta, onHiddenChange }))
     controller.connect(header)
     return {
       scroller, header, row, at, scrollTo, onHiddenChange, controller,
@@ -538,8 +538,8 @@ describe('616 AutoHideHeader', () => {
     }
   }
 
-  it('stays when focus leaves it and nothing scrolls', () => {
-    const page = renderPage()
+  it('stays when focus leaves it and nothing scrolls, even when every pixel counts', () => {
+    const page = renderPage({ delta: 0 })
     page.scroll(200)
     expect(page.controller.hidden).toBe(true)
     page.menu.focus()
