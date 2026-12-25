@@ -45,13 +45,13 @@ export function jsonViewerPreview(c: HTMLElement) {
     `),
     section(isUk ? 'Некоректний JSON і безпечний вивід HTML' : 'Malformed JSON and untrusted HTML safety', `
       <div style="display:grid;gap:0.75rem;inline-size:100%">
-        <um-json-viewer id="demo-json-xss" label="Untrusted JSON" default-expand-depth="2" style="${wide}"></um-json-viewer>
-        <um-json-viewer id="demo-json-invalid" label="Malformed JSON" source="{invalid: true" style="${wide}"></um-json-viewer>
+        <um-json-viewer id="demo-json-xss" label="${isUk ? 'Недовірений JSON' : 'Untrusted JSON'}" default-expand-depth="2" style="${wide}"></um-json-viewer>
+        <um-json-viewer id="demo-json-invalid" label="${isUk ? 'JSON з помилкою' : 'Malformed JSON'}" source="{invalid: true" style="${wide}"></um-json-viewer>
       </div>
     `),
     section(isUk ? 'Справа наліво (RTL)' : 'Right-to-left (RTL)', `
       <div dir="rtl" style="inline-size:100%">
-        <um-json-viewer id="demo-json-rtl" label="RTL JSON" default-expand-depth="2" style="${wide}"></um-json-viewer>
+        <um-json-viewer id="demo-json-rtl" label="${isUk ? 'JSON справа наліво' : 'RTL JSON'}" default-expand-depth="2" style="${wide}"></um-json-viewer>
       </div>
     `),
     section('Remix', '<div id="remix-json-demo" style="inline-size:100%"></div>'),
@@ -86,7 +86,7 @@ export function logViewerPreview(c: HTMLElement) {
       </div>
     `),
     section(isUk ? 'Розбір звичайного тексту журналу' : 'Parsed plain-text log input', `
-      <um-log-viewer id="demo-log-text" label="Build log" style="${wide}"></um-log-viewer>
+      <um-log-viewer id="demo-log-text" label="${isUk ? 'Журнал збірки' : 'Build log'}" style="${wide}"></um-log-viewer>
     `),
     section('Remix', '<div id="remix-log-demo" style="inline-size:100%"></div>'),
   )
@@ -170,7 +170,7 @@ export function formulaViewerPreview(c: HTMLElement) {
     section(isUk ? 'Вбудована формула та обробка помилок' : 'Inline math and error handling', `
       <div style="display:grid;gap:0.75rem;inline-size:100%">
         <p style="margin:0">${isUk ? 'Енергія спокою визначається як ' : 'Rest energy is given by '}<um-formula-viewer id="demo-formula-inline" display="inline"></um-formula-viewer>.</p>
-        <um-formula-viewer id="demo-formula-error" label="Invalid formula example" style="${wide}"></um-formula-viewer>
+        <um-formula-viewer id="demo-formula-error" label="${isUk ? 'Формула з помилкою' : 'Invalid formula example'}" style="${wide}"></um-formula-viewer>
       </div>
     `),
     section('Remix', '<div id="remix-formula-demo" style="inline-size:100%"></div>'),
@@ -210,7 +210,7 @@ export function expandableTextPreview(c: HTMLElement) {
     `),
     section(isUk ? 'Справа наліво (RTL)' : 'Right-to-left (RTL)', `
       <div dir="rtl" style="max-inline-size:36rem;inline-size:100%">
-        <um-expandable-text id="demo-expand-rtl" max-chars="70" label="Arabic note"></um-expandable-text>
+        <um-expandable-text id="demo-expand-rtl" max-chars="70" label="${isUk ? 'Примітка арабською' : 'Arabic note'}"></um-expandable-text>
       </div>
     `),
     section('Remix', '<div id="remix-expandable-demo" style="inline-size:100%"></div>'),

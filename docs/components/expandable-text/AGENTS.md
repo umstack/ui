@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Truncates long plain text with a native Show more / Show less button (aria-expanded and aria-controls) that preserves focus when toggled. Use lines for CSS line-clamp with ResizeObserver overflow detection, or maxChars for deterministic word-boundary truncation. Text is always rendered via textContent, never HTML.
+Shortens untrusted plain text behind a native button. Use lines to limit visible lines, or maxChars to cut at the end of a word. The whole text stays in the page, so search engines and find-in-page still get it. Add label to say which text the button opens. Translate all strings through labels. See docs/components/code-and-text.md for limits.
 
 ## Web Components
 

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pass any JavaScript value in value, or an untrusted raw JSON string in source. Circular references, BigInt, and malformed JSON are handled safely without throwing. All keys and values are rendered as text nodes, never HTML. Uses the WAI-ARIA tree pattern with arrow-key navigation (including RTL) and Ukrainian-aware search. Translate all strings through labels.
+Pass any JavaScript value in value, or untrusted JSON text in source. Text in source keeps numbers and key order as written, also numbers that are too long for JavaScript. Cycles, BigInt, and mistakes in the text are shown safely. It follows the ARIA tree keyboard pattern. Translate all strings through labels. See docs/components/code-and-text.md for limits.
 
 ## Web Components
 

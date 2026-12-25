@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Parses untrusted LaTeX math expressions with parseFormula from @umstack/core and renders native MathML elements without runtime dependencies. Unsafe link or style commands such as \href are blocked, and syntax errors show an accessible alert alongside the raw TeX. Use display="inline" inside prose or display="block" with optional showCopyButton and showSourceToggle.
+Shows a part of LaTeX math as native MathML. A formula with a mistake or an unsupported command shows a message and its source text. The spoken name is in English, so set label in other languages. Use display="inline" in a sentence; the copy and source buttons work in block display. Translate all strings through labels. See docs/components/code-and-text.md for limits.
 
 ## Web Components
 
@@ -15,7 +15,7 @@ Parses untrusted LaTeX math expressions with parseFormula from @umstack/core and
   import '@umstack/web'
 </script>
 
-<um-formula-viewer label="Quadratic formula" formula="x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" show-copy-button></um-formula-viewer>
+<um-formula-viewer label="Quadratic formula" show-copy-button>x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}</um-formula-viewer>
 ```
 
 ## Remix
@@ -30,7 +30,7 @@ import { FormulaViewer } from '@umstack/remix'
 export function Example(handle: Handle) {
   return () => (
     <>
-      <FormulaViewer label="Quadratic formula" formula="x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" showCopyButton></FormulaViewer>
+      <FormulaViewer label="Quadratic formula" formula={'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}'} showCopyButton></FormulaViewer>
     </>
   )
 }
@@ -47,7 +47,7 @@ import { FormulaViewer } from '@umstack/react'
 export function Example() {
   return (
     <>
-      <FormulaViewer label="Quadratic formula" formula="x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" showCopyButton></FormulaViewer>
+      <FormulaViewer label="Quadratic formula" formula={'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}'} showCopyButton></FormulaViewer>
     </>
   )
 }
@@ -64,7 +64,7 @@ import { FormulaViewer } from '@umstack/vue'
 </script>
 
 <template>
-  <FormulaViewer label="Quadratic formula" formula="x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" showCopyButton></FormulaViewer>
+  <FormulaViewer label="Quadratic formula" :formula="'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}'" showCopyButton></FormulaViewer>
 </template>
 ```
 
@@ -78,7 +78,7 @@ import '@umstack/core/css'
 import { FormulaViewer } from '@umstack/svelte'
 </script>
 
-<FormulaViewer label="Quadratic formula" formula="x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" showCopyButton></FormulaViewer>
+<FormulaViewer label="Quadratic formula" formula={'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}'} showCopyButton></FormulaViewer>
 ```
 
 ## Solid
@@ -92,7 +92,7 @@ import { FormulaViewer } from '@umstack/solid'
 export function Example() {
   return (
     <>
-      <FormulaViewer label="Quadratic formula" formula="x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" showCopyButton></FormulaViewer>
+      <FormulaViewer label="Quadratic formula" formula={'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}'} showCopyButton></FormulaViewer>
     </>
   )
 }
@@ -112,8 +112,10 @@ import { UmFormulaViewer } from '@umstack/angular'
   standalone: true,
   imports: [UmFormulaViewer],
   template: `
-    <um-formula-viewer label="Quadratic formula" formula="x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" [showCopyButton]="true"></um-formula-viewer>
+    <um-formula-viewer label="Quadratic formula" [formula]="formula" [showCopyButton]="true"></um-formula-viewer>
   `,
 })
-export class ExampleComponent {}
+export class ExampleComponent {
+  readonly formula = 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}'
+}
 ```

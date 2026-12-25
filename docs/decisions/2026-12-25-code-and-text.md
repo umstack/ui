@@ -1,34 +1,28 @@
 # Code and text components (items 544-549)
 
-Date: 2026-12-25
-
 ## Decision
 
-Implement items 544-549 as six standalone components (`JsonViewer`, `LogViewer`, `CodeBlock`, `MarkdownViewer`, `FormulaViewer`, `ExpandableText`) backed by framework-independent core helpers and controllers in `@umstack/core`, exposed across all seven adapters (`web`, `react`, `vue`, `svelte`, `solid`, `angular`, `remix`) with zero new runtime dependencies.
+JsonViewer, LogViewer, CodeBlock, MarkdownViewer, FormulaViewer, and ExpandableText live in `@umstack/core`, and all seven adapters bind them. The [contract](../components/code-and-text.md) describes the behavior and its limits.
 
-## Shared helpers owned by this group
+Core describes the content of each component as plain data (`packages/core/src/view.ts`). An adapter prints this data on a server. In the browser, one controller per component takes the markup over and changes only what differs.
 
-- `packages/core/src/highlight.ts`: zero-dependency, linear-time syntax tokenizer (`highlightCode`, `normalizeCodeLanguage`, `parseLineRange`) returning structured per-line tokens (`HighlightToken[][]`) for JavaScript/TypeScript, JSON, HTML/XML/SVG, CSS, Python, Bash, SQL, YAML, Markdown, and plain text. Never produces HTML strings.
-- `packages/core/src/markdown.ts`: zero-dependency safe Markdown parser (`parseMarkdown`, `sanitizeMarkdownUrl`) returning a structured AST (`MarkdownDocument`) covering CommonMark/GFM headings, paragraphs, emphasis/strikethrough, inline code, fenced code blocks, blockquotes, lists, task lists, horizontal rules, and aligned tables.
-- `packages/core/src/formula.ts`: zero-dependency LaTeX math-subset parser (`parseFormula`, `formulaToSpokenText`) producing a typed MathML AST and spoken description for assistive technology.
+## Reasoning and boundaries
 
-## Security model (untrusted input by default)
+- **Content from core, not from seven templates.** The content is large and the same everywhere. The first version built it in the browser only, so server HTML was empty, and it rebuilt everything on each update, which lost focus, selection, and scroll position. Plain data gives one source for the server and the browser.
+- **Own parsers.** The repository adds no runtime dependency without need, and all three parsers return data, never HTML, so the result cannot contain markup from the input.
+  - *Markdown:* `marked` and `markdown-it` return HTML and need a sanitizer. `micromark` and `mdast` would add many packages. The own parser runs all 652 official CommonMark 0.31.2 examples in its tests: 570 match, and 82 differ for a listed reason, mostly because HTML stays text. If full CommonMark, footnotes, or plugins become necessary, use a library instead of extending this one.
+  - *Formulas:* KaTeX needs its own fonts and styles, and MathJax is larger. The own parser reads a documented part of LaTeX and shows the source text of everything else. It never shows a part of a formula, because that could say something else.
+  - *Code:* simple rules per language. They color, but do not understand, the code.
+- **Hostile input.** Parsing time grows with the length of the input. Tests run about 70 patterns that made the first version freeze. Links allow only `http`, `https`, `mailto`, and `tel`, after decoding.
+- **Heading ids** are not in the page, because untrusted text could take an id that the page uses. Links to headings inside the document work without them.
+- **ExpandableText keeps the whole text in the page**, so that search engines and find-in-page get it.
+- **Line numbers of a log** stay with their lines when old entries are removed. Otherwise every row changes with each new line.
+- Not included: virtualization of long logs and trees, editing, and more languages or LaTeX environments.
+- The published `@umstack/solid` build has browser code only, as recorded for [charts](2026-12-24-charts.md).
 
-- **Zero `innerHTML`:** Every controller creates DOM elements via `document.createElement` / `document.createElementNS` and writes untrusted text exclusively through `textContent` / `document.createTextNode`.
-- **Raw HTML neutralized:** `<script>`, `<img>`, `<svg>`, `<iframe>`, and inline `on*` event attributes in Markdown, code blocks, JSON keys/values, log lines, formulas, and expandable text are always rendered as literal plain text.
-- **Strict URL sanitization:** `sanitizeMarkdownUrl` decodes HTML character references and strips ASCII control/zero-width characters before inspecting schemes, rejecting `javascript:`, `vbscript:`, `data:` (including `data:image/svg+xml`), `file:`, `blob:`, protocol-relative `//`, and backslash prefixes. Unsafe links degrade to plain text; unsafe images degrade to their `alt` text. External `http:`/`https:` links always receive `rel="noopener noreferrer"`.
-- **DoS & safety limits:** Bounded length limits (`maxLength`), nesting depth limits (`maxDepth`), JSON node cap (`maxNodes`), cycle detection (`[Circular]`), and capped line-range expansion protect against malicious inputs. Unsafe TeX commands (`\href`, `\htmlClass`, `\style`) are explicitly blocked.
+## Verification
 
-## Component design highlights
-
-- **JsonViewer (544):** WAI-ARIA `role="tree"` / `role="treeitem"` with roving `tabindex`, RTL-aware `ArrowLeft`/`ArrowRight` via `inlineArrowStep`, `*` sibling expansion, `Home`/`End`, Ukrainian-aware search via `foldSearchText`, and safe malformed-JSON alerts.
-- **LogViewer (545):** Multi-level toggle buttons with counts and text labels (never color alone), Ukrainian-aware search with safe `<mark>` text-node splitting, expandable row details, and follow-the-end tailing that pauses automatically on manual scroll-up and surfaces a "Jump to latest" action.
-- **CodeBlock (546):** Built on `highlightCode` with LTR code viewport, non-selectable line numbers, `startLine`, `markedLines` (with screen-reader cue), and `CopyController` feedback.
-- **MarkdownViewer (547):** Built on `parseMarkdown` and `highlightCode` with `headingOffset`, scrollable table regions, fenced code copy buttons, and clean disposal.
-- **FormulaViewer (548):** Renders native MathML Core (`http://www.w3.org/1998/Math/MathML`) directly in the browser without KaTeX/MathJax bundles, with spoken `aria-label`, block/inline modes, optional TeX source toggle, and copy action.
-- **ExpandableText (549):** Supports CSS `-webkit-line-clamp` + `ResizeObserver` (`observeElementSize`) overflow detection as well as deterministic word-boundary `maxChars` truncation, with focus-preserving native toggle button (`aria-expanded`, `aria-controls`).
-
-## Boundaries and verification limits
-
-- Existing components (`Code`, `Snippet`, `DiffViewer`, `FileViewer`) were preserved unchanged; none covered items 544-549.
-- Browser E2E (`e2e/code-and-text.spec.ts`) and visual scenes (`playground/visual/scenes/*.tsx`) were written and typechecked, but Playwright and visual screenshot containers were **not** executed per workspace instructions until owner approval. Real browser layout, native MathML rendering geometry, and CSS line-clamp pixel overflow remain to be visually verified when browser runs are enabled.
+- The shared contracts run in all adapters. `code-and-text-server-contract.ts` checks server HTML and connecting to it in Remix, React, Vue, and Svelte. An Angular test checks the content on the server platform.
+- One-off checks: Angular 22 with `@angular/platform-server` and hydration, and the Solid source compiled for a server. Both kept every element and the same markup.
+- 1,000,000 characters of each hostile Markdown pattern take under 1 second on a quiet computer.
+- Not run: browser, E2E, and visual checks, which were not authorized. Line clamping, find-in-page, the look of MathML, and scrolling of a followed log need one. The six visual scenes have no committed images yet.

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Renders untrusted source code using the shared zero-dependency highlightCode tokenizer in @umstack/core without innerHTML. Supports line numbers with startLine, markedLines (array or range string like "2, 4-6") with an accessible screen-reader cue, and clipboard copy. The code viewport stays LTR even on RTL pages. Translate all strings through labels.
+The code is untrusted text. Line numbers are not copied and not read aloud. markedLines takes an array or a range string such as "2, 4-6", and screen readers hear "Marked line" (labels.markedLine). The code stays left to right on RTL pages. Translate all strings through labels. See docs/components/code-and-text.md for limits.
 
 ## Web Components
 
@@ -15,7 +15,10 @@ Renders untrusted source code using the shared zero-dependency highlightCode tok
   import '@umstack/web'
 </script>
 
-<um-code-block title="demo.ts" language="ts" marked-lines="2" code="const a = 1\nconst b = 2"></um-code-block>
+<um-code-block title="demo.ts" language="ts" marked-lines="2">
+  const a = 1
+  const b = 2
+</um-code-block>
 ```
 
 ## Remix
@@ -30,7 +33,7 @@ import { CodeBlock } from '@umstack/remix'
 export function Example(handle: Handle) {
   return () => (
     <>
-      <CodeBlock title="demo.ts" language="ts" markedLines="2" code="const a = 1\nconst b = 2"></CodeBlock>
+      <CodeBlock title="demo.ts" language="ts" markedLines="2" code={'const a = 1\nconst b = 2'}></CodeBlock>
     </>
   )
 }
@@ -47,7 +50,7 @@ import { CodeBlock } from '@umstack/react'
 export function Example() {
   return (
     <>
-      <CodeBlock title="demo.ts" language="ts" markedLines="2" code="const a = 1\nconst b = 2"></CodeBlock>
+      <CodeBlock title="demo.ts" language="ts" markedLines="2" code={'const a = 1\nconst b = 2'}></CodeBlock>
     </>
   )
 }
@@ -64,7 +67,7 @@ import { CodeBlock } from '@umstack/vue'
 </script>
 
 <template>
-  <CodeBlock title="demo.ts" language="ts" markedLines="2" code="const a = 1\nconst b = 2"></CodeBlock>
+  <CodeBlock title="demo.ts" language="ts" markedLines="2" :code="'const a = 1\nconst b = 2'"></CodeBlock>
 </template>
 ```
 
@@ -78,7 +81,7 @@ import '@umstack/core/css'
 import { CodeBlock } from '@umstack/svelte'
 </script>
 
-<CodeBlock title="demo.ts" language="ts" markedLines="2" code="const a = 1\nconst b = 2"></CodeBlock>
+<CodeBlock title="demo.ts" language="ts" markedLines="2" code={'const a = 1\nconst b = 2'}></CodeBlock>
 ```
 
 ## Solid
@@ -92,7 +95,7 @@ import { CodeBlock } from '@umstack/solid'
 export function Example() {
   return (
     <>
-      <CodeBlock title="demo.ts" language="ts" markedLines="2" code="const a = 1\nconst b = 2"></CodeBlock>
+      <CodeBlock title="demo.ts" language="ts" markedLines="2" code={'const a = 1\nconst b = 2'}></CodeBlock>
     </>
   )
 }
@@ -112,7 +115,7 @@ import { UmCodeBlock } from '@umstack/angular'
   standalone: true,
   imports: [UmCodeBlock],
   template: `
-    <um-code-block title="demo.ts" language="ts" markedLines="2" code="const a = 1\nconst b = 2"></um-code-block>
+    <um-code-block title="demo.ts" language="ts" markedLines="2" [code]="'const a = 1\nconst b = 2'"></um-code-block>
   `,
 })
 export class ExampleComponent {}

@@ -45,7 +45,7 @@ export const sampleMarkdownContent = `# Правила курсу · Course Note
 
 All text is treated as **untrusted**: raw HTML tags such as <script>alert(1)</script> or <img src="x" onerror="alert(1)"> stay literal text, and [unsafe links](javascript:alert(1)) become plain words.
 
-- [x] Safe CommonMark & GFM tables
+- [x] CommonMark text and tables
 - [x] Highlighted fenced code blocks
 - [ ] Custom plugins (not needed)
 
@@ -73,6 +73,13 @@ export const sampleLongTextEn =
 export const sampleLongTextUk =
   'Факультет прикладної математики оприлюднив оновлену програму на осінній семестр. Студенти курсів лінійної алгебри, структур даних та веб-доступності можуть завантажити конспекти лекцій, завдання для семінарів і критерії оцінювання на порталі курсу. Консультації викладачів відбуваються щовівторка та щочетверга в аудиторії 214, а також онлайн за попереднім записом.'
 
+const ukPlurals = new Intl.PluralRules('uk')
+/** `one` is for 1 and 21, `few` for 2 to 4, `many` for the rest. */
+const ukCount = (count: number, one: string, few: string, many: string) => {
+  const rule = ukPlurals.select(count)
+  return `${count} ${rule === 'one' ? one : rule === 'few' ? few : many}`
+}
+
 export const ukJsonLabels: Partial<JsonViewerLabels> = {
   tree: 'Дані JSON',
   search: 'Пошук у JSON',
@@ -85,8 +92,11 @@ export const ukJsonLabels: Partial<JsonViewerLabels> = {
   copyFailed: 'Не вдалося скопіювати',
   invalidJson: 'Некоректний JSON',
   noMatches: 'Збігів не знайдено.',
-  items: n => `${n} ел.`,
-  keys: n => `${n} кл.`,
+  empty: 'Даних немає.',
+  circular: '[Цикл]',
+  items: n => ukCount(n, 'елемент', 'елементи', 'елементів'),
+  keys: n => ukCount(n, 'ключ', 'ключі', 'ключів'),
+  truncated: n => `Показано лише перші ${ukCount(n, 'запис', 'записи', 'записів')}. Копіювання охоплює всі.`,
   matches: n => `Збігів: ${n}`,
 }
 
@@ -110,6 +120,9 @@ export const ukLogLabels: Partial<LogViewerLabels> = {
   showDetails: 'Детальніше',
   hideDetails: 'Сховати',
   summary: (shown, total) => `${shown} з ${total}`,
+  followingEnabled: 'Стеження за останніми записами ввімкнено.',
+  followingPaused: 'Стеження за останніми записами призупинено.',
+  newEntries: 'Є нові записи журналу.',
 }
 
 export const ukCodeBlockLabels: Partial<CodeBlockLabels> = {
@@ -121,22 +134,25 @@ export const ukCodeBlockLabels: Partial<CodeBlockLabels> = {
 }
 
 export const ukMarkdownLabels: Partial<MarkdownViewerLabels> = {
-  region: 'Документ Markdown',
   copyCode: 'Копіювати код',
   copied: 'Скопійовано',
   copyFailed: 'Помилка копіювання',
   newTab: 'відкривається у новій вкладці',
   tableRegion: 'Таблиця',
+  tooLong: limit => `Документ довший за ${ukCount(limit, 'символ', 'символи', 'символів')}.`,
+  taskCompleted: 'Виконано',
+  taskIncomplete: 'Не виконано',
 }
 
 export const ukFormulaLabels: Partial<FormulaViewerLabels> = {
-  region: 'Математична формула',
   copy: 'Копіювати TeX',
   copied: 'Скопійовано',
   copyFailed: 'Помилка копіювання',
   showSource: 'Показати TeX',
   hideSource: 'Сховати TeX',
   invalidFormula: 'Некоректна формула',
+  unsupportedCommand: command => `Команда ${command} не підтримується`,
+  empty: 'Порожня формула',
 }
 
 export const ukExpandableLabels: Partial<ExpandableTextLabels> = {

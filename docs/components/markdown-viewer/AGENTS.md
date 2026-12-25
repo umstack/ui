@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Parses untrusted Markdown using parseMarkdown from @umstack/core into a structured AST and builds DOM nodes with textContent only. Raw HTML, script tags, event attributes, and javascript:/data:/vbscript: URLs are never executed and render as plain text. Use headingOffset to align heading levels with the surrounding page. Fenced code blocks are highlighted with a copy button.
+The Markdown is untrusted: HTML in it is shown as text, and only http, https, mailto, and tel links work. It follows CommonMark with documented differences, plus tables, task lists, and strikethrough. Use headingOffset to fit the headings to the page. Set allowImages to false when readers must not contact other servers. Translate all strings through labels. See docs/components/code-and-text.md for limits.
 
 ## Web Components
 
@@ -15,7 +15,11 @@ Parses untrusted Markdown using parseMarkdown from @umstack/core into a structur
   import '@umstack/web'
 </script>
 
-<um-markdown-viewer label="Release notes" heading-offset="2" content="# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev)."></um-markdown-viewer>
+<um-markdown-viewer label="Release notes" heading-offset="2">
+  # Overview
+
+  Safe **Markdown** with [docs](https://umstack.dev).
+</um-markdown-viewer>
 ```
 
 ## Remix
@@ -30,7 +34,7 @@ import { MarkdownViewer } from '@umstack/remix'
 export function Example(handle: Handle) {
   return () => (
     <>
-      <MarkdownViewer label="Release notes" headingOffset={2} content="# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev)."></MarkdownViewer>
+      <MarkdownViewer label="Release notes" headingOffset={2} content={'# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev).'}></MarkdownViewer>
     </>
   )
 }
@@ -47,7 +51,7 @@ import { MarkdownViewer } from '@umstack/react'
 export function Example() {
   return (
     <>
-      <MarkdownViewer label="Release notes" headingOffset={2} content="# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev)."></MarkdownViewer>
+      <MarkdownViewer label="Release notes" headingOffset={2} content={'# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev).'}></MarkdownViewer>
     </>
   )
 }
@@ -64,7 +68,7 @@ import { MarkdownViewer } from '@umstack/vue'
 </script>
 
 <template>
-  <MarkdownViewer label="Release notes" :headingOffset="2" content="# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev)."></MarkdownViewer>
+  <MarkdownViewer label="Release notes" :headingOffset="2" :content="'# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev).'"></MarkdownViewer>
 </template>
 ```
 
@@ -78,7 +82,7 @@ import '@umstack/core/css'
 import { MarkdownViewer } from '@umstack/svelte'
 </script>
 
-<MarkdownViewer label="Release notes" headingOffset={2} content="# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev)."></MarkdownViewer>
+<MarkdownViewer label="Release notes" headingOffset={2} content={'# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev).'}></MarkdownViewer>
 ```
 
 ## Solid
@@ -92,7 +96,7 @@ import { MarkdownViewer } from '@umstack/solid'
 export function Example() {
   return (
     <>
-      <MarkdownViewer label="Release notes" headingOffset={2} content="# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev)."></MarkdownViewer>
+      <MarkdownViewer label="Release notes" headingOffset={2} content={'# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev).'}></MarkdownViewer>
     </>
   )
 }
@@ -112,7 +116,7 @@ import { UmMarkdownViewer } from '@umstack/angular'
   standalone: true,
   imports: [UmMarkdownViewer],
   template: `
-    <um-markdown-viewer label="Release notes" [headingOffset]="2" content="# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev)."></um-markdown-viewer>
+    <um-markdown-viewer label="Release notes" [headingOffset]="2" [content]="'# Overview\n\nSafe **Markdown** with [docs](https://umstack.dev).'"></um-markdown-viewer>
   `,
 })
 export class ExampleComponent {}

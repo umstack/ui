@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pass structured entries or plain multi-line log text. Level buttons filter by debug, info, warn, and error with counts and text labels (never color alone). Search uses Ukrainian-aware matching and highlights substrings safely via text nodes. Follow-end scrolls new entries into view and pauses automatically when scrolling up, offering a Jump to latest button. Translate all strings through labels.
+Pass structured entries, or plain text in text. Give entries an id when old ones are removed, so that rows keep their line numbers and open details. Following the end stops when the reader scrolls up, and new lines are announced once per pause, not one by one. Every shown line is in the page, so keep the last 5,000 to 10,000. Translate all strings through labels. See docs/components/code-and-text.md for limits.
 
 ## Web Components
 
