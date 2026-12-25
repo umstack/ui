@@ -1,12 +1,12 @@
 import { moveKanbanCard, type KanbanMoveEvent, type UmKanban } from '@umstack/web'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
 import { section, showcase } from './showcase'
 
 const boardStyle = 'display:block;inline-size:100%;min-inline-size:0'
 
 export function kanbanPreview(c: HTMLElement) {
-  const text = (en: string, uk: string) => getLocale() === 'uk' ? uk : en
+  const text = (en: string, uk: string) => getContentLocale() === 'uk' ? uk : en
   const { name, hint, saving, saved, refused } = taskTexts()
   c.innerHTML = showcase(
     section(text('Course board with limits', 'Дошка курсу з лімітами'), `<um-kanban id="kanban-board" label="${name}" style="${boardStyle}"></um-kanban>

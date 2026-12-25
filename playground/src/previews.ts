@@ -142,6 +142,14 @@ import {
   sveltekitGuidePreview,
   tanstackFormRecipePreview,
 } from './frameworks-previews'
+import { readyScreenPreviews } from './ready-screens-previews'
+import {
+  agendaListPreview,
+  eventCalendarPreview,
+  ganttChartPreview,
+  resourcePlannerPreview,
+  timetablePreview,
+} from './schedules-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -311,6 +319,12 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'markdown-viewer': withCatalogPreview(markdownViewerPreview, 'markdown-viewer'),
   'formula-viewer': withCatalogPreview(formulaViewerPreview, 'formula-viewer'),
   'expandable-text': withCatalogPreview(expandableTextPreview, 'expandable-text'),
+  ...readyScreenPreviews,
+  'event-calendar': withCatalogPreview(eventCalendarPreview, 'event-calendar'),
+  timetable: withCatalogPreview(timetablePreview, 'timetable'),
+  'agenda-list': withCatalogPreview(agendaListPreview, 'agenda-list'),
+  'gantt-chart': withCatalogPreview(ganttChartPreview, 'gantt-chart'),
+  'resource-planner': withCatalogPreview(resourcePlannerPreview, 'resource-planner'),
 }
 
 let activeCleanup: (() => void) | undefined

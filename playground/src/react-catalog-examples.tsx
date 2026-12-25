@@ -60,6 +60,20 @@ import {
   sampleLongTextEn,
   sampleMarkdownContent,
 } from './code-and-text-example-data'
+import { EventCalendar, moveScheduleEvent } from '@umstack/react/event-calendar'
+import { Timetable, moveTimetableEntry } from '@umstack/react/timetable'
+import { AgendaList } from '@umstack/react/agenda-list'
+import { GanttChart, updateGanttTask } from '@umstack/react/gantt-chart'
+import { ResourcePlanner, moveResourceAllocation } from '@umstack/react/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -527,6 +541,95 @@ function VideoPlayerDemo() {
       />
       <output>Captions: {captions}</output>
     </div>
+  )
+}
+
+function EventCalendarDemo() {
+  const locale = getLocale()
+  const [events, setEvents] = useState(() => sampleScheduleEvents(locale))
+  return (
+    <EventCalendar
+      label="React event calendar"
+      events={events}
+      defaultView="week"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={24}
+      labels={eventCalendarLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function TimetableDemo() {
+  const data = sampleTimetableData(getLocale())
+  const [entries, setEntries] = useState(data.entries)
+  return (
+    <Timetable
+      label="React timetable"
+      days={data.days}
+      periods={data.periods}
+      entries={entries}
+      labels={data.labels}
+      onEntryMove={move => setEntries(prev => moveTimetableEntry(prev, move))}
+    />
+  )
+}
+
+function AgendaListDemo() {
+  const locale = getLocale()
+  const [events, setEvents] = useState(() => sampleScheduleEvents(locale))
+  return (
+    <AgendaList
+      label="React agenda list"
+      events={events}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      labels={agendaLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function GanttChartDemo() {
+  const locale = getLocale()
+  const data = sampleGanttData(locale)
+  const [tasks, setTasks] = useState(data.tasks)
+  return (
+    <GanttChart
+      label="React Gantt chart"
+      tasks={tasks}
+      today="2026-09-08"
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      labels={data.labels}
+      onTaskChange={change => setTasks(prev => updateGanttTask(prev, change))}
+    />
+  )
+}
+
+function ResourcePlannerDemo() {
+  const locale = getLocale()
+  const data = samplePlannerData(locale)
+  const [allocations, setAllocations] = useState(data.allocations)
+  return (
+    <ResourcePlanner
+      label="React resource planner"
+      resources={data.resources}
+      allocations={allocations}
+      defaultView="day"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={18}
+      labels={data.labels}
+      onAllocationMove={move => setAllocations(prev => moveResourceAllocation(prev, move))}
+    />
   )
 }
 
@@ -1494,6 +1597,11 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'markdown-viewer': return <MarkdownViewer label="React safe Markdown" content={sampleMarkdownContent} headingOffset={2} openLinksInNewTab />
     case 'formula-viewer': return <FormulaViewer label="React quadratic formula" formula={sampleFormulaQuadratic} showCopyButton showSourceToggle />
     case 'expandable-text': return <ExpandableText label="React syllabus" text={sampleLongTextEn} maxChars={140} />
+    case 'event-calendar': return <EventCalendarDemo />
+    case 'timetable': return <TimetableDemo />
+    case 'agenda-list': return <AgendaListDemo />
+    case 'gantt-chart': return <GanttChartDemo />
+    case 'resource-planner': return <ResourcePlannerDemo />
   }
 }
 

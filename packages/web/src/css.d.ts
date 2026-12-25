@@ -119,3 +119,8 @@ declare module '@umstack/core/css/code-block' {}
 declare module '@umstack/core/css/markdown-viewer' {}
 declare module '@umstack/core/css/formula-viewer' {}
 declare module '@umstack/core/css/expandable-text' {}
+declare module '@umstack/core/css/event-calendar' {}
+declare module '@umstack/core/css/timetable' {}
+declare module '@umstack/core/css/agenda-list' {}
+declare module '@umstack/core/css/gantt-chart' {}
+declare module '@umstack/core/css/resource-planner' {}

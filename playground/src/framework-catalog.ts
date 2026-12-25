@@ -1,6 +1,6 @@
 import type { CatalogKind } from './catalog-example-data'
 import { withFrameworkSelector, type FrameworkLoaders } from './framework-preview'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 const loaders: FrameworkLoaders<CatalogKind> = {
   React: async () => (await import('./react-catalog-examples')).mount,
@@ -21,7 +21,7 @@ const loaders: FrameworkLoaders<CatalogKind> = {
 
 export function withCatalogPreview(base: (container: HTMLElement) => void | (() => void), kind: CatalogKind) {
   // Nothing mounts until a framework is chosen, so page-wide queries still match only the main demo.
-  return withFrameworkSelector(base, kind, loaders, () => getLocale() === 'uk'
+  return withFrameworkSelector(base, kind, loaders, () => getContentLocale() === 'uk'
     ? { heading: 'Адаптер фреймворку', choice: 'Оберіть фреймворк' }
     : { heading: 'Framework adapter', choice: 'Choose a framework' })
 }

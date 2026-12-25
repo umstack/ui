@@ -1,5 +1,5 @@
 import type { KanbanColumn, KanbanLabels, KanbanMove } from '@umstack/core'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 const columns: KanbanColumn[] = [
   { value: 'todo', label: 'To do', cards: [
@@ -54,7 +54,7 @@ const labelsUk: KanbanLabels = {
   fixed: card => `Картку «${card}» не можна перемістити.`,
 }
 
-const isUk = () => getLocale() === 'uk'
+const isUk = () => getContentLocale() === 'uk'
 export const taskColumns = () => isUk() ? columnsUk : columns
 export const taskLabels = (): Partial<KanbanLabels> => isUk() ? labelsUk : {}
 

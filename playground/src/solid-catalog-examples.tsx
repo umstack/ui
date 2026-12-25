@@ -62,6 +62,20 @@ import {
   sampleLongTextEn,
   sampleMarkdownContent,
 } from './code-and-text-example-data'
+import { EventCalendar, moveScheduleEvent } from '@umstack/solid/event-calendar'
+import { Timetable, moveTimetableEntry } from '@umstack/solid/timetable'
+import { AgendaList } from '@umstack/solid/agenda-list'
+import { GanttChart, updateGanttTask } from '@umstack/solid/gantt-chart'
+import { ResourcePlanner, moveResourceAllocation } from '@umstack/solid/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -523,6 +537,95 @@ function VideoPlayerDemo() {
       />
       <output>Captions: {captions()}</output>
     </div>
+  )
+}
+
+function EventCalendarDemo() {
+  const locale = getLocale()
+  const [events, setEvents] = createSignal(sampleScheduleEvents(locale))
+  return (
+    <EventCalendar
+      label="Solid event calendar"
+      events={events()}
+      defaultView="week"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={24}
+      labels={eventCalendarLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function TimetableDemo() {
+  const data = sampleTimetableData(getLocale())
+  const [entries, setEntries] = createSignal(data.entries)
+  return (
+    <Timetable
+      label="Solid timetable"
+      days={data.days}
+      periods={data.periods}
+      entries={entries()}
+      labels={data.labels}
+      onEntryMove={move => setEntries(prev => moveTimetableEntry(prev, move))}
+    />
+  )
+}
+
+function AgendaListDemo() {
+  const locale = getLocale()
+  const [events, setEvents] = createSignal(sampleScheduleEvents(locale))
+  return (
+    <AgendaList
+      label="Solid agenda list"
+      events={events()}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      labels={agendaLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function GanttChartDemo() {
+  const locale = getLocale()
+  const data = sampleGanttData(locale)
+  const [tasks, setTasks] = createSignal(data.tasks)
+  return (
+    <GanttChart
+      label="Solid Gantt chart"
+      tasks={tasks()}
+      today="2026-09-08"
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      labels={data.labels}
+      onTaskChange={change => setTasks(prev => updateGanttTask(prev, change))}
+    />
+  )
+}
+
+function ResourcePlannerDemo() {
+  const locale = getLocale()
+  const data = samplePlannerData(locale)
+  const [allocations, setAllocations] = createSignal(data.allocations)
+  return (
+    <ResourcePlanner
+      label="Solid resource planner"
+      resources={data.resources}
+      allocations={allocations()}
+      defaultView="day"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={18}
+      labels={data.labels}
+      onAllocationMove={move => setAllocations(prev => moveResourceAllocation(prev, move))}
+    />
   )
 }
 
@@ -1474,6 +1577,11 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'markdown-viewer'}><MarkdownViewer label="Solid safe Markdown" content={sampleMarkdownContent} headingOffset={2} openLinksInNewTab /></Match>
       <Match when={props.kind === 'formula-viewer'}><FormulaViewer label="Solid quadratic formula" formula={sampleFormulaQuadratic} showCopyButton showSourceToggle /></Match>
       <Match when={props.kind === 'expandable-text'}><ExpandableText label="Solid syllabus" text={sampleLongTextEn} maxChars={140} /></Match>
+      <Match when={props.kind === 'event-calendar'}><EventCalendarDemo /></Match>
+      <Match when={props.kind === 'timetable'}><TimetableDemo /></Match>
+      <Match when={props.kind === 'agenda-list'}><AgendaListDemo /></Match>
+      <Match when={props.kind === 'gantt-chart'}><GanttChartDemo /></Match>
+      <Match when={props.kind === 'resource-planner'}><ResourcePlannerDemo /></Match>
     </Switch>
   )
 }

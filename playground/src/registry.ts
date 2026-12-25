@@ -25,6 +25,7 @@ export const categories = [
   'Overlay',
   'Hooks',
   'Frameworks',
+  'Screens',
 ] as const
 
 const dialogLifecycleProps: PropEntry[] = [
@@ -84,6 +85,13 @@ const heatmapProps: PropEntry[] = [
   { name: 'color', type: '1 | 2 | 3 | 4 | 5 | 6 | 7 | 8', default: '1', description: 'Chart palette slot. Heatmap steps are mixed from it.' },
   { name: 'min', type: 'number', description: 'Lower bound of the scale. Share it between charts to make them comparable; data outside widens it.' },
   { name: 'max', type: 'number', description: 'Upper bound of the scale.' },
+]
+
+/** Every ready screen takes the same three. */
+const screenProps: PropEntry[] = [
+  { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Language of the texts, dates, and numbers.' },
+  { name: 'headingLevel', type: '1 | 2 | 3 | 4 | 5 | 6', default: '1', description: 'Level of the screen title. The headings inside follow it.' },
+  { name: 'load', type: '(locale, signal) => Promise<ScreenResult>', default: 'sample data', description: 'Your request. It answers with data, with “empty”, or with “error”, and the screen shows each of them.' },
 ]
 
 export const registry: ComponentEntry[] = [
@@ -2098,6 +2106,102 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 
 // <um-expandable-text lines="2" text="Long announcement text..."></um-expandable-text>`,
   },
+  {
+    name: 'EventCalendar',
+    slug: 'event-calendar',
+    category: 'Data Display',
+    description: 'Month, week, and day event calendar with overlapping lanes, all-day tracks, overnight splits, DST-aware grids, and keyboard, menu, and drag rescheduling.',
+    status: 'stable',
+    props: [
+      { name: 'events', type: 'ScheduleEvent[]', description: 'Events with id, title, ISO start/end, optional allDay, color, location, and locked flags.' },
+      { name: 'view / default-view', type: "'month' | 'week' | 'day'", default: "'week'", description: 'Active calendar view. Framework adapters: view / defaultView.' },
+      { name: 'date / default-date', type: 'string', description: 'Anchor ISO date (YYYY-MM-DD). Framework adapters: date / defaultDate.' },
+      { name: 'first-day-of-week / locale / time-zone', type: 'DayOfWeek / string', description: 'Controls week start, formatting locale, and IANA time zone for DST grids.' },
+      { name: 'start-hour / end-hour / step-minutes', type: 'number', default: '0 / 24 / 30', description: 'Visible hour window, which grows for events outside it, and rescheduling step in minutes.' },
+      { name: 'show-week-numbers', type: 'boolean', default: 'false', description: 'Shows ISO 8601 week numbers. Framework adapters: showWeekNumbers.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides move handles and rescheduling menus. Framework adapters: readOnly.' },
+      { name: 'labels', type: 'Partial<EventCalendarLabels>', description: 'Localized strings for toolbar buttons, menu actions, and announcements.' },
+      { name: 'um-event-move', type: 'CustomEvent<EventCalendarMoveEvent>', description: 'Requested reschedule from drag, keyboard, or menu. Leave events as they are to refuse it, or call detail.waitUntil(promise) to answer later. Framework adapters: onEventMove, which can return the promise.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-event-calendar label="Faculty calendar" default-view="week" default-date="2026-09-15"></um-event-calendar>`,
+  },
+  {
+    name: 'Timetable',
+    slug: 'timetable',
+    category: 'Data Display',
+    description: 'Lesson timetable grid by days, lesson numbers, and rooms with room filtering, conflict detection, and keyboard, menu, and drag moves.',
+    status: 'stable',
+    props: [
+      { name: 'days / periods / entries', type: 'TimetableDay[] / TimetablePeriod[] / TimetableEntry[]', description: 'Column days, numbered lesson rows with time ranges, and scheduled lessons.' },
+      { name: 'room / default-room', type: 'string', description: 'Selected room filter; empty string shows all rooms. Framework adapters: room / defaultRoom.' },
+      { name: 'hide-room-filter', type: 'boolean', default: 'false', description: 'Hides the native room filter select. Framework adapters: hideRoomFilter.' },
+      { name: 'week / default-week / hide-week-filter', type: "'' | 'odd' | 'even'", description: 'Week filter, shown when an entry has a week. Framework adapters: week / defaultWeek / hideWeekFilter / onWeekChange.' },
+      { name: 'layout', type: "'auto' | 'table' | 'list'", default: "'auto'", description: 'A table, or a list by day where the table does not fit.' },
+      { name: 'today', type: 'string', description: 'The id of the day that is marked as today.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides move handles and action menus. Framework adapters: readOnly.' },
+      { name: 'labels', type: 'Partial<TimetableLabels>', description: 'Localized strings for headers, filters, conflict badges, and announcements.' },
+      { name: 'um-entry-move', type: 'CustomEvent<TimetableMoveEvent>', description: 'Requested cell change from drag, keyboard, or menu. Framework adapters: onEntryMove.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-timetable label="Group CS-21 timetable"></um-timetable>`,
+  },
+  {
+    name: 'AgendaList',
+    slug: 'agenda-list',
+    category: 'Data Display',
+    description: 'Chronological agenda list grouped by day with all-day events first, overnight continuation notices, keyboard navigation, and optional day-shift actions.',
+    status: 'stable',
+    props: [
+      { name: 'events', type: 'ScheduleEvent[]', description: 'Schedule events grouped chronologically by calendar day.' },
+      { name: 'start-date / end-date / show-empty-days', type: 'string / boolean', description: 'Optional visible date window and toggle to render days with no events.' },
+      { name: 'today / locale / time-zone', type: 'string', description: 'Reference date for the Today badge, formatting locale, and IANA time zone.' },
+      { name: 'heading-level', type: 'number', default: '3', description: 'ARIA heading level for day headers (2 to 6). Framework adapters: headingLevel.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides day-shift action buttons. Framework adapters: readOnly.' },
+      { name: 'um-event-move', type: 'CustomEvent<AgendaListMoveEvent>', description: 'Dispatched when shifting an event to the previous or next day. Framework adapters: onEventMove.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-agenda-list label="Upcoming agenda" today="2026-09-15"></um-agenda-list>`,
+  },
+  {
+    name: 'GanttChart',
+    slug: 'gantt-chart',
+    category: 'Data Display',
+    description: 'Project and course Gantt chart with date bars, milestones, progress, dependency links, conflict warnings, and keyboard, menu, and drag date adjustments.',
+    status: 'stable',
+    props: [
+      { name: 'tasks / links', type: 'GanttTask[] / GanttLink[]', description: 'Tasks with start/end ISO dates, progress, milestone flag, and dependency links.' },
+      { name: 'scale / default-scale', type: "'day' | 'week' | 'month'", default: "'day'", description: 'Timeline granularity. Framework adapters: scale / defaultScale.' },
+      { name: 'today / locale / first-day-of-week', type: 'string / DayOfWeek', description: 'Today marker line date, formatting locale, and week start.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides keyboard handles, resize edges, and date menus. Framework adapters: readOnly.' },
+      { name: 'labels', type: 'Partial<GanttChartLabels>', description: 'Localized strings for columns, scales, dependency notices, and announcements.' },
+      { name: 'um-task-change', type: 'CustomEvent<GanttTaskChangeEvent>', description: 'Requested start/end update from drag, keyboard, or menu. Framework adapters: onTaskChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-gantt-chart label="Course launch plan" today="2026-09-08"></um-gantt-chart>`,
+  },
+  {
+    name: 'ResourcePlanner',
+    slug: 'resource-planner',
+    category: 'Data Display',
+    description: 'Room and people resource planner with one row per resource, day and week timelines, double-booking conflict lanes, and keyboard, menu, and drag reassignment.',
+    status: 'stable',
+    props: [
+      { name: 'resources / allocations', type: 'PlannerResource[] / ResourceAllocation[]', description: 'Resource rows (rooms, people, equipment) and scheduled allocations assigned by resourceId.' },
+      { name: 'view / default-view', type: "'day' | 'week'", default: "'day'", description: 'Timeline mode. Framework adapters: view / defaultView.' },
+      { name: 'date / default-date', type: 'string', description: 'Anchor ISO date (YYYY-MM-DD). Framework adapters: date / defaultDate.' },
+      { name: 'group / default-group', type: 'string', description: 'Selected resource group filter. Framework adapters: group / defaultGroup.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides move handles and reassignment menus. Framework adapters: readOnly.' },
+      { name: 'um-allocation-move', type: 'CustomEvent<ResourceAllocationMoveEvent>', description: 'Requested resource or time change from drag, keyboard, or menu. Framework adapters: onAllocationMove.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-resource-planner label="Room and faculty planner" default-view="day" default-date="2026-09-15"></um-resource-planner>`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {
@@ -3352,6 +3456,125 @@ readonly registrationForm = form(this.model, (schema) => {
   <um-select name="faculty" label="Faculty" value="cs" options='[{"value":"cs","label":"CS"}]'></um-select>
   <um-button type="submit" name="intent" value="save">Save</um-button>
 </form>`,
+  },
+
+  // ── Screens ──────────────────────────────────────────────
+  {
+    name: 'Sign-in Screens',
+    slug: 'screen-auth',
+    category: 'Screens',
+    description: 'Sign-in, sign-up, new password, and code check in one flow, with errors next to the fields they belong to.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountAuthScreen } from './screens/auth/web-auth'\n\nmountAuthScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'List with Filters',
+    slug: 'screen-list',
+    category: 'Screens',
+    description: 'Course list with search, two filters, a table, pages, and a way out when nothing matches.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountListScreen } from './screens/list/web-list'\n\nmountListScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Detail Page',
+    slug: 'screen-detail',
+    category: 'Screens',
+    description: 'One course with its status, actions, and tabs for facts, history, and notes.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountDetailScreen } from './screens/detail/web-detail'\n\nmountDetailScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Settings',
+    slug: 'screen-settings',
+    category: 'Screens',
+    description: 'Settings in sections, with checks, a mark for unsaved changes, and a way to discard them.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountSettingsScreen } from './screens/settings/web-settings'\n\nmountSettingsScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Members and Invitations',
+    slug: 'screen-members',
+    category: 'Screens',
+    description: 'People with their roles, invitations by email, and undo for everything that was removed.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountMembersScreen } from './screens/members/web-members'\n\nmountMembersScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Approval Inbox',
+    slug: 'screen-approvals',
+    category: 'Screens',
+    description: 'Requests to approve, return, or reject, with a note and a move to the next one after each decision.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountApprovalsScreen } from './screens/approvals/web-approvals'\n\nmountApprovalsScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Dashboard',
+    slug: 'screen-dashboard',
+    category: 'Screens',
+    description: 'Numbers with their change and three charts for a week, a month, or a year.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountDashboardScreen } from './screens/dashboard/web-dashboard'\n\nmountDashboardScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Chat with Sources',
+    slug: 'screen-chat',
+    category: 'Screens',
+    description: 'Questions to an assistant, answers with links to their sources, and another try when an answer does not arrive.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountChatScreen } from './screens/chat/web-chat'\n\nmountChatScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'File Manager',
+    slug: 'screen-files',
+    category: 'Screens',
+    description: 'Folder tree, upload of several files, search, and details of the chosen file.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountFilesScreen } from './screens/files/web-files'\n\nmountFilesScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Notification Settings',
+    slug: 'screen-notifications',
+    category: 'Screens',
+    description: 'A switch for each topic and channel, a pause for everything, quiet hours, and a digest.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountNotificationsScreen } from './screens/notifications/web-notifications'\n\nmountNotificationsScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Audit Log',
+    slug: 'screen-audit-log',
+    category: 'Screens',
+    description: 'Events with search and filters, and export of the shown events to CSV for Excel or to JSON.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountAuditLogScreen } from './screens/audit-log/web-audit-log'\n\nmountAuditLogScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Printable Report',
+    slug: 'screen-report',
+    category: 'Screens',
+    description: 'Report with totals, a chart, and a table that keeps its header on every printed page.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountReportScreen } from './screens/report/web-report'\n\nmountReportScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'First Steps',
+    slug: 'screen-onboarding',
+    category: 'Screens',
+    description: 'Checklist for a new user with progress, the next step, and steps that can be skipped and returned to.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountOnboardingScreen } from './screens/onboarding/web-onboarding'\n\nmountOnboardingScreen(document.querySelector('main')!, { locale: 'en' })`,
   },
 ]
 

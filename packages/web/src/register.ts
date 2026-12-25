@@ -70,6 +70,11 @@ import { UmSnapRow } from './elements/um-snap-row.js'
 import { UmAutoHideHeader } from './elements/um-auto-hide-header.js'
 import { UmText, UmHeading } from './elements/um-typography.js'
 import { UmVisuallyHidden } from './elements/um-visually-hidden.js'
+import { UmEventCalendar } from './elements/um-event-calendar.js'
+import { UmTimetable } from './elements/um-timetable.js'
+import { UmAgendaList } from './elements/um-agenda-list.js'
+import { UmGanttChart } from './elements/um-gantt-chart.js'
+import { UmResourcePlanner } from './elements/um-resource-planner.js'
 
 customElements.define('um-calendar', UmCalendar)
 customElements.define('um-color-picker', UmColorPicker)
@@ -305,3 +310,8 @@ customElements.define('um-code-block', UmCodeBlock)
 customElements.define('um-markdown-viewer', UmMarkdownViewer)
 customElements.define('um-formula-viewer', UmFormulaViewer)
 customElements.define('um-expandable-text', UmExpandableText)
+customElements.define('um-event-calendar', UmEventCalendar)
+customElements.define('um-timetable', UmTimetable)
+customElements.define('um-agenda-list', UmAgendaList)
+customElements.define('um-gantt-chart', UmGanttChart)
+customElements.define('um-resource-planner', UmResourcePlanner)

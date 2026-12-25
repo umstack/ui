@@ -1,5 +1,5 @@
 import { withFrameworkSelector, type FrameworkLoaders } from './framework-preview'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 type DialogKind = 'modal' | 'drawer' | 'alert-dialog'
 
@@ -12,7 +12,7 @@ const loaders: FrameworkLoaders<DialogKind> = {
 }
 
 export function withDialogFrameworkPreview(base: (container: HTMLElement) => () => void, kind: DialogKind) {
-  return withFrameworkSelector(base, kind, loaders, () => getLocale() === 'uk'
+  return withFrameworkSelector(base, kind, loaders, () => getContentLocale() === 'uk'
     ? { heading: 'Фреймворк діалогу', choice: 'Виберіть фреймворк' }
     : { heading: 'Dialog framework', choice: 'Choose a framework' }, 'dialog-framework-preview')
 }

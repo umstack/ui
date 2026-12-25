@@ -2949,5 +2949,317 @@
     &.expandable-text-toggle {
       padding: 0.125rem 0.5rem;
     }
+    /* event-calendar.css */
+    &.event-calendar {
+      gap: calc(0.75rem * var(--um-density-scale));
+    }
+    &.event-calendar-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.event-calendar-nav, &.event-calendar-views {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.event-calendar-nav-btn, &.event-calendar-view-btn {
+      min-inline-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.event-calendar-week-number {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+    }
+    &.event-calendar-weekday {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.event-calendar-day-cell {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+    }
+    &.event-calendar-day-number {
+      padding: 0 calc(0.25rem * var(--um-density-space-x));
+    }
+    &.event-calendar-day-events {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.event-calendar-more {
+      padding: 0.125rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.event-calendar-col-head {
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.event-calendar-col-head-btn {
+      min-block-size: max(1.5rem, 1.75rem * var(--um-density-control-scale));
+      padding: 0.125rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.event-calendar-allday-label {
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.event-calendar-allday-tracks {
+      row-gap: calc(0.25rem * var(--um-density-scale));
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+    }
+    &.event-calendar-empty {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.event-calendar-hour-label {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.event-calendar-preview {
+      padding: 0.125rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.event-calendar-event {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0.125rem calc(0.25rem * var(--um-density-space-x));
+    }
+    &.event-calendar-event-btn {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0.125rem 0.125rem;
+    }
+    &.event-calendar-event-controls {
+      gap: 0.125rem;
+    }
+    &.event-calendar-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.event-calendar-control, &.event-calendar-nav-btn, &.event-calendar-view-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* timetable.css */
+    &.timetable {
+      gap: calc(0.75rem * var(--um-density-scale));
+    }
+    &.timetable-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.timetable-filter-label {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.timetable-select {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.timetable-corner, &.timetable-day-header {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.timetable-period-header {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.timetable-cell {
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.timetable-cell-entries {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.timetable-entry {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.timetable-entry-btn {
+      gap: 0.125rem;
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    &.timetable-continued {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.timetable-days, &.timetable-lessons {
+      padding: 0 0;
+    }
+    &.timetable-days {
+      gap: calc(1rem * var(--um-density-scale));
+    }
+    &.timetable-day {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.timetable-day-heading {
+      padding-block-end: calc(0.375rem * var(--um-density-space-y));
+    }
+    &.timetable-lesson {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding-block: calc(0.375rem * var(--um-density-space-y));
+    }
+    &.timetable-conflict-badge {
+      padding: 0.0625rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.timetable-entry-controls {
+      gap: 0.125rem;
+    }
+    &.timetable-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.timetable-control, &.timetable-select {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* agenda-list.css */
+    &.agenda-list-empty, &.agenda-list-day-empty {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.agenda-list-days {
+      gap: calc(1rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.agenda-list-day {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.agenda-list-day-header {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding-block-end: calc(0.375rem * var(--um-density-space-y));
+    }
+    &.agenda-list-day-heading {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.agenda-list-today-badge {
+      padding: 0.0625rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.agenda-list-items {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.agenda-list-item {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.agenda-list-item-btn {
+      gap: calc(0.75rem * var(--um-density-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+    }
+    &.agenda-list-item-body {
+      gap: 0.125rem;
+    }
+    &.agenda-list-item-actions {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.agenda-list-shift-btn {
+      min-inline-size: max(1.5rem, 1.75rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.75rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.agenda-list-shift-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* gantt-chart.css */
+    &.gantt-chart {
+      gap: calc(0.75rem * var(--um-density-scale));
+    }
+    &.gantt-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.gantt-scales {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.gantt-scale-btn {
+      min-inline-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.gantt-empty {
+      padding: calc(1rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.gantt-col-task {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.gantt-tick {
+      padding-block: calc(0.5rem * var(--um-density-space-y));
+    }
+    &.gantt-task-info {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.gantt-task-title {
+      padding: 0 0;
+    }
+    &.gantt-row-controls {
+      gap: 0.125rem;
+    }
+    &.gantt-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    &.gantt-bar {
+      padding-inline: calc(0.5rem * var(--um-density-space-x));
+    }
+    &.gantt-milestone {
+      padding-inline: 0;
+    }
+    @media (pointer: coarse) {
+      &.gantt-control, &.gantt-scale-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* resource-planner.css */
+    &.resource-planner {
+      gap: calc(0.75rem * var(--um-density-scale));
+    }
+    &.planner-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.planner-nav, &.planner-controls, &.planner-views {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.planner-filter-label {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.planner-group-select {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.planner-nav-btn, &.planner-view-btn {
+      min-inline-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.planner-empty {
+      padding: calc(1rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.planner-resource-head, &.planner-resource-cell {
+      gap: 0.125rem;
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.planner-conflict-badge {
+      padding: 0.0625rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.planner-slot-head {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.planner-allocation {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0.125rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.planner-allocation-btn {
+      column-gap: calc(0.375rem * var(--um-density-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    &.planner-allocation-conflict {
+      padding: 0.0625rem calc(0.25rem * var(--um-density-space-x));
+    }
+    &.planner-allocation-controls {
+      gap: 0.125rem;
+    }
+    &.planner-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.planner-control, &.planner-nav-btn, &.planner-view-btn, &.planner-group-select {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
   }
 }

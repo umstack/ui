@@ -60,6 +60,20 @@ import {
   sampleLongTextEn,
   sampleMarkdownContent,
 } from './code-and-text-example-data'
+import { UmEventCalendar, moveScheduleEvent, type EventCalendarMoveEvent } from '@umstack/angular/event-calendar'
+import { UmTimetable, moveTimetableEntry, type TimetableMoveEvent } from '@umstack/angular/timetable'
+import { UmAgendaList, type AgendaListMoveEvent } from '@umstack/angular/agenda-list'
+import { UmGanttChart, updateGanttTask, type GanttTaskChangeEvent } from '@umstack/angular/gantt-chart'
+import { UmResourcePlanner, moveResourceAllocation, type ResourceAllocationMoveEvent } from '@umstack/angular/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -814,6 +828,140 @@ Component({ standalone: true, imports: [UmFormulaViewer], template: `<um-formula
 
 class ExpandableTextHost { readonly text = sampleLongTextEn }
 Component({ standalone: true, imports: [UmExpandableText], template: `<um-expandable-text label="Angular syllabus" [text]="text" [maxChars]="140" />` })(ExpandableTextHost)
+
+class EventCalendarHost {
+  readonly locale = getLocale()
+  readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
+  readonly labels = eventCalendarLocaleLabels(this.locale)
+  readonly anchor = scheduleAnchorDate
+  readonly events = signal(sampleScheduleEvents(this.locale))
+  onMove(move: EventCalendarMoveEvent): void {
+    this.events.update(prev => moveScheduleEvent(prev, move.eventId, move))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmEventCalendar],
+  template: `
+    <um-event-calendar
+      label="Angular event calendar"
+      [events]="events()"
+      defaultView="week"
+      [defaultDate]="anchor"
+      [today]="anchor"
+      [locale]="lang"
+      timeZone="Europe/Kyiv"
+      [startHour]="8"
+      [endHour]="24"
+      [labels]="labels"
+      (eventMove)="onMove($event)"
+    />
+  `,
+})(EventCalendarHost)
+
+class TimetableHost {
+  readonly data = sampleTimetableData(getLocale())
+  readonly entries = signal(this.data.entries)
+  onMove(move: TimetableMoveEvent): void {
+    this.entries.update(prev => moveTimetableEntry(prev, move))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmTimetable],
+  template: `
+    <um-timetable
+      label="Angular timetable"
+      [days]="data.days"
+      [periods]="data.periods"
+      [entries]="entries()"
+      [labels]="data.labels"
+      (entryMove)="onMove($event)"
+    />
+  `,
+})(TimetableHost)
+
+class AgendaListHost {
+  readonly locale = getLocale()
+  readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
+  readonly labels = agendaLocaleLabels(this.locale)
+  readonly anchor = scheduleAnchorDate
+  readonly events = signal(sampleScheduleEvents(this.locale))
+  onMove(move: AgendaListMoveEvent): void {
+    this.events.update(prev => moveScheduleEvent(prev, move.eventId, move))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmAgendaList],
+  template: `
+    <um-agenda-list
+      label="Angular agenda list"
+      [events]="events()"
+      [today]="anchor"
+      [locale]="lang"
+      timeZone="Europe/Kyiv"
+      [allowMove]="true"
+      [labels]="labels"
+      (eventMove)="onMove($event)"
+    />
+  `,
+})(AgendaListHost)
+
+class GanttChartHost {
+  readonly locale = getLocale()
+  readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
+  readonly data = sampleGanttData(this.locale)
+  readonly tasks = signal(this.data.tasks)
+  onChange(change: GanttTaskChangeEvent): void {
+    this.tasks.update(prev => updateGanttTask(prev, change))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmGanttChart],
+  template: `
+    <um-gantt-chart
+      label="Angular Gantt chart"
+      [tasks]="tasks()"
+      today="2026-09-08"
+      [locale]="lang"
+      [labels]="data.labels"
+      (taskChange)="onChange($event)"
+    />
+  `,
+})(GanttChartHost)
+
+class ResourcePlannerHost {
+  readonly locale = getLocale()
+  readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
+  readonly data = samplePlannerData(this.locale)
+  readonly anchor = scheduleAnchorDate
+  readonly allocations = signal(this.data.allocations)
+  onMove(move: ResourceAllocationMoveEvent): void {
+    this.allocations.update(prev => moveResourceAllocation(prev, move))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmResourcePlanner],
+  template: `
+    <um-resource-planner
+      label="Angular resource planner"
+      [resources]="data.resources"
+      [allocations]="allocations()"
+      defaultView="day"
+      [defaultDate]="anchor"
+      [today]="anchor"
+      [locale]="lang"
+      timeZone="Europe/Kyiv"
+      [startHour]="8"
+      [endHour]="18"
+      [labels]="data.labels"
+      (allocationMove)="onMove($event)"
+    />
+  `,
+})(ResourcePlannerHost)
 
 class FloatingActionHost {
   readonly fabStageStyle = fabStageStyle
@@ -2072,6 +2220,11 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'markdown-viewer': MarkdownViewerHost,
   'formula-viewer': FormulaViewerHost,
   'expandable-text': ExpandableTextHost,
+  'event-calendar': EventCalendarHost,
+  timetable: TimetableHost,
+  'agenda-list': AgendaListHost,
+  'gantt-chart': GanttChartHost,
+  'resource-planner': ResourcePlannerHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

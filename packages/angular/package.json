@@ -508,6 +508,26 @@
     "./expandable-text": {
       "types": "./dist/expandable-text.component.d.ts",
       "import": "./dist/expandable-text.js"
+    },
+    "./event-calendar": {
+      "types": "./dist/event-calendar.component.d.ts",
+      "import": "./dist/event-calendar.js"
+    },
+    "./timetable": {
+      "types": "./dist/timetable.component.d.ts",
+      "import": "./dist/timetable.js"
+    },
+    "./agenda-list": {
+      "types": "./dist/agenda-list.component.d.ts",
+      "import": "./dist/agenda-list.js"
+    },
+    "./gantt-chart": {
+      "types": "./dist/gantt-chart.component.d.ts",
+      "import": "./dist/gantt-chart.js"
+    },
+    "./resource-planner": {
+      "types": "./dist/resource-planner.component.d.ts",
+      "import": "./dist/resource-planner.js"
     }
   },
   "files": [

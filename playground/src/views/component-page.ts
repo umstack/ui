@@ -11,7 +11,7 @@ import {
   resolveDocSlug,
   type ParsedFrameworkGuide,
 } from '../component-docs'
-import { getCachedComponentGuide, loadComponentGuide } from '../component-guide-loader'
+import { getCachedComponentGuide, hasComponentGuide, loadComponentGuide } from '../component-guide-loader'
 import { getAdjacentComponents } from '../component-navigation'
 import {
   FRAMEWORK_IDS,
@@ -519,7 +519,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
   if (entry.example) {
     let activeFramework: FrameworkId = getPreferredFramework()
     let parsedGuides: Partial<Record<FrameworkId, ParsedFrameworkGuide>> | null = getCachedComponentGuide(entry.slug)
-    const hasRemoteGuide = resolveDocSlug(entry.slug) !== null && parsedGuides === null
+    const hasRemoteGuide = hasComponentGuide(entry.slug) && parsedGuides === null
     let guideState: 'idle' | 'loading' | 'loaded' | 'error' = hasRemoteGuide ? 'loading' : 'loaded'
     let guideLoadGeneration = 0
 
@@ -612,6 +612,9 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       if (parsed?.vueCustomElement) {
         notes.push(t('page.exampleVueCustomElementNote'))
       }
+      if (parsed?.files) {
+        notes.push(t('page.exampleFilesNote', { count: String(parsed.files.length) }))
+      }
       if (entry.slug === 'umsystem-workflow' && fw !== 'web') {
         notes.push(t('page.exampleWorkflowNote', { pkg: pkg.name }))
       }
@@ -620,13 +623,16 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       let copyableCode: string | null = null
       let language = parsed?.language ?? 'ts'
 
-      if (guideState === 'loading' && fw !== 'web') {
+      // The registry holds the Web example of a component, but not of a ready screen.
+      const isShown = fw === 'web' && resolveDocSlug(entry.slug) !== null
+
+      if (guideState === 'loading' && !isShown) {
         codeBody = el(
           'div',
           { className: 'code-card__status', role: 'status', 'aria-busy': 'true' },
           t('page.loadingExample', { framework: FRAMEWORK_LABELS[fw] }),
         )
-      } else if (guideState === 'error' && fw !== 'web') {
+      } else if (guideState === 'error' && !isShown) {
         codeBody = el(
           'div',
           { className: 'preview__error', role: 'alert' },
@@ -675,7 +681,34 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
 
       const noteNodes = notes.map(note => el('p', { className: 'code-card__note' }, note))
       const codeCard = el('div', { className: 'code-card' }, codeHeader, ...noteNodes, codeBody)
-      panel.replaceChildren(setupStrip, codeCard)
+      const fileCards = (parsed?.files ?? []).map((file, index) => el(
+        'details',
+        { className: 'code-card code-file', open: index === 0 ? '' : null },
+        el(
+          'summary',
+          { className: 'code-file__summary' },
+          el('span', { className: 'code-file__path' }, file.path),
+        ),
+        el(
+          'div',
+          { className: 'code-file__body' },
+          createCopyButton({
+            ariaLabel: t('page.copyFile', { file: file.path }),
+            announcementLabel: file.path,
+            getText: () => file.code + '\n',
+            liveRegion: codeLiveRegion,
+            registerTimer,
+            unregisterTimer,
+            className: 'code-file__copy',
+          }),
+          el(
+            'pre',
+            { className: 'code__block', tabindex: '0', 'aria-label': t('page.codeExample', { name: file.path }) },
+            el('code', null, file.code),
+          ),
+        ),
+      ))
+      panel.replaceChildren(setupStrip, codeCard, ...fileCards)
     }
 
     const selectFramework = (next: FrameworkId, focusTab = false) => {

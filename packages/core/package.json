@@ -206,7 +206,12 @@
     "./css/code-block": "./dist/code-block.css",
     "./css/markdown-viewer": "./dist/markdown-viewer.css",
     "./css/formula-viewer": "./dist/formula-viewer.css",
-    "./css/expandable-text": "./dist/expandable-text.css"
+    "./css/expandable-text": "./dist/expandable-text.css",
+    "./css/event-calendar": "./dist/event-calendar.css",
+    "./css/timetable": "./dist/timetable.css",
+    "./css/agenda-list": "./dist/agenda-list.css",
+    "./css/gantt-chart": "./dist/gantt-chart.css",
+    "./css/resource-planner": "./dist/resource-planner.css"
   },
   "sideEffects": [
     "*.css"
