@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Manages a seven-day schedule with breaks, closed days, copy-to-other-days, overnight shifts past midnight, and automatic same-day and cross-midnight overlap validation. Submits canonical JSON under name.
+Manages a seven-day schedule with breaks, closed days, copy-to-other-days, overnight shifts past midnight, and automatic same-day and cross-midnight overlap validation. A break is the gap between two shifts of a day. A day missing from a stored schedule is closed. Submits canonical JSON under name; validate it on the server with parseWorkingHoursJson and validateWorkingHours from @umstack/core.
 
 ## Web Components
 

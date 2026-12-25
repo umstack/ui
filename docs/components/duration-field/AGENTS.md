@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Submits canonical ISO 8601 duration (PT1H30M) under name and whole minutes (90) under minutesName. Bounds accept ISO 8601 strings or numbers of minutes.
+Submits canonical ISO 8601 duration (PT1H30M) under name and whole minutes (90) under minutesName. Bounds accept ISO 8601 strings or numbers of minutes. The step applies to the arrows and buttons, not to typed values. A stored value that is not a whole number of minutes is shown as an error, not rounded.
 
 ## Web Components
 

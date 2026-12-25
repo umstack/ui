@@ -63,9 +63,9 @@ export function weekPickerPreview(c: HTMLElement) {
       </div>
       <output aria-live="polite"></output>
     </form>`),
-    section(uk ? 'Перший день тижня за локаллю' : 'Locale first weekday', grid([
-      '<um-week-picker label="Українська (Пн)" locale="uk-UA" default-value="2026-W01"></um-week-picker>',
-      '<um-week-picker label="English US (Sun)" locale="en-US" default-value="2026-W01"></um-week-picker>',
+    section(uk ? 'Перший стовпець' : 'First column', grid([
+      `<um-week-picker label="${uk ? 'Понеділок (типово)' : 'Monday (default)'}" locale="${ex.locale}" default-value="2026-W01"></um-week-picker>`,
+      `<um-week-picker label="${uk ? 'Неділя' : 'Sunday'}" locale="${ex.locale}" first-day-of-week="sun" default-value="2026-W01"></um-week-picker>`,
     ].join(''))),
     section('Remix', '<div id="remix-week-picker-demo"></div>'),
   )
@@ -169,6 +169,9 @@ export function repeatRulePreview(c: HTMLElement) {
     </form>`),
     section(uk ? 'Без кінцевої дати (кінець місяця)' : 'Never-ending rule (month end)', `<div style="inline-size:100%;max-inline-size:36rem">
       <um-repeat-rule label="${uk ? 'Останній день щомісяця' : 'Last day of every month'}" locale="${ex.locale}" start-date="2024-01-31" default-value="FREQ=MONTHLY;BYMONTHDAY=-1"></um-repeat-rule>
+    </div>`),
+    section(uk ? 'Правило, яке поле не редагує' : 'A rule the field does not edit', `<div style="inline-size:100%;max-inline-size:36rem">
+      <um-repeat-rule label="${uk ? 'Останній робочий день місяця' : 'Last working day of the month'}" locale="${ex.locale}" start-date="2026-01-05" default-value="FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1"></um-repeat-rule>
     </div>`),
     section('Remix', '<div id="remix-repeat-rule-demo" style="inline-size:100%"></div>'),
   )

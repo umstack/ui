@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-The value and submitted form field are an ISO 8601 week string (YYYY-Www), while the calendar grid follows the first weekday of the locale (or firstDayOfWeek). Bounds and unavailableWeeks accept ISO week strings.
+The value and submitted form field are an ISO 8601 week string (YYYY-Www), and each row of the grid is one such week, Monday to Sunday, in every locale. With another firstDayOfWeek a row shows days of two ISO weeks, and a click picks the week of the clicked day. Bounds and unavailableWeeks accept ISO week strings.
 
 ## Web Components
 

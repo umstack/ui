@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Produces an RFC 5545 RRULE string for the supported subset (FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT), displays a localized readable sentence, and previews the next five plain calendar dates starting from startDate.
+Produces an RFC 5545 RRULE string for the supported subset (FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT, WKST), shows it as a sentence, and previews the next five plain calendar dates from startDate. The value is empty when nothing repeats. A rule outside the subset is kept and submitted unchanged until the user picks a frequency. The sentence is built in for English and Ukrainian; pass labels and formatSentence for other languages. To list dates in the application, use repeatOccurrencesBetween from @umstack/core.
 
 ## Web Components
 
