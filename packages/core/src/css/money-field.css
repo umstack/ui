@@ -1,12 +1,11 @@
-/* MoneyField is a NumberInput with a currency. Load number-input.css as well: it owns the frame, sizes, and steppers. */
+/* MoneyField is a NumberInput with a currency. Load number-input.css as well: it owns the frame,
+   sizes, steppers, and the left-to-right amount that keeps a minus sign in front on right-to-left pages. */
 @layer components {
   um-money-field { display: block; }
 
   .money-field {
     & [hidden] { display: none; }
     & p { margin: 0; }
-
-    /* number-input.css keeps the amount left to right, so a minus sign stays in front in right-to-left pages. */
   }
 
   .money-field-symbol {
