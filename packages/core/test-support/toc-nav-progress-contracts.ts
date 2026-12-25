@@ -153,7 +153,7 @@ export function navigationProgressContract(
       await view.flush()
       expect(bar.getAttribute('aria-valuenow')).toBe('100')
 
-      vi.advanceTimersByTime(180)
+      vi.advanceTimersByTime(200)
       await view.flush()
       expect(bar.dataset.visible).toBeUndefined()
     })
@@ -168,6 +168,47 @@ export function navigationProgressContract(
       await view.update({ value: 0 })
       await view.flush()
       expect(bar.dataset.visible).toBeUndefined()
+    })
+
+    it('keeps a browser navigation running through changes of its props, then releases every listener', async () => {
+      vi.useFakeTimers()
+      const target = new EventTarget()
+      const listeners = new Set<string>()
+      const key = (type: string, listener: EventListener) => `${type}:${ids.get(listener) ?? ids.set(listener, ids.size).get(listener)}`
+      const ids = new Map<EventListener, number>()
+      const navigation: NavigationApiLike = {
+        addEventListener(type, listener) { listeners.add(key(type, listener)); target.addEventListener(type, listener) },
+        removeEventListener(type, listener) { listeners.delete(key(type, listener)); target.removeEventListener(type, listener) },
+      }
+      view = await mount({ active: false, navigation, delay: 100, position: 'static', label: 'Loading page' })
+      await view.flush()
+      expect(listeners.size).toBeGreaterThan(0)
+
+      const bar = view.container.querySelector<HTMLElement>('.navigation-progress')!
+      const fill = bar.querySelector<HTMLElement>('.navigation-progress-bar')!
+      target.dispatchEvent(new Event('navigate'))
+      vi.advanceTimersByTime(100)
+      await view.flush()
+      for (const [index, color] of (['success', 'warning', 'danger'] as const).entries()) {
+        await view.update({ color, label: `Loading ${index}`, delay: 50 + index })
+        await view.flush()
+        expect(bar.dataset.color).toBe(color)
+        expect(bar.getAttribute('aria-label')).toBe(`Loading ${index}`)
+        expect(bar.dataset.visible).toBe('true')
+      }
+      target.dispatchEvent(new Event('currententrychange'))
+      vi.advanceTimersByTime(400)
+      await view.flush()
+      expect(bar.dataset.visible).toBe('true')
+      expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThan(15)
+      expect(fill.style.getPropertyValue('--navigation-progress-scale')).toBe(String(Number(bar.getAttribute('aria-valuenow')) / 100))
+
+      await view.destroy()
+      view = undefined
+      expect([...listeners]).toEqual([])
+      // A framework may keep a timer of 0 ms for its own bookkeeping.
+      vi.advanceTimersByTime(0)
+      expect(vi.getTimerCount()).toBe(0)
     })
   })
 }

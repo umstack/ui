@@ -116,7 +116,7 @@ describe('NavigationProgress core', () => {
     expect(controller.snapshot.value).toBe(100)
     expect(controller.snapshot.visible).toBe(true)
 
-    vi.advanceTimersByTime(180)
+    vi.advanceTimersByTime(200)
     expect(controller.snapshot.visible).toBe(false)
     expect(controller.snapshot.value).toBe(0)
 

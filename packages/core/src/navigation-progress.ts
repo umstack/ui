@@ -1,9 +1,12 @@
+import { motionDurations } from './motion.js'
 import type { SemanticColor } from './types.js'
 
 export type NavigationProgressPosition = 'fixed' | 'sticky' | 'static'
 
 export interface NavigateEventLike extends Event {
+  /** The file name of a download, `""` for `<a download>` without one, and `null` for every other navigation. */
   downloadRequest?: string | null
+  destination?: { url: string; sameDocument: boolean }
   hashChange?: boolean
   canIntercept?: boolean
 }
@@ -22,7 +25,7 @@ export interface NavigationProgressSnapshot {
 export interface NavigationProgressOptions {
   /** Declarative active loading flag (works with any router). */
   active?: boolean
-  /** Controlled progress percentage 0..100. */
+  /** Controlled progress percentage 0..100. The bar hides after 100. */
   value?: number
   /** Automatically subscribe to the browser Navigation API (`window.navigation`). Defaults to true. */
   useNavigationApi?: boolean
@@ -53,19 +56,29 @@ export function nextTrickleValue(current: number): number {
   return 92
 }
 
+/** A full page load that turns out to be a file or an empty answer reports no end, so the bar gives up. */
+const UNCONFIRMED_LOAD_TIMEOUT = 10_000
+const FIRST_VALUE = 15
+const LAST_TRICKLE_VALUE = 92
+
+const hidden: NavigationProgressSnapshot = { visible: false, active: false, value: 0 }
+
 /**
- * Drives the top loading line with Navigation API integration (`navigate`, `navigatesuccess`,
- * `navigateerror`, `currententrychange`), declarative `active`/`value` control, and imperative APIs.
+ * Drives the top loading line from the Navigation API (`navigate`, `navigatesuccess`, `navigateerror`),
+ * the declarative `active` and `value` options, or direct calls. Browsers without the Navigation API
+ * use the last two.
  */
 export class NavigationProgressController {
   private options: NavigationProgressOptions
   private readonly onChange: (snapshot: NavigationProgressSnapshot) => void
-  private state: NavigationProgressSnapshot = { visible: false, active: false, value: 0 }
+  private state: NavigationProgressSnapshot
   private navTarget: NavigationApiLike | null = null
   private delayTimer: ReturnType<typeof setTimeout> | undefined
   private trickleTimer: ReturnType<typeof setInterval> | undefined
   private hideTimer: ReturnType<typeof setTimeout> | undefined
-  private runId = 0
+  private unconfirmedTimer: ReturnType<typeof setTimeout> | undefined
+  /** Where the bar stood before it ran to 100, for a navigation that starts while it still shows. */
+  private reached = FIRST_VALUE
   private connected = false
 
   constructor(
@@ -74,12 +87,11 @@ export class NavigationProgressController {
   ) {
     this.options = { ...options }
     this.onChange = onChange
-    if (options.value !== undefined) {
-      const clamped = clampNavigationProgress(options.value)
-      this.state = { visible: clamped > 0 || Boolean(options.active), active: Boolean(options.active), value: clamped }
-    } else if (options.active) {
-      this.state = { visible: true, active: true, value: 15 }
-    }
+    const value = options.value === undefined ? 0 : clampNavigationProgress(options.value)
+    // Without a value the delay still has to pass, on the server too.
+    this.state = value < 100
+      ? { visible: value > 0, active: Boolean(options.active), value }
+      : hidden
   }
 
   get snapshot(): NavigationProgressSnapshot {
@@ -90,93 +102,86 @@ export class NavigationProgressController {
     if (this.connected) return
     this.connected = true
     this.attachNavigationApi()
-    this.applyDeclarative()
+    if (typeof window !== 'undefined') window.addEventListener('pageshow', this.onPageShow)
+    if (this.options.value !== undefined) this.set(this.options.value)
+    else if (this.options.active) this.start()
   }
 
   update(options: NavigationProgressOptions): void {
-    const prevUseApi = this.options.useNavigationApi
-    const prevNav = this.options.navigation
+    const previous = this.options
     this.options = { ...options }
-    if (this.connected && (prevUseApi !== options.useNavigationApi || prevNav !== options.navigation)) {
+    if (!this.connected) return
+    if (previous.useNavigationApi !== options.useNavigationApi || previous.navigation !== options.navigation) {
       this.detachNavigationApi()
       this.attachNavigationApi()
     }
-    this.applyDeclarative()
+    // Only a change counts: an owner that always passes `active={false}` must not end a browser navigation.
+    if (options.value !== undefined) {
+      if (previous.value !== options.value || previous.active !== options.active) this.set(options.value)
+    } else if (previous.value !== undefined || previous.active !== options.active) {
+      if (options.active) this.start()
+      else this.done()
+    }
   }
 
   disconnect(): void {
     this.connected = false
     this.detachNavigationApi()
+    if (typeof window !== 'undefined') window.removeEventListener('pageshow', this.onPageShow)
     this.clearTimers()
+    this.state = hidden
   }
 
+  /** Show the bar after the delay. A bar that already shows continues from where it stands. */
   start(): void {
+    if (!this.connected) return
+    if (this.state.visible) {
+      const from = this.state.active && this.state.value < 100 ? this.state.value : this.reached
+      this.clearTimers()
+      this.run(from)
+      return
+    }
     this.clearTimers()
-    const token = ++this.runId
-    const delay = Math.max(0, this.options.delay ?? 120)
-
-    const begin = () => {
-      if (!this.connected || this.runId !== token) return
-      const initial = this.options.value !== undefined ? clampNavigationProgress(this.options.value) : 15
-      this.emit({ visible: true, active: true, value: initial })
-      if (this.options.value === undefined) {
-        this.trickleTimer = setInterval(() => {
-          if (!this.connected || this.runId !== token) return
-          this.emit({ visible: true, active: true, value: nextTrickleValue(this.state.value) })
-        }, 200)
-      }
-    }
-
-    if (delay === 0) begin()
-    else {
-      this.emit({ visible: false, active: true, value: 0 })
-      this.delayTimer = setTimeout(begin, delay)
-    }
+    this.emit({ ...hidden, active: true })
+    this.delayTimer = setTimeout(() => this.run(FIRST_VALUE), Math.max(0, this.options.delay ?? 120))
   }
 
+  /** Show an exact value. 100 ends the run. */
   set(value: number): void {
-    const clamped = clampNavigationProgress(value)
-    this.emit({ visible: clamped > 0, active: clamped > 0 && clamped < 100, value: clamped })
+    const next = clampNavigationProgress(value)
+    if (next >= 100) {
+      this.done()
+      return
+    }
+    this.clearTimers()
+    this.emit({ visible: next > 0, active: next > 0 || Boolean(this.options.active), value: next })
   }
 
   done(): void {
     this.clearTimers()
-    const token = ++this.runId
-    if (!this.state.visible && !this.state.active) return
     if (!this.state.visible) {
-      // Completed before the delay elapsed: never blink the bar.
-      this.emit({ visible: false, active: false, value: 0 })
+      // Finished before the delay passed: never blink the bar.
+      this.emit(hidden)
       return
     }
+    if (this.state.value < 100) this.reached = this.state.value
     this.emit({ visible: true, active: false, value: 100 })
-    this.hideTimer = setTimeout(() => {
-      if (!this.connected || this.runId !== token) return
-      this.emit({ visible: false, active: false, value: 0 })
-    }, 180)
+    this.hideTimer = setTimeout(() => this.emit(hidden), motionDurations.normal)
   }
 
   reset(): void {
     this.clearTimers()
-    this.runId++
-    this.emit({ visible: false, active: false, value: 0 })
+    this.emit(hidden)
   }
 
-  private applyDeclarative(): void {
-    if (this.options.value !== undefined) {
-      this.clearTimers()
-      const clamped = clampNavigationProgress(this.options.value)
-      this.emit({
-        visible: clamped > 0 || Boolean(this.options.active),
-        active: Boolean(this.options.active),
-        value: clamped,
-      })
-      return
-    }
-    if (this.options.active === true && !this.state.active) {
-      this.start()
-    } else if (this.options.active === false && (this.state.active || this.state.visible)) {
-      this.done()
-    }
+  private run(from: number): void {
+    this.emit({ visible: true, active: true, value: from })
+    if (from >= LAST_TRICKLE_VALUE) return
+    this.trickleTimer = setInterval(() => {
+      const value = nextTrickleValue(this.state.value)
+      if (value >= LAST_TRICKLE_VALUE) clearInterval(this.trickleTimer)
+      this.emit({ visible: true, active: true, value })
+    }, 200)
   }
 
   private resolveNavigationApi(): NavigationApiLike | null {
@@ -195,7 +200,7 @@ export class NavigationProgressController {
     nav.addEventListener('navigate', this.onNavigate)
     nav.addEventListener('navigatesuccess', this.onNavigateEnd)
     nav.addEventListener('navigateerror', this.onNavigateEnd)
-    nav.addEventListener('currententrychange', this.onNavigateEnd)
+    nav.addEventListener('currententrychange', this.onEntryChange)
   }
 
   private detachNavigationApi(): void {
@@ -203,34 +208,47 @@ export class NavigationProgressController {
     this.navTarget.removeEventListener('navigate', this.onNavigate)
     this.navTarget.removeEventListener('navigatesuccess', this.onNavigateEnd)
     this.navTarget.removeEventListener('navigateerror', this.onNavigateEnd)
-    this.navTarget.removeEventListener('currententrychange', this.onNavigateEnd)
+    this.navTarget.removeEventListener('currententrychange', this.onEntryChange)
     this.navTarget = null
   }
 
+  /** The owner's own `active` or `value` wins over what the browser reports. */
+  private get ownerDriven(): boolean {
+    return this.options.value !== undefined || this.options.active === true
+  }
+
   private readonly onNavigate = (event: Event): void => {
-    const navEvent = event as NavigateEventLike
-    if (navEvent.downloadRequest) return
-    if (navEvent.hashChange) return
+    const { downloadRequest, hashChange, destination } = event as NavigateEventLike
+    if (this.ownerDriven || hashChange || (downloadRequest !== null && downloadRequest !== undefined)) return
+    // `mailto:` and similar links open another application.
+    if (destination && !/^https?:/i.test(destination.url)) return
     this.start()
+    if (!destination?.sameDocument) {
+      this.unconfirmedTimer = setTimeout(() => this.done(), UNCONFIRMED_LOAD_TIMEOUT)
+    }
+  }
+
+  /**
+   * The address changed inside this document, so a router took the navigation over and the browser
+   * will report its end. The new page is not ready yet.
+   */
+  private readonly onEntryChange = (): void => {
+    clearTimeout(this.unconfirmedTimer)
   }
 
   private readonly onNavigateEnd = (): void => {
-    this.done()
+    if (!this.ownerDriven) this.done()
+  }
+
+  private readonly onPageShow = (event: PageTransitionEvent): void => {
+    if (event.persisted && !this.ownerDriven) this.reset()
   }
 
   private clearTimers(): void {
-    if (this.delayTimer !== undefined) {
-      clearTimeout(this.delayTimer)
-      this.delayTimer = undefined
-    }
-    if (this.trickleTimer !== undefined) {
-      clearInterval(this.trickleTimer)
-      this.trickleTimer = undefined
-    }
-    if (this.hideTimer !== undefined) {
-      clearTimeout(this.hideTimer)
-      this.hideTimer = undefined
-    }
+    clearTimeout(this.delayTimer)
+    clearInterval(this.trickleTimer)
+    clearTimeout(this.hideTimer)
+    clearTimeout(this.unconfirmedTimer)
   }
 
   private emit(next: NavigationProgressSnapshot): void {
