@@ -130,6 +130,31 @@ describe('SessionWarningController', () => {
     expect(onExpire).not.toHaveBeenCalled()
   })
 
+  it('ends the session soon after the deadline when the request to stay never answers', () => {
+    const onExpire = vi.fn()
+    const { find } = mount({ remainingSeconds: 3, onExtend: () => new Promise<void>(() => {}), onExpire })
+    find('.session-warning-stay').click()
+    vi.advanceTimersByTime(12_000)
+    expect(onExpire).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(2000)
+    expect(onExpire).toHaveBeenCalledOnce()
+  })
+
+  it('does not wait after the deadline for an owner that stays busy', () => {
+    const onExpire = vi.fn()
+    mount({ remainingSeconds: 3, extending: true, onExpire })
+    vi.advanceTimersByTime(14_000)
+    expect(onExpire).toHaveBeenCalledOnce()
+  })
+
+  it('ends the session on time while signing out is still on its way', () => {
+    const onExpire = vi.fn()
+    const { find } = mount({ remainingSeconds: 3, onSignOut: () => new Promise<void>(() => {}), onExpire })
+    find('.session-warning-signout').click()
+    vi.advanceTimersByTime(3000)
+    expect(onExpire).toHaveBeenCalledOnce()
+  })
+
   it('keeps counting when signing out fails', async () => {
     const signOut = deferred()
     const onExpire = vi.fn()

@@ -26,13 +26,15 @@ export interface SessionWarningOptions {
    */
   queue?: boolean | OverlayQueue
   disableAnimation?: boolean
-  /** Return a promise to keep the warning busy. It does not expire in the meantime. */
+  /** Return a promise to keep the warning busy. The session gets up to ten more seconds while it is on its way. */
   onExtend?: () => void | Promise<void>
   onSignOut?: () => void | Promise<void>
   onExpire?: () => void
 }
 
 const MILESTONES = [60, 30, 10, 0]
+/** How long a request to stay signed in can hold back the end of the session. A request that hangs must not keep it open. */
+const EXTEND_GRACE_MS = 10_000
 
 export function formatSessionCountdown(seconds: number): string {
   const whole = Math.max(0, Math.ceil(seconds) || 0)
@@ -59,6 +61,7 @@ export class SessionWarningController {
   private total = 1
   private remaining = 0
   private expired = false
+  private signingOut = false
   private readonly action = new PendingAction(() => this.sync())
 
   private dialog!: HTMLDialogElement
@@ -83,8 +86,8 @@ export class SessionWarningController {
     this.build()
     this.dialogController = new DialogController(this.dialog, this.id)
     this.dialogController.connect(signal)
-    this.stayBtn.addEventListener('click', () => { if (!this.busy) this.action.start(this.readOptions().onExtend) }, { signal })
-    this.signOutBtn.addEventListener('click', () => { if (!this.busy) this.action.start(this.readOptions().onSignOut) }, { signal })
+    this.stayBtn.addEventListener('click', () => this.request(false), { signal })
+    this.signOutBtn.addEventListener('click', () => this.request(true), { signal })
     // A page in the background, or a computer that slept, runs timers late.
     this.root.ownerDocument.addEventListener('visibilitychange', () => { if (!this.root.ownerDocument.hidden) this.tick() }, { signal })
     this.sync()
@@ -134,6 +137,13 @@ export class SessionWarningController {
     })
   }
 
+  private request(signOut: boolean) {
+    if (this.busy) return
+    this.signingOut = signOut
+    const { onExtend, onSignOut } = this.readOptions()
+    this.action.start(signOut ? onSignOut : onExtend)
+  }
+
   private get busy() { return this.action.pending || Boolean(this.readOptions().extending) }
 
   private restart(options: SessionWarningOptions) {
@@ -164,8 +174,10 @@ export class SessionWarningController {
     this.remaining = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000))
     this.renderTime(options)
     if (MILESTONES.some(milestone => previous > milestone && this.remaining <= milestone)) this.announce(options)
+    if (this.remaining > 0 || this.expired) return
     // A request to stay that is still on its way may save the session.
-    if (this.remaining > 0 || this.expired || this.busy) return
+    const extending = options.extending || (this.action.pending && !this.signingOut)
+    if (extending && Date.now() < this.deadline + EXTEND_GRACE_MS) return
     this.expired = true
     clearInterval(this.timer)
     options.onExpire?.()
