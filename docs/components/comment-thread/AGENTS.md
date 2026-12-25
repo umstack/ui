@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pass nested comments with optional replies. Comment bodies are always rendered as plain text (never HTML). Inline reply forms validate empty input, support Ctrl/Cmd+Enter to post and Escape to cancel, and restore focus cleanly. Use resolved with onResolveChange for controlled thread resolution. Translate strings through labels.
+Pass nested comments with optional replies, in the order to show. The text of a comment is never HTML, and only http and https addresses in it become links. Return a promise from onReply, or call event.waitUntil(promise), to keep the text in the field until the comment is saved; a rejected promise shows an error and loses nothing. Ctrl/Cmd+Enter posts and Escape closes a reply, whose draft stays. Update comments yourself in onReply, onResolveChange, and onDelete. In Vue, Angular, and Web set allowDelete to show the delete button. There is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.
 
 ## Web Components
 

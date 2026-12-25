@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Render auditorium seating (mode="seats") or 2D floor plans (mode="floor-plan") with labeled zones. Every seat or space is a native button with status text, accessible marker support, 2D arrow-key navigation (RTL-aware), and zoom controls. Set name to participate in native HTML forms with reset restoration. Translate strings through labels.
+Render auditorium seating (mode="seats") or a floor plan (mode="floor-plan") with labeled zones. Every place is a native button whose state is written in its name and shown by a mark, not only by color. Arrow keys move in two dimensions and follow the reading direction. A chosen place that becomes occupied, reserved, or disabled in new items leaves the choice, and onSelectionChange reports it. Set name to send the choice with a form, and required to stop a form without one; a reset restores the first choice. A place has no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.
 
 ## Web Components
 

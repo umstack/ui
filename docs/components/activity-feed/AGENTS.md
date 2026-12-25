@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pass chronological ActivityEvent items; similar adjacent events are joined into expandable groups according to groupBy and optional groupWindowMs. Unsafe URL schemes in href are blocked and rendered as plain text. Set filterable to offer event-type filter chips and pageSize for pagination. Translate strings through labels.
+Pass ActivityEvent items, newest first or oldest first. Neighbours that match groupBy are joined into one group that opens: by default the same type and target, from any person. groupWindowMs limits the gap between two neighbours. Events of different days are never joined; set timeZone to the zone of the reader, because the default is UTC. Unsafe addresses in href stay plain text. For languages with several plural forms, pass groupedSummary and the count labels with Intl.PluralRules. An event has no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser.
 
 ## Web Components
 

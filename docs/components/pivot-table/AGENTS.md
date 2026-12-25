@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pass raw records in data, one or more row dimensions in rows, optional column dimensions in columns, and a numeric valueField. Multi-level row groups expand and collapse with subtotals, row totals, column totals, and a grand total in tfoot. Tables above 100 visible rows virtualize automatically to keep DOM size bounded. Translate strings through labels.
+Pass raw records in data, one or more row dimensions in rows, optional column dimensions in columns, and a numeric valueField. Every total is computed from the records, so an average is not an average of averages. Values that are not numbers are left out, and a cell without any number shows a dash instead of zero. Numbers follow locale, which defaults to en-US on both the server and the client; set it to the language of the page, or pass formatValue. Tables above 100 visible rows draw only the rows in view. Cells become buttons with onCellSelect; in Vue, Angular, and Web set selectableCells as well. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.
 
 ## Web Components
 

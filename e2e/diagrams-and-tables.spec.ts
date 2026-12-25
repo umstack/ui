@@ -32,6 +32,17 @@ test.describe('Diagrams and tables playground demos', () => {
     await expect(main.locator('tbody tr.comparison-table-row')).toHaveCount(4)
   })
 
+  test('ComparisonTable keeps its header in view while it scrolls', async ({ page }) => {
+    const preview = new ComponentPreview(page, 'comparison-table')
+    await preview.goto()
+    const main = preview.section('Interactive demo')
+    await main.locator('.comparison-table').evaluate(element => element.style.setProperty('--comparison-table-max-height', '12rem'))
+    const wrapper = main.locator('.comparison-table-wrapper')
+    await wrapper.evaluate(element => { element.scrollTop = element.scrollHeight })
+    const [frame, header] = [await wrapper.boundingBox(), await main.locator('thead th').first().boundingBox()]
+    expect(Math.abs(header!.y - frame!.y)).toBeLessThanOrEqual(2)
+  })
+
   test('PivotTable switches aggregator and expands hierarchical subtotals', async ({ page }) => {
     const preview = new ComponentPreview(page, 'pivot-table')
     await preview.goto()
@@ -49,6 +60,10 @@ test.describe('Diagrams and tables playground demos', () => {
     await main.locator('[data-comment-reply-input]').fill('Verified in browser')
     await main.locator('[data-comment-reply-form="c1"] button[type="submit"]').click()
     await expect(main).toContainText('Verified in browser')
+    await main.locator('[data-comment-root-input]').fill('Not sent yet')
+    await main.locator('[data-comment-delete="c3"]').click()
+    await expect(main.locator('[data-comment-id="c3"]')).toHaveCount(0)
+    await expect(main.locator('[data-comment-root-input]')).toHaveValue('Not sent yet')
     await main.locator('[data-comment-resolve-thread]').click()
     await expect(main.locator('.comment-thread-body')).toBeHidden()
   })

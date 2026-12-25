@@ -408,7 +408,7 @@ export const examples = [
   },
   {
     components: ['org-chart'],
-    notes: 'Pass hierarchical OrgChartNode items (compatible with TreeItem). Use expandedKeys and selectedKeys for controlled ownership, or defaultExpandedKeys and defaultSelectedKeys for uncontrolled state. Search matches Ukrainian and Latin text via core folding and opens ancestor branches automatically. Horizontal arrow keys follow reading direction (RTL). Translate UI copy through labels.',
+    notes: 'Pass hierarchical OrgChartNode items (compatible with TreeItem). Use expandedKeys and selectedKeys for controlled ownership, or defaultExpandedKeys and defaultSelectedKeys for uncontrolled state. Search matches Ukrainian and Latin text and shows the managers and the reports of a match. Arrow keys follow the levels and the reading direction, and letters move to a name. A repeated value is shown once, so a loop in the data cannot repeat a branch. A person shows only the fields of OrgChartNode; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate UI copy through labels.',
     markup: `<OrgChart label="University leadership" searchable
   items={[{ value: 'rector', label: 'Olena Kovalenko', title: 'Rector', children: [{ value: 'dean', label: 'Taras Melnyk', title: 'Dean' }] }]}></OrgChart>`,
     variants: {
@@ -418,7 +418,7 @@ export const examples = [
   },
   {
     components: ['flow-diagram'],
-    notes: 'Pass approval steps in nodes and directed transitions in edges. Parallel branches are automatically layered into the same stage in O(V + E), and cyclic routes are handled safely without infinite recursion. Every step status includes both a symbol and visible text so status never relies on color alone. Translate strings through labels.',
+    notes: 'Pass approval steps in nodes and directed transitions in edges. Parallel branches share a stage. A route may return to an earlier step: the stages stay in order, and the text says where it returns. Connections are written as text in each step and in the details, and no arrows are drawn between the steps. Every status has a symbol and a visible text. A step shows only the fields of FlowNode; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
     markup: `<FlowDiagram label="Purchase approval"
   nodes={[{ id: 'draft', label: 'Request', status: 'approved' }, { id: 'legal', label: 'Legal review', status: 'active' }]}
   edges={[{ from: 'draft', to: 'legal', label: 'Submitted' }]}></FlowDiagram>`,
@@ -430,7 +430,7 @@ export const examples = [
   },
   {
     components: ['comparison-table'],
-    notes: 'Compare plans or versions side by side using native table headers with scope="col" and scope="row". Boolean values always render accessible text alongside visual markers. Enable differencesOnly (or let users toggle it) to focus on rows where columns differ. Translate strings through labels.',
+    notes: 'Compare plans or versions side by side with native column, row, and row group headers. Included, partial, and missing values have a symbol and a text. Enable differencesOnly (or let people toggle it) to keep only the rows that differ. The header and the first column stay in view: the table scrolls inside its frame, whose height comes from --comparison-table-max-height (min(40rem, 80vh) by default). A cell shows a boolean, a text, a number, or a status with a label; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
     markup: `<ComparisonTable label="Plan comparison"
   columns={[{ key: 'free', label: 'Starter', price: '$0' }, { key: 'pro', label: 'Pro', price: '$29', highlighted: true }]}
   rows={[{ key: 'sso', label: 'SAML SSO', values: { free: false, pro: true } }]}></ComparisonTable>`,
@@ -442,7 +442,7 @@ export const examples = [
   },
   {
     components: ['pivot-table'],
-    notes: 'Pass raw records in data, one or more row dimensions in rows, optional column dimensions in columns, and a numeric valueField. Multi-level row groups expand and collapse with subtotals, row totals, column totals, and a grand total in tfoot. Tables above 100 visible rows virtualize automatically to keep DOM size bounded. Translate strings through labels.',
+    notes: 'Pass raw records in data, one or more row dimensions in rows, optional column dimensions in columns, and a numeric valueField. Every total is computed from the records, so an average is not an average of averages. Values that are not numbers are left out, and a cell without any number shows a dash instead of zero. Numbers follow locale, which defaults to en-US on both the server and the client; set it to the language of the page, or pass formatValue. Tables above 100 visible rows draw only the rows in view. Cells become buttons with onCellSelect; in Vue, Angular, and Web set selectableCells as well. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
     markup: `<PivotTable label="Course enrollment"
   data={[{ faculty: 'CS', semester: 'Autumn', students: 145 }]}
   rows={['faculty']} columns={['semester']} valueField="students"></PivotTable>`,
@@ -454,7 +454,7 @@ export const examples = [
   },
   {
     components: ['comment-thread'],
-    notes: 'Pass nested comments with optional replies. Comment bodies are always rendered as plain text (never HTML). Inline reply forms validate empty input, support Ctrl/Cmd+Enter to post and Escape to cancel, and restore focus cleanly. Use resolved with onResolveChange for controlled thread resolution. Translate strings through labels.',
+    notes: 'Pass nested comments with optional replies, in the order to show. The text of a comment is never HTML, and only http and https addresses in it become links. Return a promise from onReply, or call event.waitUntil(promise), to keep the text in the field until the comment is saved; a rejected promise shows an error and loses nothing. Ctrl/Cmd+Enter posts and Escape closes a reply, whose draft stays. Update comments yourself in onReply, onResolveChange, and onDelete. In Vue, Angular, and Web set allowDelete to show the delete button. There is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
     markup: `<CommentThread label="Syllabus review"
   comments={[{ id: 'c1', author: 'Olena Kovalenko', body: 'Check Week 3 dates.', time: '10:15' }]}></CommentThread>`,
     variants: {
@@ -464,7 +464,7 @@ export const examples = [
   },
   {
     components: ['activity-feed'],
-    notes: 'Pass chronological ActivityEvent items; similar adjacent events are joined into expandable groups according to groupBy and optional groupWindowMs. Unsafe URL schemes in href are blocked and rendered as plain text. Set filterable to offer event-type filter chips and pageSize for pagination. Translate strings through labels.',
+    notes: 'Pass ActivityEvent items, newest first or oldest first. Neighbours that match groupBy are joined into one group that opens: by default the same type and target, from any person. groupWindowMs limits the gap between two neighbours. Events of different days are never joined; set timeZone to the zone of the reader, because the default is UTC. Unsafe addresses in href stay plain text. For languages with several plural forms, pass groupedSummary and the count labels with Intl.PluralRules. An event has no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser.',
     markup: `<ActivityFeed label="Workspace activity" filterable
   items={[{ id: '1', type: 'edit', actor: 'Olena', target: 'Syllabus', summary: 'Updated Week 1', time: '10:00' }]}></ActivityFeed>`,
     variants: {
@@ -474,7 +474,7 @@ export const examples = [
   },
   {
     components: ['seat-map'],
-    notes: 'Render auditorium seating (mode="seats") or 2D floor plans (mode="floor-plan") with labeled zones. Every seat or space is a native button with status text, accessible marker support, 2D arrow-key navigation (RTL-aware), and zoom controls. Set name to participate in native HTML forms with reset restoration. Translate strings through labels.',
+    notes: 'Render auditorium seating (mode="seats") or a floor plan (mode="floor-plan") with labeled zones. Every place is a native button whose state is written in its name and shown by a mark, not only by color. Arrow keys move in two dimensions and follow the reading direction. A chosen place that becomes occupied, reserved, or disabled in new items leaves the choice, and onSelectionChange reports it. Set name to send the choice with a form, and required to stop a form without one; a reset restores the first choice. A place has no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
     markup: `<SeatMap label="Lecture Hall A" stageLabel="Stage" name="seats" maxSelected={4}
   items={[{ id: 'a1', label: 'A1', row: 'A', x: 1, y: 1, status: 'available', price: '$20' }]}></SeatMap>`,
     variants: {
