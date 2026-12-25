@@ -82,7 +82,7 @@ test('renders all 10 live browser-feature demos and clearly indicates fallback u
   assert.match(main.querySelector('#bf-csp-output').textContent, /&lt;img/)
 
   // 692: the trial shows the error that a second version causes today.
-  assert.match(main.querySelector('.bf-trial-error').textContent, /already|registered|used/i)
+  assert.match(main.querySelector('#bf-scoped-registry-trial .bf-trial-error').textContent, /already|registered|used/i)
 
   // 693: Base select comparison renders standard and styled-picker selects.
   assert.ok(main.querySelector('#bf-select-standard'))
@@ -140,7 +140,7 @@ test('renders native badges when browser features are supported and translates t
   assert.match(main.querySelector('#bf-hl-status').textContent, /Збігів: 2/)
   // 692: jsdom ignores the registry option, and the trial must say so instead of showing two versions.
   assert.equal(main.querySelectorAll('[data-trial-version]').length, 0)
-  assert.match(main.querySelector('.bf-trial-error').textContent, /not created from its own registry/)
+  assert.match(main.querySelector('#bf-scoped-registry-trial .bf-trial-error').textContent, /not created from its own registry/)
 })
 
 test('mounts two versions of one element, each from its own registry', t => {
