@@ -8,7 +8,7 @@ import { mountLazyView, type RenderView } from './views/lazy-view'
 import { renderNotFound } from './views/not-found'
 import { createSearchPalette } from './views/search-palette'
 import { describeHotkey } from '@umstack/core'
-import { disposePreview, hasPreview } from './previews'
+import { disposePreview } from './previews'
 import { getLocale, setLocale, subscribeLocale, t, type Locale } from './i18n'
 import { getTheme, setTheme, subscribeTheme, type ThemePreference } from './theme'
 import { docsPageTitle } from './docs-pages'
@@ -272,10 +272,7 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
       disposeView = renderThemeBuilder(mainEl, parsed.theme)
     } else if (parsed.kind === 'which-component') {
       announcedTitle = docsPageTitle('which-component')
-      openLazy(async () => {
-        const { renderWhichComponent } = await import('./views/which-component')
-        return container => renderWhichComponent(container, { hasLivePreview: hasPreview })
-      })
+      openLazy(async () => (await import('./views/which-component')).renderWhichComponent)
     } else if (parsed.kind === 'real-apps') {
       announcedTitle = docsPageTitle('real-apps')
       openLazy(async () => (await import('./views/app-showcase')).renderRealAppsPage)

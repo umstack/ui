@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, test } from 'node:test'
+import { beforeEach, test } from 'node:test'
 import { installPage } from './support/page-dom.mjs'
 import './support/source-modules.mjs'
 
@@ -7,105 +7,133 @@ installPage('<!doctype html><html lang="en"><body><main></main></body></html>', 
 
 const { registry } = await import('../src/registry.ts')
 const { setLocale } = await import('../src/i18n.ts')
-const {
-  DECISION_QUESTIONS,
-  ROOT_QUESTION_ID,
-  evaluateWizard,
-  resolveRecommendation,
-} = await import('../src/which-component-model.ts')
+const { DECISION_QUESTIONS, ROOT_QUESTION_ID, evaluateWizard, resolveChoices } = await import('../src/which-component-model.ts')
 const { renderWhichComponent } = await import('../src/views/which-component.ts')
 
 const main = document.querySelector('main')
+const find = (selector, text) => [...main.querySelectorAll(selector)].find(item => item.textContent.includes(text))
 
-afterEach(() => {
-  main.replaceChildren()
+beforeEach(() => {
   setLocale('en')
+  renderWhichComponent(main)
+  find('button', 'Start over')?.click()
 })
 
-test('every branch in the decision tree ends in valid registry recommendations', () => {
-  const knownSlugs = new Set(registry.map(entry => entry.slug))
-  const visited = new Set()
-
-  function walk(questionId) {
-    assert.ok(!visited.has(questionId), `Cycle detected at question ${questionId}`)
-    visited.add(questionId)
+const leaves = () => {
+  const found = []
+  const walk = (questionId, path) => {
+    assert.ok(path.length < 4, `Too many questions: ${path.join(' > ')}`)
     const question = DECISION_QUESTIONS[questionId]
-    assert.ok(question, `Missing question: ${questionId}`)
-    assert.ok(question.options.length >= 2)
-
+    assert.ok(question, `Missing question ${questionId}`)
+    assert.ok(question.options.length >= 2 && question.options.length <= 9, `${questionId} has ${question.options.length} options`)
     for (const option of question.options) {
-      assert.ok(option.label.en.trim() && option.label.uk.trim())
-      if (option.nextQuestionId) {
-        walk(option.nextQuestionId)
-      } else {
-        assert.ok(option.recommendation, `Leaf option ${option.id} has no recommendation`)
-        assert.ok(option.recommendation.primarySlugs.length >= 1)
-        for (const slug of option.recommendation.primarySlugs) {
-          assert.ok(knownSlugs.has(slug), `Unknown slug in recommendation (${option.id}): ${slug}`)
-        }
-      }
+      if (typeof option.next === 'string') walk(option.next, [...path, option.id])
+      else found.push({ path: [...path, option.id], recommendation: option.next })
     }
   }
+  walk(ROOT_QUESTION_ID, [])
+  return found
+}
 
-  walk(ROOT_QUESTION_ID)
+test('every path gives one answer and at most three special cases, each with its own reason', () => {
+  for (const { path, recommendation: { choices } } of leaves()) {
+    const name = path.join(' > ')
+    assert.ok(choices.length >= 1 && choices.length <= 4, `${name} offers ${choices.length} components`)
+    assert.equal(resolveChoices({ choices }, registry).length, choices.length, `${name} names a component that is not in the catalog`)
+    assert.equal(new Set(choices.map(item => item.slug)).size, choices.length, `${name} repeats a component`)
+    assert.equal(new Set(choices.map(item => item.when.en)).size, choices.length, `${name} repeats a reason`)
+  }
 })
 
-test('resolveRecommendation dynamically includes newly registered components in matching categories', () => {
-  const leaf = evaluateWizard([
-    { questionId: 'goal', optionId: 'feedback' },
-    { questionId: 'feedback-kind', optionId: 'feedback-inline' },
-  ])
-  assert.ok(leaf.recommendation)
-  const augmented = [
-    ...registry,
-    {
-      name: 'ResultBanner',
-      slug: 'result-banner',
-      category: 'Feedback',
-      description: 'Synthetic newly added feedback component.',
-      status: 'beta',
-    },
-  ]
-  const resolved = resolveRecommendation(leaf.recommendation, augmented)
-  assert.ok(resolved.primary.some(item => item.slug === 'alert'))
-  assert.ok(resolved.moreInCategory.some(item => item.slug === 'result-banner'))
+/** These entries are not separate answers. */
+const notOffered = {
+  'umsystem-workflow': 'an example of a whole screen',
+  hooks: 'functions, not a component',
+  toggle: 'the same element as ToggleButton',
+  counter: 'NumberInput with other settings',
+}
+
+test('every component of the catalog can be reached, so a new one cannot be forgotten', () => {
+  const offered = new Set(leaves().flatMap(({ recommendation }) => recommendation.choices.map(item => item.slug)))
+  assert.deepEqual(registry.map(entry => entry.slug).filter(slug => !offered.has(slug)).sort(), Object.keys(notOffered).sort())
 })
 
-test('evaluateWizard ignores unknown question or option ids cleanly', () => {
-  const bad = evaluateWizard([{ questionId: 'goal', optionId: 'does-not-exist' }])
-  assert.equal(bad.currentQuestionId, 'goal')
-  assert.equal(bad.history.length, 0)
-  assert.equal(bad.recommendation, null)
+test('all texts exist in both languages', () => {
+  const texts = []
+  const collect = (value) => {
+    if (!value || typeof value !== 'object') return
+    if (typeof value.en === 'string') texts.push(value)
+    else Object.values(value).forEach(collect)
+  }
+  collect(DECISION_QUESTIONS)
+  assert.ok(texts.length > 200)
+  assert.deepEqual(texts.filter(({ en, uk }) => !en.trim() || /\p{Script=Cyrillic}/u.test(en) || (!/\p{Script=Cyrillic}/u.test(uk) && uk !== en)), [])
 })
 
-test('wizard UI steps through questions, navigates back, restarts, and renders in Ukrainian', () => {
-  renderWhichComponent(main)
+test('common needs lead to the expected component', () => {
+  const needs = {
+    'confirm that a course should be deleted': ['overlay', 'confirm', 'alert-dialog'],
+    'choose one of 200 countries': ['choose', 'long', 'autocomplete'],
+    'enter a phone number': ['enter', 'phone', 'phone-field'],
+    'enter an IBAN': ['enter', 'code', 'masked-input'],
+    'enter a deadline': ['enter', 'date', 'date-picker'],
+    'upload a PDF': ['enter', 'file', 'file-upload'],
+    'choose a department inside a faculty': ['choose', 'levels', 'tree-select'],
+    'agree to the rules in a form': ['choose', 'yes-no', 'checkbox'],
+    'choose the format of a course': ['choose', 'one', 'radio'],
+    'set the volume': ['choose', 'scale', 'slider'],
+    'see grades of all students': ['data', 'compare', 'table'],
+    'see how the number of students changes': ['data', 'trend', 'line-chart'],
+    'learn that a draft was saved': ['feedback', 'done', 'toast'],
+    'see why the list is empty': ['feedback', 'empty', 'empty-state'],
+    'go through an application step by step': ['navigation', 'steps', 'stepper'],
+    'read frequently asked questions': ['navigation', 'questions', 'accordion'],
+    'see actions of a table row': ['action', 'more-actions', 'dropdown'],
+    'understand an icon': ['overlay', 'hint', 'tooltip'],
+    'copy an invite link': ['action', 'copy', 'copy-button'],
+  }
+  for (const [need, [goal, optionId, expected]] of Object.entries(needs)) {
+    const { recommendation } = evaluateWizard([{ questionId: ROOT_QUESTION_ID, optionId: goal }, { questionId: goal, optionId }])
+    assert.equal(recommendation?.choices[0].slug, expected, need)
+  }
+})
+
+test('an answer that does not exist or belongs to another question is ignored', () => {
+  assert.deepEqual(evaluateWizard([{ questionId: ROOT_QUESTION_ID, optionId: 'nothing' }]),
+    { history: [], currentQuestionId: ROOT_QUESTION_ID, recommendation: null })
+  const first = { questionId: ROOT_QUESTION_ID, optionId: 'enter' }
+  assert.deepEqual(evaluateWizard([first, { questionId: 'choose', optionId: 'one' }]),
+    { history: [first], currentQuestionId: 'enter', recommendation: null })
+})
+
+test('the page asks, answers, moves the focus and goes back', () => {
+  assert.equal(document.activeElement.localName, 'body', 'opening the page does not move the focus')
   assert.equal(main.querySelector('h1').textContent, 'Which component do I need?')
-  const goalButtons = [...main.querySelectorAll('.chooser__option')]
-  assert.ok(goalButtons.length >= 5)
 
-  // Pick "Open an overlay or guide attention" -> "Yes — block the page..."
-  goalButtons.find(btn => btn.textContent.includes('overlay')).click()
-  const overlayButtons = [...main.querySelectorAll('.chooser__option')]
-  overlayButtons.find(btn => btn.textContent.includes('block the rest') || btn.textContent.includes('Yes')).click()
+  find('.chooser__option', 'on top of the page').click()
+  assert.equal(document.activeElement, main.querySelector('h2'))
+  assert.equal(document.activeElement.textContent, 'What appears on top of the page?')
 
-  const cards = [...main.querySelectorAll('.chooser__card--primary')]
-  assert.ok(cards.some(card => card.getAttribute('href') === '#modal'))
-  assert.ok(cards.some(card => card.getAttribute('href') === '#alert-dialog'))
+  find('.chooser__option', 'A short task').click()
+  assert.equal(document.activeElement.textContent, 'Use Modal')
+  assert.deepEqual([...main.querySelectorAll('.chooser__card')].map(card => card.getAttribute('href')), ['#modal', '#drawer'])
+  assert.match(find('.chooser__card', 'Drawer').textContent, /There is more content/)
 
-  // Previous question returns to step 2
-  const backBtn = [...main.querySelectorAll('.chooser__secondary-btn')].find(btn => btn.textContent.includes('Previous'))
-  backBtn.click()
-  assert.ok(main.querySelector('.chooser__question'))
-  assert.equal(main.querySelectorAll('.chooser__crumb').length, 1)
+  find('button', 'Previous question').click()
+  assert.equal(document.activeElement.textContent, 'What appears on top of the page?')
+  main.querySelector('[aria-label^="Change the answer to question 1"]').click()
+  assert.equal(document.activeElement.textContent, 'What should people be able to do?')
+  assert.equal(main.querySelector('[aria-label="Your answers"]').hidden, true)
+})
 
-  // Restart returns to step 1
-  const restartBtn = [...main.querySelectorAll('.chooser__secondary-btn')].find(btn => btn.textContent.includes('Start over'))
-  restartBtn.click()
-  assert.equal(main.querySelectorAll('.chooser__crumb').length, 0)
-
-  // Ukrainian rendering
+test('the answer stays after a visit to a component and after a change of language', () => {
+  find('.chooser__option', 'Enter information').click()
+  find('.chooser__option', 'A phone number').click()
+  main.replaceChildren()
   setLocale('uk')
   renderWhichComponent(main)
   assert.equal(main.querySelector('h1').textContent, 'Який компонент мені потрібен?')
+  assert.equal(main.querySelector('h2').textContent, 'Вам підійде PhoneField')
+  find('button', 'Почати спочатку').click()
+  assert.equal(main.querySelector('h2').textContent, 'Що має зробити людина?')
 })

@@ -1,558 +1,740 @@
-import type { ComponentEntry } from './registry'
 import type { Locale } from './i18n'
+import type { ComponentEntry } from './registry'
 
 export interface BilingualText {
   readonly en: string
   readonly uk: string
 }
 
+/** A component and the situation in which it is the right one. */
+export interface ComponentChoice {
+  readonly slug: string
+  readonly when: BilingualText
+}
+
+export interface DecisionRecommendation {
+  /** The first one is the answer. The others fit a special case that `when` describes. */
+  readonly choices: readonly [ComponentChoice, ...ComponentChoice[]]
+  readonly tip?: BilingualText
+}
+
 export interface DecisionOption {
   readonly id: string
   readonly label: BilingualText
   readonly hint: BilingualText
-  readonly nextQuestionId?: string
-  readonly recommendation?: DecisionRecommendation
+  readonly next: string | DecisionRecommendation
 }
 
 export interface DecisionQuestion {
-  readonly id: string
   readonly prompt: BilingualText
-  readonly subtitle: BilingualText
   readonly options: readonly DecisionOption[]
 }
 
-export interface DecisionRecommendation {
-  readonly primarySlugs: readonly string[]
-  readonly relatedCategories: readonly string[]
-  readonly reason: BilingualText
-  readonly tip: BilingualText
+export interface ResolvedChoice {
+  readonly entry: ComponentEntry
+  readonly when: BilingualText
 }
 
-export interface ResolvedRecommendation {
-  readonly primary: readonly ComponentEntry[]
-  readonly moreInCategory: readonly ComponentEntry[]
-  readonly reason: BilingualText
-  readonly tip: BilingualText
-}
+const text = (en: string, uk: string): BilingualText => ({ en, uk })
+const choice = (slug: string, en: string, uk: string): ComponentChoice => ({ slug, when: { en, uk } })
 
 export const ROOT_QUESTION_ID = 'goal'
 
+/** Questions are plain data, so other tools can turn them into text. Labels avoid component names on purpose. */
 export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
   goal: {
-    id: 'goal',
-    prompt: {
-      en: 'What does the person need to do?',
-      uk: 'Що потрібно зробити користувачеві?',
-    },
-    subtitle: {
-      en: 'Pick the closest task. You can change any answer at any time.',
-      uk: 'Оберіть найближчу задачу. Будь-яку відповідь можна змінити пізніше.',
-    },
+    prompt: text('What should people be able to do?', 'Що має зробити людина?'),
     options: [
       {
         id: 'action',
-        label: { en: 'Trigger an action or go to a page', uk: 'Виконати дію або перейти на сторінку' },
-        hint: { en: 'Save, submit, copy, open a menu, or follow a link', uk: 'Зберегти, надіслати, скопіювати, відкрити меню чи посилання' },
-        nextQuestionId: 'action-kind',
+        label: text('Do something or open a page', 'Виконати дію або відкрити сторінку'),
+        hint: text('Save, copy, delete, follow a link', 'Зберегти, скопіювати, видалити, перейти за посиланням'),
+        next: 'action',
       },
       {
         id: 'enter',
-        label: { en: 'Enter text, numbers, dates, or files', uk: 'Ввести текст, числа, дати або файли' },
-        hint: { en: 'Forms, formatted inputs, calendars, upload, or signing', uk: 'Форми, поля з маскою, календарі, завантаження чи підпис' },
-        nextQuestionId: 'enter-kind',
+        label: text('Enter information', 'Ввести дані'),
+        hint: text('Text, a number, a date, a file', 'Текст, число, дату, файл'),
+        next: 'enter',
       },
       {
         id: 'choose',
-        label: { en: 'Choose one or more options', uk: 'Обрати один або кілька варіантів' },
-        hint: { en: 'Toggles, lists, searchable pickers, trees, or ranges', uk: 'Перемикачі, списки, пошук серед варіантів, дерева або діапазон' },
-        nextQuestionId: 'choose-kind',
+        label: text('Choose from ready options', 'Обрати з готових варіантів'),
+        hint: text('Yes or no, one of several, many at once', 'Так чи ні, один із кількох, багато одразу'),
+        next: 'choose',
       },
       {
         id: 'data',
-        label: { en: 'Show data, content, or charts', uk: 'Показати дані, контент або графіки' },
-        hint: { en: 'Tables, cards, trees, timelines, code, media, or metrics', uk: 'Таблиці, картки, дерева, шкали, код, медіа або показники' },
-        nextQuestionId: 'data-kind',
+        label: text('Look at records or numbers', 'Переглянути записи чи числа'),
+        hint: text('Tables, details, charts, history', 'Таблиці, подробиці, графіки, історія'),
+        next: 'data',
+      },
+      {
+        id: 'content',
+        label: text('See people, statuses, pictures or documents', 'Побачити людей, стани, зображення чи документи'),
+        hint: text('Profiles, labels, code, files, messages', 'Профілі, мітки, код, файли, повідомлення'),
+        next: 'content',
       },
       {
         id: 'feedback',
-        label: { en: 'Show status, progress, or a message', uk: 'Показати стан, прогрес або повідомлення' },
-        hint: { en: 'Alerts, toasts, banners, loaders, or empty screens', uk: 'Сповіщення, тости, банери, індикатори завантаження чи порожній стан' },
-        nextQuestionId: 'feedback-kind',
-      },
-      {
-        id: 'nav-layout',
-        label: { en: 'Organize navigation or page layout', uk: 'Організувати навігацію або сітку сторінки' },
-        hint: { en: 'Tabs, accordions, sidebars, breadcrumbs, steps, or grids', uk: 'Вкладки, акордеони, бічні меню, шлях, кроки або сітка' },
-        nextQuestionId: 'nav-layout-kind',
+        label: text('Learn what is happening', 'Дізнатися, що відбувається'),
+        hint: text('Success, an error, loading, nothing found', 'Успіх, помилка, завантаження, нічого не знайдено'),
+        next: 'feedback',
       },
       {
         id: 'overlay',
-        label: { en: 'Open an overlay or guide attention', uk: 'Відкрити накладку або підказати дію' },
-        hint: { en: 'Dialogs, drawers, popovers, tooltips, command search, or tours', uk: 'Діалоги, панелі, підказки, палітра команд або тур по продукту' },
-        nextQuestionId: 'overlay-kind',
+        label: text('See something on top of the page', 'Побачити щось поверх сторінки'),
+        hint: text('A question, a short form, a hint', 'Запитання, коротка форма, підказка'),
+        next: 'overlay',
+      },
+      {
+        id: 'navigation',
+        label: text('Move around the site or a long page', 'Пересуватися сайтом або довгою сторінкою'),
+        hint: text('Menus, tabs, steps, pages of results', 'Меню, вкладки, кроки, сторінки результатів'),
+        next: 'navigation',
+      },
+      {
+        id: 'layout',
+        label: text('Nothing: I am arranging the page', 'Нічого: я розташовую елементи сторінки'),
+        hint: text('Rows, columns, width, spacing', 'Ряди, колонки, ширина, відступи'),
+        next: 'layout',
       },
     ],
   },
 
-  'action-kind': {
-    id: 'action-kind',
-    prompt: { en: 'What kind of action is it?', uk: 'Яка саме це дія?' },
-    subtitle: { en: 'Use links for navigation and buttons for state changes.', uk: 'Використовуйте посилання для переходів, а кнопки — для дій.' },
+  action: {
+    prompt: text('What happens after a click?', 'Що станеться після натискання?'),
     options: [
       {
-        id: 'action-primary',
-        label: { en: 'A single button, icon button, or grouped buttons', uk: 'Одна кнопка, кнопка з іконкою або група кнопок' },
-        hint: { en: 'Submit, save, delete, toolbar actions', uk: 'Надіслати, зберегти, видалити, панель дій' },
-        recommendation: {
-          primarySlugs: ['button', 'icon-button', 'button-group', 'floating-action'],
-          relatedCategories: ['Actions'],
-          reason: {
-            en: 'Use Button for labelled actions, IconButton (with aria-label) for compact icon actions, ButtonGroup for related actions, and FloatingAction for one persistent screen-level action.',
-            uk: 'Використовуйте Button для дій із підписом, IconButton (з aria-label) для компактних іконок, ButtonGroup для пов’язаних дій і FloatingAction для однієї плаваючої дії.',
-          },
-          tip: {
-            en: 'Inside a <form>, set type="button" on non-submitting buttons so Enter does not trigger the wrong action.',
-            uk: 'Усередині <form> задавайте type="button" для кнопок, які не надсилають форму.',
-          },
+        id: 'run',
+        label: text('Something is saved, sent or changed', 'Щось збережеться, надішлеться або зміниться'),
+        hint: text('Save, Send, Delete', 'Зберегти, Надіслати, Видалити'),
+        next: {
+          choices: [
+            choice('button', 'The action can be named in one or two words.', 'Дію можна назвати одним-двома словами.'),
+            choice('icon-button', 'There is room only for an icon that people know well.', 'Місця вистачає лише для добре знайомої іконки.'),
+            choice('button-group', 'Two or three actions on the same thing stand side by side.', 'Дві-три дії над одним об’єктом стоять поруч.'),
+            choice('floating-action', 'One main action must stay visible while the page scrolls.', 'Одна головна дія має лишатися на виду під час прокручування.'),
+          ],
+          tip: text('Start the label with a verb: “Publish course” is clearer than “OK”.', 'Починайте підпис із дієслова: «Опублікувати курс» зрозуміліше, ніж «ОК».'),
         },
       },
       {
-        id: 'action-copy-toggle',
-        label: { en: 'Copy text or toggle a pressed state', uk: 'Скопіювати текст або перемкнути стан натискання' },
-        hint: { en: 'Copy URL/token, bold/italic toggle, mute button', uk: 'Копіювання посилання чи токена, кнопка форматування, без звуку' },
-        recommendation: {
-          primarySlugs: ['copy-button', 'toggle-button', 'toggle'],
-          relatedCategories: ['Actions', 'Forms'],
-          reason: {
-            en: 'CopyButton handles clipboard writes and announces success/failure; ToggleButton exposes aria-pressed for toolbar state.',
-            uk: 'CopyButton записує в буфер і озвучує результат; ToggleButton передає aria-pressed для стану панелі.',
-          },
-          tip: {
-            en: 'If the setting belongs inside a form with on/off submission, prefer Switch or Checkbox instead of ToggleButton.',
-            uk: 'Якщо налаштування надсилається у формі, краще обрати Switch або Checkbox замість ToggleButton.',
-          },
+        id: 'open-page',
+        label: text('Another page opens', 'Відкриється інша сторінка'),
+        hint: text('A course, a profile, another site', 'Курс, профіль, інший сайт'),
+        next: {
+          choices: [
+            choice('link', 'The link stands in text or next to other content.', 'Посилання стоїть у тексті або поруч з іншим вмістом.'),
+            choice('nav-link', 'The link is part of a menu that marks the current page.', 'Посилання входить до меню, де позначено поточну сторінку.'),
+          ],
+          tip: text('Do not use a button for this: only a link can be opened in a new tab or copied.', 'Не використовуйте для цього кнопку: лише посилання можна відкрити в новій вкладці чи скопіювати.'),
         },
       },
       {
-        id: 'action-menu',
-        label: { en: 'Open a list of secondary actions', uk: 'Відкрити список додаткових дій' },
-        hint: { en: 'Row overflow menu (“More…”), account menu', uk: 'Меню рядка («Ще…»), меню облікового запису' },
-        recommendation: {
-          primarySlugs: ['dropdown', 'menu'],
-          relatedCategories: ['Overlay', 'Navigation'],
-          reason: {
-            en: 'Dropdown opens a native popover menu from a button; Menu provides keyboard-roving action items and sections.',
-            uk: 'Dropdown відкриває нативне спливаюче меню з кнопки; Menu забезпечує навігацію клавіатурою та розділи.',
-          },
-          tip: {
-            en: 'Do not use Dropdown for picking a form value — use Select for form choices.',
-            uk: 'Не використовуйте Dropdown для вибору значення у формі — для цього є Select.',
-          },
+        id: 'more-actions',
+        label: text('A list of actions appears', 'З’явиться список дій'),
+        hint: text('“More” in a table row, an account menu', '«Ще» в рядку таблиці, меню облікового запису'),
+        next: {
+          choices: [
+            choice('dropdown', 'The list opens from a button.', 'Список відкривається з кнопки.'),
+            choice('menu', 'The list is always visible or stands inside your own panel.', 'Список видно завжди або він стоїть у вашій власній панелі.'),
+          ],
+          tip: text('Keep the most common action outside the list as a normal button.', 'Найчастішу дію залиште поза списком звичайною кнопкою.'),
         },
       },
       {
-        id: 'action-navigate',
-        label: { en: 'Go to another URL or page', uk: 'Перейти на іншу адресу або сторінку' },
-        hint: { en: 'Inline text link or navigation item with current-page state', uk: 'Текстове посилання або пункт навігації зі станом активної сторінки' },
-        recommendation: {
-          primarySlugs: ['link', 'nav-link'],
-          relatedCategories: ['Navigation'],
-          reason: {
-            en: 'Link renders a native anchor for inline or external navigation; NavLink adds aria-current="page" styling for nav bars and sidebars.',
-            uk: 'Link рендерить нативне посилання <a>; NavLink додає стан aria-current="page" для панелей навігації.',
-          },
-          tip: {
-            en: 'Keep navigation as real <a> links so middle-click, right-click, and copy-link keep working.',
-            uk: 'Залишайте навігацію справжніми посиланнями <a>, щоб працювали відкриття в новій вкладці та копіювання адреси.',
-          },
-        },
-      },
-    ],
-  },
-
-  'enter-kind': {
-    id: 'enter-kind',
-    prompt: { en: 'What kind of value is the user entering?', uk: 'Яке значення вводить користувач?' },
-    subtitle: { en: 'Pick the input shape so validation and mobile keyboards match.', uk: 'Оберіть формат даних для правильної валідації та клавіатури.' },
-    options: [
-      {
-        id: 'enter-text',
-        label: { en: 'Plain text, search query, or multi-line notes', uk: 'Звичайний текст, пошук або кілька рядків' },
-        hint: { en: 'Name, email, search bar, description, or full form', uk: 'Ім’я, пошта, поле пошуку, опис або ціла форма' },
-        recommendation: {
-          primarySlugs: ['input', 'textarea', 'search-input', 'form'],
-          relatedCategories: ['Forms'],
-          reason: {
-            en: 'Input covers single-line fields, Textarea covers multi-line text with auto-grow, SearchInput adds clear/search submission, and Form wraps native validation.',
-            uk: 'Input підходить для одного рядка, Textarea — для багаторядкового тексту, SearchInput — для пошуку, а Form об’єднує нативну валідацію.',
-          },
-          tip: {
-            en: 'Always supply a visible label and a name attribute so native FormData and reset work out of the box.',
-            uk: 'Завжди додавайте видимий label і атрибут name, щоб працювали FormData та скидання форми.',
-          },
+        id: 'copy',
+        label: text('Text goes to the clipboard', 'Текст потрапить у буфер обміну'),
+        hint: text('An invite link, a command, a code', 'Посилання-запрошення, команда, код'),
+        next: {
+          choices: [
+            choice('copy-button', 'The text itself does not need to be visible.', 'Сам текст показувати не обов’язково.'),
+            choice('snippet', 'People should read the command before they copy it.', 'Команду варто прочитати, перш ніж копіювати.'),
+          ],
         },
       },
       {
-        id: 'enter-structured',
-        label: { en: 'Numbers, money, phone, masked pattern, or one-time code', uk: 'Числа, сума, телефон, маска або одноразовий код' },
-        hint: { en: 'Quantity, UAH/USD amount, IBAN, phone with country, 6-digit OTP', uk: 'Кількість, сума у валюті, IBAN, телефон із країною, 6-значний код' },
-        recommendation: {
-          primarySlugs: ['number-input', 'money-field', 'phone-field', 'masked-input', 'input-otp'],
-          relatedCategories: ['Forms'],
-          reason: {
-            en: 'Dedicated fields format locale decimals, currencies, international phone codes, fixed masks, and segmented OTP entry without fighting browser type="number" quirks.',
-            uk: 'Спеціалізовані поля коректно форматують дроби, валюту, коди країн, маски та OTP-коди без проблем нативного type="number".',
-          },
-          tip: {
-            en: 'Pass locale explicitly when rendering on both server and client so formatted text matches during hydration.',
-            uk: 'Передавайте locale явно для SSR і клієнта, щоб форматування збігалося під час гідратації.',
-          },
-        },
-      },
-      {
-        id: 'enter-date',
-        label: { en: 'A date or calendar day', uk: 'Дата або день у календарі' },
-        hint: { en: 'Typed date segments, popup calendar, or inline calendar grid', uk: 'Введення частинами, спливаючий календар або вбудована сітка місяця' },
-        recommendation: {
-          primarySlugs: ['date-picker', 'date-input', 'calendar'],
-          relatedCategories: ['Forms'],
-          reason: {
-            en: 'DatePicker combines segmented keyboard input with a popup Calendar; use DateInput for compact forms without a popup, or Calendar when the month stays visible.',
-            uk: 'DatePicker поєднує сегментне введення зі спливаючим календарем; DateInput підходить для компактних форм, а Calendar — коли місяць завжди на екрані.',
-          },
-          tip: {
-            en: 'Set minValue/maxValue or unavailable dates so invalid bookings are blocked before submission.',
-            uk: 'Задавайте minValue/maxValue або недоступні дати, щоб попереджати помилки до надсилання.',
-          },
-        },
-      },
-      {
-        id: 'enter-media',
-        label: { en: 'Files, colour, or handwritten signature', uk: 'Файли, колір або підпис' },
-        hint: { en: 'Drag-and-drop upload, brand colour hex/swatch, signature pad', uk: 'Завантаження файлів, вибір кольору, поле для підпису' },
-        recommendation: {
-          primarySlugs: ['file-upload', 'color-picker', 'signature-pad'],
-          relatedCategories: ['Forms'],
-          reason: {
-            en: 'FileUpload wraps a native file input with drop support, ColorPicker pairs swatches with hex input, and SignaturePad provides both drawing and a typed accessible alternative.',
-            uk: 'FileUpload обгортає нативне поле файлів із перетягуванням, ColorPicker поєднує палітру й hex-введення, а SignaturePad має і малювання, і текстову альтернативу.',
-          },
-          tip: {
-            en: 'Specify accept and size constraints clearly in helper text before the user picks a file.',
-            uk: 'Зазначайте дозволені формати й обмеження розміру в описі ще до вибору файлу.',
-          },
+        id: 'press',
+        label: text('A button stays pressed', 'Кнопка лишиться натиснутою'),
+        hint: text('Bold text, “Show archived”', 'Жирний текст, «Показати архівні»'),
+        next: {
+          choices: [
+            choice('toggle-button', 'It changes the current view or tool.', 'Вона змінює поточний вигляд чи інструмент.'),
+            choice('switch', 'It is a setting that is kept for later.', 'Це налаштування, яке зберігається надалі.'),
+          ],
         },
       },
     ],
   },
 
-  'choose-kind': {
-    id: 'choose-kind',
-    prompt: { en: 'How many options are there, and can the user pick several?', uk: 'Скільки є варіантів і чи можна обрати кілька?' },
-    subtitle: { en: 'Keep short choices visible; use search or hierarchy when the list grows.', uk: 'Короткий список тримайте видимим; для довгих списків додавайте пошук або дерево.' },
+  enter: {
+    prompt: text('What do people enter?', 'Що вводить людина?'),
     options: [
       {
-        id: 'choose-boolean',
-        label: { en: 'A single yes/no choice or immediate on/off setting', uk: 'Одне так/ні або миттєвий перемикач' },
-        hint: { en: 'Accept terms (Checkbox) vs turn notifications on right away (Switch)', uk: 'Погода з умовами (Checkbox) або миттєве ввімкнення сповіщень (Switch)' },
-        recommendation: {
-          primarySlugs: ['checkbox', 'switch'],
-          relatedCategories: ['Forms'],
-          reason: {
-            en: 'Use Checkbox in forms that are submitted with a Save button; use Switch for settings that take effect immediately.',
-            uk: 'Використовуйте Checkbox у формах із кнопкою збереження; Switch — для налаштувань, які діють одразу.',
-          },
-          tip: {
-            en: 'Never rely on colour alone to show the checked state — both Checkbox and Switch expose native checked semantics.',
-            uk: 'Не покладайтеся лише на колір — обидва компоненти передають нативний стан checked.',
-          },
+        id: 'text',
+        label: text('Words', 'Текст'),
+        hint: text('A name, an email, a comment, a search', 'Ім’я, електронна адреса, коментар, пошук'),
+        next: {
+          choices: [
+            choice('input', 'The answer fits on one line.', 'Відповідь уміщається в один рядок.'),
+            choice('textarea', 'The answer takes several sentences.', 'Відповідь займає кілька речень.'),
+            choice('search-input', 'The words are used to find something.', 'Слова потрібні, щоб щось знайти.'),
+          ],
+          tip: text('Always show a label. A hint inside the field disappears as soon as a person starts typing.', 'Завжди показуйте підпис. Підказка всередині поля зникає, щойно людина почне писати.'),
         },
       },
       {
-        id: 'choose-few',
-        label: { en: '2–6 visible options (pick one or pick several)', uk: '2–6 видимих варіантів (один або кілька)' },
-        hint: { en: 'Radio group for one choice; CheckboxGroup for several; Slider for a number range', uk: 'Radio — для одного вибору; CheckboxGroup — для кількох; Slider — для числового діапазону' },
-        recommendation: {
-          primarySlugs: ['radio', 'checkbox-group', 'slider'],
-          relatedCategories: ['Forms'],
-          reason: {
-            en: 'Keeping 2–6 options visible lets people compare them in one glance without opening a menu. Use Slider for continuous numeric ranges.',
-            uk: 'Коли 2–6 варіантів видно одразу, їх легше порівняти без відкриття списку. Slider підходить для плавного числового діапазону.',
-          },
-          tip: {
-            en: 'Wrap multiple checkboxes in CheckboxGroup so they share one accessible fieldset legend and error message.',
-            uk: 'Об’єднуйте кілька прапорців у CheckboxGroup, щоб вони мали спільну легенду fieldset і повідомлення про помилку.',
-          },
+        id: 'number',
+        label: text('An amount or a sum of money', 'Кількість або суму грошей'),
+        hint: text('Seats, credits, a price', 'Місця, кредити, ціна'),
+        next: {
+          choices: [
+            choice('number-input', 'It is an exact quantity.', 'Це точна кількість.'),
+            choice('money-field', 'It is a sum in a currency.', 'Це сума у валюті.'),
+            choice('slider', 'A rough value is enough, and the range is short.', 'Досить приблизного значення, а діапазон невеликий.'),
+          ],
+          tip: text('Phone numbers and postal codes are not amounts, even though they contain digits.', 'Номери телефонів та індекси — не кількість, хоча й складаються з цифр.'),
         },
       },
       {
-        id: 'choose-many',
-        label: { en: 'A longer list, searchable options, or multiple tags', uk: 'Довший список, пошук серед варіантів або кілька значень' },
-        hint: { en: 'Native Select for simple single choice; Autocomplete / MultiAutocomplete for filtering', uk: 'Нативний Select для простого вибору; Autocomplete / MultiAutocomplete для пошуку' },
-        recommendation: {
-          primarySlugs: ['select', 'autocomplete', 'multi-autocomplete'],
-          relatedCategories: ['Forms'],
-          reason: {
-            en: 'Select uses the native <select> element for reliable mobile and keyboard single choice; Autocomplete and MultiAutocomplete add live filtering and removable chips.',
-            uk: 'Select використовує нативний <select> для надійної роботи на телефонах; Autocomplete і MultiAutocomplete додають фільтрацію та чипи.',
-          },
-          tip: {
-            en: 'Prefer Select when there are 6–25 static options and typing to filter is not required.',
-            uk: 'Обирайте Select для 6–25 статичних варіантів, коли пошук текстом не потрібен.',
-          },
+        id: 'phone',
+        label: text('A phone number', 'Номер телефону'),
+        hint: text('With a country code', 'З кодом країни'),
+        next: {
+          choices: [
+            choice('phone-field', 'People may have numbers from different countries.', 'Номери можуть бути з різних країн.'),
+          ],
         },
       },
       {
-        id: 'choose-complex',
-        label: { en: 'Hierarchical tree or moving items between two lists', uk: 'Ієрархічне дерево або перенесення між двома списками' },
-        hint: { en: 'Departments/folders (TreeSelect) or assigning permissions (TransferList)', uk: 'Підрозділи/теки (TreeSelect) або призначення прав (TransferList)' },
-        recommendation: {
-          primarySlugs: ['tree-select', 'transfer-list', 'list'],
-          relatedCategories: ['Forms', 'Data Display'],
-          reason: {
-            en: 'TreeSelect chooses from nested nodes inside a form; TransferList moves items between Available and Selected with search and keyboard buttons; List handles rich selectable rows.',
-            uk: 'TreeSelect дозволяє обрати вузол із дерева у формі; TransferList переносить елементи між двома списками; List підходить для рядків із вибором.',
-          },
-          tip: {
-            en: 'TransferList provides explicit Move buttons so every transfer works without drag-and-drop.',
-            uk: 'TransferList має явні кнопки переміщення, тому працює без перетягування мишею.',
-          },
+        id: 'code',
+        label: text('A number or code with a fixed format', 'Номер або код сталого формату'),
+        hint: text('IBAN, passport, a code from an SMS', 'IBAN, паспорт, код з SMS'),
+        next: {
+          choices: [
+            choice('masked-input', 'The value is always written in the same way, such as an IBAN.', 'Значення завжди пишеться однаково, наприклад IBAN.'),
+            choice('input-otp', 'It is a short one-time code from a message.', 'Це короткий одноразовий код із повідомлення.'),
+          ],
+        },
+      },
+      {
+        id: 'date',
+        label: text('A date', 'Дату'),
+        hint: text('A birthday, a deadline, a booking', 'День народження, термін, бронювання'),
+        next: {
+          choices: [
+            choice('date-picker', 'People look for a suitable day, such as a deadline.', 'Людина шукає зручний день, наприклад термін здачі.'),
+            choice('date-input', 'People already know the date, such as a birthday.', 'Людина вже знає дату, наприклад день народження.'),
+            choice('calendar', 'The whole month should always be visible.', 'Увесь місяць має бути видно постійно.'),
+          ],
+          tip: text('Set the first and the last allowed day, so that a wrong date cannot be chosen.', 'Задайте перший і останній дозволений день, щоб не можна було обрати неправильну дату.'),
+        },
+      },
+      {
+        id: 'file',
+        label: text('A file, a signature or a colour', 'Файл, підпис або колір'),
+        hint: text('A PDF, a signed form, a brand colour', 'PDF, підписана заява, колір бренду'),
+        next: {
+          choices: [
+            choice('file-upload', 'People add a file from their device.', 'Людина додає файл зі свого пристрою.'),
+            choice('signature-pad', 'People sign with a finger, a mouse or a typed name.', 'Людина підписує пальцем, мишею або друкує ім’я.'),
+            choice('color-picker', 'People choose a colour.', 'Людина обирає колір.'),
+          ],
+        },
+      },
+      {
+        id: 'form',
+        label: text('Several of these at once', 'Кілька з цього одразу'),
+        hint: text('An application, a profile', 'Заява, профіль'),
+        next: {
+          choices: [
+            choice('form', 'All fields are sent together with one button.', 'Усі поля надсилаються разом однією кнопкою.'),
+          ],
+          tip: text('Give each field a name, or its value will not be sent.', 'Дайте кожному полю name, інакше його значення не надішлеться.'),
         },
       },
     ],
   },
 
-  'data-kind': {
-    id: 'data-kind',
-    prompt: { en: 'What shape is the information you want to show?', uk: 'У якому форматі дані потрібно показати?' },
-    subtitle: { en: 'Match the component to how users scan and compare the data.', uk: 'Оберіть компонент відповідно до того, як користувачі переглядають дані.' },
+  choose: {
+    prompt: text('What are the options like?', 'Які це варіанти?'),
     options: [
       {
-        id: 'data-structured',
-        label: { en: 'Rows and columns, key-value pairs, hierarchy, or a board', uk: 'Рядки й колонки, пари ключ-значення, дерево або дошка' },
-        hint: { en: 'Table, KeyValue, TreeView, Kanban board, Timeline', uk: 'Таблиця, ключ-значення, дерево, канбан-дошка, хронологія' },
-        recommendation: {
-          primarySlugs: ['table', 'key-value', 'tree-view', 'kanban', 'timeline'],
-          relatedCategories: ['Data Display'],
-          reason: {
-            en: 'Table compares records across columns; KeyValue summarizes one record cleanly; TreeView shows nested folders; Kanban tracks workflow columns; Timeline shows chronological events.',
-            uk: 'Table порівнює записи за колонками; KeyValue показує деталі одного запису; TreeView — ієрархію; Kanban — етапи; Timeline — події в часі.',
-          },
-          tip: {
-            en: 'Keep layout containers outside Table so native table semantics stay intact for screen readers.',
-            uk: 'Не загортайте рядки таблиці у зайві контейнери — зберігайте нативну структуру <table>.',
-          },
+        id: 'yes-no',
+        label: text('Yes or no', 'Так або ні'),
+        hint: text('Agree to the rules, turn on emails', 'Погодитися з правилами, увімкнути листи'),
+        next: {
+          choices: [
+            choice('checkbox', 'The answer is sent with a form.', 'Відповідь надсилається разом із формою.'),
+            choice('switch', 'The change works at once, without a Save button.', 'Зміна діє одразу, без кнопки «Зберегти».'),
+          ],
         },
       },
       {
-        id: 'data-charts',
-        label: { en: 'Numbers, trends, shares, or activity over time', uk: 'Показники, тренди, частки або активність у часі' },
-        hint: { en: 'KPI Stat, LineChart, BarChart, DonutChart, Sparkline, Heatmaps', uk: 'Картка показника, лінійний/стовпчиковий/кільцевий графік, спарклайн, теплокарта' },
-        recommendation: {
-          primarySlugs: ['stat', 'line-chart', 'bar-chart', 'donut-chart', 'sparkline', 'heatmap', 'calendar-heatmap'],
-          relatedCategories: ['Data Display'],
-          reason: {
-            en: 'Use Stat for a single KPI with trend, Line/Bar/Donut charts for full figures with built-in accessible data tables, Sparkline for inline trends, and Heatmaps for dense matrices or daily activity.',
-            uk: 'Stat підходить для одного KPI, Line/Bar/Donut — для повноцінних графіків із таблицею даних, Sparkline — для міні-тренду, а теплокарти — для матриць і днів.',
-          },
-          tip: {
-            en: 'Every umstack chart requires a label so screen-reader users know what the visualization measures.',
-            uk: 'Кожен графік umstack потребує label, щоб користувачі з екранним диктором розуміли, що він показує.',
-          },
+        id: 'one',
+        label: text('One of up to about 25', 'Один приблизно з 25 або менше'),
+        hint: text('A format, a department', 'Формат навчання, кафедра'),
+        next: {
+          choices: [
+            choice('radio', 'There are two to six options, and there is room to show them.', 'Варіантів два–шість, і є місце їх показати.'),
+            choice('select', 'There are more options, or little room.', 'Варіантів більше або мало місця.'),
+          ],
         },
       },
       {
-        id: 'data-rich',
-        label: { en: 'Code, text diffs, documents, chat messages, or slides', uk: 'Код, порівняння змін, файли, чат або карусель' },
-        hint: { en: 'Code, Snippet, Kbd, DiffViewer, FileViewer, ChatMessage, Carousel', uk: 'Код, фрагмент із копіюванням, клавіші, diff, перегляд файлів, повідомлення чату, слайди' },
-        recommendation: {
-          primarySlugs: ['snippet', 'code', 'kbd', 'diff-viewer', 'file-viewer', 'chat-message', 'carousel'],
-          relatedCategories: ['Data Display'],
-          reason: {
-            en: 'Snippet adds one-click copy for shell commands, DiffViewer compares two texts in a native table, FileViewer previews PDFs/images/text, ChatMessage formats conversation streams, and Carousel snaps through slides.',
-            uk: 'Snippet додає копіювання команд, DiffViewer порівнює тексти в таблиці, FileViewer відкриває PDF/зображення/текст, ChatMessage оформлює чат, а Carousel гортає слайди.',
-          },
-          tip: {
-            en: 'Use Kbd only for real keyboard shortcuts, not as a generic badge.',
-            uk: 'Використовуйте Kbd лише для клавіатурних скорочень, а не як звичайний бейдж.',
-          },
+        id: 'several',
+        label: text('Several from a short list', 'Кілька з короткого списку'),
+        hint: text('Days of the week, ways to contact', 'Дні тижня, способи зв’язку'),
+        next: {
+          choices: [
+            choice('checkbox-group', 'The answer is sent with a form.', 'Відповідь надсилається разом із формою.'),
+            choice('list', 'People choose rows in a visible list to do something with them.', 'Людина обирає рядки у видимому списку, щоб щось із ними зробити.'),
+          ],
         },
       },
       {
-        id: 'data-cards-people',
-        label: { en: 'Cards, people, statuses, labels, or images', uk: 'Картки, профілі, статуси, мітки або зображення' },
-        hint: { en: 'Card, Avatar, User, Badge, Chip, Tag, Image', uk: 'Картка, аватар, профіль, бейдж, чип, тег, зображення' },
-        recommendation: {
-          primarySlugs: ['card', 'user', 'avatar', 'badge', 'chip', 'image'],
-          relatedCategories: ['Data Display'],
-          reason: {
-            en: 'Card groups related content, Avatar/User present people with fallbacks, Badge attaches a count/dot to an element, Chip displays compact status or removable filters, and Image handles fallback/loading.',
-            uk: 'Card групує вміст, Avatar/User показують користувачів, Badge додає лічильник, Chip позначає статус чи фільтр, а Image обробляє завантаження.',
-          },
-          tip: {
-            en: 'Do not turn a whole Card with inner buttons into a clickable button — put the action on an inner button or link.',
-            uk: 'Не робіть усю картку кнопкою, якщо всередині є інші кнопки чи посилання.',
-          },
+        id: 'long',
+        label: text('From a list that is too long to scroll', 'Зі списку, який задовго гортати'),
+        hint: text('Countries, students, cities', 'Країни, студенти, міста'),
+        next: {
+          choices: [
+            choice('autocomplete', 'People need one item.', 'Потрібен один пункт.'),
+            choice('multi-autocomplete', 'People need several items.', 'Потрібно кілька пунктів.'),
+          ],
+        },
+      },
+      {
+        id: 'levels',
+        label: text('Options with levels', 'Варіанти з рівнями'),
+        hint: text('Faculty, then department, then group', 'Факультет, потім кафедра, потім група'),
+        next: {
+          choices: [
+            choice('tree-select', 'It is a field in a form.', 'Це поле у формі.'),
+            choice('tree-view', 'The levels are the main content of the page.', 'Рівні — головний вміст сторінки.'),
+          ],
+        },
+      },
+      {
+        id: 'scale',
+        label: text('A point on a scale', 'Точку на шкалі'),
+        hint: text('Volume, speed, hours per week', 'Гучність, швидкість, години на тиждень'),
+        next: {
+          choices: [
+            choice('slider', 'A rough value is enough.', 'Досить приблизного значення.'),
+            choice('number-input', 'The value must be exact.', 'Значення має бути точним.'),
+          ],
+        },
+      },
+      {
+        id: 'move',
+        label: text('Move items from one list to another', 'Перенести пункти з одного списку в інший'),
+        hint: text('Add students to a course', 'Додати студентів до курсу'),
+        next: {
+          choices: [
+            choice('transfer-list', 'People should see both the chosen and the remaining items.', 'Треба бачити й обрані пункти, і решту.'),
+            choice('multi-autocomplete', 'Only the chosen items matter.', 'Важливі лише обрані пункти.'),
+          ],
         },
       },
     ],
   },
 
-  'feedback-kind': {
-    id: 'feedback-kind',
-    prompt: { en: 'How urgent or persistent is the feedback?', uk: 'Наскільки терміновим або тривалим є повідомлення?' },
-    subtitle: { en: 'Reserve modal interruption for decisions that cannot wait.', uk: 'Модальні переривання залишайте лише для дій, які не можуть чекати.' },
+  data: {
+    prompt: text('What do you want to show?', 'Що треба показати?'),
     options: [
       {
-        id: 'feedback-inline',
-        label: { en: 'Stays visible inside the page or at the top', uk: 'Залишається видимим на сторінці або зверху' },
-        hint: { en: 'Form summary error, section warning, or system-wide announcement', uk: 'Помилка форми, попередження в розділі або системне оголошення' },
-        recommendation: {
-          primarySlugs: ['alert', 'banner', 'empty-state'],
-          relatedCategories: ['Feedback'],
-          reason: {
-            en: 'Alert sits near the related content; Banner spans the top of the app for service notices; EmptyState explains why a list is empty and offers the next step.',
-            uk: 'Alert розміщується біля відповідного вмісту; Banner — у верхній частині сторінки; EmptyState пояснює порожній список і пропонує дію.',
-          },
-          tip: {
-            en: 'Explain both what happened and how the person can fix it.',
-            uk: 'Пояснюйте і що сталося, і як користувач може це виправити.',
-          },
+        id: 'compare',
+        label: text('Many similar records', 'Багато схожих записів'),
+        hint: text('Grades, payments, students', 'Оцінки, оплати, студенти'),
+        next: {
+          choices: [
+            choice('table', 'People compare values in columns.', 'Люди порівнюють значення в колонках.'),
+            choice('list', 'Each record is one line that can be chosen.', 'Кожен запис — один рядок, який можна обрати.'),
+            choice('card', 'Each record has a picture or its own actions.', 'Кожен запис має зображення або власні дії.'),
+          ],
         },
       },
       {
-        id: 'feedback-transient',
-        label: { en: 'Brief confirmation that disappears automatically', uk: 'Коротке підтвердження, яке зникає саме' },
-        hint: { en: '“Draft saved”, “Invitation sent” with optional Undo', uk: '«Чернетку збережено», «Запрошення надіслано» з можливістю скасувати' },
-        recommendation: {
-          primarySlugs: ['toast'],
-          relatedCategories: ['Feedback'],
-          reason: {
-            en: 'Toast announces short, non-blocking updates and pauses dismissal on hover or focus so nobody misses an Undo button.',
-            uk: 'Toast повідомляє про короткі оновлення без блокування сторінки та зупиняє таймер при наведенні чи фокусі.',
-          },
-          tip: {
-            en: 'Never put critical error recovery only inside a disappearing toast — show an inline Alert too.',
-            uk: 'Не ховайте критичні помилки лише в тості, що зникає — дублюйте їх в Alert.',
-          },
+        id: 'details',
+        label: text('Details of one record', 'Подробиці одного запису'),
+        hint: text('Course code, credits, teacher', 'Код курсу, кредити, викладач'),
+        next: {
+          choices: [
+            choice('key-value', 'It is a list of names and values.', 'Це перелік назв і значень.'),
+            choice('card', 'The details stand together with text and actions.', 'Подробиці стоять разом із текстом і діями.'),
+          ],
         },
       },
       {
-        id: 'feedback-loading',
-        label: { en: 'Work in progress or loading content', uk: 'Триває завантаження або виконання операції' },
-        hint: { en: 'Known percentage bar/ring, indeterminate spinner, or content skeleton', uk: 'Шкала відсотків, спінер невизначеного часу або скелетон контенту' },
-        recommendation: {
-          primarySlugs: ['progress', 'progress-circle', 'spinner', 'skeleton'],
-          relatedCategories: ['Feedback'],
-          reason: {
-            en: 'Use Progress / ProgressCircle when you can measure completion (backed by native <progress>), Spinner for short waits, and Skeleton to hold page layout while data loads.',
-            uk: 'Progress і ProgressCircle показують вимірюваний прогрес (на нативному <progress>), Spinner — коротке очікування, а Skeleton утримує верстку під час завантаження.',
-          },
-          tip: {
-            en: 'Always provide a label on ProgressCircle and Spinner so screen readers announce what is loading.',
-            uk: 'Завжди додавайте label для ProgressCircle і Spinner, щоб озвучувати, що саме завантажується.',
-          },
+        id: 'structure',
+        label: text('Folders, tasks or history', 'Теки, завдання або історію'),
+        hint: text('Course files, a work board, a list of events', 'Файли курсу, дошка завдань, перелік подій'),
+        next: {
+          choices: [
+            choice('tree-view', 'Items contain other items.', 'Елементи містять інші елементи.'),
+            choice('kanban', 'Tasks move from one stage to the next.', 'Завдання переходять від етапу до етапу.'),
+            choice('timeline', 'Events follow each other in time.', 'Події йдуть одна за одною в часі.'),
+          ],
+        },
+      },
+      {
+        id: 'number',
+        label: text('One important number', 'Одне важливе число'),
+        hint: text('Active students, income this month', 'Активні студенти, дохід за місяць'),
+        next: {
+          choices: [
+            choice('stat', 'People need the value and what changed.', 'Потрібне значення і те, як воно змінилося.'),
+            choice('sparkline', 'A small line should show the direction next to the number.', 'Маленька лінія поруч із числом має показати напрямок.'),
+            choice('progress-circle', 'It is a part of a limit, such as used storage.', 'Це частина від межі, наприклад зайняте місце.'),
+          ],
+        },
+      },
+      {
+        id: 'trend',
+        label: text('How a value changes over time', 'Як показник змінюється з часом'),
+        hint: text('Students per month, visits per day', 'Студенти за місяцями, відвідування за днями'),
+        next: {
+          choices: [
+            choice('line-chart', 'People follow growth or decline.', 'Люди стежать за зростанням чи спадом.'),
+            choice('calendar-heatmap', 'There is a value for every day of several months.', 'Є значення за кожен день протягом кількох місяців.'),
+          ],
+        },
+      },
+      {
+        id: 'parts',
+        label: text('How groups compare', 'Як співвідносяться групи'),
+        hint: text('Students by faculty, parts of a budget', 'Студенти за факультетами, частини бюджету'),
+        next: {
+          choices: [
+            choice('bar-chart', 'People compare sizes.', 'Люди порівнюють величини.'),
+            choice('donut-chart', 'Two to six parts make one whole.', 'Від двох до шести частин складають ціле.'),
+            choice('heatmap', 'There are two directions, such as days and hours.', 'Є два напрямки, наприклад дні й години.'),
+          ],
         },
       },
     ],
   },
 
-  'nav-layout-kind': {
-    id: 'nav-layout-kind',
-    prompt: { en: 'Are you moving between views, disclosing sections, or spacing elements?', uk: 'Потрібна навігація, розкриття розділів чи розташування елементів?' },
-    subtitle: { en: 'Pick the structure that matches how content is grouped.', uk: 'Оберіть структуру, що відповідає групуванню вмісту.' },
+  content: {
+    prompt: text('What kind of content is it?', 'Який це вміст?'),
     options: [
       {
-        id: 'nav-views',
-        label: { en: 'Switch views, navigate sections, or move through steps/pages', uk: 'Перемикати види, розділи, кроки або сторінки' },
-        hint: { en: 'Tabs, Navbar, SidebarNav, Breadcrumbs, Pagination, Stepper', uk: 'Вкладки, верхня панель, бічне меню, хлібні крихти, пагінація, кроки' },
-        recommendation: {
-          primarySlugs: ['tabs', 'navbar', 'sidebar-nav', 'breadcrumb', 'pagination', 'stepper'],
-          relatedCategories: ['Navigation'],
-          reason: {
-            en: 'Tabs switch sibling panels on one page, Navbar/SidebarNav hold app navigation, Breadcrumbs show hierarchy, Pagination moves across result pages, and Stepper tracks sequential steps.',
-            uk: 'Tabs перемикають панелі на одній сторінці, Navbar/SidebarNav — навігація застосунку, Breadcrumbs показує шлях, Pagination — сторінки списку, Stepper — послідовні кроки.',
-          },
-          tip: {
-            en: 'Give every navigation landmark its own aria-label when a page has more than one <nav>.',
-            uk: 'Додавайте унікальний aria-label кожному <nav>, якщо їх на сторінці кілька.',
-          },
+        id: 'people',
+        label: text('A person', 'Людина'),
+        hint: text('A teacher, the author of a message', 'Викладач, автор повідомлення'),
+        next: {
+          choices: [
+            choice('user', 'The name should be visible.', 'Ім’я має бути видно.'),
+            choice('avatar', 'There is room only for a photo or initials.', 'Місця вистачає лише для фото чи ініціалів.'),
+          ],
         },
       },
       {
-        id: 'nav-disclose',
-        label: { en: 'Expand and collapse FAQ or detail sections', uk: 'Розгортати та згортати розділи деталей або FAQ' },
-        hint: { en: 'Built on native <details> and <summary>', uk: 'Побудовано на нативних <details> і <summary>' },
-        recommendation: {
-          primarySlugs: ['accordion'],
-          relatedCategories: ['Navigation'],
-          reason: {
-            en: 'Accordion builds on native <details>/<summary> so browser Find-in-Page can expand hidden answers automatically.',
-            uk: 'Accordion побудовано на нативних <details>/<summary>, тому пошук браузера по сторінці автоматично розкриває відповіді.',
-          },
-          tip: {
-            en: 'Keep critical instructions outside collapsed panels so users do not miss them.',
-            uk: 'Не ховайте критичні інструкції у згорнутих панелях.',
-          },
+        id: 'status',
+        label: text('A short label or a count', 'Коротка мітка або кількість'),
+        hint: text('Published, New, 4 unread', 'Опубліковано, Нове, 4 непрочитані'),
+        next: {
+          choices: [
+            choice('chip', 'It is a status or a property in one or two words.', 'Це стан або властивість одним-двома словами.'),
+            choice('tag', 'People can remove the label, for example a filter.', 'Мітку можна прибрати, наприклад фільтр.'),
+            choice('badge', 'It is a number on the corner of a button or a photo.', 'Це число в куті кнопки чи фото.'),
+          ],
         },
       },
       {
-        id: 'nav-layout',
-        label: { en: 'Arrange spacing, columns, containers, dividers, or scroll edges', uk: 'Налаштувати відступи, колонки, контейнери, розділювачі або прокрутку' },
-        hint: { en: 'Stack, Grid, Container, Divider, Spacer, AspectRatio, ScrollArea', uk: 'Stack, Grid, Container, Divider, Spacer, AspectRatio, ScrollArea' },
-        recommendation: {
-          primarySlugs: ['stack', 'grid', 'container', 'divider', 'spacer', 'aspect-ratio', 'scroll-area'],
-          relatedCategories: ['Layout'],
-          reason: {
-            en: 'Stack and Grid control flex/grid rhythm, Container constrains line length, Divider separates sections with <hr>, AspectRatio locks media ratio, and ScrollArea shows fade cues on overflow.',
-            uk: 'Stack і Grid задають ритм, Container обмежує ширину, Divider розділяє блоки через <hr>, AspectRatio фіксує пропорції, а ScrollArea показує тіні прокрутки.',
-          },
-          tip: {
-            en: 'Use logical CSS spacing (inline/block) so layouts flip cleanly in RTL mode.',
-            uk: 'Використовуйте логічні відступи (inline/block), щоб верстка коректно працювала в RTL.',
-          },
+        id: 'picture',
+        label: text('Pictures', 'Зображення'),
+        hint: text('A cover, a gallery, news', 'Обкладинка, галерея, новини'),
+        next: {
+          choices: [
+            choice('image', 'It is one picture.', 'Це одне зображення.'),
+            choice('carousel', 'People look through several slides, and may miss some of them.', 'Людина гортає кілька слайдів і може щось пропустити.'),
+            choice('aspect-ratio', 'A picture or a video must keep its shape while it loads.', 'Зображення чи відео має зберігати пропорції під час завантаження.'),
+          ],
+        },
+      },
+      {
+        id: 'document',
+        label: text('A document or changes in a text', 'Документ або зміни в тексті'),
+        hint: text('A PDF, two versions of the rules', 'PDF, дві редакції правил'),
+        next: {
+          choices: [
+            choice('file-viewer', 'People read a file without leaving the page.', 'Людина читає файл, не залишаючи сторінку.'),
+            choice('diff-viewer', 'People look for differences between two texts.', 'Людина шукає відмінності між двома текстами.'),
+          ],
+        },
+      },
+      {
+        id: 'code',
+        label: text('Code or keys', 'Код або клавіші'),
+        hint: text('A command, a name of a setting, Ctrl+K', 'Команда, назва параметра, Ctrl+K'),
+        next: {
+          choices: [
+            choice('snippet', 'People will copy it.', 'Його копіюватимуть.'),
+            choice('code', 'It is a short name inside a sentence.', 'Це коротка назва всередині речення.'),
+            choice('kbd', 'It is a key that people press.', 'Це клавіша, яку натискають.'),
+          ],
+        },
+      },
+      {
+        id: 'chat',
+        label: text('A conversation', 'Розмова'),
+        hint: text('A chat with a teacher or an assistant', 'Чат із викладачем чи помічником'),
+        next: {
+          choices: [
+            choice('chat-message', 'Messages follow each other and have authors.', 'Повідомлення йдуть одне за одним і мають авторів.'),
+          ],
         },
       },
     ],
   },
 
-  'overlay-kind': {
-    id: 'overlay-kind',
-    prompt: { en: 'Should the overlay block the rest of the page?', uk: 'Чи повинна накладка блокувати решту сторінки?' },
-    subtitle: { en: 'Blocking dialogs use native <dialog>.showModal(); non-blocking overlays use the Popover API.', uk: 'Блокуючі діалоги використовують <dialog>.showModal(), а неблокуючі — Popover API.' },
+  feedback: {
+    prompt: text('What do you need to tell people?', 'Що треба повідомити?'),
     options: [
       {
-        id: 'overlay-blocking',
-        label: { en: 'Yes — block the page for a focused task, destructive confirmation, or command search', uk: 'Так — заблокувати сторінку для задачі, підтвердження видалення чи пошуку команд' },
-        hint: { en: 'Modal, AlertDialog, Drawer, CommandPalette', uk: 'Modal, AlertDialog, Drawer, CommandPalette' },
-        recommendation: {
-          primarySlugs: ['modal', 'alert-dialog', 'drawer', 'command-palette'],
-          relatedCategories: ['Overlay'],
-          reason: {
-            en: 'Use AlertDialog for irreversible confirmations, Modal for focused forms/details, Drawer for slide-over side panels, and CommandPalette for keyboard-first search (Cmd/Ctrl+K).',
-            uk: 'AlertDialog — для незворотних підтверджень, Modal — для сфокусованих форм, Drawer — для бокових панелей, CommandPalette — для швидкого пошуку команд.',
-          },
-          tip: {
-            en: 'All four restore focus to the triggering element when closed.',
-            uk: 'Усі чотири компоненти повертають фокус на елемент-тригер після закриття.',
-          },
+        id: 'done',
+        label: text('It worked', 'Усе вдалося'),
+        hint: text('Saved, sent, deleted', 'Збережено, надіслано, видалено'),
+        next: {
+          choices: [
+            choice('toast', 'It is a short message that people may miss.', 'Це коротке повідомлення, яке можна й пропустити.'),
+            choice('alert', 'People need the message later, such as an application number.', 'Повідомлення знадобиться пізніше, наприклад номер заяви.'),
+          ],
         },
       },
       {
-        id: 'overlay-anchored',
-        label: { en: 'No — show a small card, hint, or guided tour step next to a trigger', uk: 'Ні — показати картку, підказку або крок туру біля елемента' },
-        hint: { en: 'Popover (interactive), Tooltip (plain text only), FeatureHint, ProductTour', uk: 'Popover (інтерактивний), Tooltip (лише текст), FeatureHint, ProductTour' },
-        recommendation: {
-          primarySlugs: ['popover', 'tooltip', 'feature-hint', 'product-tour'],
-          relatedCategories: ['Overlay'],
-          reason: {
-            en: 'Use Tooltip for short non-interactive text labels, Popover when the floating panel has buttons or inputs, FeatureHint for one subtle onboarding beacon, and ProductTour for multi-step walkthroughs.',
-            uk: 'Tooltip — для короткого тексту без кнопок, Popover — для інтерактивного вмісту, FeatureHint — для точкової підказки, ProductTour — для покрокового туру.',
-          },
-          tip: {
-            en: 'Never put interactive links or buttons inside a Tooltip — use Popover instead.',
-            uk: 'Ніколи не кладіть кнопки чи посилання в Tooltip — використовуйте для цього Popover.',
-          },
+        id: 'problem',
+        label: text('Something is wrong or needs attention', 'Щось не так або потрібна увага'),
+        hint: text('Not saved, a deadline, planned work on the site', 'Не збережено, термін, планові роботи на сайті'),
+        next: {
+          choices: [
+            choice('alert', 'It is about this part of the page.', 'Це стосується цієї частини сторінки.'),
+            choice('banner', 'It is important for everyone on the site.', 'Це важливо для всіх на сайті.'),
+          ],
+          tip: text('Say what happened and what to do next. Show errors of a field next to that field.', 'Напишіть, що сталося і що робити далі. Помилку поля показуйте біля самого поля.'),
+        },
+      },
+      {
+        id: 'wait',
+        label: text('Please wait', 'Треба зачекати'),
+        hint: text('Loading, uploading, preparing', 'Завантаження, надсилання, підготовка'),
+        next: {
+          choices: [
+            choice('spinner', 'The wait is short, and its length is unknown.', 'Чекати недовго, а скільки саме — невідомо.'),
+            choice('progress', 'You know how much is done.', 'Відомо, скільки вже виконано.'),
+            choice('skeleton', 'You know what the content will look like.', 'Відомо, який вигляд матиме вміст.'),
+          ],
+        },
+      },
+      {
+        id: 'empty',
+        label: text('There is nothing here', 'Тут нічого немає'),
+        hint: text('No courses yet, no results', 'Ще немає курсів, немає результатів'),
+        next: {
+          choices: [
+            choice('empty-state', 'People should learn why it is empty and what to do.', 'Треба пояснити, чому тут порожньо і що робити.'),
+          ],
+        },
+      },
+    ],
+  },
+
+  overlay: {
+    prompt: text('What appears on top of the page?', 'Що з’явиться поверх сторінки?'),
+    options: [
+      {
+        id: 'confirm',
+        label: text('A question before something dangerous', 'Запитання перед небезпечною дією'),
+        hint: text('Delete a course, leave without saving', 'Видалити курс, вийти без збереження'),
+        next: {
+          choices: [
+            choice('alert-dialog', 'People must answer before they continue.', 'Людина має відповісти, перш ніж продовжити.'),
+          ],
+          tip: text('Repeat the action on the button: “Delete the course”, not “Yes”.', 'Повторіть дію на кнопці: «Видалити курс», а не «Так».'),
+        },
+      },
+      {
+        id: 'task',
+        label: text('A short task or details', 'Коротке завдання чи подробиці'),
+        hint: text('Rename, filter, look at a record', 'Перейменувати, відфільтрувати, переглянути запис'),
+        next: {
+          choices: [
+            choice('modal', 'People finish one task and return to the page.', 'Людина виконує одне завдання й повертається на сторінку.'),
+            choice('drawer', 'There is more content, such as filters or a long record.', 'Вмісту більше, наприклад фільтри чи довгий запис.'),
+          ],
+        },
+      },
+      {
+        id: 'panel',
+        label: text('A small panel next to a button', 'Невелика панель біля кнопки'),
+        hint: text('Two filters, a short explanation with a link', 'Два фільтри, коротке пояснення з посиланням'),
+        next: {
+          choices: [
+            choice('popover', 'The panel has fields, links or buttons.', 'У панелі є поля, посилання чи кнопки.'),
+            choice('dropdown', 'The panel is only a list of actions.', 'Панель — це лише список дій.'),
+          ],
+        },
+      },
+      {
+        id: 'hint',
+        label: text('A few words about a button', 'Кілька слів про кнопку'),
+        hint: text('What an icon means', 'Що означає іконка'),
+        next: {
+          choices: [
+            choice('tooltip', 'The text is short, and people can work without it.', 'Текст короткий, і без нього можна обійтися.'),
+            choice('popover', 'The text is important or has a link.', 'Текст важливий або містить посилання.'),
+          ],
+        },
+      },
+      {
+        id: 'learn',
+        label: text('An introduction to something new', 'Знайомство з чимось новим'),
+        hint: text('A new button, the first visit', 'Нова кнопка, перше відвідування'),
+        next: {
+          choices: [
+            choice('feature-hint', 'You explain one new control.', 'Ви пояснюєте один новий елемент.'),
+            choice('product-tour', 'You explain several controls, one after another.', 'Ви по черзі пояснюєте кілька елементів.'),
+          ],
+        },
+      },
+      {
+        id: 'command',
+        label: text('A search over all commands and pages', 'Пошук серед усіх команд і сторінок'),
+        hint: text('Opened with Ctrl+K', 'Відкривається через Ctrl+K'),
+        next: {
+          choices: [
+            choice('command-palette', 'People use the app often and prefer the keyboard.', 'Люди часто працюють у застосунку й люблять клавіатуру.'),
+          ],
+          tip: text('Add a visible button too: there are no shortcuts on a phone.', 'Додайте ще й видиму кнопку: на телефоні немає сполучень клавіш.'),
+        },
+      },
+    ],
+  },
+
+  navigation: {
+    prompt: text('Where do people move?', 'Куди переходить людина?'),
+    options: [
+      {
+        id: 'site',
+        label: text('Between the main pages', 'Між головними сторінками'),
+        hint: text('Courses, reports, settings', 'Курси, звіти, налаштування'),
+        next: {
+          choices: [
+            choice('navbar', 'There are up to about six main links.', 'Головних посилань приблизно до шести.'),
+            choice('sidebar-nav', 'There are many links, and they form groups.', 'Посилань багато, і вони об’єднані в групи.'),
+          ],
+        },
+      },
+      {
+        id: 'parts',
+        label: text('Between parts of one page', 'Між частинами однієї сторінки'),
+        hint: text('Overview and grades, main and extra settings', 'Огляд і оцінки, основні й додаткові налаштування'),
+        next: {
+          choices: [
+            choice('tabs', 'People need one part at a time.', 'За раз потрібна лише одна частина.'),
+            choice('accordion', 'People look through titles and open what they need.', 'Людина переглядає заголовки й відкриває потрібне.'),
+          ],
+        },
+      },
+      {
+        id: 'questions',
+        label: text('Through questions and answers', 'Між запитаннями й відповідями'),
+        hint: text('Frequently asked questions', 'Поширені запитання'),
+        next: {
+          choices: [
+            choice('accordion', 'Answers are longer than a line or two.', 'Відповіді довші за один-два рядки.'),
+          ],
+        },
+      },
+      {
+        id: 'steps',
+        label: text('Through steps in a fixed order', 'Кроками в чіткому порядку'),
+        hint: text('Details, payment, confirmation', 'Дані, оплата, підтвердження'),
+        next: {
+          choices: [
+            choice('stepper', 'There are three to six steps.', 'Кроків від трьох до шести.'),
+          ],
+        },
+      },
+      {
+        id: 'results',
+        label: text('Through a long list of results', 'Довгим списком результатів'),
+        hint: text('Page 3 of 12', 'Сторінка 3 із 12'),
+        next: {
+          choices: [
+            choice('pagination', 'The list is split into pages.', 'Список поділено на сторінки.'),
+            choice('scroll-area', 'The list is not long and scrolls inside its own area.', 'Список невеликий і прокручується у власній області.'),
+          ],
+        },
+      },
+      {
+        id: 'up',
+        label: text('Back to a higher level', 'Назад, на вищий рівень'),
+        hint: text('Courses, Science, Algorithms', 'Курси, Природничі науки, Алгоритми'),
+        next: {
+          choices: [
+            choice('breadcrumb', 'The site has three or more levels.', 'На сайті три рівні або більше.'),
+          ],
+        },
+      },
+    ],
+  },
+
+  layout: {
+    prompt: text('What do you want to arrange?', 'Що треба розташувати?'),
+    options: [
+      {
+        id: 'items',
+        label: text('Several items next to each other', 'Кілька елементів поруч'),
+        hint: text('Buttons in a row, cards in columns', 'Кнопки в ряд, картки в колонках'),
+        next: {
+          choices: [
+            choice('stack', 'The items stand in one row or one column.', 'Елементи стоять в один ряд або в один стовпець.'),
+            choice('grid', 'The items fill both rows and columns.', 'Елементи заповнюють і рядки, і колонки.'),
+          ],
+        },
+      },
+      {
+        id: 'width',
+        label: text('The width of the whole page', 'Ширину всієї сторінки'),
+        hint: text('Text should not stretch on a wide screen', 'Текст не має розтягуватися на широкому екрані'),
+        next: {
+          choices: [
+            choice('container', 'The content should stay in the centre.', 'Вміст має стояти по центру.'),
+          ],
+        },
+      },
+      {
+        id: 'separate',
+        label: text('Space between two parts', 'Відстань між двома частинами'),
+        hint: text('Different topics on one page', 'Різні теми на одній сторінці'),
+        next: {
+          choices: [
+            choice('divider', 'The parts are about different topics.', 'Частини присвячені різним темам.'),
+            choice('spacer', 'One place needs more space than the others.', 'В одному місці потрібен більший відступ.'),
+          ],
+        },
+      },
+      {
+        id: 'group',
+        label: text('Things that belong together', 'Пов’язані речі разом'),
+        hint: text('A title, text and a button', 'Заголовок, текст і кнопка'),
+        next: {
+          choices: [
+            choice('card', 'The group should look like one object.', 'Група має виглядати як один об’єкт.'),
+          ],
+        },
+      },
+      {
+        id: 'scroll',
+        label: text('A lot of content in a small area', 'Багато вмісту в невеликій області'),
+        hint: text('A list of courses beside a form', 'Список курсів поруч із формою'),
+        next: {
+          choices: [
+            choice('scroll-area', 'The area scrolls and shows that there is more.', 'Область прокручується й показує, що є ще вміст.'),
+          ],
         },
       },
     ],
@@ -570,60 +752,30 @@ export interface WizardState {
   readonly recommendation: DecisionRecommendation | null
 }
 
+/** Follows the answers from the first question. An answer that does not fit ends the walk at its question. */
 export function evaluateWizard(answers: readonly WizardStepRecord[]): WizardState {
-  let currentId: string | null = ROOT_QUESTION_ID
-  let recommendation: DecisionRecommendation | null = null
-  const validHistory: WizardStepRecord[] = []
-
-  for (const step of answers) {
-    if (!currentId) break
-    const question: DecisionQuestion | undefined = DECISION_QUESTIONS[currentId]
-    if (!question || step.questionId !== currentId) break
-    const option: DecisionOption | undefined = question.options.find(item => item.id === step.optionId)
+  let questionId = ROOT_QUESTION_ID
+  const history: WizardStepRecord[] = []
+  for (const answer of answers) {
+    const option = answer.questionId === questionId
+      ? DECISION_QUESTIONS[questionId]!.options.find(item => item.id === answer.optionId)
+      : undefined
     if (!option) break
-    validHistory.push({ questionId: currentId, optionId: option.id })
-    if (option.recommendation) {
-      recommendation = option.recommendation
-      currentId = null
-      break
-    }
-    currentId = option.nextQuestionId ?? null
+    history.push({ questionId, optionId: option.id })
+    if (typeof option.next !== 'string') return { history, currentQuestionId: null, recommendation: option.next }
+    questionId = option.next
   }
-
-  return {
-    history: validHistory,
-    currentQuestionId: currentId,
-    recommendation,
-  }
+  return { history, currentQuestionId: questionId, recommendation: null }
 }
 
-export function resolveRecommendation(
-  recommendation: DecisionRecommendation,
-  entries: readonly ComponentEntry[],
-): ResolvedRecommendation {
-  const bySlug = new Map(entries.map(entry => [entry.slug, entry]))
-  const primary: ComponentEntry[] = []
-  const primarySet = new Set<string>()
-  for (const slug of recommendation.primarySlugs) {
-    const found = bySlug.get(slug)
-    if (found) {
-      primary.push(found)
-      primarySet.add(found.slug)
-    }
-  }
-  const categorySet = new Set(recommendation.relatedCategories)
-  const moreInCategory = entries.filter(
-    entry => categorySet.has(entry.category) && !primarySet.has(entry.slug),
-  )
-
-  return {
-    primary,
-    moreInCategory,
-    reason: recommendation.reason,
-    tip: recommendation.tip,
-  }
+/** Joins the choices with the catalog. */
+export function resolveChoices(recommendation: DecisionRecommendation, entries: readonly ComponentEntry[]): ResolvedChoice[] {
+  return recommendation.choices.flatMap(({ slug, when }) => {
+    const entry = entries.find(item => item.slug === slug)
+    return entry ? [{ entry, when }] : []
+  })
 }
 
-export function pickText(text: BilingualText, locale: Locale): string {
-  return locale === 'uk' ? text.uk : text.en
+export function pickText(value: BilingualText, locale: Locale): string {
+  return locale === 'uk' ? value.uk : value.en
 }
