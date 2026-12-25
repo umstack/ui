@@ -166,3 +166,24 @@ export {
   carouselPauseIcon,
 } from './carousel.js'
 export type { CarouselLabels, CarouselOptions, CarouselSlideOptions } from './carousel.js'
+export { barChartView, donutChartView, lineChartView } from './chart.js'
+export type {
+  BarChartOptions,
+  CartesianChartOptions,
+  ChartColor,
+  ChartKey,
+  ChartLabels,
+  ChartMark,
+  ChartOptions,
+  ChartPoint,
+  ChartSeries,
+  ChartSummary,
+  ChartTable,
+  ChartValue,
+  ChartView,
+  DonutChartItem,
+  DonutChartOptions,
+  LineChartOptions,
+} from './chart.js'
+export { ChartController, initialChartState } from './chart-controller.js'
+export type { ChartState } from './chart-controller.js'

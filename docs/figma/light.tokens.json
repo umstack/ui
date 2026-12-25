@@ -1281,6 +1281,110 @@
         "alpha": 1,
         "hex": "#000000"
       }
+    },
+    "chart-1": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0,
+          0.4353,
+          0.9334
+        ],
+        "alpha": 1,
+        "hex": "#006FEE"
+      }
+    },
+    "chart-2": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9097,
+          0.349,
+          0.0471
+        ],
+        "alpha": 1,
+        "hex": "#E8590C"
+      }
+    },
+    "chart-3": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0471,
+          0.6079,
+          0.5099
+        ],
+        "alpha": 1,
+        "hex": "#0C9B82"
+      }
+    },
+    "chart-4": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.6902,
+          0.4706,
+          0
+        ],
+        "alpha": 1,
+        "hex": "#B07800"
+      }
+    },
+    "chart-5": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8784,
+          0.2864,
+          0.5413
+        ],
+        "alpha": 1,
+        "hex": "#E0498A"
+      }
+    },
+    "chart-6": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0,
+          0.5412,
+          0.0902
+        ],
+        "alpha": 1,
+        "hex": "#008A17"
+      }
+    },
+    "chart-7": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.4157,
+          0.2981,
+          0.8863
+        ],
+        "alpha": 1,
+        "hex": "#6A4CE2"
+      }
+    },
+    "chart-8": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8628,
+          0.2352,
+          0.2391
+        ],
+        "alpha": 1,
+        "hex": "#DC3C3D"
+      }
     }
   },
   "dimension": {
