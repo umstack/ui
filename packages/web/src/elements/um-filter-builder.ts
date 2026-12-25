@@ -1,4 +1,4 @@
-import { FilterBuilderController, FilterBuilderState, parseFilterGroup } from '@umstack/core'
+import { createFilterGroup, FilterBuilderController, FilterBuilderState, parseFilterGroup } from '@umstack/core'
 import type { FilterBuilderOptions, FilterFieldDefinition, FilterGroup, ValidationBehavior } from '@umstack/core'
 import '@umstack/core/css/filter-builder'
 
@@ -7,6 +7,7 @@ export {
   addFilterRule,
   countFilterRules,
   createFilterGroup,
+  createFilterPredicate,
   createFilterRule,
   evaluateFilterGroup,
   formatFilterSummary,
@@ -55,7 +56,7 @@ export class UmFilterBuilder extends HTMLElement {
   private controller: FilterBuilderController | undefined
   private root: HTMLDivElement | undefined
   private fieldList: readonly FilterFieldDefinition[] | undefined
-  private controlledValue: FilterGroup | undefined
+  private initialValue: FilterGroup | undefined
   private initialDefaultValue: FilterGroup | undefined
   private customLabels: FilterBuilderOptions['labels']
 
@@ -71,9 +72,11 @@ export class UmFilterBuilder extends HTMLElement {
     this.syncView()
   }
 
-  get value(): FilterGroup { return this.state?.group ?? this.controlledValue ?? this.initialDefaultValue ?? { id: 'grp-root', kind: 'group', combinator: 'and', items: [] } }
+  /** Current filter. Assigning one replaces the user's edits and fires no event. */
+  get value(): FilterGroup { return this.state?.group ?? this.initialValue ?? this.defaultValue ?? createFilterGroup('and', [], 'grp-root') }
   set value(next: FilterGroup | undefined) {
-    this.controlledValue = next
+    this.initialValue ??= next
+    this.state?.setValue(next)
     this.syncView()
   }
 
@@ -95,8 +98,7 @@ export class UmFilterBuilder extends HTMLElement {
     const maxDepthAttr = this.getAttribute('max-depth')
     return {
       fields: this.fields,
-      value: this.controlledValue,
-      defaultValue: this.defaultValue,
+      defaultValue: this.defaultValue ?? this.initialValue,
       maxDepth: maxDepthAttr ? Number(maxDepthAttr) || undefined : undefined,
       allowGroups: this.getAttribute('allow-groups') !== 'false',
       required: this.hasAttribute('required'),
@@ -122,6 +124,7 @@ export class UmFilterBuilder extends HTMLElement {
         Object.assign(this, { [name]: own.value })
       }
       this.state = new FilterBuilderState(this.builderId, this.options())
+      if (this.initialValue) this.state.setValue(this.initialValue)
       const root = this.ownerDocument.createElement('div')
       root.className = 'filter-builder'
       root.setAttribute('role', 'group')
@@ -139,7 +142,10 @@ export class UmFilterBuilder extends HTMLElement {
         onValueChange: group => {
           this.dispatchEvent(new CustomEvent('um-value-change', { detail: { value: group }, bubbles: true, composed: true }))
         },
-        render: () => this.patch(),
+        render: () => {
+          this.patch()
+          this.controller?.sync()
+        },
       })
     }
     this.patch()

@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { createFilterGroup } from '../../../core/src/filter-model.js'
 import { countryPickerContract } from '../../../core/test-support/country-picker-contract.js'
 import { currencyPickerContract } from '../../../core/test-support/currency-picker-contract.js'
 import { emojiPickerContract } from '../../../core/test-support/emoji-picker-contract.js'
@@ -115,7 +116,7 @@ languagePickerContract('Web', mountWeb('um-language-picker'))
 timeZonePickerContract('Web', mountWeb('um-time-zone-picker'))
 currencyPickerContract('Web', mountWeb('um-currency-picker'))
 mentionFieldContract('Web', mountWeb('um-mention-field'))
-filterBuilderContract('Web', mountWeb('um-filter-builder'))
+filterBuilderContract('Web', mountWeb('um-filter-builder'), { controlled: false })
 emojiPickerContract('Web', mountWeb('um-emoji-picker'))
 
 it('keeps one DOM tree and one listener set when moving a picker across forms', () => {
@@ -136,4 +137,29 @@ it('keeps one DOM tree and one listener set when moving a picker across forms', 
   picker.querySelector<HTMLElement>('.country-picker-option[data-value="PL"]')!.click()
   expect(onChange).toHaveBeenCalledOnce()
   expect(new FormData(second).get('country')).toBe('PL')
+})
+
+it('takes an assigned filter, keeps later edits, and gives two builders their own state', () => {
+  const form = document.createElement('form')
+  document.body.append(form)
+  const [first, second] = ['one', 'two'].map(name => {
+    const builder = document.createElement('um-filter-builder') as UmFilterBuilder
+    builder.setAttribute('name', name)
+    builder.fields = [{ name: 'title', label: 'Title', type: 'text' }]
+    builder.value = createFilterGroup('and', [{ id: 'a', kind: 'rule', field: 'title', operator: 'contains', value: name }], 'root')
+    form.append(builder)
+    return builder
+  }) as [UmFilterBuilder, UmFilterBuilder]
+  const onChange = vi.fn()
+  first.addEventListener('um-value-change', onChange)
+
+  first.querySelector<HTMLButtonElement>('[data-fb-action="add-rule"]')!.click()
+  expect([first, second].map(item => item.querySelectorAll('.filter-builder-rule').length)).toEqual([2, 1])
+  expect(onChange).toHaveBeenCalledOnce()
+  expect(first.value.items).toHaveLength(2)
+
+  first.value = createFilterGroup('or', [], 'root')
+  expect(first.querySelectorAll('.filter-builder-rule')).toHaveLength(0)
+  expect(JSON.parse(String(new FormData(form).get('one')))).toEqual({ id: 'root', kind: 'group', combinator: 'or', items: [] })
+  expect(onChange).toHaveBeenCalledOnce()
 })
