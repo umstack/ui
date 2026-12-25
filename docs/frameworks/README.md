@@ -1,18 +1,29 @@
-# Framework integration guides and examples
+# Framework guides
 
-Runnable examples live under [examples/](../../examples/) and keep their framework dependencies isolated in each example directory — never in published `@umstack/*` packages.
+Each guide has an example in [examples/](../../examples/) or a script that proves it.
 
-Run `pnpm check:examples` after building the workspace to verify that every example's imports, CSS subpaths, exported symbols, and framework builds stay current.
+| Guide | Example or source |
+| --- | --- |
+| [Next.js 16](nextjs.md) | [examples/nextjs/](../../examples/nextjs/) |
+| [Nuxt 4 module](nuxt.md) | [examples/nuxt/](../../examples/nuxt/), [packages/vue/src/nuxt.ts](../../packages/vue/src/nuxt.ts) |
+| [SvelteKit 3](sveltekit.md) | [examples/sveltekit/](../../examples/sveltekit/) |
+| [Angular `ng add`](angular-ng-add.md) | [packages/angular/schematics/](../../packages/angular/schematics/) |
+| [Angular Signal Forms](angular-signal-forms.md) | [examples/angular-signal-forms/](../../examples/angular-signal-forms/) |
+| [ASP.NET Core Razor Pages](aspnet-razor.md) | [examples/aspnet-razor/](../../examples/aspnet-razor/) |
+| [Astro 7](astro.md) | [examples/astro/](../../examples/astro/) |
+| [TanStack Form](tanstack-form.md) | [examples/tanstack-form/](../../examples/tanstack-form/) |
+| [One file for plain HTML pages](cdn-html.md) | [examples/cdn-html/](../../examples/cdn-html/) |
+| [`um-*` fields in a plain HTML form](html-forms.md) | [html-form-participation.test.ts](../../packages/web/src/__tests__/html-form-participation.test.ts) |
 
-| Item | Integration | Guide | Example / Package |
-| --- | --- | --- | --- |
-| 708 | Next.js 16 (App Router + Server Components) | [nextjs.md](nextjs.md) | [examples/nextjs/](../../examples/nextjs/) |
-| 709 | Nuxt 4 auto-import module (`@umstack/vue/nuxt`) | [nuxt.md](nuxt.md) | [examples/nuxt/](../../examples/nuxt/) & [packages/vue/src/nuxt.ts](../../packages/vue/src/nuxt.ts) |
-| 710 | SvelteKit 3 (Svelte 5 runes, Vite 8) | [sveltekit.md](sveltekit.md) | [examples/sveltekit/](../../examples/sveltekit/) |
-| 711 | Angular 22 `ng add` schematic | [angular-ng-add.md](angular-ng-add.md) | [packages/angular/schematics/](../../packages/angular/schematics/) |
-| 712 | ASP.NET Core Razor Pages (.NET 10 LTS) with `um-*` | [aspnet-razor.md](aspnet-razor.md) | [examples/aspnet-razor/](../../examples/aspnet-razor/) |
-| 713 | Astro 7 (Islands + Web Components) | [astro.md](astro.md) | [examples/astro/](../../examples/astro/) |
-| 714 | One-file CDN bundle for plain HTML | [cdn-html.md](cdn-html.md) | [examples/cdn-html/](../../examples/cdn-html/) & `packages/web/dist/umstack.cdn.js` |
-| 715 | TanStack Form v1 (Standard Schema) | [tanstack-form.md](tanstack-form.md) | [examples/tanstack-form/](../../examples/tanstack-form/) |
-| 716 | Angular 22 Signal Forms (`@angular/forms/signals`) | [angular-signal-forms.md](angular-signal-forms.md) | [examples/angular-signal-forms/](../../examples/angular-signal-forms/) |
-| 717 | Plain HTML `<form>` participation for `um-*` | [html-forms.md](html-forms.md) | [packages/web/src/__tests__/html-form-participation.test.ts](../../packages/web/src/__tests__/html-form-participation.test.ts) |
+## Checking the examples
+
+Run `pnpm build` first. Both commands use the built packages.
+
+| Command | What it proves | Needs |
+| --- | --- | --- |
+| `pnpm build:examples [names]` | Installs the packed local packages with the real framework, runs its production build, starts the server and checks the pages and forms | Network, a few minutes, the .NET SDK for the Razor example |
+| `pnpm check:examples` | Only that every `@umstack` import and `um-*` tag in the examples exists, and that the plain HTML page works in jsdom | About a second. Also runs with the script tests |
+
+Neither command opens a browser. Run `pnpm build:examples` after a change to an example, a package manifest or a framework version. A failed build prints the end of its log, and `--keep` keeps the folder.
+
+The examples keep their frameworks in their own `package.json`. Published packages must not depend on them.

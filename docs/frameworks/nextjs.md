@@ -1,25 +1,60 @@
 # Next.js 16 (App Router and Server Components)
 
-Target versions reviewed on 2026-12-25: **Next.js `16.5+`**, **React `19.3+`**, **`@umstack/react`**.
-Runnable example: [examples/nextjs/](../../examples/nextjs/).
+Example: [examples/nextjs/](../../examples/nextjs/). It is built and served with Next.js 16.5 and React 19.3 by `pnpm build:examples nextjs`.
 
-## 1. Load shared styles once in `app/layout.tsx`
+## Setup
 
-Import `@umstack/core/css` in the root layout so every Server and Client Component shares the same cascade layers and `--um-*` theme tokens:
+```sh
+npm install @umstack/react @umstack/core
+```
+
+Import the styles once, in `app/layout.tsx`:
 
 ```tsx
 import '@umstack/core/css'
 ```
 
-Add `transpilePackages: ['@umstack/core', '@umstack/react']` in [next.config.ts](../../examples/nextjs/next.config.ts) when consuming from a monorepo or local workspace link.
+Nothing else is needed. `next.config.ts` needs no `transpilePackages` when the packages come from npm.
 
-## 2. Respect the Server / Client boundary
+## Server and client components
 
-- **Server Components (default):** Keep data fetching, static cards, headings, and layout on the server using native HTML and `@umstack/core` classes (`.card`, `.card-header`, `.card-body`) for zero client JavaScript.
-- **Client Components (`'use client'`):** Interactive `@umstack/react` components use hooks (`useState`, `useEffect`, `useLayoutEffect`, `useId`) and event handlers. Place them in a `'use client'` module (for example [EnrollmentForm.tsx](../../examples/nextjs/app/components/EnrollmentForm.tsx)) and pass serializable props from the Server Component page ([page.tsx](../../examples/nextjs/app/page.tsx)).
-- **Subpath imports:** Prefer `@umstack/react/input`, `@umstack/react/select`, `@umstack/react/button` over the root barrel so each route downloads only the components it uses.
-- **Browser-only widgets:** For canvas/pointer widgets that should not run during SSR (such as `SignaturePad`), load them lazily with `next/dynamic(..., { ssr: false })` inside a Client Component.
+`@umstack/react` has no `'use client'` directive. A component that uses state, effects, context or event handlers therefore fails when you import it straight into a Server Component. Put such components in your own file that starts with `'use client'`, as [EnrollmentForm.tsx](../../examples/nextjs/app/components/EnrollmentForm.tsx) does.
 
-## 3. Theme and RTL
+These components work directly in a Server Component. The browser downloads no code for them ([CourseSummary.tsx](../../examples/nextjs/app/components/CourseSummary.tsx)):
 
-Set `data-theme="dark"` (or `"light"`) and `dir="rtl"` on `<html>` in `app/layout.tsx`. All `@umstack/core` stylesheets use logical properties and theme custom properties without runtime JS.
+| Import | Components |
+| --- | --- |
+| `@umstack/react/badge` | `Badge` |
+| `@umstack/react/breadcrumbs` | `Breadcrumbs`, `BreadcrumbItem` |
+| `@umstack/react/card` | `Card`, `CardHeader`, `CardBody`, `CardFooter` |
+| `@umstack/react/chip` | `Chip` |
+| `@umstack/react/code` | `Code` |
+| `@umstack/react/divider` | `Divider` |
+| `@umstack/react/empty-state` | `EmptyState` |
+| `@umstack/react/floating-action` | `FloatingAction` |
+| `@umstack/react/kbd` | `Kbd` |
+| `@umstack/react/key-value` | `KeyValue`, `KeyValueItem` |
+| `@umstack/react/layout` | `Stack`, `Grid`, `Container`, `AspectRatio` |
+| `@umstack/react/link` | `Link` |
+| `@umstack/react/progress` | `Progress` |
+| `@umstack/react/progress-circle` | `ProgressCircle` |
+| `@umstack/react/skeleton` | `Skeleton` |
+| `@umstack/react/spacer` | `Spacer` |
+| `@umstack/react/spinner` | `Spinner` |
+| `@umstack/react/stat` | `Stat` |
+| `@umstack/react/table` | `Table`, `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableColumn`, `TableCell` |
+| `@umstack/react/timeline` | `Timeline`, `TimelineItem` |
+
+- Everything else needs `'use client'`. That includes components that look static: `Button`, `Alert`, `Avatar`, `Image` and `User`.
+- A listed component needs `'use client'` too as soon as you pass it an event handler such as `onClose` or `onPress`. A Server Component cannot send a function to the browser.
+- Import from the subpath, not from `@umstack/react`. The root file also loads the interactive components.
+
+[scripts/tests/server-components.test.mjs](../../scripts/tests/server-components.test.mjs) renders this table with the server build of React.
+
+## Passing data
+
+Pass plain values from the page to the client file, for example the `options` of a `Select`. Functions, class instances and other values that React cannot serialize do not cross that border.
+
+## Theme and direction
+
+Set `data-theme="dark"` or `"light"` and `dir="rtl"` on `<html>` in `app/layout.tsx`.

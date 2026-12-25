@@ -1,22 +1,50 @@
-# TanStack Form v1 Recipe
+# TanStack Form
 
-Target versions reviewed on 2026-12-25: **`@tanstack/*-form` `1.33+`**, **Zod `4.6+`** (Standard Schema), **`@umstack/react`** (plus Vue, Svelte, Solid, Angular equivalents).
-Runnable React example: [examples/tanstack-form/](../../examples/tanstack-form/).
+Example for React: [examples/tanstack-form/](../../examples/tanstack-form/). `pnpm build:examples tanstack-form` type-checks and builds it with TanStack Form 1.33 and Zod 4.6, then fills in the form.
 
-## Key 2026 pattern: Standard Schema without adapters
+## Validation
 
-TanStack Form v1 accepts Standard Schema validators (such as Zod 3.24+ / Zod 4 or Valibot) directly inside `validators` — do **not** install the deprecated `@tanstack/zod-form-adapter`.
+TanStack Form takes a Zod or Valibot schema directly. Do not install `@tanstack/zod-form-adapter`.
 
-Use `revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' })` so errors appear on first submit and clear immediately as the user edits each field.
+```tsx
+const form = useForm({
+  defaultValues: { fullName: '', email: '' },
+  validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
+  validators: { onDynamic: schema },
+  onSubmit: ({ value }) => save(value),
+})
+```
 
-## Mapping `form.Field` to umstack controls
+With this `validationLogic`, errors appear at the first submit and disappear while the person corrects the field.
 
-| Adapter | Bind value | Update value | Show error |
+## A field
+
+```tsx
+<form.Field name="email">
+  {(field) => (
+    <Input
+      name={field.name}
+      label="Email"
+      value={field.state.value}
+      onValueChange={field.handleChange}
+      onBlur={field.handleBlur}
+      errorMessage={field.state.meta.isTouched ? field.state.meta.errors[0]?.message : undefined}
+    />
+  )}
+</form.Field>
+```
+
+`Checkbox` has no error text. Show its error in an `Alert`, as [RegistrationForm.tsx](../../examples/tanstack-form/src/RegistrationForm.tsx) does.
+
+## Other frameworks
+
+Only the React version is an example that we build. The props of the other packages are:
+
+| Package | Text field | Select | Checkbox |
 | --- | --- | --- | --- |
-| React (`@umstack/react`) | `value={field.state.value}` / `checked={field.state.value}` | `onValueChange={field.handleChange}` (`onSelectionChange` on `Select`) | `errorMessage={error}` + `validationState={error ? 'invalid' : undefined}` |
-| Vue (`@umstack/vue`) | `:model-value="field.state.value"` | `@update:model-value="field.handleChange"` | `:error-message="error"` |
-| Svelte (`@umstack/svelte`) | `value={field.state.value}` | `onValueChange={field.handleChange}` | `errorMessage={error}` |
-| Solid (`@umstack/solid`) | `value={field().state.value}` | `onValueChange={(v) => field().handleChange(v)}` | `errorMessage={error}` |
-| Angular (`@umstack/angular`) | `[value]="field.state.value"` | `(valueChange)="field.handleChange($event)"` | `[errorMessage]="error"` |
+| `@umstack/react`, `@umstack/solid` | `value`, `onValueChange` | `value`, `onSelectionChange` | `checked`, `onValueChange` |
+| `@umstack/vue` | `:model-value`, `@update:model-value` | `:value`, `@update:value` | `:model-value`, `@update:model-value` |
+| `@umstack/svelte` | `bind:value={() => field.state.value, field.handleChange}` | `value`, `onSelectionChange` | `checked`, `onValueChange` |
+| `@umstack/angular` | `[value]`, `(valueChange)` | `[value]`, `(selectionChange)` with `$event.value` | `[checked]`, `(checkedChange)` |
 
-Always pass `onBlur={field.handleBlur}` on text inputs and guard error display with `field.state.meta.isTouched` so untouched fields stay calm until blurred or submitted.
+Vue, Svelte and Angular fields have no blur event. Listen for `focusout` on an element around the field.

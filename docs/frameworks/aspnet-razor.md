@@ -1,18 +1,39 @@
-# ASP.NET Core Razor Pages with `um-*` Elements
+# ASP.NET Core Razor Pages with `um-*`
 
-Target versions reviewed on 2026-12-25: **.NET `10` (LTS)** and **.NET `11` (STS)**, **`@umstack/web`**.
-Runnable example: [examples/aspnet-razor/](../../examples/aspnet-razor/).
-
-## Why `um-*` works cleanly with Razor Pages
-
-`@umstack/web` elements render native `<input>`, `<select>`, `<textarea>`, and `<button>` controls in light DOM. Inside a standard Razor `<form method="post">` with `@Html.AntiForgeryToken()`:
-
-- `Request.Form` and `[BindProperty]` receive every field value under its `name` attribute without custom JavaScript glue.
-- Server-side `ModelState` validation errors map directly back to `error-message="@error"` and `validation-state="invalid"` when `return Page()` re-renders the form.
-- `<um-button type="submit" name="intent" value="submit">` acts as a real HTML submit button, and `<um-button type="reset">` resets the native form controls.
+Example: [examples/aspnet-razor/](../../examples/aspnet-razor/). It targets .NET 10 and also runs on .NET 11. `pnpm build:examples aspnet-razor` publishes it, starts it and posts the form.
 
 ## Setup
 
-1. Copy the single-file bundle `packages/web/dist/umstack.cdn.js` into `wwwroot/lib/umstack/umstack.cdn.js` (or bundle `@umstack/web` with Vite).
-2. Load it once in [Pages/Shared/_Layout.cshtml](../../examples/aspnet-razor/Pages/Shared/_Layout.cshtml) with `<script defer src="~/lib/umstack/umstack.cdn.js" asp-append-version="true"></script>`.
-3. Bind `[BindProperty]` values and `ModelState` errors as attributes on `<um-input>`, `<um-select>`, `<um-textarea>`, and `<um-checkbox>` in [Pages/Index.cshtml](../../examples/aspnet-razor/Pages/Index.cshtml).
+1. Copy `umstack.cdn.js` from `@umstack/web/dist` to `wwwroot/lib/umstack/`. The example does not keep the file in Git, so copy it before you run the example. See [the one-file guide](cdn-html.md).
+2. Load it in [_Layout.cshtml](../../examples/aspnet-razor/Pages/Shared/_Layout.cshtml):
+
+   ```html
+   <script defer src="~/lib/umstack/umstack.cdn.js" asp-append-version="true"></script>
+   ```
+
+3. Keep `_ViewImports.cshtml` with the ASP.NET tag helpers and `_ViewStart.cshtml` with the layout. Without the first, `~/` in the address is not replaced.
+
+## Fields
+
+The elements put real `<input>`, `<select>` and `<textarea>` controls on the page. The browser sends them under their `name`, and `[BindProperty]` reads them:
+
+```html
+<form method="post">
+    <um-input name="Email" type="email" label="Email" value="@Model.Email" error-message="@emailError" required></um-input>
+    <um-select name="Faculty" label="Faculty" value="@Model.Faculty" options="@IndexModel.FacultyOptions"></um-select>
+    <um-checkbox name="AcceptedTerms" value="true" checked="@(Model.AcceptedTerms ? "" : null)">I agree</um-checkbox>
+    <um-button type="submit">Send</um-button>
+</form>
+```
+
+- Razor leaves an attribute out when its value is `null`. So `error-message` appears only with an error, and `checked` only for a selected box.
+- Write `options` with `JsonSerializer.Serialize(options, JsonSerializerOptions.Web)`. Razor encodes the text for HTML.
+- `um-checkbox` has no error text. Show its error in a `um-alert`.
+- `<form method="post">` gets the anti-forgery token from the form tag helper. Do not add `@Html.AntiForgeryToken()` as well.
+- The elements are not tag helpers: `asp-for` does nothing on them. Set `name` and `value` yourself.
+
+## Check on the server
+
+`required` works only in the browser. [Index.cshtml.cs](../../examples/aspnet-razor/Pages/Index.cshtml.cs) checks every value again, including that the faculty is in the list, and returns `Page()` with the errors and the typed values. After a valid post it redirects, so a page reload does not send the form twice.
+
+The fields need JavaScript. Without it, the browser shows and sends none of them.

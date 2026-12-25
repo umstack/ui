@@ -1,35 +1,31 @@
-# Angular `ng add` Schematic (`@umstack/angular`)
+# Angular `ng add @umstack/angular`
 
-Target versions reviewed on 2026-12-25: **Angular `22.3+`**, **`@umstack/angular`**.
-Schematic source: [packages/angular/schematics/](../../packages/angular/schematics/).
-
-## Command
-
-Once `@umstack/angular` is published to your registry (or packed locally):
+Source: [packages/angular/schematics/](../../packages/angular/schematics/). `pnpm build:examples ng-add` creates a workspace with two applications with the Angular 22.3 CLI, runs the command twice and builds the result.
 
 ```sh
 ng add @umstack/angular
 ```
 
-With options:
+The package is not on npm yet. Until then, install the two packed files with `npm install` first, then run the command. `ng add` with a path to a file does not work: the CLI cannot read its details.
 
-```sh
-ng add @umstack/angular --project=web --theme=dark
-```
+## What it changes
 
-## What `ng add @umstack/angular` changes
+1. `package.json`: adds `@umstack/core` in the version of `@umstack/angular`.
+2. `angular.json`: puts `node_modules/@umstack/core/dist/index.css` first in `styles` of the build target, so your own styles win. A Karma test target gets it too. The newer unit-test target takes its styles from the build target.
+3. With `--theme light` or `--theme dark`: sets `data-theme` on `<html>` in the `index.html` of the project.
 
-1. Adds `@umstack/core` (matching `@umstack/angular`'s version) to `package.json` `dependencies` if missing.
-2. Prepends `node_modules/@umstack/core/dist/index.css` to `architect.build.options.styles` (and `architect.test.options.styles` when present) in `angular.json`, skipping duplicates on repeated runs.
-3. When `--theme=light` or `--theme=dark` is selected, sets `data-theme="..."` on `<html>` in the project's `index.html`.
-4. Leaves existing standalone components, `app.config.ts`, and custom styles untouched. Import any standalone component directly from `@umstack/angular/<component>` — no `NgModule` or `CUSTOM_ELEMENTS_SCHEMA` is required.
+A second run changes nothing. Your components and `app.config.ts` stay as they are. Import components one by one, for example `UmButton` from `@umstack/angular/button`.
 
 ## Options
 
-| Flag | Values | Default | Description |
-| --- | --- | --- | --- |
-| `--project` | string | default / single app | Target Angular project in `angular.json`. |
-| `--theme` | `system \| light \| dark` | `system` | Optional `data-theme` attribute on `<html>`. |
-| `--skip-css` | boolean | `false` | Skip editing `angular.json` styles. |
-| `--skip-package-json` | boolean | `false` | Skip adding `@umstack/core` to `package.json`. |
-| `--skip-install` | boolean | `false` | Skip scheduling package installation. |
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `--project <name>` | the application of the current folder, or the only one | Which application to change. With several applications, the command stops and lists them when it cannot tell. |
+| `--theme system\|light\|dark` | `system` | `system` leaves `index.html` alone. |
+| `--skip-css` | off | Leaves `angular.json` alone. |
+| `--skip-package-json` | off | Leaves `package.json` alone. |
+| `--skip-install` | off | Does not run the package manager. |
+
+## When it stops
+
+The command changes nothing and explains why when the project does not exist, is a library, or has no build target, and when `angular.json` has comments. In the last case, use `--skip-css` and add the stylesheet yourself.

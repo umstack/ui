@@ -1,17 +1,26 @@
-# Angular 22 Signal Forms Recipe (`@angular/forms/signals`)
+# Angular Signal Forms
 
-Target versions reviewed on 2026-12-25: **Angular `22.3+`**, **`@angular/forms/signals`** (stable in Angular 22), **`@umstack/angular`**.
-Runnable example: [examples/angular-signal-forms/](../../examples/angular-signal-forms/).
+Example: [examples/angular-signal-forms/](../../examples/angular-signal-forms/), an application for the Angular CLI. `pnpm build:examples angular-signal-forms` builds it with Angular 22.3 and fills in the form.
 
-## Two ways to connect `@umstack/angular` to Signal Forms
+## With `[formField]`
 
-### 1. Direct signal binding (zero wrapper components)
+The directive needs a component with a two-way `value` (or `checked`) signal. `UmInput` has an input and an output instead, and `UmCheckbox` also has a `value` input, which the directive does not allow. A small component connects them. Copy [signal-form-controls.ts](../../examples/angular-signal-forms/src/signal-form-controls.ts):
 
-Every `@umstack/angular` control accepts signal inputs and emits change outputs, so you can bind any field tree node directly:
+```html
+<app-signal-input label="Email" type="email" [formField]="registrationForm.email" />
+<app-signal-checkbox [formField]="registrationForm.accepted">I agree</app-signal-checkbox>
+```
+
+- The directive fills `name`, `disabled`, `readonly`, `required`, `touched` and `errors` from the field. Do not set `name` in the template: Angular reports `NG8022`.
+- The `name` input must be a `string`. `input<string | undefined>()` does not match `FormValueControl`.
+- `touch` marks the field when focus leaves it. Without it, errors appear only after a submit.
+
+## Without it
+
+Any component can also read and write the field directly:
 
 ```html
 <um-select
-  name="department"
   label="Department"
   [options]="departments"
   [value]="registrationForm.department().value()"
@@ -19,22 +28,8 @@ Every `@umstack/angular` control accepts signal inputs and emits change outputs,
 />
 ```
 
-### 2. Native `[formField]` directive via `FormValueControl` / `FormCheckboxControl`
+## Submit and reset
 
-Angular 22's `[formField]` directive connects directly to components implementing:
-- `FormValueControl<T>`: exposes `readonly value = model<T>(...)`
-- `FormCheckboxControl`: exposes `readonly checked = model<boolean>(false)` and must **not** declare a `value` property
-
-Because `UmInput` uses an `input()` + `output()` pair (so controlled owners can reject edits) and `UmCheckbox` also exposes a native HTML `value` attribute input, wrap them in a 15-line standalone bridge component (see [signal-form-controls.ts](../../examples/angular-signal-forms/src/signal-form-controls.ts)) whenever you want `[formField]="registrationForm.email"` syntax:
-
-```html
-<app-signal-input
-  label="Email"
-  [formField]="registrationForm.email"
-  [errorMessage]="firstError(registrationForm.email)"
-/>
-```
-
-Note: Do not add a static `name="..."` attribute alongside `[formField]` — Angular 22's template compiler (`NG8022`) manages `name`, `disabled`, `readonly`, and `required` directly from the bound `FieldState`.
-
-Use `submit(this.registrationForm, async (current) => { ... })` in your `(submit)` handler to mark fields touched, run all schema rules (`required`, `email`, `minLength`), and execute your save handler only when valid.
+- `submit(this.registrationForm, async (field) => { … })` marks every field as touched and calls the function only when all rules pass.
+- `this.registrationForm().reset(emptyValues)` sets the values and clears "touched". Setting only the model leaves the errors on the page.
+- `UmCheckbox` has no error text. Show its error in a `UmAlert`.
