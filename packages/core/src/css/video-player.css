@@ -1,5 +1,6 @@
 @layer components {
   .video-player {
+    position: relative;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -49,6 +50,21 @@
     pointer-events: none;
   }
 
+  /* A user agent rule gives a full-screen element its size, but not this layout. */
+  .video-player:fullscreen {
+    border: 0;
+    border-radius: 0;
+
+    & .video-player-stage {
+      flex: 1 1 0;
+      min-block-size: 0;
+      aspect-ratio: auto;
+    }
+
+    & .video-player-caption-box { font-size: var(--um-font-size-large); line-height: var(--um-line-height-large); }
+    & .video-player-transcript { display: none; }
+  }
+
   .video-player-controls {
     display: flex;
     flex-wrap: wrap;
@@ -79,6 +95,7 @@
   }
 
   .video-player-play {
+    position: relative;
     border-color: transparent;
     background: var(--um-primary);
     color: var(--um-primary-foreground);
@@ -92,8 +109,17 @@
     color: var(--um-primary);
   }
 
+  .video-player[data-loading] .video-player-play::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border: 2px solid transparent;
+    border-block-start-color: var(--um-primary);
+    border-radius: 9999px;
+    animation: var(--um-animation-spinner-linear);
+  }
+
   .video-player-seek-wrap {
-    --video-progress: 0%;
     flex: 1 1 10rem;
     min-inline-size: 8rem;
     display: flex;
@@ -194,6 +220,12 @@
     color: var(--um-danger-600);
   }
 
+  /* Nothing is broken: the browser only waits for another press. */
+  .video-player[data-status="blocked"] .video-player-error {
+    background: var(--um-warning-50);
+    color: var(--um-warning-700);
+  }
+
   .video-player-status {
     position: absolute;
     inline-size: 1px;
@@ -203,6 +235,13 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .video-player[data-loading] .video-player-play::after {
+      border-color: var(--um-primary);
+      animation: none;
+    }
   }
 
   @media (pointer: coarse) {

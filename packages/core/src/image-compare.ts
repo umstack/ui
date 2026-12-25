@@ -1,5 +1,6 @@
 import { isRtl } from './direction.js'
-import { isSafeMediaUrl } from './media-time.js'
+import { adopt, createIcon, setAttribute, setText } from './media-dom.js'
+import { safeMediaUrl } from './media-time.js'
 
 export type ImageCompareOrientation = 'horizontal' | 'vertical'
 
@@ -84,40 +85,76 @@ export function comparePointerPosition(
   return clampComparePosition(ratio * 100, step)
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg'
+const HANDLE_ICON = 'M9 18l-6-6 6-6M15 6l6 6-6 6'
 
-function createHandleIcon(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg')
-  svg.setAttribute('aria-hidden', 'true')
-  svg.setAttribute('viewBox', '0 0 24 24')
-  svg.setAttribute('fill', 'none')
-  svg.setAttribute('stroke', 'currentColor')
-  svg.setAttribute('stroke-width', '2')
-  svg.setAttribute('stroke-linecap', 'round')
-  svg.setAttribute('stroke-linejoin', 'round')
-  const path = document.createElementNS(SVG_NS, 'path')
-  path.setAttribute('d', 'M9 18l-6-6 6-6M15 6l6 6-6 6')
-  svg.append(path)
-  return svg
+/** Pixels a finger moves before the direction is clear: along the slider or a page scroll. */
+const touchSlop = 6
+
+export interface ImageCompareSide {
+  src: string | undefined
+  alt: string
+  /** Badge text. Empty when the badge is hidden. */
+  badge: string
+}
+
+export interface ImageCompareView {
+  label: string
+  orientation: ImageCompareOrientation
+  position: number
+  step: number
+  before: ImageCompareSide
+  after: ImageCompareSide
+  sliderLabel: string
+  valueText: string
+}
+
+/** What a comparison shows at `position`, without a DOM, so that adapters can render it on the server. */
+export function imageCompareView(
+  options: ImageCompareOptions,
+  position: number = options.position ?? options.defaultPosition ?? 50,
+): ImageCompareView {
+  const labels = imageCompareLabels(options.labels)
+  const step = options.step && options.step > 0 ? options.step : 1
+  const current = clampComparePosition(position, step)
+  const beforeBadge = options.beforeLabel ?? labels.before
+  const afterBadge = options.afterLabel ?? labels.after
+  const beforeName = beforeBadge || labels.before
+  const afterName = afterBadge || labels.after
+  return {
+    label: options.label ?? labels.label,
+    orientation: options.orientation === 'vertical' ? 'vertical' : 'horizontal',
+    position: current,
+    step,
+    before: { src: safeMediaUrl(options.beforeSrc), alt: options.beforeAlt ?? '', badge: beforeBadge },
+    after: { src: safeMediaUrl(options.afterSrc), alt: options.afterAlt ?? '', badge: afterBadge },
+    sliderLabel: labels.slider(beforeName, afterName),
+    valueText: labels.valueText(current, beforeName, afterName),
+  }
+}
+
+interface CompareDrag {
+  pointerId: number
+  x: number
+  y: number
+  /** False while a touch may still turn out to be a page scroll. */
+  started: boolean
 }
 
 /** Manages native range input, pointer dragging, RTL direction, and visual clipping for ImageCompare. */
 export class ImageCompareController {
   private abort: AbortController | undefined
+  /** False when the adapter names the root, where the application may replace the name. */
+  private namesRoot = false
   private internalPosition: number | undefined
-  private initialDefault = 50
-  private dragging = false
-  private activePointerId: number | undefined
-  private stageEl: HTMLDivElement | undefined
-  private afterImg: HTMLImageElement | undefined
-  private beforeWrap: HTMLDivElement | undefined
-  private beforeImg: HTMLImageElement | undefined
-  private beforeBadge: HTMLSpanElement | undefined
-  private afterBadge: HTMLSpanElement | undefined
-  private dividerEl: HTMLDivElement | undefined
-  private rangeInput: HTMLInputElement | undefined
-  private formCleanup: (() => void) | undefined
-  private boundForm: HTMLFormElement | null = null
+  private initialPosition = 50
+  private drag: CompareDrag | undefined
+  private resetTask: ReturnType<typeof setTimeout> | undefined
+  private stage!: HTMLDivElement
+  private beforeImage!: HTMLImageElement
+  private afterImage!: HTMLImageElement
+  private beforeBadge!: HTMLSpanElement
+  private afterBadge!: HTMLSpanElement
+  private range!: HTMLInputElement
 
   constructor(
     private readonly root: HTMLElement,
@@ -127,261 +164,191 @@ export class ImageCompareController {
   connect() {
     if (this.abort) return
     this.abort = new AbortController()
-    const { signal } = this.abort
-    const initial = this.readOptions()
-    const step = initial.step && initial.step > 0 ? initial.step : 1
-    this.initialDefault = clampComparePosition(initial.defaultPosition ?? 50, step)
-    if (this.internalPosition === undefined) this.internalPosition = this.initialDefault
-
-    const stage = document.createElement('div')
-    stage.className = 'image-compare-stage'
-
-    const afterImg = document.createElement('img')
-    afterImg.className = 'image-compare-after'
-    afterImg.draggable = false
-
-    const beforeWrap = document.createElement('div')
-    beforeWrap.className = 'image-compare-before-layer'
-    const beforeImg = document.createElement('img')
-    beforeImg.className = 'image-compare-before'
-    beforeImg.draggable = false
-    beforeWrap.append(beforeImg)
-
-    const beforeBadge = document.createElement('span')
-    beforeBadge.className = 'image-compare-badge image-compare-badge-before'
-    beforeBadge.setAttribute('aria-hidden', 'true')
-
-    const afterBadge = document.createElement('span')
-    afterBadge.className = 'image-compare-badge image-compare-badge-after'
-    afterBadge.setAttribute('aria-hidden', 'true')
-
-    const divider = document.createElement('div')
-    divider.className = 'image-compare-divider'
-    divider.setAttribute('aria-hidden', 'true')
-    const handle = document.createElement('span')
-    handle.className = 'image-compare-handle'
-    handle.append(createHandleIcon())
-    divider.append(handle)
-
-    const range = document.createElement('input')
-    range.type = 'range'
-    range.className = 'image-compare-range'
-    range.min = '0'
-    range.max = '100'
-    range.defaultValue = String(this.initialDefault)
-
-    stage.append(afterImg, beforeWrap, beforeBadge, afterBadge, divider, range)
-    this.root.replaceChildren(stage)
-
-    this.stageEl = stage
-    this.afterImg = afterImg
-    this.beforeWrap = beforeWrap
-    this.beforeImg = beforeImg
-    this.beforeBadge = beforeBadge
-    this.afterBadge = afterBadge
-    this.dividerEl = divider
-    this.rangeInput = range
-
-    range.addEventListener('input', () => {
-      const options = this.readOptions()
-      if (options.disabled || options.readOnly) {
-        this.applyPosition(this.currentPosition(options), options)
-        return
-      }
-      const stepVal = options.step && options.step > 0 ? options.step : 1
-      const next = clampComparePosition(Number(range.value), stepVal)
-      this.requestPosition(next, options)
-    }, { signal })
-
-    range.addEventListener('keydown', event => {
-      const options = this.readOptions()
-      if (options.disabled || options.readOnly) {
-        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) {
-          event.preventDefault()
-        }
-        return
-      }
-      const baseStep = options.step && options.step > 0 ? options.step : 1
-      const current = this.currentPosition(options)
-      const orientation = options.orientation ?? 'horizontal'
-      const rtl = orientation === 'horizontal' && isRtl(this.root)
-      let next: number | undefined
-
-      if (event.key === 'Home') next = 0
-      else if (event.key === 'End') next = 100
-      else if (event.key === 'PageUp') next = current + Math.max(10, baseStep * 10)
-      else if (event.key === 'PageDown') next = current - Math.max(10, baseStep * 10)
-      else if (event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-        const bigStep = baseStep * 10
-        if (event.key === 'ArrowRight') next = current + (rtl ? -bigStep : bigStep)
-        else if (event.key === 'ArrowLeft') next = current + (rtl ? bigStep : -bigStep)
-        else if (event.key === 'ArrowUp') next = current + (orientation === 'vertical' ? -bigStep : bigStep)
-        else if (event.key === 'ArrowDown') next = current + (orientation === 'vertical' ? bigStep : -bigStep)
-      }
-
-      if (next !== undefined) {
-        event.preventDefault()
-        this.requestPosition(clampComparePosition(next, baseStep), options)
-      }
-    }, { signal })
-
-    stage.addEventListener('pointerdown', event => {
-      if (event.button !== 0 && event.pointerType === 'mouse') return
-      const options = this.readOptions()
-      if (options.disabled || options.readOnly) return
-      this.dragging = true
-      this.activePointerId = event.pointerId
-      this.root.dataset.dragging = 'true'
-      try { stage.setPointerCapture?.(event.pointerId) } catch { /* jsdom / synthetic pointer */ }
-      this.updateFromPointer(event, options)
-      range.focus({ preventScroll: true })
-    }, { signal })
-
-    stage.addEventListener('pointermove', event => {
-      if (!this.dragging || (this.activePointerId !== undefined && event.pointerId !== this.activePointerId)) return
-      const options = this.readOptions()
-      if (options.disabled || options.readOnly) return
-      this.updateFromPointer(event, options)
-    }, { signal })
-
-    const endDrag = (event: PointerEvent) => {
-      if (!this.dragging) return
-      if (this.activePointerId !== undefined && event.pointerId !== this.activePointerId) return
-      this.dragging = false
-      this.activePointerId = undefined
-      delete this.root.dataset.dragging
-      try { stage.releasePointerCapture?.(event.pointerId) } catch { /* ignore */ }
-    }
-    stage.addEventListener('pointerup', endDrag, { signal })
-    stage.addEventListener('pointercancel', endDrag, { signal })
-
+    if (this.internalPosition === undefined) this.build()
+    this.listen(this.abort.signal)
     this.sync()
   }
 
   disconnect() {
-    this.formCleanup?.()
-    this.formCleanup = undefined
-    this.boundForm = null
     this.abort?.abort()
     this.abort = undefined
-    this.dragging = false
-    this.activePointerId = undefined
-    delete this.root.dataset.dragging
+    clearTimeout(this.resetTask)
+    this.endDrag()
   }
 
   sync() {
-    if (!this.abort || !this.afterImg || !this.beforeImg || !this.beforeBadge || !this.afterBadge || !this.rangeInput || !this.beforeWrap || !this.dividerEl) return
+    if (!this.abort) return
     const options = this.readOptions()
-    const labels = imageCompareLabels(options.labels)
-    const orientation: ImageCompareOrientation = options.orientation === 'vertical' ? 'vertical' : 'horizontal'
-    const step = options.step && options.step > 0 ? options.step : 1
-    const beforeText = options.beforeLabel !== undefined ? options.beforeLabel : labels.before
-    const afterText = options.afterLabel !== undefined ? options.afterLabel : labels.after
-    const regionLabel = options.label ?? labels.label
-
-    this.root.setAttribute('aria-label', regionLabel)
-    this.root.dataset.orientation = orientation
-    if (options.disabled) this.root.dataset.disabled = 'true'
-    else delete this.root.dataset.disabled
-    if (options.readOnly) this.root.dataset.readonly = 'true'
-    else delete this.root.dataset.readonly
-
-    this.syncImage(this.beforeImg, options.beforeSrc, options.beforeAlt)
-    this.syncImage(this.afterImg, options.afterSrc, options.afterAlt)
-
-    this.beforeBadge.textContent = beforeText
-    this.beforeBadge.hidden = !beforeText
-    this.afterBadge.textContent = afterText
-    this.afterBadge.hidden = !afterText
-
-    this.rangeInput.step = String(step)
-    this.rangeInput.disabled = Boolean(options.disabled)
-    if (options.readOnly) this.rangeInput.setAttribute('aria-readonly', 'true')
-    else this.rangeInput.removeAttribute('aria-readonly')
-    if (options.name) this.rangeInput.name = options.name
-    else this.rangeInput.removeAttribute('name')
-    this.rangeInput.setAttribute('aria-orientation', orientation)
-    this.rangeInput.setAttribute('aria-label', labels.slider(beforeText || labels.before, afterText || labels.after))
-
-    this.bindFormReset()
-    this.applyPosition(this.currentPosition(options), options)
+    const view = this.view(options)
+    if (this.namesRoot) setAttribute(this.root, 'aria-label', view.label)
+    setAttribute(this.root, 'data-orientation', view.orientation)
+    setAttribute(this.root, 'data-disabled', options.disabled ? 'true' : undefined)
+    setAttribute(this.root, 'data-readonly', options.readOnly ? 'true' : undefined)
+    for (const [image, badge, side] of [
+      [this.beforeImage, this.beforeBadge, view.before],
+      [this.afterImage, this.afterBadge, view.after],
+    ] as const) {
+      setAttribute(image, 'src', side.src)
+      setAttribute(image, 'alt', side.alt)
+      setText(badge, side.badge)
+      badge.hidden = !side.badge
+    }
+    setAttribute(this.range, 'step', view.step)
+    this.range.disabled = Boolean(options.disabled)
+    setAttribute(this.range, 'name', options.name || undefined)
+    setAttribute(this.range, 'aria-readonly', options.readOnly ? 'true' : undefined)
+    setAttribute(this.range, 'aria-orientation', view.orientation)
+    setAttribute(this.range, 'aria-label', view.sliderLabel)
+    this.renderPosition(view)
   }
 
-  private syncImage(img: HTMLImageElement, src: string, alt: string) {
-    const safe = isSafeMediaUrl(src) ? src.trim() : ''
-    if (safe) {
-      if (img.getAttribute('src') !== safe) img.setAttribute('src', safe)
-    } else {
-      img.removeAttribute('src')
+  private build() {
+    const initial = this.readOptions()
+    this.initialPosition = this.internalPosition = imageCompareView(initial, initial.defaultPosition ?? 50).position
+    const { root } = this
+    this.namesRoot = !root.hasAttribute('aria-label')
+    this.stage = adopt(root, 'div', 'image-compare-stage')
+    this.afterImage = adopt(this.stage, 'img', 'image-compare-after')
+    this.beforeImage = adopt(adopt(this.stage, 'div', 'image-compare-before-layer'), 'img', 'image-compare-before')
+    this.beforeBadge = adopt(this.stage, 'span', 'image-compare-badge-before')
+    this.afterBadge = adopt(this.stage, 'span', 'image-compare-badge-after')
+    for (const badge of [this.beforeBadge, this.afterBadge]) {
+      badge.classList.add('image-compare-badge')
+      badge.setAttribute('aria-hidden', 'true')
     }
-    img.alt = alt ?? ''
+    const divider = adopt(this.stage, 'div', 'image-compare-divider')
+    divider.setAttribute('aria-hidden', 'true')
+    adopt(divider, 'span', 'image-compare-handle').append(createIcon(HANDLE_ICON))
+
+    const rendered = this.stage.querySelector<HTMLInputElement>('input.image-compare-range')
+    this.range = rendered ?? adopt(this.stage, 'input', 'image-compare-range')
+    this.range.type = 'range'
+    this.range.min = '0'
+    this.range.max = '100'
+    // Before the value: a range rounds its value to the step it has at that moment.
+    this.range.step = String(imageCompareView(initial).step)
+    // Someone may have moved the server-rendered slider before this script ran.
+    if (rendered && Number.isFinite(rendered.valueAsNumber)) this.internalPosition = rendered.valueAsNumber
+    this.range.defaultValue = String(this.initialPosition)
   }
 
-  private bindFormReset() {
-    const form = this.rangeInput?.form ?? null
-    if (form === this.boundForm) return
-    this.formCleanup?.()
-    this.boundForm = form
-    if (!form) {
-      this.formCleanup = undefined
-      return
-    }
-    const onReset = (event: Event) => {
-      queueMicrotask(() => {
-        if (event.defaultPrevented || !this.abort) return
+  private listen(signal: AbortSignal) {
+    const { range, stage } = this
+    range.addEventListener('input', () => {
+      const options = this.readOptions()
+      if (options.disabled || options.readOnly) this.renderPosition(this.view(options))
+      else this.request(range.valueAsNumber, options)
+    }, { signal })
+    range.addEventListener('keydown', event => this.handleKey(event), { signal })
+
+    // On the root node, because the slider may move into another form later.
+    range.getRootNode().addEventListener('reset', event => {
+      if (event.target !== range.form) return
+      clearTimeout(this.resetTask)
+      // Wait for later listeners, which may cancel, and for the browser's own reset.
+      this.resetTask = setTimeout(() => {
+        if (event.defaultPrevented) return
         const options = this.readOptions()
-        if (options.position !== undefined) {
-          this.applyPosition(this.currentPosition(options), options)
-          return
-        }
-        const step = options.step && options.step > 0 ? options.step : 1
-        this.internalPosition = clampComparePosition(options.defaultPosition ?? this.initialDefault, step)
-        this.applyPosition(this.internalPosition, options)
-        options.onPositionChange?.(this.internalPosition)
-      })
+        this.request(options.defaultPosition ?? this.initialPosition, options)
+        this.renderPosition(this.view(options))
+      }, 0)
+    }, { capture: true, signal })
+
+    // The range ignores the pointer, so this handler is the only one that maps a pointer to a position.
+    stage.addEventListener('pointerdown', event => {
+      const options = this.readOptions()
+      if (this.drag || event.button > 0 || options.disabled || options.readOnly) return
+      this.drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, started: false }
+      if (event.pointerType !== 'touch') this.moveTo(event)
+    }, { signal })
+    // The default action would take the focus away from the range and start a text selection.
+    stage.addEventListener('mousedown', event => event.preventDefault(), { signal })
+    stage.addEventListener('pointermove', event => {
+      const { drag } = this
+      if (drag?.pointerId !== event.pointerId) return
+      if (!drag.started) {
+        const x = Math.abs(event.clientX - drag.x)
+        const y = Math.abs(event.clientY - drag.y)
+        const [along, across] = this.view(this.readOptions()).orientation === 'vertical' ? [y, x] : [x, y]
+        if (along < touchSlop || along < across) return
+      }
+      this.moveTo(event)
+    }, { signal })
+    stage.addEventListener('pointerup', event => {
+      if (this.drag?.pointerId !== event.pointerId) return
+      // A tap: the finger was lifted before it moved.
+      if (!this.drag.started && Math.hypot(event.clientX - this.drag.x, event.clientY - this.drag.y) < touchSlop) this.moveTo(event)
+      this.endDrag()
+    }, { signal })
+    // The browser cancels the pointer when it takes the gesture for a page scroll.
+    for (const type of ['pointercancel', 'lostpointercapture'] as const) {
+      stage.addEventListener(type, event => { if (this.drag?.pointerId === event.pointerId) this.endDrag() }, { signal })
     }
-    form.addEventListener('reset', onReset)
-    this.formCleanup = () => form.removeEventListener('reset', onReset)
   }
 
-  private currentPosition(options: ImageCompareOptions): number {
-    const step = options.step && options.step > 0 ? options.step : 1
-    if (options.position !== undefined) return clampComparePosition(options.position, step)
-    return clampComparePosition(this.internalPosition ?? this.initialDefault, step)
-  }
-
-  private requestPosition(next: number, options: ImageCompareOptions) {
-    const previous = this.currentPosition(options)
-    if (options.position === undefined) {
-      this.internalPosition = next
-      this.applyPosition(next, options)
-    } else {
-      // Revert visual input until controlled owner accepts and re-syncs.
-      this.applyPosition(previous, options)
+  private moveTo(event: PointerEvent) {
+    const { drag, stage } = this
+    if (!drag) return
+    const options = this.readOptions()
+    if (options.disabled || options.readOnly) return this.endDrag()
+    if (!drag.started) {
+      drag.started = true
+      this.root.dataset.dragging = 'true'
+      stage.setPointerCapture(event.pointerId)
+      this.range.focus({ preventScroll: true })
     }
-    if (next !== previous) options.onPositionChange?.(next)
+    const { orientation, step } = this.view(options)
+    this.request(comparePointerPosition(event.clientX, event.clientY, stage.getBoundingClientRect(), orientation, isRtl(this.root), step), options)
   }
 
-  private updateFromPointer(event: PointerEvent, options: ImageCompareOptions) {
-    if (!this.stageEl) return
-    const rect = this.stageEl.getBoundingClientRect()
-    const orientation: ImageCompareOrientation = options.orientation === 'vertical' ? 'vertical' : 'horizontal'
-    const step = options.step && options.step > 0 ? options.step : 1
-    const rtl = orientation === 'horizontal' && isRtl(this.root)
-    const next = comparePointerPosition(event.clientX, event.clientY, rect, orientation, rtl, step)
-    this.requestPosition(next, options)
+  private endDrag() {
+    this.drag = undefined
+    delete this.root.dataset.dragging
   }
 
-  private applyPosition(position: number, options: ImageCompareOptions) {
-    const labels = imageCompareLabels(options.labels)
-    const beforeText = options.beforeLabel !== undefined ? options.beforeLabel : labels.before
-    const afterText = options.afterLabel !== undefined ? options.afterLabel : labels.after
-    this.root.style.setProperty('--image-compare-position', `${position}%`)
-    this.root.dataset.position = String(position)
-    if (this.rangeInput) {
-      this.rangeInput.value = String(position)
-      this.rangeInput.setAttribute('aria-valuenow', String(position))
-      this.rangeInput.setAttribute('aria-valuetext', labels.valueText(position, beforeText || labels.before, afterText || labels.after))
+  private handleKey(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    const options = this.readOptions()
+    const { orientation, position, step } = this.view(options)
+    const vertical = orientation === 'vertical'
+    const arrow = event.shiftKey ? step * 10 : step
+    const page = Math.max(10, step * 10)
+    // The divider moves the way the key points, so "up" lowers the share of the image above it.
+    const up = vertical ? -1 : 1
+    const end = !vertical && isRtl(this.root) ? -1 : 1
+    const targets: Record<string, number> = {
+      Home: 0,
+      End: 100,
+      ArrowUp: position + arrow * up,
+      ArrowDown: position - arrow * up,
+      ArrowRight: position + arrow * end,
+      ArrowLeft: position - arrow * end,
+      PageUp: position + page * up,
+      PageDown: position - page * up,
     }
+    const target = targets[event.key]
+    if (target === undefined) return
+    event.preventDefault()
+    if (!options.disabled && !options.readOnly) this.request(target, options)
+  }
+
+  private view(options: ImageCompareOptions): ImageCompareView {
+    return imageCompareView(options, options.position ?? this.internalPosition)
+  }
+
+  private request(target: number, options: ImageCompareOptions) {
+    const { position, step } = this.view(options)
+    const next = clampComparePosition(target, step)
+    if (options.position === undefined) this.internalPosition = next
+    // A controlled slider goes back to the owner's value until the owner accepts the new one.
+    this.renderPosition(this.view(options))
+    if (next !== position) options.onPositionChange?.(next)
+  }
+
+  private renderPosition({ position, valueText }: ImageCompareView) {
+    this.stage.style.setProperty('--image-compare-position', `${position}%`)
+    setAttribute(this.root, 'data-position', position)
+    if (this.range.valueAsNumber !== position) this.range.value = String(position)
+    setAttribute(this.range, 'aria-valuetext', valueText)
   }
 }

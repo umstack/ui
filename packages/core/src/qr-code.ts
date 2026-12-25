@@ -1,10 +1,11 @@
+import { adopt, createButton, createSvg, setAttribute, setText } from './media-dom.js'
 import { encodeQrCode, qrCodeToSvgString } from './qr-encode.js'
-import type { QrCodeEncoded, QrCodeLevel, QrCodeResult } from './qr-encode.js'
+import type { QrCodeLevel, QrCodeResult } from './qr-encode.js'
 
-export type { QrCodeEncoded, QrCodeLevel, QrCodeResult } from './qr-encode.js'
+export type { QrCodeLevel } from './qr-encode.js'
 
 export interface QrCodeLabels {
-  /** Default accessible name when `label` is omitted. */
+  /** Default accessible name when `label` is omitted. Says what the code holds. */
   defaultLabel: (value: string) => string
   empty: string
   tooLong: (maxBytes: number) => string
@@ -19,9 +20,9 @@ export interface QrCodeOptions {
   level?: QrCodeLevel
   /** Rendered width and height in pixels (minimum 64, default 192). */
   size?: number
-  /** Quiet zone margin in modules on each side (default 4). */
+  /** Quiet zone margin in modules on each side (default 4). Scanners need 4; use less only next to a light margin. */
   quietZone?: number
-  /** Accessible name of the QR code graphic. */
+  /** Accessible name of the QR code graphic. Say what the code opens; the default reads the value. */
   label?: string
   /** Optional visible caption shown below the QR code. */
   caption?: string
@@ -34,8 +35,15 @@ export interface QrCodeOptions {
   labels?: Partial<QrCodeLabels>
 }
 
+/** A name longer than this is a burden to listen to. */
+const spokenValueLength = 200
+
 const defaultQrLabels: QrCodeLabels = {
-  defaultLabel: value => value ? `QR code for ${value}` : 'QR code',
+  defaultLabel: value => {
+    if (!value) return 'QR code'
+    const characters = Array.from(value)
+    return `QR code for ${characters.length > spokenValueLength ? `${characters.slice(0, spokenValueLength).join('')}…` : value}`
+  },
   empty: 'Enter text to generate a QR code.',
   tooLong: maxBytes => `Text is too long for a QR code (maximum ${maxBytes.toLocaleString('en-US')} bytes at this level).`,
   download: 'Download SVG',
@@ -46,18 +54,71 @@ export function qrCodeLabels(labels?: Partial<QrCodeLabels>): QrCodeLabels {
   return { ...defaultQrLabels, ...labels }
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg'
+// An adapter renders the code and the controller takes it over with the same input, so keep the last few results.
+const recent = new Map<string, QrCodeResult>()
 
-/** Manages DOM rendering and optional SVG download for QrCode across all adapters. */
+function encode(value: string, level: QrCodeLevel, quietZone: number | undefined): QrCodeResult {
+  const key = `${level}\u0000${quietZone}\u0000${value}`
+  const known = recent.get(key)
+  if (known) return known
+  const result = encodeQrCode(value, { level, quietZone })
+  recent.set(key, result)
+  if (recent.size > 8) recent.delete(recent.keys().next().value!)
+  return result
+}
+
+function qrCodeSize(size: number | undefined): number {
+  return Number.isFinite(size) ? Math.max(64, Math.round(size!)) : 192
+}
+
+/** Custom properties of the root element. */
+export function qrCodeStyle(options: Pick<QrCodeOptions, 'size'>): Record<'--qr-code-size', string> {
+  return { '--qr-code-size': `${qrCodeSize(options.size)}px` }
+}
+
+export interface QrCodeView {
+  status: 'ready' | 'empty' | 'too-long'
+  level: QrCodeLevel
+  version: number | undefined
+  size: number
+  /** Accessible name of the picture. */
+  label: string
+  caption: string
+  /** Width and height of the drawing in modules, with the quiet zone. */
+  modules: number
+  /** SVG path of the dark modules. Empty when there is no code. */
+  path: string
+  /** Shown instead of the picture when there is no code. */
+  message: string
+}
+
+/** What a QR code shows, without a DOM, so that adapters can render it on the server. */
+export function qrCodeView(options: QrCodeOptions): QrCodeView {
+  const labels = qrCodeLabels(options.labels)
+  const value = options.value ?? ''
+  const level = options.level ?? 'M'
+  const result = encode(value, level, options.quietZone)
+  return {
+    status: result.ok ? 'ready' : result.reason,
+    level,
+    version: result.ok ? result.version : undefined,
+    size: qrCodeSize(options.size),
+    label: options.label ?? labels.defaultLabel(value),
+    caption: options.caption ?? '',
+    modules: result.ok ? result.viewBoxSize : 0,
+    path: result.ok ? result.path : '',
+    message: result.ok ? '' : result.reason === 'empty' ? labels.empty : labels.tooLong(result.maxBytes),
+  }
+}
+
+/** Fills or takes over the QR code, keeps it up to date, and offers the SVG download. */
 export class QrCodeController {
   private abort: AbortController | undefined
-  private lastSignature = ''
-  private lastEncoded: QrCodeEncoded | undefined
-  private frameEl: HTMLDivElement | undefined
-  private captionEl: HTMLElement | undefined
-  private actionsEl: HTMLDivElement | undefined
-  private downloadBtn: HTMLButtonElement | undefined
-  private statusEl: HTMLParagraphElement | undefined
+  private frame!: HTMLDivElement
+  private caption!: HTMLElement
+  private actions!: HTMLDivElement
+  private download!: HTMLButtonElement
+  private announcement!: HTMLParagraphElement
 
   constructor(
     private readonly root: HTMLElement,
@@ -67,156 +128,86 @@ export class QrCodeController {
   connect() {
     if (this.abort) return
     this.abort = new AbortController()
-    const { signal } = this.abort
-
-    const frame = document.createElement('div')
-    frame.className = 'qr-code-frame'
-    const caption = document.createElement('figcaption')
-    caption.className = 'qr-code-caption'
-    caption.hidden = true
-
-    const actions = document.createElement('div')
-    actions.className = 'qr-code-actions'
-    actions.hidden = true
-    const downloadBtn = document.createElement('button')
-    downloadBtn.type = 'button'
-    downloadBtn.className = 'qr-code-download'
-    actions.append(downloadBtn)
-
-    const status = document.createElement('p')
-    status.className = 'qr-code-status'
-    status.setAttribute('role', 'status')
-
-    this.root.replaceChildren(frame, caption, actions, status)
-    this.frameEl = frame
-    this.captionEl = caption
-    this.actionsEl = actions
-    this.downloadBtn = downloadBtn
-    this.statusEl = status
-
-    downloadBtn.addEventListener('click', () => this.handleDownload(), { signal })
-    this.lastSignature = ''
+    this.frame = adopt(this.root, 'div', 'qr-code-frame')
+    this.caption = adopt(this.root, 'figcaption', 'qr-code-caption')
+    this.actions = adopt(this.root, 'div', 'qr-code-actions')
+    this.download = this.actions.querySelector('button') ?? this.actions.appendChild(createButton('qr-code-download'))
+    this.announcement = adopt(this.root, 'p', 'qr-code-status')
+    this.announcement.setAttribute('role', 'status')
+    this.download.addEventListener('click', () => this.save(), { signal: this.abort.signal })
     this.sync()
   }
 
   disconnect() {
     this.abort?.abort()
     this.abort = undefined
-    this.lastSignature = ''
-    this.lastEncoded = undefined
   }
 
   sync() {
-    if (!this.abort || !this.frameEl || !this.captionEl || !this.actionsEl || !this.downloadBtn || !this.statusEl) return
+    if (!this.abort) return
     const options = this.readOptions()
-    const labels = qrCodeLabels(options.labels)
-    const value = options.value ?? ''
-    const level: QrCodeLevel = options.level ?? 'M'
-    const size = Math.max(64, Math.round(options.size ?? 192))
-    const quietZone = Math.max(0, Math.min(16, Math.round(options.quietZone ?? 4)))
-    const accessibleLabel = options.label ?? labels.defaultLabel(value)
-    const captionText = options.caption ?? ''
-
-    this.root.style.setProperty('--qr-code-size', `${size}px`)
-    this.root.dataset.level = level
-
-    const encodeSig = `${level}\u0000${quietZone}\u0000${value}`
-    let result: QrCodeResult | undefined
-    if (encodeSig !== this.lastSignature) {
-      this.lastSignature = encodeSig
-      result = encodeQrCode(value, { level, quietZone })
-      this.lastEncoded = result.ok ? result : undefined
-      this.renderFrame(result, size, accessibleLabel, labels)
-    } else if (this.lastEncoded) {
-      const svg = this.frameEl.querySelector<SVGSVGElement>('svg.qr-code-svg')
-      if (svg) {
-        svg.setAttribute('width', String(size))
-        svg.setAttribute('height', String(size))
-        svg.setAttribute('aria-label', accessibleLabel)
-      }
-    } else {
-      // Re-render error message in case labels changed.
-      result = encodeQrCode(value, { level, quietZone })
-      this.renderFrame(result, size, accessibleLabel, labels)
-    }
-
-    if (captionText) {
-      this.captionEl.textContent = captionText
-      this.captionEl.hidden = false
-    } else {
-      this.captionEl.textContent = ''
-      this.captionEl.hidden = true
-    }
-
-    const canDownload = Boolean(options.showDownload && this.lastEncoded)
-    this.actionsEl.hidden = !canDownload
-    this.downloadBtn.textContent = labels.download
-    this.downloadBtn.disabled = !this.lastEncoded
+    const view = qrCodeView(options)
+    this.root.style.setProperty('--qr-code-size', `${view.size}px`)
+    setAttribute(this.root, 'data-status', view.status)
+    setAttribute(this.root, 'data-level', view.level)
+    setAttribute(this.root, 'data-version', view.version)
+    if (view.path) this.renderCode(view)
+    else this.renderMessage(view.message)
+    setText(this.caption, view.caption)
+    this.caption.hidden = !view.caption
+    setText(this.download, qrCodeLabels(options.labels).download)
+    this.actions.hidden = !options.showDownload || !view.path
   }
 
-  private renderFrame(result: QrCodeResult, size: number, accessibleLabel: string, labels: QrCodeLabels) {
-    if (!this.frameEl) return
-    if (!result.ok) {
-      this.root.dataset.status = result.reason
-      const message = document.createElement('p')
+  private renderCode(view: QrCodeView) {
+    let svg = this.frame.querySelector('svg.qr-code-svg')
+    if (!svg) {
+      svg = createSvg('svg', { class: 'qr-code-svg', role: 'img', 'shape-rendering': 'crispEdges' })
+      svg.append(createSvg('rect', { class: 'qr-code-bg' }), createSvg('path', { class: 'qr-code-modules' }))
+      this.frame.replaceChildren(svg)
+    }
+    setAttribute(svg, 'aria-label', view.label)
+    setAttribute(svg, 'width', view.size)
+    setAttribute(svg, 'height', view.size)
+    setAttribute(svg, 'viewBox', `0 0 ${view.modules} ${view.modules}`)
+    const background = svg.querySelector('.qr-code-bg')!
+    setAttribute(background, 'width', view.modules)
+    setAttribute(background, 'height', view.modules)
+    setAttribute(svg.querySelector('.qr-code-modules')!, 'd', view.path)
+  }
+
+  private renderMessage(text: string) {
+    let message = this.frame.querySelector('p.qr-code-message')
+    if (!message) {
+      message = document.createElement('p')
       message.className = 'qr-code-message'
-      message.textContent = result.reason === 'empty' ? labels.empty : labels.tooLong(result.maxBytes)
-      this.frameEl.replaceChildren(message)
-      return
+      this.frame.replaceChildren(message)
     }
-    this.root.dataset.status = 'ready'
-    this.root.dataset.version = String(result.version)
-
-    const svg = document.createElementNS(SVG_NS, 'svg')
-    svg.setAttribute('class', 'qr-code-svg')
-    svg.setAttribute('role', 'img')
-    svg.setAttribute('aria-label', accessibleLabel)
-    svg.setAttribute('width', String(size))
-    svg.setAttribute('height', String(size))
-    svg.setAttribute('viewBox', `0 0 ${result.viewBoxSize} ${result.viewBoxSize}`)
-    svg.setAttribute('shape-rendering', 'crispEdges')
-
-    const bg = document.createElementNS(SVG_NS, 'rect')
-    bg.setAttribute('class', 'qr-code-bg')
-    bg.setAttribute('width', String(result.viewBoxSize))
-    bg.setAttribute('height', String(result.viewBoxSize))
-
-    const path = document.createElementNS(SVG_NS, 'path')
-    path.setAttribute('class', 'qr-code-modules')
-    path.setAttribute('d', result.path)
-
-    svg.append(bg, path)
-    this.frameEl.replaceChildren(svg)
+    setText(message, text)
   }
 
-  private handleDownload() {
-    if (!this.lastEncoded || !this.statusEl) return
+  private save() {
     const options = this.readOptions()
-    const labels = qrCodeLabels(options.labels)
-    const size = Math.max(64, Math.round(options.size ?? 192))
-    const label = options.label ?? labels.defaultLabel(options.value ?? '')
-    const styles = typeof getComputedStyle === 'function' ? getComputedStyle(this.root) : null
-    const fg = styles?.getPropertyValue('--qr-code-fg').trim() || '#11181c'
-    const bg = styles?.getPropertyValue('--qr-code-bg').trim() || '#ffffff'
-    const svg = qrCodeToSvgString(this.lastEncoded, { size, foreground: fg, background: bg, label })
-
+    const view = qrCodeView(options)
+    const result = encode(options.value ?? '', view.level, options.quietZone)
+    if (!result.ok) return
+    const styles = getComputedStyle(this.root)
+    const svg = qrCodeToSvgString(result, {
+      size: view.size,
+      label: view.label,
+      foreground: styles.getPropertyValue('--qr-code-fg').trim() || undefined,
+      background: styles.getPropertyValue('--qr-code-bg').trim() || undefined,
+    })
     options.onDownload?.(svg)
-    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      try {
-        const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = options.downloadName?.trim() || 'qr-code.svg'
-        link.rel = 'noopener'
-        document.body.append(link)
-        link.click()
-        link.remove()
-        queueMicrotask(() => URL.revokeObjectURL(url))
-      } catch {
-        // Non-browser test environments (e.g., jsdom) may reject Blob object URLs.
-      }
-    }
-    this.statusEl.textContent = labels.downloaded
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = options.downloadName?.trim() || 'qr-code.svg'
+    document.body.append(link)
+    link.click()
+    link.remove()
+    // Some browsers read the address only after this click has been handled.
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    this.announcement.textContent = qrCodeLabels(options.labels).downloaded
   }
 }

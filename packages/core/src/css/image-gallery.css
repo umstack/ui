@@ -130,8 +130,8 @@
     cursor: pointer;
 
     & svg { inline-size: 1.25rem; block-size: 1.25rem; }
-    &:hover:not(:disabled) { background: var(--um-default-200); }
-    &:disabled { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+    &:hover:not([aria-disabled="true"]) { background: var(--um-default-200); }
+    &[aria-disabled="true"] { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
   }
 
   .image-gallery-stage {
@@ -143,31 +143,54 @@
     padding: 0.75rem;
     min-block-size: 0;
     background: var(--um-content2);
-    touch-action: pan-y;
+    /* Vertical swipes and pinches stay with the browser, sideways swipes change the image. */
+    touch-action: pan-y pinch-zoom;
+
+    &[data-zoomed] { touch-action: auto; }
+    &[data-loading] .image-gallery-full { opacity: 0.35; }
+    &[data-loading]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      inline-size: 2rem;
+      block-size: 2rem;
+      border: 3px solid var(--um-default-300);
+      border-block-start-color: var(--um-primary);
+      border-radius: 9999px;
+      animation: var(--um-animation-spinner-linear);
+      pointer-events: none;
+    }
   }
 
   .image-gallery-media-wrap {
     display: flex;
-    align-items: center;
-    justify-content: center;
     inline-size: 100%;
     block-size: 100%;
     min-block-size: 0;
     overflow: auto;
+    overscroll-behavior: contain;
   }
 
   .image-gallery-full {
     display: block;
     max-inline-size: 100%;
     max-block-size: 100%;
+    /* Centred by its margins: centring by the container puts the top of a zoomed image out of reach. */
+    margin: auto;
     object-fit: contain;
-    transform: scale(var(--image-gallery-zoom, 1));
-    transform-origin: center;
-    transition: transform var(--um-transition-duration) ease;
+  }
+
+  .image-gallery-stage[data-zoomed] .image-gallery-full {
+    flex: none;
+    inline-size: calc(100% * var(--image-gallery-zoom, 1));
+    block-size: calc(100% * var(--image-gallery-zoom, 1));
+    max-inline-size: none;
+    max-block-size: none;
   }
 
   .image-gallery-error {
-    margin: 0;
+    margin: auto;
     padding: 1rem;
     color: var(--um-danger);
     text-align: center;
@@ -189,7 +212,7 @@
 
   .image-gallery-strip {
     display: flex;
-    justify-content: center;
+    justify-content: safe center;
     gap: 0.5rem;
     overflow-x: auto;
     padding-block: 0.125rem;
@@ -230,9 +253,12 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .image-gallery-thumb,
-    .image-gallery-full {
+    .image-gallery-thumb {
       transition: none;
+    }
+
+    .image-gallery-stage[data-loading]::after {
+      animation: none;
     }
   }
 

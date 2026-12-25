@@ -88,10 +88,38 @@ export function imageCompareContract(adapter: string, mount: (props: ImageCompar
       await view!.flush()
       expect(new FormData(form).get('split')).toBe('75')
 
-      form.reset()
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        form.reset()
+        vi.runAllTimers()
+      } finally {
+        vi.useRealTimers()
+      }
       await view!.flush()
-      await Promise.resolve()
       expect(range.value).toBe('35')
+      expect(form.querySelector<HTMLElement>('.image-compare-stage')!.style.getPropertyValue('--image-compare-position')).toBe('35%')
+    })
+
+    it('updates images, names, and direction in place and stays quiet after it unmounts', async () => {
+      const onPositionChange = vi.fn()
+      await setup({ onPositionChange })
+      const root = view!.container.querySelector<HTMLElement>('.image-compare')!
+      const range = root.querySelector<HTMLInputElement>('input.image-compare-range')!
+      expect(root.getAttribute('aria-label')).toBe('Renovation comparison')
+      await view!.update({ beforeSrc: '/old.svg', beforeAlt: 'Стара аудиторія', beforeLabel: 'Було', label: 'Ремонт', orientation: 'vertical', disabled: true })
+      expect(root.getAttribute('aria-label')).toBe('Ремонт')
+      expect(root.dataset.orientation).toBe('vertical')
+      expect(root.dataset.disabled).toBe('true')
+      expect(root.querySelector('.image-compare-before')!.getAttribute('src')).toBe('/old.svg')
+      expect(root.querySelector('.image-compare-badge-before')!.textContent).toBe('Було')
+      expect(root.querySelectorAll('input.image-compare-range')).toHaveLength(1)
+      expect(range.disabled).toBe(true)
+      expect(range.getAttribute('aria-valuetext')).toBe('50% Було, 50% After')
+
+      await view!.destroy()
+      view = undefined
+      range.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+      expect(onPositionChange).not.toHaveBeenCalled()
     })
   })
 }

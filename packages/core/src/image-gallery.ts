@@ -1,6 +1,7 @@
 import { DialogController } from './dialog.js'
 import { inlineArrowStep, isRtl } from './direction.js'
-import { isSafeMediaUrl } from './media-time.js'
+import { adopt, create, createButton, setAttribute, setName, setText, syncChildren } from './media-dom.js'
+import { safeMediaUrl } from './media-time.js'
 
 export interface ImageGalleryItem {
   /** Thumbnail or primary image URL. */
@@ -99,60 +100,91 @@ export function clampGalleryZoom(zoom: number): number {
   return Math.max(1, Math.min(3, snapped))
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg'
-
-function svgIcon(pathData: string): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg')
-  svg.setAttribute('aria-hidden', 'true')
-  svg.setAttribute('viewBox', '0 0 24 24')
-  svg.setAttribute('fill', 'none')
-  svg.setAttribute('stroke', 'currentColor')
-  svg.setAttribute('stroke-width', '2')
-  svg.setAttribute('stroke-linecap', 'round')
-  svg.setAttribute('stroke-linejoin', 'round')
-  const path = document.createElementNS(SVG_NS, 'path')
-  path.setAttribute('d', pathData)
-  svg.append(path)
-  return svg
-}
-
 const PREV_ICON = 'M15 18l-6-6 6-6'
 const NEXT_ICON = 'M9 18l6-6-6-6'
 const CLOSE_ICON = 'M18 6L6 18M6 6l12 12'
 const ZOOM_IN_ICON = 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.35-4.35M11 8v6M8 11h6'
 const ZOOM_OUT_ICON = 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.35-4.35M8 11h6'
 
+/** Shortest horizontal move, in pixels, that counts as a swipe. */
+const swipeDistance = 40
+/** Pixels an arrow key moves an enlarged image. */
+const panDistance = 80
+
+export interface ImageGalleryThumb {
+  src: string | undefined
+  alt: string
+  /** Accessible name of the button that opens the image. */
+  name: string
+  caption: string
+  width: number | undefined
+  height: number | undefined
+}
+
+export interface ImageGalleryView {
+  label: string
+  empty: string
+  thumbs: ImageGalleryThumb[]
+}
+
+/** The thumbnails of a gallery, without a DOM, so that adapters can render them on the server. */
+export function imageGalleryView(options: Pick<ImageGalleryOptions, 'items' | 'label' | 'labels'>): ImageGalleryView {
+  const labels = imageGalleryLabels(options.labels)
+  const items = options.items ?? []
+  return {
+    label: options.label ?? labels.gallery,
+    empty: labels.empty,
+    thumbs: items.map((item, index) => ({
+      src: safeMediaUrl(item.src),
+      alt: item.alt,
+      name: labels.openImage(index + 1, items.length, item.alt),
+      caption: item.caption ?? '',
+      width: item.width,
+      height: item.height,
+    })),
+  }
+}
+
+/** Custom properties of the root element. */
+export function imageGalleryStyle(options: Pick<ImageGalleryOptions, 'columns'>): Record<string, string> {
+  return options.columns && options.columns > 0 ? { '--image-gallery-columns': String(Math.round(options.columns)) } : {}
+}
+
 let galleryIdCounter = 0
 
 /** Manages the thumbnail grid and native modal `<dialog>` full-screen viewer for ImageGallery. */
 export class ImageGalleryController {
-  private readonly instanceId = `um-gallery-${++galleryIdCounter}`
+  private readonly statusId = `um-gallery-${++galleryIdCounter}-status`
   private abort: AbortController | undefined
+  /** False when the adapter names the root, where the application may replace the name. */
+  private namesRoot = false
   private dialogController: DialogController | undefined
-  private internalIndex = 0
+  private internalIndex: number | undefined
   private internalOpen = false
   private zoom = 1
-  private stageError = false
-  private swipeStartX: number | undefined
-  private swipePointerId: number | undefined
-  private lastItemsKey = ''
+  private failed = false
+  /** Identifies the image on the stage. Empty while the viewer is closed. */
+  private shown = ''
+  private swipe: { pointerId: number; x: number; y: number } | undefined
 
-  private gridEl: HTMLUListElement | undefined
-  private emptyEl: HTMLParagraphElement | undefined
-  private dialogEl: HTMLDialogElement | undefined
-  private counterEl: HTMLSpanElement | undefined
-  private zoomGroup: HTMLDivElement | undefined
-  private zoomOutBtn: HTMLButtonElement | undefined
-  private zoomResetBtn: HTMLButtonElement | undefined
-  private zoomInBtn: HTMLButtonElement | undefined
-  private closeBtn: HTMLButtonElement | undefined
-  private prevBtn: HTMLButtonElement | undefined
-  private nextBtn: HTMLButtonElement | undefined
-  private fullImg: HTMLImageElement | undefined
-  private stageErrorEl: HTMLParagraphElement | undefined
-  private captionEl: HTMLParagraphElement | undefined
-  private stripEl: HTMLDivElement | undefined
-  private statusEl: HTMLParagraphElement | undefined
+  private grid!: HTMLUListElement
+  private empty!: HTMLParagraphElement
+  private dialog!: HTMLDialogElement
+  private counter!: HTMLSpanElement
+  private zoomGroup!: HTMLDivElement
+  private zoomOutButton!: HTMLButtonElement
+  private zoomResetButton!: HTMLButtonElement
+  private zoomInButton!: HTMLButtonElement
+  private closeButton!: HTMLButtonElement
+  private previousButton!: HTMLButtonElement
+  private nextButton!: HTMLButtonElement
+  private stage!: HTMLDivElement
+  private scroller!: HTMLDivElement
+  private image!: HTMLImageElement
+  private error!: HTMLParagraphElement
+  private caption!: HTMLParagraphElement
+  private strip!: HTMLDivElement
+  private status!: HTMLParagraphElement
 
   constructor(
     private readonly root: HTMLElement,
@@ -162,217 +194,13 @@ export class ImageGalleryController {
   connect() {
     if (this.abort) return
     this.abort = new AbortController()
-    const { signal } = this.abort
-    const initial = this.readOptions()
-    const len = initial.items.length
-    this.internalIndex = clampGalleryIndex(initial.defaultIndex ?? 0, len, initial.loop ?? true)
-    this.internalOpen = Boolean(initial.defaultOpen && len > 0)
-    this.zoom = 1
-
-    const grid = document.createElement('ul')
-    grid.className = 'image-gallery-grid'
-    grid.setAttribute('role', 'list')
-
-    const empty = document.createElement('p')
-    empty.className = 'image-gallery-empty'
-    empty.hidden = true
-
-    const dialog = document.createElement('dialog')
-    dialog.className = 'image-gallery-dialog'
-    // jsdom lacks native HTMLDialogElement.prototype.showModal/close; browsers always have them.
-    if (typeof dialog.showModal !== 'function') {
-      dialog.showModal = () => { dialog.setAttribute('open', '') }
+    if (this.internalIndex === undefined) {
+      const initial = this.readOptions()
+      this.build()
+      this.internalIndex = initial.defaultIndex ?? 0
+      this.internalOpen = Boolean(initial.defaultOpen)
     }
-    if (typeof dialog.close !== 'function') {
-      dialog.close = (returnValue?: string) => {
-        if (returnValue !== undefined) dialog.returnValue = returnValue
-        dialog.removeAttribute('open')
-        dialog.dispatchEvent(new Event('close'))
-      }
-    }
-
-    const topBar = document.createElement('div')
-    topBar.className = 'image-gallery-topbar'
-
-    const counter = document.createElement('span')
-    counter.className = 'image-gallery-counter'
-
-    const tools = document.createElement('div')
-    tools.className = 'image-gallery-tools'
-
-    const zoomGroup = document.createElement('div')
-    zoomGroup.className = 'image-gallery-zoom-group'
-    const zoomOutBtn = document.createElement('button')
-    zoomOutBtn.type = 'button'
-    zoomOutBtn.className = 'image-gallery-tool image-gallery-zoom-out'
-    zoomOutBtn.append(svgIcon(ZOOM_OUT_ICON))
-
-    const zoomResetBtn = document.createElement('button')
-    zoomResetBtn.type = 'button'
-    zoomResetBtn.className = 'image-gallery-tool image-gallery-zoom-reset'
-
-    const zoomInBtn = document.createElement('button')
-    zoomInBtn.type = 'button'
-    zoomInBtn.className = 'image-gallery-tool image-gallery-zoom-in'
-    zoomInBtn.append(svgIcon(ZOOM_IN_ICON))
-    zoomGroup.append(zoomOutBtn, zoomResetBtn, zoomInBtn)
-
-    const closeBtn = document.createElement('button')
-    closeBtn.type = 'button'
-    closeBtn.className = 'image-gallery-tool image-gallery-close'
-    closeBtn.setAttribute('data-dialog-close', 'close')
-    closeBtn.append(svgIcon(CLOSE_ICON))
-
-    tools.append(zoomGroup, closeBtn)
-    topBar.append(counter, tools)
-
-    const stage = document.createElement('div')
-    stage.className = 'image-gallery-stage'
-
-    const prevBtn = document.createElement('button')
-    prevBtn.type = 'button'
-    prevBtn.className = 'image-gallery-nav image-gallery-prev'
-    const prevIcon = svgIcon(PREV_ICON)
-    prevIcon.setAttribute('class', 'um-mirror-rtl')
-    prevBtn.append(prevIcon)
-
-    const mediaWrap = document.createElement('div')
-    mediaWrap.className = 'image-gallery-media-wrap'
-    const fullImg = document.createElement('img')
-    fullImg.className = 'image-gallery-full'
-    fullImg.decoding = 'async'
-    const stageErrorEl = document.createElement('p')
-    stageErrorEl.className = 'image-gallery-error'
-    stageErrorEl.hidden = true
-    mediaWrap.append(fullImg, stageErrorEl)
-
-    const nextBtn = document.createElement('button')
-    nextBtn.type = 'button'
-    nextBtn.className = 'image-gallery-nav image-gallery-next'
-    const nextIcon = svgIcon(NEXT_ICON)
-    nextIcon.setAttribute('class', 'um-mirror-rtl')
-    nextBtn.append(nextIcon)
-
-    stage.append(prevBtn, mediaWrap, nextBtn)
-
-    const footer = document.createElement('div')
-    footer.className = 'image-gallery-footer'
-    const caption = document.createElement('p')
-    caption.className = 'image-gallery-caption'
-    caption.hidden = true
-    const strip = document.createElement('div')
-    strip.className = 'image-gallery-strip'
-    strip.setAttribute('role', 'group')
-    footer.append(caption, strip)
-
-    const status = document.createElement('p')
-    status.className = 'image-gallery-status'
-    status.setAttribute('role', 'status')
-
-    dialog.append(topBar, stage, footer, status)
-    this.root.replaceChildren(grid, empty, dialog)
-
-    this.gridEl = grid
-    this.emptyEl = empty
-    this.dialogEl = dialog
-    this.counterEl = counter
-    this.zoomGroup = zoomGroup
-    this.zoomOutBtn = zoomOutBtn
-    this.zoomResetBtn = zoomResetBtn
-    this.zoomInBtn = zoomInBtn
-    this.closeBtn = closeBtn
-    this.prevBtn = prevBtn
-    this.nextBtn = nextBtn
-    this.fullImg = fullImg
-    this.stageErrorEl = stageErrorEl
-    this.captionEl = caption
-    this.stripEl = strip
-    this.statusEl = status
-
-    this.dialogController = new DialogController(dialog, this.instanceId)
-    this.dialogController.connect(signal)
-
-    grid.addEventListener('click', event => {
-      const btn = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-gallery-index]') : null
-      if (!btn) return
-      const index = Number(btn.dataset.galleryIndex)
-      this.selectIndex(index, true)
-      this.requestOpen(true)
-    }, { signal })
-
-    strip.addEventListener('click', event => {
-      const btn = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-strip-index]') : null
-      if (!btn) return
-      const index = Number(btn.dataset.stripIndex)
-      this.selectIndex(index, true)
-    }, { signal })
-
-    prevBtn.addEventListener('click', () => this.step(-1), { signal })
-    nextBtn.addEventListener('click', () => this.step(1), { signal })
-    zoomInBtn.addEventListener('click', () => this.setZoom(this.zoom + 0.5), { signal })
-    zoomOutBtn.addEventListener('click', () => this.setZoom(this.zoom - 0.5), { signal })
-    zoomResetBtn.addEventListener('click', () => this.setZoom(1), { signal })
-
-    fullImg.addEventListener('error', () => {
-      if (!this.effectiveOpen()) return
-      this.stageError = true
-      this.updateLightboxContent()
-    }, { signal })
-    fullImg.addEventListener('load', () => {
-      this.stageError = false
-      if (this.stageErrorEl) this.stageErrorEl.hidden = true
-      if (this.fullImg) this.fullImg.hidden = false
-    }, { signal })
-
-    // Horizontal touch/pointer swipe inside lightbox when unzoomed
-    stage.addEventListener('pointerdown', event => {
-      if (this.zoom > 1) return
-      if (event.target instanceof Element && event.target.closest('button')) return
-      this.swipeStartX = event.clientX
-      this.swipePointerId = event.pointerId
-    }, { signal })
-    stage.addEventListener('pointerup', event => {
-      if (this.swipeStartX === undefined || this.swipePointerId !== event.pointerId) return
-      const dx = event.clientX - this.swipeStartX
-      this.swipeStartX = undefined
-      this.swipePointerId = undefined
-      if (Math.abs(dx) < 40) return
-      const rtl = isRtl(dialog)
-      // Swiping left (dx < 0) advances in LTR, moves back in RTL.
-      const delta = (dx < 0) !== rtl ? 1 : -1
-      this.step(delta)
-    }, { signal })
-    stage.addEventListener('pointercancel', () => {
-      this.swipeStartX = undefined
-      this.swipePointerId = undefined
-    }, { signal })
-
-    dialog.addEventListener('keydown', event => {
-      if (!this.effectiveOpen() || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
-      const options = this.readOptions()
-      const step = inlineArrowStep(event.key, dialog)
-      if (step !== undefined) {
-        event.preventDefault()
-        this.step(step)
-      } else if (event.key === 'Home') {
-        event.preventDefault()
-        this.selectIndex(0, true)
-      } else if (event.key === 'End') {
-        event.preventDefault()
-        this.selectIndex(options.items.length - 1, true)
-      } else if (options.zoomable !== false && (event.key === '+' || event.key === '=')) {
-        event.preventDefault()
-        this.setZoom(this.zoom + 0.5)
-      } else if (options.zoomable !== false && event.key === '-') {
-        event.preventDefault()
-        this.setZoom(this.zoom - 0.5)
-      } else if (options.zoomable !== false && event.key === '0') {
-        event.preventDefault()
-        this.setZoom(1)
-      }
-    }, { signal })
-
-    this.lastItemsKey = ''
+    this.listen(this.abort.signal)
     this.sync()
   }
 
@@ -380,65 +208,181 @@ export class ImageGalleryController {
     this.abort?.abort()
     this.abort = undefined
     this.dialogController = undefined
+    this.swipe = undefined
+    this.shown = ''
   }
 
   sync() {
-    if (!this.abort || !this.gridEl || !this.emptyEl || !this.dialogEl || !this.stripEl) return
+    if (!this.abort) return
     const options = this.readOptions()
     const labels = imageGalleryLabels(options.labels)
-    const items = options.items ?? []
-    this.root.setAttribute('aria-label', options.label ?? labels.gallery)
-    if (options.columns && options.columns > 0) {
-      this.root.style.setProperty('--image-gallery-columns', String(Math.round(options.columns)))
-    } else {
-      this.root.style.removeProperty('--image-gallery-columns')
-    }
+    const view = imageGalleryView(options)
+    const columns = imageGalleryStyle(options)['--image-gallery-columns']
+    if (this.namesRoot) setAttribute(this.root, 'aria-label', view.label)
+    if (columns) this.root.style.setProperty('--image-gallery-columns', columns)
+    else this.root.style.removeProperty('--image-gallery-columns')
 
-    const itemsKey = items.map(i => `${i.src}\u0000${i.fullSrc ?? ''}\u0000${i.alt}\u0000${i.caption ?? ''}`).join('\u0001')
-    if (itemsKey !== this.lastItemsKey) {
-      this.lastItemsKey = itemsKey
-      this.rebuildGridAndStrip(items, labels)
-    }
+    this.renderThumbs(view)
+    setText(this.empty, view.empty)
+    this.empty.hidden = view.thumbs.length > 0
+    this.grid.hidden = view.thumbs.length === 0
 
-    this.emptyEl.textContent = labels.empty
-    this.emptyEl.hidden = items.length > 0
-    this.gridEl.hidden = items.length === 0
-    this.stripEl.setAttribute('aria-label', labels.thumbnails)
-
-    const isOpen = this.effectiveOpen(options) && items.length > 0
-    this.root.dataset.open = isOpen ? 'true' : 'false'
+    // The content comes first: the dialog reads its first focus and its description when it opens.
+    this.renderViewer()
+    const open = this.isOpen(options)
+    setAttribute(this.root, 'data-open', String(open))
     this.dialogController?.update({
-      open: isOpen,
+      open,
       dismissable: true,
       label: options.label ? `${options.label} — ${labels.fullscreen}` : labels.fullscreen,
+      describedBy: this.statusId,
       initialFocus: '.image-gallery-close',
       restoreFocus: true,
       onRequestClose: () => this.requestOpen(false),
     })
-
-    this.updateLightboxContent()
+    if (open) this.revealThumb()
   }
 
-  private effectiveIndex(options = this.readOptions()): number {
-    const len = options.items.length
-    if (len === 0) return 0
-    const raw = options.index !== undefined ? options.index : this.internalIndex
-    return clampGalleryIndex(raw, len, options.loop ?? true)
+  /** Scrolls the strip to the current image. Does nothing while the dialog has no layout. */
+  private revealThumb() {
+    this.strip.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }
 
-  private effectiveOpen(options = this.readOptions()): boolean {
-    if (options.items.length === 0) return false
-    return options.open !== undefined ? options.open : this.internalOpen
+  private build() {
+    this.namesRoot = !this.root.hasAttribute('aria-label')
+    this.grid = adopt(this.root, 'ul', 'image-gallery-grid')
+    this.grid.setAttribute('role', 'list')
+    this.empty = adopt(this.root, 'p', 'image-gallery-empty')
+
+    this.counter = create('span', 'image-gallery-counter')
+    this.zoomOutButton = createButton('image-gallery-tool image-gallery-zoom-out', ZOOM_OUT_ICON)
+    this.zoomResetButton = createButton('image-gallery-tool image-gallery-zoom-reset')
+    this.zoomInButton = createButton('image-gallery-tool image-gallery-zoom-in', ZOOM_IN_ICON)
+    this.zoomGroup = create('div', 'image-gallery-zoom-group')
+    this.zoomGroup.append(this.zoomOutButton, this.zoomResetButton, this.zoomInButton)
+    this.closeButton = createButton('image-gallery-tool image-gallery-close', CLOSE_ICON)
+    this.closeButton.setAttribute('data-dialog-close', 'close')
+    const tools = create('div', 'image-gallery-tools')
+    tools.append(this.zoomGroup, this.closeButton)
+    const topBar = create('div', 'image-gallery-topbar')
+    topBar.append(this.counter, tools)
+
+    this.previousButton = createButton('image-gallery-nav image-gallery-prev', PREV_ICON, 'um-mirror-rtl')
+    this.nextButton = createButton('image-gallery-nav image-gallery-next', NEXT_ICON, 'um-mirror-rtl')
+    this.image = create('img', 'image-gallery-full')
+    this.image.decoding = 'async'
+    // A dragged image would cancel the pointer and with it the swipe.
+    this.image.draggable = false
+    this.error = create('p', 'image-gallery-error')
+    this.scroller = create('div', 'image-gallery-media-wrap')
+    this.scroller.append(this.image, this.error)
+    this.stage = create('div', 'image-gallery-stage')
+    this.stage.append(this.previousButton, this.scroller, this.nextButton)
+
+    this.caption = create('p', 'image-gallery-caption')
+    this.strip = create('div', 'image-gallery-strip')
+    this.strip.setAttribute('role', 'group')
+    const footer = create('div', 'image-gallery-footer')
+    footer.append(this.caption, this.strip)
+
+    this.status = create('p', 'image-gallery-status')
+    this.status.id = this.statusId
+    this.status.setAttribute('role', 'status')
+
+    this.dialog = create('dialog', 'image-gallery-dialog')
+    this.dialog.append(topBar, this.stage, footer, this.status)
+    this.root.append(this.dialog)
+  }
+
+  private listen(signal: AbortSignal) {
+    const { dialog, grid, image, stage, strip } = this
+    this.dialogController = new DialogController(dialog, this.statusId)
+    this.dialogController.connect(signal)
+
+    grid.addEventListener('click', event => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('.image-gallery-thumb') : null
+      if (!button) return
+      // Safari does not focus a clicked button, and the viewer returns focus to the element that had it.
+      button.focus({ preventScroll: true })
+      this.requestIndex([...grid.querySelectorAll('.image-gallery-thumb')].indexOf(button))
+      this.requestOpen(true)
+    }, { signal })
+    strip.addEventListener('click', event => {
+      const button = event.target instanceof Element ? event.target.closest('button') : null
+      if (button) this.requestIndex([...strip.children].indexOf(button))
+    }, { signal })
+    this.previousButton.addEventListener('click', () => this.step(-1), { signal })
+    this.nextButton.addEventListener('click', () => this.step(1), { signal })
+    this.zoomInButton.addEventListener('click', () => this.setZoom(this.zoom + 0.5), { signal })
+    this.zoomOutButton.addEventListener('click', () => this.setZoom(this.zoom - 0.5), { signal })
+    this.zoomResetButton.addEventListener('click', () => this.setZoom(1), { signal })
+
+    image.addEventListener('error', () => {
+      if (!this.shown) return
+      this.failed = true
+      delete stage.dataset.loading
+      this.renderViewer()
+      this.announce()
+    }, { signal })
+    image.addEventListener('load', () => { delete stage.dataset.loading }, { signal })
+
+    stage.addEventListener('pointerdown', event => {
+      // A second finger starts a pinch, not a swipe.
+      if (this.swipe || this.zoom > 1 || (event.target instanceof Element && event.target.closest('button'))) {
+        this.swipe = undefined
+        return
+      }
+      this.swipe = { pointerId: event.pointerId, x: event.clientX, y: event.clientY }
+    }, { signal })
+    // The pointer may be released outside the stage.
+    document.addEventListener('pointerup', event => {
+      const { swipe } = this
+      if (!swipe || swipe.pointerId !== event.pointerId) return
+      this.swipe = undefined
+      const x = event.clientX - swipe.x
+      if (Math.abs(x) < swipeDistance || Math.abs(x) <= Math.abs(event.clientY - swipe.y)) return
+      // Content follows the finger: moving it left shows the next image, or the previous one right to left.
+      this.step((x < 0) !== isRtl(dialog) ? 1 : -1)
+    }, { signal })
+    document.addEventListener('pointercancel', () => { this.swipe = undefined }, { signal })
+
+    dialog.addEventListener('keydown', event => this.handleKey(event), { signal })
+  }
+
+  private handleKey(event: KeyboardEvent) {
+    if (!this.shown || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+    const options = this.readOptions()
+    if (this.zoom > 1 && event.key.startsWith('Arrow')) {
+      // Otherwise the hidden parts of an enlarged image are out of reach of a keyboard.
+      if (event.key === 'ArrowLeft') this.scroller.scrollLeft -= panDistance // rtl: the key and the offset are both physical
+      else if (event.key === 'ArrowRight') this.scroller.scrollLeft += panDistance // rtl: the key and the offset are both physical
+      else if (event.key === 'ArrowUp') this.scroller.scrollTop -= panDistance
+      else this.scroller.scrollTop += panDistance
+      event.preventDefault()
+      return
+    }
+    const step = inlineArrowStep(event.key, this.dialog)
+    if (step !== undefined) this.step(step)
+    else if (event.key === 'Home') this.requestIndex(0)
+    else if (event.key === 'End') this.requestIndex(options.items.length - 1)
+    else if (event.key === '+' || event.key === '=') this.setZoom(this.zoom + 0.5)
+    else if (event.key === '-') this.setZoom(this.zoom - 0.5)
+    else if (event.key === '0') this.setZoom(1)
+    else return
+    event.preventDefault()
+  }
+
+  private currentIndex(options: ImageGalleryOptions): number {
+    return clampGalleryIndex(options.index ?? this.internalIndex ?? 0, options.items.length, options.loop ?? true)
+  }
+
+  private isOpen(options: ImageGalleryOptions): boolean {
+    return options.items.length > 0 && (options.open ?? this.internalOpen)
   }
 
   private requestOpen(next: boolean) {
     const options = this.readOptions()
-    const current = this.effectiveOpen(options)
-    if (next === current) return
-    if (!next) {
-      this.zoom = 1
-      this.stageError = false
-    }
+    if (next === this.isOpen(options)) return
     if (options.open === undefined) {
       this.internalOpen = next
       this.sync()
@@ -446,186 +390,138 @@ export class ImageGalleryController {
     options.onOpenChange?.(next)
   }
 
-  private selectIndex(target: number, announce: boolean) {
+  private requestIndex(next: number) {
     const options = this.readOptions()
-    const len = options.items.length
-    if (len === 0) return
-    const next = clampGalleryIndex(target, len, options.loop ?? true)
-    const current = this.effectiveIndex(options)
-    this.zoom = 1
-    this.stageError = false
+    if (next === this.currentIndex(options)) return
     if (options.index === undefined) {
       this.internalIndex = next
-      this.updateLightboxContent()
+      this.renderViewer()
     }
-    if (next !== current) options.onIndexChange?.(next)
-    if (announce && this.statusEl) {
-      const labels = imageGalleryLabels(options.labels)
-      const item = options.items[next]
-      if (item) this.statusEl.textContent = labels.imageOf(next + 1, len, item.alt)
-    }
+    options.onIndexChange?.(next)
   }
 
   private step(delta: number) {
     const options = this.readOptions()
-    const len = options.items.length
-    if (len <= 1) return
-    const loop = options.loop ?? true
-    const current = this.effectiveIndex(options)
-    const next = stepGalleryIndex(current, delta, len, loop)
-    if (next === current) return
-    this.selectIndex(next, true)
+    this.requestIndex(stepGalleryIndex(this.currentIndex(options), delta, options.items.length, options.loop ?? true))
   }
 
   private setZoom(next: number) {
-    const clamped = clampGalleryZoom(next)
-    if (clamped === this.zoom) return
-    this.zoom = clamped
-    this.updateZoomUi()
-    if (this.statusEl) {
-      const labels = imageGalleryLabels(this.readOptions().labels)
-      this.statusEl.textContent = labels.zoomLevel(Math.round(clamped * 100))
+    const zoom = clampGalleryZoom(next)
+    const options = this.readOptions()
+    if (zoom === this.zoom || this.failed || options.zoomable === false) return
+    const { scroller } = this
+    const half = scroller.clientWidth / 2 * (isRtl(scroller) ? -1 : 1)
+    // rtl: scroll offsets count down from zero, and so does the signed half
+    const centerX = (scroller.scrollLeft + half) / (scroller.scrollWidth || 1)
+    const centerY = (scroller.scrollTop + scroller.clientHeight / 2) / (scroller.scrollHeight || 1)
+    this.zoom = zoom
+    this.renderZoom(options)
+    // rtl: signed like the offset above
+    scroller.scrollLeft = centerX * scroller.scrollWidth - half
+    scroller.scrollTop = centerY * scroller.scrollHeight - scroller.clientHeight / 2
+    this.status.textContent = imageGalleryLabels(options.labels).zoomLevel(Math.round(zoom * 100))
+  }
+
+  private renderThumbs(view: ImageGalleryView) {
+    syncChildren(this.grid, view.thumbs, () => {
+      const image = create('img', 'image-gallery-thumb-img')
+      image.setAttribute('loading', 'lazy')
+      image.setAttribute('decoding', 'async')
+      const button = createButton('image-gallery-thumb')
+      button.append(image)
+      const item = create('li', 'image-gallery-item')
+      item.append(button)
+      return item
+    }, (item, thumb) => {
+      const button = item.querySelector('.image-gallery-thumb')!
+      const image = button.querySelector('img')!
+      setAttribute(button, 'aria-label', thumb.name)
+      setAttribute(image, 'alt', thumb.alt)
+      setAttribute(image, 'width', thumb.width)
+      setAttribute(image, 'height', thumb.height)
+      setAttribute(image, 'src', thumb.src)
+      if (thumb.caption) setText(adopt(button, 'span', 'image-gallery-thumb-caption'), thumb.caption)
+      else button.querySelector('.image-gallery-thumb-caption')?.remove()
+    })
+  }
+
+  private renderZoom(options: ImageGalleryOptions) {
+    const labels = imageGalleryLabels(options.labels)
+    this.zoomGroup.hidden = options.zoomable === false
+    this.stage.style.setProperty('--image-gallery-zoom', String(this.zoom))
+    setAttribute(this.stage, 'data-zoomed', this.zoom > 1 ? 'true' : undefined)
+    setName(this.zoomOutButton, labels.zoomOut)
+    setName(this.zoomResetButton, labels.resetZoom)
+    setName(this.zoomInButton, labels.zoomIn)
+    setText(this.zoomResetButton, `${Math.round(this.zoom * 100)}%`)
+    // Not `disabled`: a disabled button drops focus, and with it every key of the viewer.
+    setAttribute(this.zoomOutButton, 'aria-disabled', this.failed || this.zoom <= 1 ? 'true' : undefined)
+    setAttribute(this.zoomResetButton, 'aria-disabled', this.failed || this.zoom === 1 ? 'true' : undefined)
+    setAttribute(this.zoomInButton, 'aria-disabled', this.failed || this.zoom >= 3 ? 'true' : undefined)
+  }
+
+  private announce() {
+    const options = this.readOptions()
+    const labels = imageGalleryLabels(options.labels)
+    const index = this.currentIndex(options)
+    const name = labels.imageOf(index + 1, options.items.length, options.items[index]?.alt ?? '')
+    this.status.textContent = this.failed ? `${name}. ${labels.loadError}` : name
+  }
+
+  private renderViewer() {
+    const options = this.readOptions()
+    const labels = imageGalleryLabels(options.labels)
+    const { items } = options
+    const total = items.length
+    const index = this.currentIndex(options)
+    const item = this.isOpen(options) ? items[index] : undefined
+    const source = item && safeMediaUrl(item.fullSrc ?? item.src)
+
+    // Also covers an index or an item that the owner changed.
+    const shown = item ? `${index}\u0000${source}` : ''
+    const changed = shown !== this.shown
+    if (changed) {
+      this.shown = shown
+      this.zoom = 1
+      this.failed = Boolean(item && !source)
+      // The full-size image loads only while it is viewed.
+      setAttribute(this.image, 'src', source)
+      setAttribute(this.stage, 'data-loading', source && !(this.image.complete && this.image.naturalWidth) ? 'true' : undefined)
+      if (item) this.announce()
+      else this.status.textContent = ''
     }
-  }
 
-  private rebuildGridAndStrip(items: readonly ImageGalleryItem[], labels: ImageGalleryLabels) {
-    if (!this.gridEl || !this.stripEl) return
-    const total = items.length
-    const gridNodes = items.map((item, idx) => {
-      const li = document.createElement('li')
-      li.className = 'image-gallery-item'
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = 'image-gallery-thumb'
-      btn.dataset.galleryIndex = String(idx)
-      btn.setAttribute('aria-label', labels.openImage(idx + 1, total, item.alt))
-
-      const img = document.createElement('img')
-      img.className = 'image-gallery-thumb-img'
-      img.setAttribute('loading', 'lazy')
-      img.setAttribute('decoding', 'async')
-      img.alt = item.alt
-      if (item.width) img.width = item.width
-      if (item.height) img.height = item.height
-      if (isSafeMediaUrl(item.src)) img.setAttribute('src', item.src.trim())
-      btn.append(img)
-
-      if (item.caption) {
-        const cap = document.createElement('span')
-        cap.className = 'image-gallery-thumb-caption'
-        cap.textContent = item.caption
-        btn.append(cap)
-      }
-      li.append(btn)
-      return li
-    })
-    this.gridEl.replaceChildren(...gridNodes)
-
-    const stripNodes = items.map((item, idx) => {
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = 'image-gallery-strip-item'
-      btn.dataset.stripIndex = String(idx)
-      btn.setAttribute('aria-label', labels.imageOf(idx + 1, total, item.alt))
-      const img = document.createElement('img')
-      img.setAttribute('loading', 'lazy')
-      img.setAttribute('decoding', 'async')
-      img.alt = ''
-      if (isSafeMediaUrl(item.src)) img.setAttribute('src', item.src.trim())
-      btn.append(img)
-      return btn
-    })
-    this.stripEl.replaceChildren(...stripNodes)
-  }
-
-  private updateZoomUi() {
-    if (!this.fullImg || !this.zoomGroup || !this.zoomInBtn || !this.zoomOutBtn || !this.zoomResetBtn) return
-    const options = this.readOptions()
-    const labels = imageGalleryLabels(options.labels)
-    const zoomable = options.zoomable !== false
-    this.zoomGroup.hidden = !zoomable
-    this.fullImg.style.setProperty('--image-gallery-zoom', String(this.zoom))
-    this.fullImg.dataset.zoomed = this.zoom > 1 ? 'true' : 'false'
-
-    this.zoomOutBtn.setAttribute('aria-label', labels.zoomOut)
-    this.zoomOutBtn.title = labels.zoomOut
-    this.zoomOutBtn.disabled = this.zoom <= 1
-
-    this.zoomInBtn.setAttribute('aria-label', labels.zoomIn)
-    this.zoomInBtn.title = labels.zoomIn
-    this.zoomInBtn.disabled = this.zoom >= 3
-
-    this.zoomResetBtn.textContent = `${Math.round(this.zoom * 100)}%`
-    this.zoomResetBtn.setAttribute('aria-label', labels.resetZoom)
-    this.zoomResetBtn.title = labels.resetZoom
-    this.zoomResetBtn.disabled = this.zoom === 1
-  }
-
-  private updateLightboxContent() {
-    if (!this.counterEl || !this.closeBtn || !this.prevBtn || !this.nextBtn || !this.fullImg
-      || !this.stageErrorEl || !this.captionEl || !this.stripEl) return
-    const options = this.readOptions()
-    const labels = imageGalleryLabels(options.labels)
-    const items = options.items ?? []
-    const total = items.length
-    const idx = this.effectiveIndex(options)
-    const open = this.effectiveOpen(options)
+    setName(this.closeButton, labels.close)
+    setName(this.previousButton, labels.previous)
+    setName(this.nextButton, labels.next)
+    this.previousButton.hidden = this.nextButton.hidden = this.strip.hidden = total <= 1
     const loop = options.loop ?? true
+    setAttribute(this.previousButton, 'aria-disabled', !loop && index <= 0 ? 'true' : undefined)
+    setAttribute(this.nextButton, 'aria-disabled', !loop && index >= total - 1 ? 'true' : undefined)
 
-    this.closeBtn.setAttribute('aria-label', labels.close)
-    this.closeBtn.title = labels.close
-    this.prevBtn.setAttribute('aria-label', labels.previous)
-    this.prevBtn.title = labels.previous
-    this.nextBtn.setAttribute('aria-label', labels.next)
-    this.nextBtn.title = labels.next
+    setText(this.counter, total ? labels.counter(index + 1, total) : '')
+    this.image.alt = item?.alt ?? ''
+    this.image.hidden = this.failed
+    setText(this.error, labels.loadError)
+    this.error.hidden = !this.failed
+    setText(this.caption, item?.caption ?? '')
+    this.caption.hidden = !item?.caption
 
-    this.prevBtn.hidden = total <= 1
-    this.nextBtn.hidden = total <= 1
-    this.prevBtn.disabled = !loop && idx <= 0
-    this.nextBtn.disabled = !loop && idx >= total - 1
-    this.stripEl.hidden = total <= 1
-
-    const item = items[idx]
-    if (!item || !open) {
-      // Unload full-resolution source when lightbox is closed so heavy images load only when viewed.
-      this.fullImg.removeAttribute('src')
-      this.fullImg.alt = ''
-      this.counterEl.textContent = total > 0 ? labels.counter(idx + 1, total) : ''
-      this.captionEl.textContent = ''
-      this.captionEl.hidden = true
-      this.stageErrorEl.hidden = true
-      this.updateZoomUi()
-      return
-    }
-
-    this.counterEl.textContent = labels.counter(idx + 1, total)
-    const targetSrc = item.fullSrc ?? item.src
-    const safeSrc = isSafeMediaUrl(targetSrc) ? targetSrc.trim() : ''
-    if (safeSrc) {
-      if (this.fullImg.getAttribute('src') !== safeSrc) this.fullImg.setAttribute('src', safeSrc)
-    } else {
-      this.fullImg.removeAttribute('src')
-      this.stageError = true
-    }
-    this.fullImg.alt = item.alt
-    this.fullImg.hidden = this.stageError
-    this.stageErrorEl.textContent = labels.loadError
-    this.stageErrorEl.hidden = !this.stageError
-
-    if (item.caption) {
-      this.captionEl.textContent = item.caption
-      this.captionEl.hidden = false
-    } else {
-      this.captionEl.textContent = ''
-      this.captionEl.hidden = true
-    }
-
-    const stripBtns = this.stripEl.querySelectorAll<HTMLButtonElement>('.image-gallery-strip-item')
-    stripBtns.forEach((btn, i) => {
-      if (i === idx) btn.setAttribute('aria-current', 'true')
-      else btn.removeAttribute('aria-current')
+    setAttribute(this.strip, 'aria-label', labels.thumbnails)
+    syncChildren(this.strip, items, () => {
+      const image = document.createElement('img')
+      image.setAttribute('loading', 'lazy')
+      image.setAttribute('decoding', 'async')
+      image.alt = ''
+      const button = createButton('image-gallery-strip-item')
+      button.append(image)
+      return button
+    }, (button, entry, position) => {
+      setAttribute(button, 'aria-label', labels.imageOf(position + 1, total, entry.alt))
+      setAttribute(button, 'aria-current', position === index ? 'true' : undefined)
+      setAttribute(button.firstElementChild!, 'src', safeMediaUrl(entry.src))
     })
-
-    this.updateZoomUi()
+    if (changed && item) this.revealThumb()
+    this.renderZoom(options)
   }
 }

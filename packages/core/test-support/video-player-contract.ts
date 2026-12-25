@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VideoCaptionTrack, VideoPlayerOptions } from '../src/video-player.js'
+import { stubMediaPlayback } from './media-stubs.js'
 
 export interface VideoPlayerTestView {
   container: HTMLElement
@@ -27,9 +28,12 @@ const sampleTracks: VideoCaptionTrack[] = [
 export function videoPlayerContract(adapter: string, mount: (props: VideoPlayerOptions) => Promise<VideoPlayerTestView>) {
   describe(`${adapter} VideoPlayer runtime`, () => {
     let view: VideoPlayerTestView | undefined
+    let playback: ReturnType<typeof stubMediaPlayback>
+    beforeEach(() => { playback = stubMediaPlayback() })
     afterEach(async () => {
       await view?.destroy()
       view = undefined
+      playback.restore()
       document.body.replaceChildren()
     })
 
@@ -102,6 +106,27 @@ export function videoPlayerContract(adapter: string, mount: (props: VideoPlayerO
 
       await view!.update({ src: 'javascript:alert(1)' })
       expect(view!.container.querySelector<HTMLVideoElement>('video.video-player-media')!.getAttribute('src')).toBeNull()
+    })
+
+    it('reports muting, passes the poster and caption access, and stops when it unmounts', async () => {
+      const onMutedChange = vi.fn()
+      await setup({ onMutedChange, poster: '/poster.svg', crossOrigin: 'anonymous' })
+      const root = view!.container.querySelector<HTMLElement>('.video-player')!
+      const video = root.querySelector<HTMLVideoElement>('video.video-player-media')!
+      expect(root.getAttribute('aria-label')).toBe('Course introduction')
+      expect(video.getAttribute('poster')).toBe('/poster.svg')
+      expect(video.getAttribute('crossorigin')).toBe('anonymous')
+      expect(video.hasAttribute('playsinline')).toBe(true)
+      expect(video.hasAttribute('controls')).toBe(false)
+      root.querySelector<HTMLButtonElement>('.video-player-mute')!.click()
+      await view!.flush()
+      expect(onMutedChange).toHaveBeenLastCalledWith(true)
+      root.querySelector<HTMLButtonElement>('.video-player-play')!.click()
+      await view!.flush()
+      expect(video.paused).toBe(false)
+      await view!.destroy()
+      view = undefined
+      expect(video.paused).toBe(true)
     })
   })
 }

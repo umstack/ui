@@ -14,6 +14,7 @@ export function qrCodeContract(adapter: string, mount: (props: QrCodeOptions) =>
     afterEach(async () => {
       await view?.destroy()
       view = undefined
+      vi.restoreAllMocks()
       document.body.replaceChildren()
     })
 
@@ -52,6 +53,8 @@ export function qrCodeContract(adapter: string, mount: (props: QrCodeOptions) =>
 
     it('supports optional SVG download callback and status announcement', async () => {
       const onDownload = vi.fn()
+      vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:qr')
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
       await setup({ showDownload: true, onDownload, labels: { download: 'Завантажити SVG', downloaded: 'Збережено.' } })
       const btn = view!.container.querySelector<HTMLButtonElement>('.qr-code-download')!
       expect(btn.textContent).toBe('Завантажити SVG')
@@ -60,6 +63,25 @@ export function qrCodeContract(adapter: string, mount: (props: QrCodeOptions) =>
       expect(onDownload).toHaveBeenCalledTimes(1)
       expect(onDownload.mock.calls[0]![0]).toContain('<svg xmlns="http://www.w3.org/2000/svg"')
       expect(view!.container.querySelector('.qr-code-status')?.textContent).toBe('Збережено.')
+
+      await view!.destroy()
+      view = undefined
+      btn.click()
+      expect(onDownload).toHaveBeenCalledTimes(1)
+    })
+
+    it('updates the picture in place when the value, name, caption, or size changes', async () => {
+      await setup({ caption: 'Scan to enroll' })
+      const root = view!.container.querySelector<HTMLElement>('.qr-code')!
+      const svg = root.querySelector('svg.qr-code-svg')!
+      const before = svg.querySelector('.qr-code-modules')!.getAttribute('d')
+      expect(root.style.getPropertyValue('--qr-code-size')).toBe('192px')
+      await view!.update({ value: 'https://umstack.dev/courses/geometry', label: 'QR-код курсу', caption: 'Скануйте', size: 240 })
+      expect(root.querySelector('svg.qr-code-svg')).toBe(svg)
+      expect(svg.querySelector('.qr-code-modules')!.getAttribute('d')).not.toBe(before)
+      expect(svg.getAttribute('aria-label')).toBe('QR-код курсу')
+      expect(root.querySelector('.qr-code-caption')?.textContent).toBe('Скануйте')
+      expect(root.style.getPropertyValue('--qr-code-size')).toBe('240px')
     })
   })
 }

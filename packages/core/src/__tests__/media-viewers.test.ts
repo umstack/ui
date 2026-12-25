@@ -9,6 +9,7 @@ import {
   isSafeMediaUrl,
   normalizePlaybackRates,
   parseVttCues,
+  safeMediaUrl,
 } from '../media-time.js'
 import { activeCaptionText } from '../video-player.js'
 
@@ -28,6 +29,15 @@ describe('media-time helpers', () => {
     expect(isSafeMediaUrl('vbscript:msgbox(1)')).toBe(false)
     expect(isSafeMediaUrl('data:text/html,<script>alert(1)</script>')).toBe(false)
     expect(isSafeMediaUrl('//evil.example/video.mp4')).toBe(false)
+  })
+
+  it('checks the address the browser will use, without the characters it drops', () => {
+    expect(isSafeMediaUrl('java\nscript:alert(1)')).toBe(false)
+    expect(isSafeMediaUrl('\u0001javascript:alert(1)')).toBe(false)
+    expect(isSafeMediaUrl('/\\evil.example/video.mp4')).toBe(false)
+    expect(safeMediaUrl(' /media/demo.wav ')).toBe('/media/demo.wav')
+    expect(safeMediaUrl('javascript:alert(1)')).toBeUndefined()
+    expect(safeMediaUrl(undefined)).toBeUndefined()
   })
 
   it('formats media times across zero, invalid, minute, and hour ranges', () => {
@@ -79,6 +89,31 @@ NOTE comment ignored
     expect(activeCaptionText(cues, 0.2)).toBe('')
     expect(activeCaptionText(cues, 1.5)).toBe('Вітаємо на курсі!')
     expect(activeCaptionText(cues, 4)).toBe('Друга частина\nalert(1)рядка')
+  })
+})
+
+describe('WebVTT captions', () => {
+  it('decodes entities and skips only real comment and style blocks', () => {
+    const cues = parseVttCues(`WEBVTT - lecture
+
+STYLE
+::cue { color: red }
+
+NOTEBOOK
+00:00.000 --> 00:02.000
+Tom &amp; Jerry &lt;3&nbsp;&gt;
+
+NOTE
+00:02.000 --> 00:03.000
+Not a cue
+`)
+    expect(cues).toEqual([{ start: 0, end: 2, text: 'Tom & Jerry <3\u00a0>' }])
+  })
+
+  it('shows one of two cues that meet', () => {
+    const cues = [{ start: 0, end: 2, text: 'First' }, { start: 2, end: 4, text: 'Second' }]
+    expect(activeCaptionText(cues, 2)).toBe('Second')
+    expect(activeCaptionText(cues, 4)).toBe('')
   })
 })
 

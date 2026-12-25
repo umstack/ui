@@ -1,6 +1,5 @@
 @layer components {
   .image-compare {
-    --image-compare-position: 50%;
     --image-compare-aspect-ratio: 16 / 9;
     position: relative;
     display: block;
@@ -24,12 +23,12 @@
     aspect-ratio: var(--image-compare-aspect-ratio);
     overflow: hidden;
     cursor: ew-resize;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
   }
 
   .image-compare[data-orientation="vertical"] .image-compare-stage {
     cursor: ns-resize;
-    touch-action: pan-x;
+    touch-action: pan-x pinch-zoom;
   }
 
   .image-compare:is([data-disabled="true"], [data-readonly="true"]) .image-compare-stage {
@@ -52,18 +51,18 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    /* rtl: before layer clips from the inline-end edge in LTR; overridden for dir=rtl below */
-    clip-path: inset(0 calc(100% - var(--image-compare-position, 50%)) 0 0);
-  }
-
-  :where([dir="rtl"], [dir="rtl"] *) .image-compare[data-orientation="horizontal"] .image-compare-before-layer,
-  .image-compare[dir="rtl"][data-orientation="horizontal"] .image-compare-before-layer {
-    /* rtl: mirrors clip-path so before stays on inline-start in RTL */
-    clip-path: inset(0 0 0 calc(100% - var(--image-compare-position, 50%)));
+    --image-compare-hidden: calc(100% - var(--image-compare-position, 50%));
+    /* The sign is 1 or -1, so only the inline-end side is cut. */
+    clip-path: inset(
+      0
+      calc(var(--image-compare-hidden) * (1 + var(--um-inline-sign)) / 2)
+      0
+      calc(var(--image-compare-hidden) * (1 - var(--um-inline-sign)) / 2)
+    );
   }
 
   .image-compare[data-orientation="vertical"] .image-compare-before-layer {
-    clip-path: inset(0 0 calc(100% - var(--image-compare-position, 50%)) 0);
+    clip-path: inset(0 0 var(--image-compare-hidden) 0);
   }
 
   .image-compare-badge {
@@ -147,7 +146,8 @@
     block-size: 100%;
     margin: 0;
     opacity: 0;
-    cursor: inherit;
+    /* The stage handles the pointer. */
+    pointer-events: none;
   }
 
   .image-compare:has(.image-compare-range:focus-visible) .image-compare-handle {

@@ -1,5 +1,6 @@
 @layer components {
   .audio-player {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -17,7 +18,12 @@
     & [hidden] { display: none; }
   }
 
-  .audio-player-media { display: none; }
+  /* The server renders native controls, which work until the script replaces them. */
+  .audio-player-media {
+    inline-size: 100%;
+
+    &:not([controls]) { display: none; }
+  }
 
   .audio-player-header {
     display: flex;
@@ -64,6 +70,7 @@
   }
 
   .audio-player-play {
+    position: relative;
     border-color: transparent;
     background: var(--um-primary);
     color: var(--um-primary-foreground);
@@ -71,8 +78,17 @@
     &:hover:not(:disabled) { opacity: var(--um-opacity-hover); background: var(--um-primary); }
   }
 
+  .audio-player[data-loading] .audio-player-play::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border: 2px solid transparent;
+    border-block-start-color: var(--um-primary);
+    border-radius: 9999px;
+    animation: var(--um-animation-spinner-linear);
+  }
+
   .audio-player-seek-wrap {
-    --audio-progress: 0%;
     position: relative;
     flex: 1 1 10rem;
     min-inline-size: 8rem;
@@ -195,6 +211,12 @@
     color: var(--um-danger-600);
   }
 
+  /* Nothing is broken: the browser only waits for another press. */
+  .audio-player[data-status="blocked"] .audio-player-error {
+    background: var(--um-warning-50);
+    color: var(--um-warning-700);
+  }
+
   .audio-player-status {
     position: absolute;
     inline-size: 1px;
@@ -204,6 +226,13 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .audio-player[data-loading] .audio-player-play::after {
+      border-color: var(--um-primary);
+      animation: none;
+    }
   }
 
   @media (pointer: coarse) {

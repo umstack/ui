@@ -3,6 +3,7 @@
     --qr-code-size: 192px;
     --qr-code-bg: #ffffff;
     --qr-code-fg: #11181c;
+    position: relative;
     display: inline-flex;
     flex-direction: column;
     align-items: center;
@@ -86,8 +87,7 @@
     font: inherit;
     cursor: pointer;
 
-    &:hover:not(:disabled) { background: var(--um-default-200); }
-    &:disabled { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+    &:hover { background: var(--um-default-200); }
   }
 
   .qr-code-status {

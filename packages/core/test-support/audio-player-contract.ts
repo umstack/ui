@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AudioMarker, AudioPlayerOptions } from '../src/audio-player.js'
+import { stubMediaPlayback } from './media-stubs.js'
 
 export interface AudioPlayerTestView {
   container: HTMLElement
@@ -17,9 +18,12 @@ const sampleMarkers: AudioMarker[] = [
 export function audioPlayerContract(adapter: string, mount: (props: AudioPlayerOptions) => Promise<AudioPlayerTestView>) {
   describe(`${adapter} AudioPlayer runtime`, () => {
     let view: AudioPlayerTestView | undefined
+    let playback: ReturnType<typeof stubMediaPlayback>
+    beforeEach(() => { playback = stubMediaPlayback() })
     afterEach(async () => {
       await view?.destroy()
       view = undefined
+      playback.restore()
       document.body.replaceChildren()
     })
 
@@ -93,6 +97,43 @@ export function audioPlayerContract(adapter: string, mount: (props: AudioPlayerO
       await view!.flush()
       expect(onError).toHaveBeenCalledWith('Аудіо не завантажилося.')
       expect(view!.container.querySelector('.audio-player-error')?.textContent).toBe('Аудіо не завантажилося.')
+    })
+
+    it('reports playing and muting, and stops the sound when it unmounts', async () => {
+      const onPlayChange = vi.fn()
+      const onMutedChange = vi.fn()
+      await setup({ onPlayChange, onMutedChange })
+      const audio = view!.container.querySelector<HTMLAudioElement>('audio.audio-player-media')!
+      view!.container.querySelector<HTMLButtonElement>('.audio-player-play')!.click()
+      await view!.flush()
+      expect(audio.paused).toBe(false)
+      expect(onPlayChange).toHaveBeenLastCalledWith(true)
+      view!.container.querySelector<HTMLButtonElement>('.audio-player-mute')!.click()
+      await view!.flush()
+      expect(onMutedChange).toHaveBeenLastCalledWith(true)
+
+      await view!.destroy()
+      view = undefined
+      expect(audio.paused).toBe(true)
+      const pauses = playback.pause.mock.calls.length
+      audio.dispatchEvent(new Event('timeupdate'))
+      expect(playback.pause).toHaveBeenCalledTimes(pauses)
+    })
+
+    it('changes texts and file without replacing the player', async () => {
+      await setup()
+      const root = view!.container.querySelector<HTMLElement>('.audio-player')!
+      const audio = root.querySelector('audio.audio-player-media')!
+      expect(root.getAttribute('aria-label')).toBe('Lecture 1: Vector spaces')
+      await view!.update({ src: '/media/second.wav', title: 'Лекція 2', subtitle: 'Олена Коваль', labels: { play: 'Слухати' } })
+      expect(root.getAttribute('aria-label')).toBe('Лекція 2')
+      expect(root.querySelector('.audio-player-title')?.textContent).toBe('Лекція 2')
+      expect(root.querySelector('.audio-player-subtitle')?.textContent).toBe('Олена Коваль')
+      expect(root.querySelector('.audio-player-play')?.getAttribute('aria-label')).toBe('Слухати')
+      expect(root.querySelectorAll('audio')).toHaveLength(1)
+      expect(root.querySelector('audio')).toBe(audio)
+      expect(audio.getAttribute('src')).toBe('/media/second.wav')
+      expect(audio.hasAttribute('controls')).toBe(false)
     })
   })
 }

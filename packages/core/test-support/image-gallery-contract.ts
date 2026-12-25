@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ImageGalleryItem, ImageGalleryOptions } from '../src/image-gallery.js'
+import { stubModalDialog } from './media-stubs.js'
 
 export interface ImageGalleryTestView {
   container: HTMLElement
@@ -17,9 +18,12 @@ const sampleItems: ImageGalleryItem[] = [
 export function imageGalleryContract(adapter: string, mount: (props: ImageGalleryOptions) => Promise<ImageGalleryTestView>) {
   describe(`${adapter} ImageGallery runtime`, () => {
     let view: ImageGalleryTestView | undefined
+    let restoreDialog: () => void
+    beforeEach(() => { restoreDialog = stubModalDialog() })
     afterEach(async () => {
       await view?.destroy()
       view = undefined
+      restoreDialog()
       document.body.replaceChildren()
     })
 
@@ -95,6 +99,32 @@ export function imageGalleryContract(adapter: string, mount: (props: ImageGaller
       await view!.update({ open: true, index: 2 })
       expect(view!.container.querySelector('dialog.image-gallery-dialog')?.hasAttribute('open')).toBe(true)
       expect(view!.container.querySelector('.image-gallery-counter')?.textContent).toBe('3 / 3')
+    })
+
+    it('translates names and captions in place and closes the viewer when it unmounts', async () => {
+      const onIndexChange = vi.fn()
+      await setup({ defaultOpen: true, onIndexChange })
+      const root = view!.container.querySelector<HTMLElement>('.image-gallery')!
+      const dialog = root.querySelector<HTMLDialogElement>('dialog')!
+      const thumb = root.querySelector<HTMLButtonElement>('.image-gallery-thumb')!
+      expect(root.getAttribute('aria-label')).toBe('Campus photos')
+      expect(dialog.open).toBe(true)
+
+      await view!.update({
+        items: [{ ...sampleItems[0]!, alt: 'Головний корпус', caption: 'Центральна зала' }, ...sampleItems.slice(1)],
+        label: 'Фото кампусу',
+        labels: { openImage: (index, total, alt) => `Відкрити «${alt}», ${index} з ${total}` },
+      })
+      expect(root.getAttribute('aria-label')).toBe('Фото кампусу')
+      expect(root.querySelector('.image-gallery-thumb')).toBe(thumb)
+      expect(thumb.getAttribute('aria-label')).toBe('Відкрити «Головний корпус», 1 з 3')
+      expect(thumb.querySelector('.image-gallery-thumb-caption')?.textContent).toBe('Центральна зала')
+
+      await view!.destroy()
+      view = undefined
+      expect(dialog.open).toBe(false)
+      dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+      expect(onIndexChange).not.toHaveBeenCalled()
     })
 
     it('handles empty gallery and blocks unsafe image URLs', async () => {

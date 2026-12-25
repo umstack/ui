@@ -1,5 +1,7 @@
-import { inlineArrowStep } from './direction.js'
-import { clampMediaTime, formatMediaTime, isSafeMediaUrl, normalizePlaybackRates, parseVttCues } from './media-time.js'
+import { adopt, create, createButton, setAttribute, setIcon, setName, setText, syncChildren } from './media-dom.js'
+import { MediaPlayerController } from './media-player.js'
+import type { MediaPlayerLabels, MediaPlayerOptions } from './media-player.js'
+import { formatMediaTime, parseVttCues, safeMediaUrl } from './media-time.js'
 import type { MediaCaptionCue } from './media-time.js'
 
 export interface VideoCaptionTrack {
@@ -16,34 +18,23 @@ export interface VideoCaptionTrack {
   cues?: readonly MediaCaptionCue[]
 }
 
-export interface VideoPlayerLabels {
-  player: string
-  play: string
-  pause: string
-  seek: string
-  mute: string
-  unmute: string
-  volume: string
-  speed: string
+export interface VideoPlayerLabels extends MediaPlayerLabels {
+  /** Name of the captions button, which says itself whether it is pressed. */
   captions: string
-  captionsOn: string
+  /** Announced, and shown in the language list, when captions are off. */
   captionsOff: string
   captionTrack: string
   fullscreen: string
   exitFullscreen: string
+  pictureInPicture: string
+  exitPictureInPicture: string
   transcript: string
-  timeDisplay: (current: string, total: string) => string
   trackSelected: (label: string) => string
-  loadError: string
 }
 
-export interface VideoPlayerOptions {
-  src: string
+export interface VideoPlayerOptions extends MediaPlayerOptions {
   /** Poster image shown before playback starts. */
   poster?: string
-  title?: string
-  /** Accessible name of the video player region. */
-  label?: string
   /** Caption and subtitle tracks. */
   tracks?: readonly VideoCaptionTrack[]
   /** Controlled captions enabled state. */
@@ -52,26 +43,15 @@ export interface VideoPlayerOptions {
   defaultCaptionsEnabled?: boolean
   /** Controlled active caption track `srcLang`. */
   activeTrack?: string
-  /** Initial active caption track `srcLang`. */
+  /** Initial active caption track `srcLang`. Without it: the default track, the page language, the first track. */
   defaultActiveTrack?: string
-  /** Known duration in seconds before metadata loads. */
-  duration?: number
-  playbackRate?: number
-  defaultPlaybackRate?: number
-  playbackRates?: readonly number[]
-  preload?: 'none' | 'metadata' | 'auto'
-  loop?: boolean
-  muted?: boolean
-  defaultMuted?: boolean
+  /** Needed to load caption files from another origin, which must allow it. */
+  crossOrigin?: 'anonymous' | 'use-credentials'
   playsInline?: boolean
   /** Show an expandable transcript disclosure when inline cues are available. */
   showTranscript?: boolean
-  onPlayChange?: (playing: boolean) => void
-  onTimeChange?: (time: number) => void
   onCaptionsChange?: (enabled: boolean, track: VideoCaptionTrack | null) => void
-  onPlaybackRateChange?: (rate: number) => void
   onFullscreenChange?: (fullscreen: boolean) => void
-  onError?: (message: string) => void
   labels?: Partial<VideoPlayerLabels>
 }
 
@@ -85,14 +65,17 @@ const defaultVideoLabels: VideoPlayerLabels = {
   volume: 'Volume',
   speed: 'Playback speed',
   captions: 'Captions',
-  captionsOn: 'Captions on',
   captionsOff: 'Captions off',
   captionTrack: 'Caption language',
   fullscreen: 'Enter full screen',
   exitFullscreen: 'Exit full screen',
+  pictureInPicture: 'Enter picture in picture',
+  exitPictureInPicture: 'Exit picture in picture',
   transcript: 'Transcript',
   timeDisplay: (current, total) => `${current} of ${total}`,
   trackSelected: label => `Captions: ${label}`,
+  loading: 'Loading…',
+  playBlocked: 'The browser did not start playback. Press Play again.',
   loadError: 'This video could not be played.',
 }
 
@@ -105,658 +88,283 @@ export function activeCaptionText(cues: readonly MediaCaptionCue[], time: number
   if (!Number.isFinite(time) || cues.length === 0) return ''
   const matched: string[] = []
   for (const cue of cues) {
-    if (time >= cue.start && time <= cue.end) matched.push(cue.text)
+    if (time >= cue.start && time < cue.end) matched.push(cue.text)
   }
   return matched.join('\n')
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg'
-
-function svgIcon(pathData: string): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg')
-  svg.setAttribute('aria-hidden', 'true')
-  svg.setAttribute('viewBox', '0 0 24 24')
-  svg.setAttribute('fill', 'none')
-  svg.setAttribute('stroke', 'currentColor')
-  svg.setAttribute('stroke-width', '2')
-  svg.setAttribute('stroke-linecap', 'round')
-  svg.setAttribute('stroke-linejoin', 'round')
-  const path = document.createElementNS(SVG_NS, 'path')
-  path.setAttribute('d', pathData)
-  svg.append(path)
-  return svg
+export interface VideoPlayerView {
+  label: string
+  src: string | undefined
+  poster: string | undefined
+  preload: 'none' | 'metadata' | 'auto'
+  tracks: { src: string; srcLang: string; label: string; kind: 'captions' | 'subtitles' | 'descriptions'; default: boolean }[]
 }
 
-const PLAY_ICON = 'M7 5l12 7-12 7V5z'
-const PAUSE_ICON = 'M7 5h3v14H7zM14 5h3v14h-3z'
-const VOLUME_ICON = 'M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 010 7'
-const MUTED_ICON = 'M11 5L6 9H3v6h3l5 4V5zM22 9l-6 6M16 9l6 6'
+/** The video element and its caption files, without a DOM, so that adapters can render them on the server. */
+export function videoPlayerView(options: VideoPlayerOptions): VideoPlayerView {
+  return {
+    label: options.label ?? options.title ?? videoPlayerLabels(options.labels).player,
+    src: safeMediaUrl(options.src),
+    poster: safeMediaUrl(options.poster),
+    preload: options.preload ?? 'metadata',
+    tracks: usableTracks(options.tracks).flatMap(track => {
+      const src = safeMediaUrl(track.src)
+      return src ? [{ src, srcLang: track.srcLang, label: track.label, kind: track.kind ?? 'captions', default: Boolean(track.default) }] : []
+    }),
+  }
+}
+
+function usableTracks(tracks: readonly VideoCaptionTrack[] | undefined): VideoCaptionTrack[] {
+  return (tracks ?? []).filter(track => track.srcLang && track.label && (safeMediaUrl(track.src) || track.vtt || track.cues?.length))
+}
+
 const CAPTIONS_ICON = 'M4 6h16a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1zM9.5 10.5a2 2 0 100 3M15.5 10.5a2 2 0 100 3'
 const FULLSCREEN_ICON = 'M8 3H5a2 2 0 00-2 2v3M21 8V5a2 2 0 00-2-2h-3M3 16v3a2 2 0 002 2h3M16 21h3a2 2 0 002-2v-3'
-const EXIT_FS_ICON = 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7'
+const EXIT_FULLSCREEN_ICON = 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7'
+const PICTURE_IN_PICTURE_ICON = 'M20 11V6a1 1 0 00-1-1H4a1 1 0 00-1 1v11a1 1 0 001 1h6M14 14h7v5h-7z'
 
-/** Manages native HTMLVideoElement, WebVTT caption tracks, custom controls, and fullscreen across all adapters. */
-export class VideoPlayerController {
-  private abort: AbortController | undefined
-  private playing = false
-  private currentTime = 0
-  private mediaDuration = 0
-  private internalRate = 1
-  private internalMuted = false
-  private volume = 1
-  private internalCaptionsEnabled = true
-  private internalActiveTrack = ''
+/** iPhone: only the video itself can fill the screen, with native controls. */
+interface WebKitVideo extends HTMLVideoElement {
+  webkitEnterFullscreen?: () => void
+}
+
+/** Native `<video>` playback with captions, a transcript, full screen, and picture in picture. */
+export class VideoPlayerController extends MediaPlayerController<VideoPlayerOptions, VideoPlayerLabels> {
+  private tracks: VideoCaptionTrack[] = []
+  private tracksKey = ''
+  private cues = new Map<string, readonly MediaCaptionCue[]>()
+  private transcriptCues: readonly MediaCaptionCue[] | undefined
+  private captionsEnabled = true
+  private activeLang: string | undefined
+  /** Language on the screen, '' for off, undefined before the first render. */
+  private shownLang: string | undefined
   private fullscreen = false
-  private hasError = false
-  private parsedCues = new Map<string, MediaCaptionCue[]>()
-  private validTracks: VideoCaptionTrack[] = []
-  private lastTracksKey = ''
-  private lastRatesKey = ''
-  private lastSrc = ''
+  /** The browser draws the picture outside the player, where our caption box is not visible. */
+  private nativeSurface = false
 
-  private stageEl: HTMLDivElement | undefined
-  private videoEl: HTMLVideoElement | undefined
-  private captionBox: HTMLDivElement | undefined
-  private playBtn: HTMLButtonElement | undefined
-  private seekWrap: HTMLDivElement | undefined
-  private seekInput: HTMLInputElement | undefined
-  private timeEl: HTMLSpanElement | undefined
-  private muteBtn: HTMLButtonElement | undefined
-  private volumeInput: HTMLInputElement | undefined
-  private captionsBtn: HTMLButtonElement | undefined
-  private trackSelect: HTMLSelectElement | undefined
-  private speedSelect: HTMLSelectElement | undefined
-  private fullscreenBtn: HTMLButtonElement | undefined
-  private transcriptDetails: HTMLDetailsElement | undefined
-  private transcriptSummary: HTMLElement | undefined
-  private transcriptList: HTMLOListElement | undefined
-  private errorEl: HTMLParagraphElement | undefined
-  private statusEl: HTMLParagraphElement | undefined
+  private video!: WebKitVideo
+  private captionBox!: HTMLDivElement
+  private captionsButton!: HTMLButtonElement
+  private trackSelect!: HTMLSelectElement
+  private pictureInPictureButton!: HTMLButtonElement
+  private fullscreenButton!: HTMLButtonElement
+  private transcript!: HTMLDetailsElement
+  private transcriptSummary!: HTMLElement
+  private transcriptList!: HTMLOListElement
 
-  constructor(
-    private readonly root: HTMLElement,
-    private readonly readOptions: () => VideoPlayerOptions,
-  ) {}
+  constructor(root: HTMLElement, readOptions: () => VideoPlayerOptions) {
+    super(root, readOptions, 'video-player')
+  }
 
-  connect() {
-    if (this.abort) return
-    this.abort = new AbortController()
-    const { signal } = this.abort
-    const initial = this.readOptions()
-    this.internalRate = initial.defaultPlaybackRate && initial.defaultPlaybackRate > 0 ? initial.defaultPlaybackRate : 1
-    this.internalMuted = Boolean(initial.defaultMuted)
-    const initialTracks = this.sanitizeTracks(initial.tracks)
-    this.internalCaptionsEnabled = initial.defaultCaptionsEnabled ?? initialTracks.length > 0
-    this.internalActiveTrack = initial.defaultActiveTrack
-      ?? initialTracks.find(t => t.default)?.srcLang
-      ?? initialTracks[0]?.srcLang
-      ?? ''
+  override disconnect() {
+    // The small window outlives the page element.
+    if (this.video && document.pictureInPictureElement === this.video) void document.exitPictureInPicture().catch(() => {})
+    super.disconnect()
+  }
 
-    const stage = document.createElement('div')
-    stage.className = 'video-player-stage'
+  protected labels(options: VideoPlayerOptions) { return videoPlayerLabels(options.labels) }
 
-    const video = document.createElement('video')
-    video.className = 'video-player-media'
-    video.playsInline = initial.playsInline ?? true
+  protected buildMedia() {
+    const stage = adopt(this.root, 'div', 'video-player-stage')
+    this.video = adopt(stage, 'video', 'video-player-media')
+    this.captionBox = adopt(stage, 'div', 'video-player-caption-box')
+    this.captionBox.hidden = true
+    return this.video
+  }
 
-    const captionBox = document.createElement('div')
-    captionBox.className = 'video-player-caption-box'
-    captionBox.setAttribute('aria-live', 'off')
-    captionBox.hidden = true
+  protected buildExtras(options: VideoPlayerOptions) {
+    this.captionsEnabled = options.defaultCaptionsEnabled ?? true
+    this.activeLang = options.defaultActiveTrack
+    this.captionsButton = createButton('video-player-btn video-player-captions', CAPTIONS_ICON)
+    this.trackSelect = create('select', 'video-player-track-select')
+    this.pictureInPictureButton = createButton('video-player-btn video-player-pip', PICTURE_IN_PICTURE_ICON, 'um-mirror-rtl')
+    this.fullscreenButton = createButton('video-player-btn video-player-fullscreen', FULLSCREEN_ICON)
+    this.speedSelect.before(this.captionsButton, this.trackSelect)
+    this.controls.append(this.pictureInPictureButton, this.fullscreenButton)
 
-    stage.append(video, captionBox)
+    this.transcript = create('details', 'video-player-transcript')
+    this.transcriptSummary = create('summary', 'video-player-transcript-summary')
+    this.transcriptList = create('ol', 'video-player-transcript-list')
+    this.transcriptList.setAttribute('role', 'list')
+    this.transcript.append(this.transcriptSummary, this.transcriptList)
+    this.root.append(this.transcript)
+  }
 
-    const controls = document.createElement('div')
-    controls.className = 'video-player-controls'
-
-    const playBtn = document.createElement('button')
-    playBtn.type = 'button'
-    playBtn.className = 'video-player-btn video-player-play'
-
-    const seekWrap = document.createElement('div')
-    seekWrap.className = 'video-player-seek-wrap'
-    const seekInput = document.createElement('input')
-    seekInput.type = 'range'
-    seekInput.className = 'video-player-seek'
-    seekInput.min = '0'
-    seekInput.max = '0'
-    seekInput.step = '0.1'
-    seekInput.value = '0'
-    seekWrap.append(seekInput)
-
-    const timeEl = document.createElement('span')
-    timeEl.className = 'video-player-time'
-
-    const volumeWrap = document.createElement('div')
-    volumeWrap.className = 'video-player-volume-wrap'
-    const muteBtn = document.createElement('button')
-    muteBtn.type = 'button'
-    muteBtn.className = 'video-player-btn video-player-mute'
-    const volumeInput = document.createElement('input')
-    volumeInput.type = 'range'
-    volumeInput.className = 'video-player-volume'
-    volumeInput.min = '0'
-    volumeInput.max = '1'
-    volumeInput.step = '0.05'
-    volumeInput.value = '1'
-    volumeWrap.append(muteBtn, volumeInput)
-
-    const captionsBtn = document.createElement('button')
-    captionsBtn.type = 'button'
-    captionsBtn.className = 'video-player-btn video-player-captions'
-    captionsBtn.append(svgIcon(CAPTIONS_ICON))
-
-    const trackSelect = document.createElement('select')
-    trackSelect.className = 'video-player-track-select'
-
-    const speedSelect = document.createElement('select')
-    speedSelect.className = 'video-player-speed'
-
-    const fullscreenBtn = document.createElement('button')
-    fullscreenBtn.type = 'button'
-    fullscreenBtn.className = 'video-player-btn video-player-fullscreen'
-
-    controls.append(playBtn, seekWrap, timeEl, volumeWrap, captionsBtn, trackSelect, speedSelect, fullscreenBtn)
-
-    const transcriptDetails = document.createElement('details')
-    transcriptDetails.className = 'video-player-transcript'
-    transcriptDetails.hidden = true
-    const transcriptSummary = document.createElement('summary')
-    transcriptSummary.className = 'video-player-transcript-summary'
-    const transcriptList = document.createElement('ol')
-    transcriptList.className = 'video-player-transcript-list'
-    transcriptDetails.append(transcriptSummary, transcriptList)
-
-    const errorEl = document.createElement('p')
-    errorEl.className = 'video-player-error'
-    errorEl.setAttribute('role', 'alert')
-    errorEl.hidden = true
-
-    const statusEl = document.createElement('p')
-    statusEl.className = 'video-player-status'
-    statusEl.setAttribute('role', 'status')
-
-    this.root.replaceChildren(stage, controls, transcriptDetails, errorEl, statusEl)
-
-    this.stageEl = stage
-    this.videoEl = video
-    this.captionBox = captionBox
-    this.playBtn = playBtn
-    this.seekWrap = seekWrap
-    this.seekInput = seekInput
-    this.timeEl = timeEl
-    this.muteBtn = muteBtn
-    this.volumeInput = volumeInput
-    this.captionsBtn = captionsBtn
-    this.trackSelect = trackSelect
-    this.speedSelect = speedSelect
-    this.fullscreenBtn = fullscreenBtn
-    this.transcriptDetails = transcriptDetails
-    this.transcriptSummary = transcriptSummary
-    this.transcriptList = transcriptList
-    this.errorEl = errorEl
-    this.statusEl = statusEl
-
-    // Media events
+  protected listenExtras(signal: AbortSignal) {
+    const { video } = this
     video.addEventListener('click', () => this.togglePlay(), { signal })
-    video.addEventListener('play', () => this.setPlaying(true, true), { signal })
-    video.addEventListener('pause', () => this.setPlaying(false, true), { signal })
-    video.addEventListener('ended', () => this.setPlaying(false, true), { signal })
-    video.addEventListener('loadedmetadata', () => {
-      if (Number.isFinite(video.duration) && video.duration > 0) this.mediaDuration = video.duration
-      this.hasError = false
-      this.syncTextTrackModes()
-      this.updatePlaybackUi()
+    this.captionsButton.addEventListener('click', () => this.toggleCaptions(), { signal })
+    this.trackSelect.addEventListener('change', () => {
+      const track = this.tracks.find(({ srcLang }) => srcLang === this.trackSelect.value)
+      this.requestCaptions(track ?? null)
     }, { signal })
-    video.addEventListener('durationchange', () => {
-      if (Number.isFinite(video.duration) && video.duration > 0) this.mediaDuration = video.duration
-      this.updatePlaybackUi()
-    }, { signal })
-    video.addEventListener('timeupdate', () => {
-      this.currentTime = video.currentTime
-      this.updatePlaybackUi()
-      this.readOptions().onTimeChange?.(video.currentTime)
-    }, { signal })
-    video.addEventListener('error', () => {
-      const options = this.readOptions()
-      const labels = videoPlayerLabels(options.labels)
-      this.hasError = true
-      this.setPlaying(false, false)
-      this.updateErrorUi(labels.loadError)
-      options.onError?.(labels.loadError)
+    this.pictureInPictureButton.addEventListener('click', () => this.togglePictureInPicture(), { signal })
+    this.fullscreenButton.addEventListener('click', () => this.toggleFullscreen(), { signal })
+    this.transcriptList.addEventListener('click', event => {
+      const item = event.target instanceof Element && event.target.closest('button') ? event.target.closest('li') : null
+      const cue = item && this.transcriptCues?.[[...this.transcriptList.children].indexOf(item)]
+      if (cue) this.seekTo(cue.start)
     }, { signal })
 
-    // Controls
-    playBtn.addEventListener('click', () => this.togglePlay(), { signal })
-    seekInput.addEventListener('input', () => this.seekTo(Number(seekInput.value)), { signal })
-    muteBtn.addEventListener('click', () => {
-      const options = this.readOptions()
-      if (options.muted === undefined) {
-        this.internalMuted = !this.internalMuted
-        video.muted = this.internalMuted
-      }
-      this.updateVolumeUi()
-    }, { signal })
-    volumeInput.addEventListener('input', () => {
-      const next = Math.max(0, Math.min(1, Number(volumeInput.value)))
-      this.volume = next
-      video.volume = next
-      if (next > 0 && this.internalMuted && this.readOptions().muted === undefined) {
-        this.internalMuted = false
-        video.muted = false
-      }
-      this.updateVolumeUi()
-    }, { signal })
-
-    captionsBtn.addEventListener('click', () => this.toggleCaptions(), { signal })
-    trackSelect.addEventListener('change', () => {
-      const selected = trackSelect.value
-      if (selected === '') {
-        this.requestCaptions(false, null)
-      } else {
-        const track = this.validTracks.find(t => t.srcLang === selected) ?? null
-        this.requestCaptions(Boolean(track), track)
-      }
-    }, { signal })
-
-    speedSelect.addEventListener('change', () => {
-      const nextRate = Number(speedSelect.value)
-      if (!Number.isFinite(nextRate) || nextRate <= 0) return
-      const options = this.readOptions()
-      if (options.playbackRate === undefined) {
-        this.internalRate = nextRate
-        video.playbackRate = nextRate
-      } else {
-        speedSelect.value = String(this.effectiveRate(options))
-      }
-      options.onPlaybackRateChange?.(nextRate)
-    }, { signal })
-
-    fullscreenBtn.addEventListener('click', () => this.toggleFullscreen(), { signal })
-    document.addEventListener('fullscreenchange', () => {
-      const isFs = document.fullscreenElement === this.root || document.fullscreenElement === this.stageEl
-      if (this.fullscreen !== isFs) {
-        this.fullscreen = isFs
-        this.updateFullscreenUi()
-        this.readOptions().onFullscreenChange?.(isFs)
-      }
-    }, { signal })
-
-    transcriptList.addEventListener('click', event => {
-      const btn = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-cue-time]') : null
-      if (!btn) return
-      const time = Number(btn.dataset.cueTime)
-      if (Number.isFinite(time)) this.seekTo(time)
-    }, { signal })
-
-    this.root.addEventListener('keydown', event => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
-      const target = event.target instanceof HTMLElement ? event.target : null
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')) return
-      const step = inlineArrowStep(event.key, this.root)
-      if (step !== undefined) {
-        event.preventDefault()
-        this.seekTo(this.currentTime + step * 5)
-      } else if (event.key === 'k' || event.key === 'K' || (event.key === ' ' && target?.tagName !== 'BUTTON' && target?.tagName !== 'SUMMARY')) {
-        event.preventDefault()
-        this.togglePlay()
-      } else if (event.key === 'm' || event.key === 'M') {
-        event.preventDefault()
-        this.muteBtn?.click()
-      } else if (event.key === 'c' || event.key === 'C') {
-        if (this.validTracks.length > 0) {
-          event.preventDefault()
-          this.toggleCaptions()
-        }
-      } else if (event.key === 'f' || event.key === 'F') {
-        event.preventDefault()
-        this.toggleFullscreen()
-      }
-    }, { signal })
-
-    this.lastTracksKey = ''
-    this.lastRatesKey = ''
-    this.lastSrc = ''
-    this.sync()
+    document.addEventListener('fullscreenchange', () => this.setFullscreen(document.fullscreenElement === this.root), { signal })
+    video.addEventListener('webkitbeginfullscreen', () => { this.nativeSurface = true; this.setFullscreen(true) }, { signal })
+    video.addEventListener('webkitendfullscreen', () => { this.nativeSurface = false; this.setFullscreen(false) }, { signal })
+    video.addEventListener('enterpictureinpicture', () => { this.nativeSurface = true; this.sync() }, { signal })
+    video.addEventListener('leavepictureinpicture', () => { this.nativeSurface = false; this.sync() }, { signal })
   }
 
-  disconnect() {
-    if (this.playing && this.videoEl && !this.videoEl.paused) {
-      try { this.videoEl.pause() } catch { /* jsdom */ }
+  protected handleShortcut(key: string) {
+    if (key === 'c' && this.tracks.length > 0) this.toggleCaptions()
+    else if (key === 'f' && this.canFullscreen()) this.toggleFullscreen()
+    else return false
+    return true
+  }
+
+  protected syncExtras(options: VideoPlayerOptions, labels: VideoPlayerLabels) {
+    const { video } = this
+    const view = videoPlayerView(options)
+    setAttribute(video, 'crossorigin', options.crossOrigin)
+    setAttribute(video, 'poster', view.poster)
+    video.playsInline = options.playsInline ?? true
+    this.syncTracks(options, view)
+
+    const track = this.currentTrack(options)
+    const cues = track && this.cues.get(track.srcLang)
+    setAttribute(this.root, 'data-captions', track ? 'on' : 'off')
+    setAttribute(this.root, 'data-active-track', track?.srcLang)
+    this.captionsButton.hidden = this.tracks.length === 0
+    setAttribute(this.captionsButton, 'aria-pressed', String(Boolean(track)))
+    setName(this.captionsButton, labels.captions)
+
+    this.trackSelect.hidden = this.tracks.length < 2
+    setAttribute(this.trackSelect, 'aria-label', labels.captionTrack)
+    syncChildren(this.trackSelect, [{ srcLang: '', label: labels.captionsOff }, ...this.tracks], () => document.createElement('option'), (option, entry) => {
+      setAttribute(option, 'value', entry.srcLang)
+      setAttribute(option, 'lang', entry.srcLang || undefined)
+      setText(option, entry.label)
+    })
+    this.trackSelect.value = track?.srcLang ?? ''
+
+    // One of the two draws the captions: our box when the cues are known, the browser otherwise.
+    const native = track && (!cues || this.nativeSurface)
+    for (const element of video.querySelectorAll('track')) {
+      // jsdom has no text tracks.
+      if (element.track) element.track.mode = native && element.srclang === track.srcLang ? 'showing' : 'disabled'
     }
-    this.abort?.abort()
-    this.abort = undefined
-    this.playing = false
+    setAttribute(this.captionBox, 'lang', track?.srcLang)
+
+    const lang = track?.srcLang ?? ''
+    if (this.shownLang !== undefined && this.shownLang !== lang) this.announce(track ? labels.trackSelected(track.label) : labels.captionsOff)
+    this.shownLang = lang
+
+    this.syncTranscript(options, labels)
+    this.pictureInPictureButton.hidden = !this.canPictureInPicture()
+    const inPicture = document.pictureInPictureElement === video
+    setName(this.pictureInPictureButton, inPicture ? labels.exitPictureInPicture : labels.pictureInPicture)
+    this.fullscreenButton.hidden = !this.canFullscreen()
+    setName(this.fullscreenButton, this.fullscreen ? labels.exitFullscreen : labels.fullscreen)
+    setIcon(this.fullscreenButton, this.fullscreen ? EXIT_FULLSCREEN_ICON : FULLSCREEN_ICON)
   }
 
-  sync() {
-    if (!this.abort || !this.videoEl || !this.speedSelect || !this.captionsBtn || !this.trackSelect) return
-    const options = this.readOptions()
-    const labels = videoPlayerLabels(options.labels)
-    this.root.setAttribute('aria-label', options.label ?? options.title ?? labels.player)
-
-    const safeSrc = isSafeMediaUrl(options.src) ? options.src.trim() : ''
-    if (safeSrc !== this.lastSrc) {
-      this.lastSrc = safeSrc
-      this.hasError = false
-      this.mediaDuration = 0
-      if (safeSrc) this.videoEl.setAttribute('src', safeSrc)
-      else this.videoEl.removeAttribute('src')
-    }
-
-    const safePoster = isSafeMediaUrl(options.poster) ? options.poster!.trim() : ''
-    if (safePoster) this.videoEl.setAttribute('poster', safePoster)
-    else this.videoEl.removeAttribute('poster')
-
-    this.videoEl.preload = options.preload ?? 'metadata'
-    this.videoEl.loop = Boolean(options.loop)
-    this.videoEl.playsInline = options.playsInline ?? true
-
-    const rate = this.effectiveRate(options)
-    if (this.videoEl.playbackRate !== rate) this.videoEl.playbackRate = rate
-    this.videoEl.muted = this.effectiveMuted(options)
-
-    // Speed options
-    const rates = normalizePlaybackRates(options.playbackRates)
-    if (!rates.includes(rate)) rates.push(rate), rates.sort((a, b) => a - b)
-    const ratesKey = rates.join(',')
-    if (ratesKey !== this.lastRatesKey) {
-      this.lastRatesKey = ratesKey
-      this.speedSelect.replaceChildren(...rates.map(r => {
-        const opt = document.createElement('option')
-        opt.value = String(r)
-        opt.textContent = `${r}×`
-        return opt
-      }))
-    }
-    this.speedSelect.setAttribute('aria-label', labels.speed)
-    this.speedSelect.value = String(rate)
-
-    // Tracks
-    this.validTracks = this.sanitizeTracks(options.tracks)
-    const tracksKey = this.validTracks.map(t => `${t.srcLang}:${t.label}:${t.src}:${t.kind ?? 'captions'}:${t.vtt ?? ''}:${t.cues?.length ?? 0}`).join('|')
-    if (tracksKey !== this.lastTracksKey) {
-      this.lastTracksKey = tracksKey
-      this.rebuildTracks(labels)
-    }
-
-    this.syncCaptionControls(labels)
-    this.syncTextTrackModes()
-    this.updateErrorUi(this.hasError ? labels.loadError : '')
-    this.updateVolumeUi()
-    this.updateFullscreenUi()
-    this.updatePlaybackUi()
-  }
-
-  private sanitizeTracks(tracks?: readonly VideoCaptionTrack[]): VideoCaptionTrack[] {
-    if (!tracks || tracks.length === 0) return []
-    return tracks.filter(t => Boolean(t.srcLang && t.label && (isSafeMediaUrl(t.src) || t.vtt || (t.cues && t.cues.length > 0))))
-  }
-
-  private rebuildTracks(labels: VideoPlayerLabels) {
-    if (!this.videoEl || !this.trackSelect) return
-    this.parsedCues.clear()
-    const trackEls: HTMLTrackElement[] = []
-    for (const track of this.validTracks) {
-      const cues = track.cues ? [...track.cues] : track.vtt ? parseVttCues(track.vtt) : []
-      if (cues.length > 0) this.parsedCues.set(track.srcLang, cues)
-      if (isSafeMediaUrl(track.src)) {
-        const el = document.createElement('track')
-        el.kind = track.kind ?? 'captions'
-        el.src = track.src.trim()
-        el.srclang = track.srcLang
-        el.label = track.label
-        if (track.default) el.default = true
-        trackEls.push(el)
-      }
-    }
-    this.videoEl.replaceChildren(...trackEls)
-
-    if (!this.internalActiveTrack || !this.validTracks.some(t => t.srcLang === this.internalActiveTrack)) {
-      this.internalActiveTrack = this.validTracks.find(t => t.default)?.srcLang ?? this.validTracks[0]?.srcLang ?? ''
-    }
-
-    const selectOpts: HTMLOptionElement[] = []
-    const offOpt = document.createElement('option')
-    offOpt.value = ''
-    offOpt.textContent = labels.captionsOff
-    selectOpts.push(offOpt)
-    for (const track of this.validTracks) {
-      const opt = document.createElement('option')
-      opt.value = track.srcLang
-      opt.textContent = track.label
-      selectOpts.push(opt)
-    }
-    this.trackSelect.replaceChildren(...selectOpts)
-    this.trackSelect.setAttribute('aria-label', labels.captionTrack)
-  }
-
-  private effectiveCaptionsEnabled(options = this.readOptions()): boolean {
-    if (this.validTracks.length === 0) return false
-    return options.captionsEnabled !== undefined ? options.captionsEnabled : this.internalCaptionsEnabled
-  }
-
-  private effectiveActiveTrack(options = this.readOptions()): VideoCaptionTrack | null {
-    if (this.validTracks.length === 0) return null
-    const lang = options.activeTrack ?? this.internalActiveTrack
-    return this.validTracks.find(t => t.srcLang === lang) ?? this.validTracks[0] ?? null
-  }
-
-  private effectiveRate(options = this.readOptions()): number {
-    if (options.playbackRate !== undefined && Number.isFinite(options.playbackRate) && options.playbackRate > 0) {
-      return options.playbackRate
-    }
-    return this.internalRate
-  }
-
-  private effectiveMuted(options = this.readOptions()): boolean {
-    return options.muted !== undefined ? options.muted : this.internalMuted
-  }
-
-  private effectiveDuration(options = this.readOptions()): number {
-    if (this.mediaDuration > 0) return this.mediaDuration
-    if (options.duration && Number.isFinite(options.duration) && options.duration > 0) return options.duration
-    return 0
-  }
-
-  private toggleCaptions() {
-    if (this.validTracks.length === 0) return
-    const enabled = this.effectiveCaptionsEnabled()
-    const track = this.effectiveActiveTrack()
-    this.requestCaptions(!enabled, !enabled ? track : null)
-  }
-
-  private requestCaptions(enabled: boolean, track: VideoCaptionTrack | null) {
-    const options = this.readOptions()
-    const labels = videoPlayerLabels(options.labels)
-    if (options.captionsEnabled === undefined) this.internalCaptionsEnabled = enabled
-    if (options.activeTrack === undefined && track) this.internalActiveTrack = track.srcLang
-    this.syncCaptionControls(labels)
-    this.syncTextTrackModes()
-    this.updateCaptionOverlay()
-    if (this.statusEl) {
-      this.statusEl.textContent = enabled && track ? labels.trackSelected(track.label) : labels.captionsOff
-    }
-    options.onCaptionsChange?.(enabled, enabled ? track : null)
-  }
-
-  private syncCaptionControls(labels: VideoPlayerLabels) {
-    if (!this.captionsBtn || !this.trackSelect || !this.transcriptDetails || !this.transcriptSummary || !this.transcriptList) return
-    const hasTracks = this.validTracks.length > 0
-    const enabled = this.effectiveCaptionsEnabled()
-    const active = enabled ? this.effectiveActiveTrack() : null
-
-    this.captionsBtn.hidden = !hasTracks
-    this.captionsBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false')
-    this.captionsBtn.setAttribute('aria-label', enabled ? labels.captionsOn : labels.captionsOff)
-    this.captionsBtn.title = enabled ? labels.captionsOn : labels.captionsOff
-
-    this.trackSelect.hidden = this.validTracks.length < 2
-    this.trackSelect.value = enabled && active ? active.srcLang : ''
-
-    this.root.dataset.captions = enabled ? 'on' : 'off'
-    if (enabled && active) this.root.dataset.activeTrack = active.srcLang
-    else delete this.root.dataset.activeTrack
-
-    // Transcript disclosure when showTranscript is true and cues exist for the active/first track.
-    const options = this.readOptions()
-    const transcriptTrack = active ?? this.effectiveActiveTrack(options)
-    const cues = transcriptTrack ? this.parsedCues.get(transcriptTrack.srcLang) ?? [] : []
-    const showTranscript = Boolean(options.showTranscript && cues.length > 0)
-    this.transcriptDetails.hidden = !showTranscript
-    this.transcriptSummary.textContent = labels.transcript
-    if (showTranscript) {
-      this.transcriptList.replaceChildren(...cues.map(cue => {
-        const li = document.createElement('li')
-        const btn = document.createElement('button')
-        btn.type = 'button'
-        btn.className = 'video-player-cue-btn'
-        btn.dataset.cueTime = String(cue.start)
-        const timeSpan = document.createElement('span')
-        timeSpan.className = 'video-player-cue-time'
-        timeSpan.textContent = formatMediaTime(cue.start)
-        const textSpan = document.createElement('span')
-        textSpan.className = 'video-player-cue-text'
-        textSpan.textContent = cue.text
-        btn.append(timeSpan, textSpan)
-        li.append(btn)
-        return li
-      }))
-    }
-  }
-
-  private syncTextTrackModes() {
-    const textTracks = this.videoEl?.textTracks
-    if (!textTracks || textTracks.length === 0) return
-    const enabled = this.effectiveCaptionsEnabled()
-    const active = this.effectiveActiveTrack()
-    for (let i = 0; i < textTracks.length; i++) {
-      const tt = textTracks[i]!
-      const match = enabled && active && tt.language === active.srcLang
-      tt.mode = match ? 'showing' : 'disabled'
-    }
-  }
-
-  private updateCaptionOverlay() {
-    if (!this.captionBox) return
-    const enabled = this.effectiveCaptionsEnabled()
-    const active = this.effectiveActiveTrack()
-    if (!enabled || !active) {
-      this.captionBox.textContent = ''
-      this.captionBox.hidden = true
-      return
-    }
-    const cues = this.parsedCues.get(active.srcLang)
-    if (!cues || cues.length === 0) {
-      this.captionBox.textContent = ''
-      this.captionBox.hidden = true
-      return
-    }
-    const text = activeCaptionText(cues, this.currentTime)
-    this.captionBox.textContent = text
+  protected renderTime(time: number, options: VideoPlayerOptions) {
+    const track = this.currentTrack(options)
+    const text = track ? activeCaptionText(this.cues.get(track.srcLang) ?? [], time) : ''
+    setText(this.captionBox, text)
     this.captionBox.hidden = !text
   }
 
-  private togglePlay() {
-    if (!this.videoEl) return
-    if (this.playing) {
-      try { this.videoEl.pause() } catch { /* jsdom */ }
-      this.setPlaying(false, true)
-    } else {
-      let result: Promise<void> | undefined
-      try { result = this.videoEl.play() } catch { /* jsdom */ }
-      this.setPlaying(true, true)
-      if (result && typeof result.catch === 'function') {
-        result.catch(() => {
-          this.setPlaying(false, true)
-        })
-      }
+  private syncTracks(options: VideoPlayerOptions, view: VideoPlayerView) {
+    this.tracks = usableTracks(options.tracks)
+    const key = JSON.stringify(this.tracks)
+    if (key === this.tracksKey) return
+    this.tracksKey = key
+    this.cues.clear()
+    for (const track of this.tracks) {
+      const cues = track.cues ?? (track.vtt ? parseVttCues(track.vtt) : [])
+      if (cues.length) this.cues.set(track.srcLang, cues)
     }
+    syncChildren(this.video, view.tracks, () => document.createElement('track'), (element, track) => {
+      setAttribute(element, 'kind', track.kind)
+      setAttribute(element, 'srclang', track.srcLang)
+      setAttribute(element, 'label', track.label)
+      setAttribute(element, 'default', track.default ? '' : undefined)
+      setAttribute(element, 'src', track.src)
+    })
   }
 
-  private setPlaying(next: boolean, notify: boolean) {
-    const changed = this.playing !== next
-    this.playing = next
-    this.root.dataset.playing = next ? 'true' : 'false'
-    this.updatePlaybackUi()
-    if (changed && notify) this.readOptions().onPlayChange?.(next)
+  private syncTranscript(options: VideoPlayerOptions, labels: VideoPlayerLabels) {
+    // The transcript stays useful while the captions are off.
+    const track = this.preferredTrack(options)
+    const cues = options.showTranscript && track ? this.cues.get(track.srcLang) : undefined
+    this.transcript.hidden = !cues
+    setText(this.transcriptSummary, labels.transcript)
+    setAttribute(this.transcriptList, 'lang', track?.srcLang)
+    if (cues === this.transcriptCues) return
+    this.transcriptCues = cues
+    syncChildren(this.transcriptList, cues ?? [], () => {
+      const button = createButton('video-player-cue-btn')
+      button.append(create('span', 'video-player-cue-time'), create('span', 'video-player-cue-text'))
+      const item = document.createElement('li')
+      item.append(button)
+      return item
+    }, (item, cue) => {
+      setText(item.querySelector('.video-player-cue-time')!, formatMediaTime(cue.start))
+      setText(item.querySelector('.video-player-cue-text')!, cue.text)
+    })
   }
 
-  private seekTo(targetTime: number) {
-    const duration = this.effectiveDuration()
-    const clamped = clampMediaTime(targetTime, duration)
-    this.currentTime = clamped
-    if (this.videoEl) {
-      try { this.videoEl.currentTime = clamped } catch { /* ignore */ }
-    }
-    this.updatePlaybackUi()
-    this.readOptions().onTimeChange?.(clamped)
+  /** The track to show when captions are on. */
+  private preferredTrack(options: VideoPlayerOptions): VideoCaptionTrack | undefined {
+    const { tracks } = this
+    const pageLang = this.root.closest('[lang]')?.getAttribute('lang')?.split('-')[0]?.toLowerCase()
+    return tracks.find(track => track.srcLang === (options.activeTrack ?? this.activeLang))
+      ?? tracks.find(track => track.default)
+      ?? tracks.find(track => track.srcLang.split('-')[0]!.toLowerCase() === pageLang)
+      ?? tracks[0]
   }
 
+  private currentTrack(options: VideoPlayerOptions): VideoCaptionTrack | undefined {
+    return options.captionsEnabled ?? this.captionsEnabled ? this.preferredTrack(options) : undefined
+  }
+
+  private toggleCaptions() {
+    const options = this.readOptions()
+    this.requestCaptions(this.currentTrack(options) ? null : this.preferredTrack(options) ?? null)
+  }
+
+  private requestCaptions(track: VideoCaptionTrack | null) {
+    const options = this.readOptions()
+    if (options.captionsEnabled === undefined) this.captionsEnabled = Boolean(track)
+    if (options.activeTrack === undefined && track) this.activeLang = track.srcLang
+    this.sync()
+    options.onCaptionsChange?.(Boolean(track), track)
+  }
+
+  private canFullscreen(): boolean {
+    return document.fullscreenEnabled || typeof this.video.webkitEnterFullscreen === 'function'
+  }
+
+  private canPictureInPicture(): boolean {
+    return Boolean(document.pictureInPictureEnabled) && !this.video.disablePictureInPicture
+  }
+
+  private setFullscreen(fullscreen: boolean) {
+    if (fullscreen === this.fullscreen) return
+    this.fullscreen = fullscreen
+    this.sync()
+    this.readOptions().onFullscreenChange?.(fullscreen)
+  }
+
+  // A refused request leaves the player as it is, and the change events say when one succeeds.
   private toggleFullscreen() {
-    const canFs = typeof this.root.requestFullscreen === 'function'
-    if (!canFs) return
-    if (document.fullscreenElement === this.root) {
-      void document.exitFullscreen?.().catch(() => {})
-    } else {
-      void this.root.requestFullscreen().catch(() => {})
-    }
+    if (!document.fullscreenEnabled) this.video.webkitEnterFullscreen?.()
+    else if (document.fullscreenElement === this.root) void document.exitFullscreen().catch(() => {})
+    else void this.root.requestFullscreen().catch(() => {})
   }
 
-  private updateVolumeUi() {
-    if (!this.muteBtn || !this.volumeInput) return
-    const options = this.readOptions()
-    const labels = videoPlayerLabels(options.labels)
-    const muted = this.effectiveMuted(options)
-    this.muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false')
-    this.muteBtn.setAttribute('aria-label', muted ? labels.unmute : labels.mute)
-    this.muteBtn.title = muted ? labels.unmute : labels.mute
-    this.muteBtn.replaceChildren(svgIcon(muted ? MUTED_ICON : VOLUME_ICON))
-    this.volumeInput.setAttribute('aria-label', labels.volume)
-    this.volumeInput.value = muted ? '0' : String(this.volume)
-  }
-
-  private updateFullscreenUi() {
-    if (!this.fullscreenBtn) return
-    const labels = videoPlayerLabels(this.readOptions().labels)
-    const supported = typeof this.root.requestFullscreen === 'function'
-    this.fullscreenBtn.disabled = !supported
-    this.fullscreenBtn.setAttribute('aria-pressed', this.fullscreen ? 'true' : 'false')
-    this.fullscreenBtn.setAttribute('aria-label', this.fullscreen ? labels.exitFullscreen : labels.fullscreen)
-    this.fullscreenBtn.title = this.fullscreen ? labels.exitFullscreen : labels.fullscreen
-    this.fullscreenBtn.replaceChildren(svgIcon(this.fullscreen ? EXIT_FS_ICON : FULLSCREEN_ICON))
-  }
-
-  private updatePlaybackUi() {
-    if (!this.playBtn || !this.seekInput || !this.timeEl) return
-    const options = this.readOptions()
-    const labels = videoPlayerLabels(options.labels)
-    const duration = this.effectiveDuration(options)
-    const currentFormatted = formatMediaTime(this.currentTime)
-    const totalFormatted = formatMediaTime(duration)
-
-    this.root.dataset.playing = this.playing ? 'true' : 'false'
-    this.playBtn.setAttribute('aria-pressed', this.playing ? 'true' : 'false')
-    this.playBtn.setAttribute('aria-label', this.playing ? labels.pause : labels.play)
-    this.playBtn.title = this.playing ? labels.pause : labels.play
-    this.playBtn.replaceChildren(svgIcon(this.playing ? PAUSE_ICON : PLAY_ICON))
-
-    this.seekInput.max = String(duration)
-    this.seekInput.value = String(Math.min(this.currentTime, duration || this.currentTime))
-    this.seekInput.setAttribute('aria-label', labels.seek)
-    this.seekInput.setAttribute('aria-valuetext', labels.timeDisplay(currentFormatted, totalFormatted))
-    const pct = duration > 0 ? Math.max(0, Math.min(100, (this.currentTime / duration) * 100)) : 0
-    this.seekWrap?.style.setProperty('--video-progress', `${pct}%`)
-
-    this.timeEl.textContent = `${currentFormatted} / ${totalFormatted}`
-    this.updateCaptionOverlay()
-  }
-
-  private updateErrorUi(message: string) {
-    if (!this.errorEl) return
-    this.errorEl.textContent = message
-    this.errorEl.hidden = !message
-    if (message) this.root.dataset.status = 'error'
-    else delete this.root.dataset.status
+  private togglePictureInPicture() {
+    if (document.pictureInPictureElement === this.video) void document.exitPictureInPicture().catch(() => {})
+    else void this.video.requestPictureInPicture().catch(() => {})
   }
 }
