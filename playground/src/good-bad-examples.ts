@@ -751,6 +751,126 @@ export const goodBadExamples: Readonly<Record<string, GoodBadExample>> = {
     `<um-donut-chart label="Average grade by course" items='[{"label":"Algorithms","value":4.2},{"label":"Physics","value":3.9}]'></um-donut-chart>`,
   ),
 
+  histogram: pair(
+    'Show how single values are spread', 'Показуйте, як розподілені окремі значення',
+    'Pass the raw values. The chart groups them, and round borders keep the groups easy to read.', 'Передайте самі значення. Графік згрупує їх, а круглі межі легко читати.',
+    `<um-histogram label="Exam scores" description="Points out of 100" min="40" max="100" bins="6"
+  values="[48,55,61,66,71,74,77,81,85,89,93,97]"></um-histogram>`,
+    'Pass counts that are already grouped', 'Передавати вже згруповані кількості',
+    'The chart counts the counts, so the picture is wrong. Use BarChart for ready groups.', 'Графік порахує самі кількості, і картина буде хибною. Для готових груп є BarChart.',
+    `<um-histogram label="Students per grade" values="[12,31,24,8]"></um-histogram>`,
+  ),
+
+  'scatter-chart': pair(
+    'Look for a link between two numbers', 'Шукайте зв’язок між двома числами',
+    'Both axes have a name with a unit, and each group gets its own marker shape.', 'Обидві осі мають назву з одиницею, а кожна група — власну форму маркера.',
+    `<um-scatter-chart label="Study time and exam score" x-label="Hours a week" y-label="Points"
+  series='[{"name":"Day course","points":[{"x":4,"y":64},{"x":9,"y":85}]},{"name":"Evening course","points":[{"x":5,"y":70},{"x":12,"y":93}]}]'></um-scatter-chart>`,
+    'Leave the axes without names', 'Лишати осі без назв',
+    'People see dots but cannot tell what a place to the right or higher up means.', 'Люди бачать точки, але не знають, що означає «правіше» чи «вище».',
+    `<um-scatter-chart label="Students" series='[{"name":"All","points":[{"x":4,"y":64},{"x":9,"y":85}]}]'></um-scatter-chart>`,
+  ),
+
+  gauge: pair(
+    'Show one value against its limits', 'Показуйте одне значення відносно його меж',
+    'Named zones say what the number means, also to people who do not see the colours.', 'Названі зони пояснюють число й тим, хто не розрізняє кольорів.',
+    `<um-gauge label="Server load" value="74" unit="%" target="80" target-label="Add a server"
+  zones='[{"from":0,"to":60,"label":"Normal"},{"from":60,"to":85,"label":"High"},{"from":85,"to":100,"label":"Critical"}]'></um-gauge>`,
+    'Fill a page with gauges to compare them', 'Заповнювати сторінку шкалами для порівняння',
+    'Angles are hard to compare, and each gauge takes much space. Use BarChart.', 'Кути важко порівнювати, а кожна шкала займає багато місця. Краще BarChart.',
+    `<um-gauge label="Law" value="74"></um-gauge>
+<um-gauge label="Medicine" value="68"></um-gauge>
+<um-gauge label="History" value="81"></um-gauge>`,
+  ),
+
+  'funnel-chart': pair(
+    'Show how many people reach each step', 'Показуйте, скільки людей доходить до кожного кроку',
+    'The steps follow each other, so each one holds a part of the step before.', 'Кроки йдуть один за одним, тож кожен містить частину попереднього.',
+    `<um-funnel-chart label="Admission" description="People, autumn intake"
+  stages='[{"label":"Opened the page","value":4200},{"label":"Applied","value":1680},{"label":"Enrolled","value":630}]'></um-funnel-chart>`,
+    'Show groups that do not follow each other', 'Показувати групи, які не йдуть одна за одною',
+    'Nobody moves from one faculty to the next, so “40% of the step before” is nonsense.', 'Ніхто не переходить з факультету на факультет, тож «40% від попереднього кроку» не має сенсу.',
+    `<um-funnel-chart label="Students by faculty" stages='[{"label":"Medicine","value":610},{"label":"Law","value":420}]'></um-funnel-chart>`,
+  ),
+
+  treemap: pair(
+    'Show many parts of a whole in groups', 'Показуйте багато частин цілого за групами',
+    'The area of a tile is its share, and the groups stay together.', 'Площа плитки показує частку, а групи лишаються разом.',
+    `<um-treemap label="Faculty budget" description="Thousands of hryvnias"
+  items='[{"label":"Engineering","children":[{"label":"Computers","value":420},{"label":"Labs","value":210}]},{"label":"Research","children":[{"label":"Library","value":260}]}]'></um-treemap>`,
+    'Compare parts of almost the same size', 'Порівнювати майже однакові частини',
+    'Tiles of different shapes hide small differences. Bars show them.', 'Плитки різної форми приховують малу різницю. Стовпці її покажуть.',
+    `<um-treemap label="Average grade" items='[{"label":"Algorithms","value":4.2},{"label":"Physics","value":4.1}]'></um-treemap>`,
+  ),
+
+  'live-chart': pair(
+    'Keep a fixed number of samples and let people pause', 'Тримайте сталу кількість вимірів і дозвольте паузу',
+    'New samples push old ones out, the axis stays calm, and the pause gives time to read.', 'Нові виміри витісняють старі, вісь не стрибає, а пауза дає час прочитати.',
+    `import { LiveChartBuffer } from '@umstack/core'
+
+const buffer = new LiveChartBuffer([{ name: 'Response time' }], { windowSize: 30 })
+chart.addEventListener('um-paused-change', event => event.detail.paused ? buffer.pause() : buffer.resume())
+source.onmessage = ({ data }) => {
+  const { time, value, at } = JSON.parse(data)
+  buffer.push(time, [value], at)
+  const { categories, series } = buffer.snapshot()
+  chart.categories = categories
+  chart.series = series
+}`,
+    'Add every sample to a growing list', 'Додавати кожен вимір до списку, який росте',
+    'After an hour the points cannot be told apart, and the page gets slower.', 'За годину точки зіллються, а сторінка сповільниться.',
+    `source.onmessage = ({ data }) => {
+  const { time, value } = JSON.parse(data)
+  chart.categories = [...chart.categories, time]
+  values.push(value)
+  chart.series = [{ name: 'Response time', values }]
+}`,
+  ),
+
+  'interactive-chart': pair(
+    'Use it when people look at details or need the data', 'Використовуйте, коли людям потрібні деталі або самі дані',
+    'A long period can be zoomed, and the CSV saves the numbers behind the picture.', 'Довгий період можна збільшити, а CSV зберігає числа, з яких побудовано графік.',
+    `<um-interactive-chart type="bar" label="Applications by month" locale="uk" zoomable exportable
+  categories='["January","February","March","April","May","June","July","August"]'
+  series='[{"name":"Applications","values":[120,135,160,210,280,420,610,540]}]'></um-interactive-chart>`,
+    'Use it for a small picture without controls', 'Використовувати для малого графіка без керування',
+    'The page loads the code for zoom and export, but nobody can use it. BarChart is enough.', 'Сторінка завантажить код масштабування й експорту, яким ніхто не скористається. Досить BarChart.',
+    `<um-interactive-chart type="bar" label="Applications" categories='["June","July"]' series='[{"name":"Applications","values":[420,610]}]'></um-interactive-chart>`,
+  ),
+
+  'chart-zoom': pair(
+    'Let the page keep the plain wheel', 'Лишайте звичайне коліщатко сторінці',
+    'ChartZoomController zooms only with Ctrl or ⌘, two fingers, or keys, so people can scroll past the chart.', 'ChartZoomController масштабує лише з Ctrl чи ⌘, двома пальцями або клавішами, тож сторінку можна прокрутити далі.',
+    `import { ChartZoomController } from '@umstack/core'
+
+const controller = new ChartZoomController(plot, viewport => draw(viewport), { axis: 'x', maxScale: 8 })
+// When the chart leaves the page:
+controller.dispose()`,
+    'Take every turn of the wheel', 'Перехоплювати кожен рух коліщатка',
+    'The page stops as soon as the pointer is over the chart, and the keyboard cannot zoom at all.', 'Сторінка зупиняється, щойно вказівник потрапить на графік, а з клавіатури масштабувати не можна.',
+    `plot.addEventListener('wheel', event => {
+  event.preventDefault()
+  scale *= event.deltaY < 0 ? 1.1 : 0.9
+  draw(scale)
+})`,
+  ),
+
+  'chart-export': pair(
+    'Save raw numbers in the format of the reader', 'Зберігайте самі числа у форматі читача',
+    'The locale sets the decimal and list separators, and text that looks like a formula is made safe.', 'Локаль задає роздільники дробу й списку, а текст, схожий на формулу, знешкоджується.',
+    `import { downloadChartCsv } from '@umstack/core'
+
+downloadChartCsv(
+  { columns: ['Group', 'Average'], rows: [['CS-21', 86.5], ['CS-22', 79.25]] },
+  'averages.csv',
+  { locale: 'uk' },
+)`,
+    'Join the texts of the page with commas', 'З’єднувати комами тексти зі сторінки',
+    '“1,680” becomes two cells, and a name that starts with “=” runs as a formula.', '«1,680» стане двома клітинками, а назва, що починається з «=», виконається як формула.',
+    `const csv = rows.map(row => [row.name, row.valueText].join(',')).join('\\n')
+link.href = 'data:text/csv,' + encodeURIComponent(csv)`,
+  ),
+
   'chat-message': pair(
     'Keep messages in one list with an author and a time', 'Тримайте повідомлення в одному списку з автором і часом',
     'The list scrolls to new messages and announces a finished answer once.', 'Список прокручується до нових повідомлень і один раз повідомляє про готову відповідь.',

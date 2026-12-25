@@ -51,6 +51,8 @@ const notOffered = {
   hooks: 'functions, not a component',
   toggle: 'the same element as ToggleButton',
   counter: 'NumberInput with other settings',
+  'chart-zoom': 'functions behind the zoomable charts',
+  'chart-export': 'functions behind the exportable charts',
 }
 
 test('every component of the catalog can be reached, so a new one cannot be forgotten', () => {

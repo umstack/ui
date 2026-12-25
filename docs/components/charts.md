@@ -83,9 +83,44 @@ A sparkline is one image named with its label and a summary (count, extremes, fi
 - Give rows that readers compare the same `min` and `max`.
 - CSS sizes it: set `--sparkline-width` (6rem) and `--sparkline-height` (1.5rem) on it or on a parent. It draws the same on a server and in the browser.
 
+## Histogram, scatter chart, gauge, funnel, tree map, and live chart
+
+Each of these has its own subpath, such as `./histogram`, and its own stylesheet, so a page loads only the charts it shows.
+
+| Component | Main options | Good to know |
+| --- | --- | --- |
+| `Histogram` | `values`, `bins`, `binEdges`, `density` | Values outside your own `binEdges` are not drawn; the summary counts them. |
+| `ScatterChart` | `series` with `{ x, y, size?, label? }` | Every series has its own marker. A point that covers others says how many. |
+| `Gauge` | `value`, `min`, `max`, `target`, `zones` | Contains a native `<meter>`. Zones have a texture and a name, not only a color. |
+| `FunnelChart` | `stages` | Shows the share of the first stage and of the stage before. |
+| `Treemap` | `items`, one level of `children` | Zero and missing items stay in the data table. |
+| `LiveChart` | `categories`, `series`, `windowSize`, `paused` | The value axis grows at once and shrinks slowly, so the lines do not jump. |
+
+`LiveChartBuffer` from `@umstack/core` keeps the last samples and holds new ones while the chart is paused. When samples can arrive late or twice, pass their time as the third argument of `push`. Leave `paused` out to let the chart keep the pause itself. If you set it, change it in `onPausedChange`, because the button only asks for the change.
+
+## Zoom, move, and export
+
+`Histogram`, `ScatterChart`, `Treemap`, and `LiveChart` accept `zoomable`, and all of the six accept `exportable`.
+
+For a line, bar, area, combo, or donut chart, use `InteractiveChart` with its `type`. It takes the options of those charts. They stay without zoom and export, so they load less code. A donut and a gauge do not zoom, because all of their parts are visible at once. Heatmaps, sparklines, and small multiples have neither.
+
+| Input | Result |
+| --- | --- |
+| Ctrl or ⌘ and the wheel, or a two-finger pinch | Zoom around that place |
+| `+`, `-`, `0` while the chart has the focus | Zoom in, zoom out, whole chart |
+| Drag, or Shift and an arrow key | Move a zoomed chart |
+| Wheel alone, or one finger | Scroll the page, as elsewhere |
+| Arrow keys | Read the next value; a zoomed chart moves along |
+
+Every action also has a button. Zoom along categories keeps the value axis, so heights stay comparable. The data table, the legend, and the CSV file always hold the whole chart.
+
+- **SVG and PNG** contain the title, the legend, and the colors of the current theme. Fonts are named, not embedded.
+- **CSV** holds the raw numbers. `locale` sets the separators: a decimal point and `,` by default, a decimal comma and `;` for `uk`. Set it, because a spreadsheet in Ukrainian reads `1.5` as a date or text. Text that a spreadsheet would run as a formula gets a leading `'`.
+- `onExport(format, filename)` tells you that a file was saved (`um-export` in Web, `(chartExport)` in Angular). When saving fails, the chart shows a message.
+
 ## Contributor notes: adding a chart type
 
-Future chart groups (scatter, histogram, gauge, funnel, treemap, zoom, export) extend the same `ChartView` + `ChartController` + `@umstack/core/css/chart` pipeline instead of starting a second system:
+A chart with categories and a value axis returns a `ChartView` and uses `ChartController`. A chart of another shape, or one with zoom, export, or pause, returns a `ChartShapeView` and uses `ChartShapeController` with `chartToolbar`. Both share these parts:
 
 - **Composable primitives in `packages/core/src/chart.ts`** (re-exported from `@umstack/core` where public):
   - `chartTicks(min, max, target)` and `createValueScale(options)` compute rounded ticks, truncated labels, and finite overflow-safe `y(value)` projections (including shared `explicitMin`/`explicitMax` and `fixedPercent`).
@@ -95,7 +130,7 @@ Future chart groups (scatter, histogram, gauge, funnel, treemap, zoom, export) e
   - `sharedChartDomain(panels, options)` computes unified bounds across panels.
   - `chartIdentities(colors)`, `ChartTextures`, `markerPath(shape, x, y, radius)`, `categoryAxis`, `numberFormats`, `frame`, `resolveLabels`, `safeId`, and `emptyPoint` provide shared identity, formatting, and frame plumbing.
 - **Rendering contract**: `ChartFrame` in all seven adapters renders any `ChartView` automatically—adding a new `ChartMark['kind']` only requires adding CSS rules (including `@media (forced-colors: active)`) in `packages/core/src/css/chart.css`.
-- **Zoom and export hooks**: because every chart emits a pure `ChartView` (with `width`, `height`, `patterns`, `grid`, `marks`, `axis`, `table`), zoom can wrap/slice the data or scale bounds passed into the view function, and SVG/PNG/CSV export can serialize `ChartView` directly without touching framework internals.
+- **Zoom and export**: `interactiveChartView` draws a slice of the categories with an existing view function and keeps its value axis. `ChartView.plot` tells it where the plot is. A new cartesian type needs one more `case` there.
 
 ## Accessibility
 
@@ -117,7 +152,7 @@ The plot is always left to right, also in a right-to-left page, so the arrow key
 
 | Adapter | Server rendering |
 | --- | --- |
-| React, Vue | Tested, including hydration without a mismatch (including AreaChart, ComboChart, SmallMultiples, stacked bars, annotations, and period comparison). |
+| React, Vue | Tested, including hydration without a mismatch (including AreaChart, ComboChart, SmallMultiples, stacked bars, annotations, period comparison, and the shape charts). |
 | Remix | Tested: the server and client draw the same paths. |
 | Svelte | Works from the packaged source; hydration has no test. |
 | Solid | The published build targets the browser, so no `@umstack/solid` component renders on a server. |
