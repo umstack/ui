@@ -44,6 +44,11 @@ describe('CSV for spreadsheets', () => {
     expect(cell('x\t@SUM(A1)', ',')).toBe('"x\t\'@SUM(A1)"')
     expect(cell('x\n=1+1', ';')).toBe('"x\n\'=1+1"')
     expect(cell('x;-2+3', ',')).toBe("x;'-2+3")
+    // The separator closest to the formula decides, also right behind the delimiter of the file.
+    expect(cell('x,\n=1+1', ',')).toBe('"x,\n\'=1+1"')
+    expect(cell('x,\t=1+1', ',')).toBe('"x,\t\'=1+1"')
+    expect(cell('x;\r\n=1+1', ';')).toBe('"x;\r\n\'=1+1"')
+    expect(cell('x;\u0001=1+1', ',')).toBe("x;\u0001'=1+1")
     // Ordinary text and numbers stay as they are.
     expect(cell('A; B, C', ',')).toBe('"A; B, C"')
     expect(cell('Low; -5', ',')).toBe('Low; -5')
