@@ -388,7 +388,7 @@ export const plMessages: SlavicLocalizedMessages = {
   'naturalDate.accepted': 'Ustawiono datę {formatted}',
   'naturalDate.cleared': 'Wyczyszczono datę',
   'naturalDate.required': 'Wpisz datę.',
-  'naturalDate.invalid': 'Nie rozpoznano daty. Spróbuj „tomorrow”, „15 Jan” lub „2026-01-15”.',
+  'naturalDate.invalid': 'Nie rozpoznano daty. Spróbuj „jutro”, „15 stycznia” lub „2026-01-15”.',
   'naturalDate.beforeMin': 'Data nie może być wcześniejsza niż {min}.',
   'naturalDate.afterMax': 'Data nie może być późniejsza niż {max}.',
   'naturalDate.unavailable': 'Ta data jest niedostępna.',

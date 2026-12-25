@@ -298,7 +298,7 @@ export const esMessages: LocalizedMessages = {
   'naturalDate.accepted': 'Fecha establecida en {formatted}',
   'naturalDate.cleared': 'Fecha borrada',
   'naturalDate.required': 'Introduce una fecha.',
-  'naturalDate.invalid': 'No se pudo entender esta fecha. Prueba con "tomorrow", "15 Jan" o "2026-01-15".',
+  'naturalDate.invalid': 'No se pudo entender esta fecha. Prueba con "mañana", "15 de enero" o "2026-01-15".',
   'naturalDate.beforeMin': 'La fecha debe ser el {min} o posterior.',
   'naturalDate.afterMax': 'La fecha debe ser el {max} o anterior.',
   'naturalDate.unavailable': 'Esta fecha no está disponible.',

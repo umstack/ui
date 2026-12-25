@@ -75,7 +75,7 @@ It understands, in Ukrainian and English:
 - `15 січня`, `15 січня 2027 року`, `Jan 15, 2027`;
 - `2027-01-15`, `15.01.2027`, and `15/01/2027` in the order of `locale`. The other order is used only when a number is too large for a month.
 
-Polish and German day words, weekdays, and month names work too. A date that does not exist, a two-digit year, and a lone number are refused instead of guessed.
+Polish and German day words, weekdays, and month names work too. In any other language the field understands the names that the browser has for the language of the page, so it reads every date it shows: `demain`, `lundi`, `15 de enero de 2027`, `١٥ يناير`. A date that does not exist, a two-digit year, and a lone number are refused instead of guessed.
 
 A date without a year belongs to the current year, also when it has passed. Set `preferFuture` for deadlines and bookings: `15 січня` typed in December is then next January, and `29 лютого` is in the next leap year. "Today" comes from the clock of the device; pass `referenceDate` when it must come from elsewhere.
 

@@ -299,7 +299,7 @@ export const deMessages: LocalizedMessages = {
   'naturalDate.accepted': 'Datum auf {formatted} gesetzt',
   'naturalDate.cleared': 'Datum gelöscht',
   'naturalDate.required': 'Bitte ein Datum eingeben.',
-  'naturalDate.invalid': 'Datum nicht erkannt. Versuchen Sie „tomorrow“, „15 Jan“ oder „2026-01-15“.',
+  'naturalDate.invalid': 'Datum nicht erkannt. Versuchen Sie „morgen“, „15. Januar“ oder „2026-01-15“.',
   'naturalDate.beforeMin': 'Das Datum muss am oder nach dem {min} liegen.',
   'naturalDate.afterMax': 'Das Datum muss am oder vor dem {max} liegen.',
   'naturalDate.unavailable': 'Dieses Datum ist nicht verfügbar.',

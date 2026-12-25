@@ -170,7 +170,7 @@ function getNumberSymbols(locale: string): NumberSymbols {
 }
 
 /** Convert any Unicode decimal digit (such as Arabic-Indic `٣` or Persian `۳`) into an ASCII digit `'0'`–`'9'`. */
-function toAsciiDigit(char: string): string {
+export function toAsciiDigit(char: string): string {
   let code = char.codePointAt(0)!
   let digit = 0
   while (digit < 9 && /\p{Nd}/u.test(String.fromCodePoint(code - 1))) {
