@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte'
   import { SeatMapController } from '@umstack/core'
   import type { SeatMapOptions } from '@umstack/core'
   import type { SeatMapProps } from './seat-map.js'
+  import { useView } from './use-view.svelte.js'
+  import ViewContent from './ViewContent.svelte'
   import '@umstack/core/css/seat-map'
 
   let {
@@ -12,22 +13,12 @@
   }: SeatMapProps = $props()
 
   let root: HTMLElement
-  let controller: SeatMapController | undefined
   const options: SeatMapOptions = $derived({
     items, zones, mode, label, stageLabel, selectionMode, selectedIds, defaultSelectedIds,
     maxSelected, name, required, disabled, readOnly, errorMessage, showLegend, showZoom, labels,
     onSelectionChange, onItemAction,
   })
-
-  // The first content, for server rendering. It stays the same, so later updates leave the elements to the controller.
-  const server = untrack(() => new SeatMapController(null, () => options).server())
-
-  onMount(() => {
-    controller = new SeatMapController(root, () => options)
-    controller.connect()
-    return () => controller?.disconnect()
-  })
-  $effect(() => { options; untrack(() => controller?.sync()) })
+  const view = useView(() => root, () => options, SeatMapController)
 </script>
 
-<section {...server.attributes} aria-label={label} {...rest} bind:this={root} class={['seat-map', className]}>{@html server.html}</section>
+<section aria-label={label} {...rest} {...view.attributes} bind:this={root} class={['seat-map', className]}><ViewContent nodes={view.children} /></section>
