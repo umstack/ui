@@ -200,3 +200,34 @@ describe('core component search integration (664-666)', () => {
     expect(state.view.entries.map(country => country.code)).toEqual(['UA'])
   })
 })
+
+describe('wrong keyboard layout does not add surprising matches', () => {
+  it('ignores punctuation, numbers and very short queries', () => {
+    for (const query of ['.', ',', ';', '[', '1.', '...', 'a', 'in', 'on', 'щт']) {
+      expect(alternateSearchText(query), query).toBeUndefined()
+    }
+    expect(searchMatches('Юлія', '.')).toBe(false)
+    expect(searchMatches('Штраф', 'in')).toBe(false)
+    expect(autocompleteContains('Футбол', 'a')).toBe(false)
+    expect(commandMatches({ value: 'x', label: 'Штраф' }, 'in')).toBe(false)
+  })
+
+  it('keeps every item for a query that is only an apostrophe', () => {
+    const items = [{ value: 'a', label: 'Анна' }, { value: 'b', label: 'Євген' }]
+    const state = new AutocompleteState({ items })
+    state.input("'")
+    expect(state.filteredItems).toHaveLength(2)
+    const tree = new TreeSelectState('ts', { items, searchable: true })
+    tree.setOpen(true)
+    tree.search("'")
+    expect(tree.tree.rows).toHaveLength(2)
+  })
+
+  it('counts a query of several short words as a whole', () => {
+    expect(commandMatches({ value: 'x', label: 'Я на роботі' }, 'z yf')).toBe(true)
+    const tree = new TreeSelectState('ts', { items: [{ value: 'x', label: 'Я на роботі' }], searchable: true })
+    tree.setOpen(true)
+    tree.search('z yf')
+    expect(tree.tree.matchedKeys).toEqual(['x'])
+  })
+})

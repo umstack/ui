@@ -74,22 +74,38 @@ export function foldSearchText(value: string, locale?: string): string {
     .replaceAll('ґ', 'г')
 }
 
+/** Shorter conversions match by chance: "in" is "шт", and a dot is "ю". */
+const minConvertedKeys = 3
+const anyLetter = /\p{L}/u
+
 /**
  * Folded version of `query` converted to the opposite English/Ukrainian keyboard layout.
- * Returns `undefined` when conversion produces no change from the raw folded query.
+ * Returns `undefined` for a query without letters or with fewer than three keys that differ between the
+ * layouts, so numbers, punctuation and one or two typed letters never match other text by chance.
  */
 export function alternateSearchText(query: string, locale?: string): string | undefined {
-  if (!query) return undefined
-  const converted = convertKeyboardLayout(query, 'auto')
-  if (converted === query) return undefined
-  const folded = foldSearchText(converted, locale)
-  if (!folded || folded === foldSearchText(query, locale)) return undefined
-  return folded
+  if (!anyLetter.test(query)) return undefined
+  const typed = [...query]
+  const converted = [...convertKeyboardLayout(query)]
+  if (converted.filter((key, index) => key !== typed[index]).length < minConvertedKeys) return undefined
+  return foldSearchText(converted.join(''), locale) || undefined
+}
+
+/**
+ * The words of `query`, each as typed and as typed on the other keyboard layout, for searches that match
+ * word by word. Returns `undefined` when `alternateSearchText` does.
+ */
+export function alternateSearchWords(query: string, locale?: string): string[][] | undefined {
+  if (alternateSearchText(query, locale) === undefined) return undefined
+  return query.trim().split(/\s+/)
+    .map(word => [...new Set([foldSearchText(word, locale), foldSearchText(convertKeyboardLayout(word), locale)])].filter(Boolean))
+    .filter(words => words.length > 0)
 }
 
 /**
  * Checks whether `text` matches `query` using case, accent, apostrophe, and optional EN<->UK
- * keyboard-layout folding. Direct matches are checked first so normal text behavior stays unchanged.
+ * keyboard-layout folding. When you filter a list, use the other layout only if no item matches directly:
+ * see `alternateSearchText`.
  */
 export function searchMatches(text: string, query: string, options: SearchMatchOptions = {}): boolean {
   const { locale, keyboardLayout = true } = options

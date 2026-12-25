@@ -115,13 +115,12 @@ export class AutocompleteState {
     const { filter, locale } = this.options
     if (filter) return this.currentItems.filter(item => filter.call(this.options, item.textValue ?? item.label, query))
     const normalizedQuery = foldSearchText(query, locale)
-    const direct = normalizedQuery
-      ? this.currentItems.filter(item => foldSearchText(item.textValue ?? item.label, locale).includes(normalizedQuery))
-      : []
+    const matching = (wanted: string) =>
+      this.currentItems.filter(item => foldSearchText(item.textValue ?? item.label, locale).includes(wanted))
+    const direct = matching(normalizedQuery)
     if (direct.length) return direct
     const alternate = alternateSearchText(query, locale)
-    if (!alternate) return normalizedQuery ? direct : this.currentItems
-    return this.currentItems.filter(item => foldSearchText(item.textValue ?? item.label, locale).includes(alternate))
+    return alternate ? matching(alternate) : direct
   }
   get filteredItems() {
     const filtered = this.getFiltered()

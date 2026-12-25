@@ -304,6 +304,7 @@ export type {
 } from './file-viewer.js'
 export {
   alternateSearchText,
+  alternateSearchWords,
   convertKeyboardLayout,
   foldSearchText,
   normalizeApostrophes,

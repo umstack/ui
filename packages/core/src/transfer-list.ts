@@ -436,14 +436,12 @@ export class TransferListState {
     if (this.options.searchable === false) return items
     const raw = this.queries[side].trim()
     if (!raw) return items
-    const query = foldSearchText(raw)
-    const direct = query
-      ? items.filter(item => foldSearchText(`${item.label}\n${item.description ?? ''}`).includes(query))
-      : []
+    const matching = (wanted: string) =>
+      items.filter(item => foldSearchText(`${item.label}\n${item.description ?? ''}`).includes(wanted))
+    const direct = matching(foldSearchText(raw))
     if (direct.length) return direct
     const alternate = alternateSearchText(raw)
-    if (!alternate) return query ? direct : items
-    return items.filter(item => foldSearchText(`${item.label}\n${item.description ?? ''}`).includes(alternate))
+    return alternate ? matching(alternate) : direct
   }
 
   private selectable(value: string) {

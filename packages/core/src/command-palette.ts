@@ -1,6 +1,6 @@
 import { DialogController } from './dialog.js'
 import { bindHotkey, describeHotkey } from './hotkey.js'
-import { alternateSearchText, foldSearchText } from './search-text.js'
+import { alternateSearchWords, foldSearchText } from './search-text.js'
 
 export interface CommandItem {
   /** Unique key, passed to `onAction`. */
@@ -82,23 +82,8 @@ export interface CommandPaletteElements {
   list: HTMLElement
 }
 
-const queryWords = (query: string, locale?: string) => foldSearchText(query, locale).split(/\s+/).filter(Boolean)
-
-function alternateQueryWords(query: string, locale?: string): string[][] | undefined {
-  const rawWords = query.trim().split(/\s+/).filter(Boolean)
-  if (!rawWords.length) return undefined
-  let changed = false
-  const variants = rawWords.map(raw => {
-    const folded = foldSearchText(raw, locale)
-    const alt = alternateSearchText(raw, locale)
-    if (alt) {
-      changed = true
-      return folded ? [folded, alt] : [alt]
-    }
-    return folded ? [folded] : []
-  }).filter(group => group.length > 0)
-  return changed && variants.length ? variants : undefined
-}
+const queryWords = (query: string, locale?: string) =>
+  foldSearchText(query, locale).split(/\s+/).filter(Boolean).map(word => [word])
 
 /** 3 for a match at the start of the text, 2 at the start of a word, 1 inside a word, 0 for none. */
 function matchPosition(text: string, word: string): number {
@@ -111,36 +96,17 @@ function matchPosition(text: string, word: string): number {
   return best
 }
 
-/** Every word must match somewhere. Labels outrank keywords, which outrank descriptions. */
-function scoreCommand(item: CommandItem, words: readonly string[], locale?: string): number {
+/** Every word must match somewhere, in one of its spellings. Labels outrank keywords, which outrank descriptions. */
+function scoreCommand(item: CommandItem, words: readonly (readonly string[])[], locale?: string): number {
   const fields: [weight: number, text: string][] = [
     [6, foldSearchText(item.label, locale)],
     ...(item.keywords ?? []).map((keyword): [number, string] => [3, foldSearchText(keyword, locale)]),
     [0, foldSearchText(item.description ?? '', locale)],
   ]
   let total = 0
-  for (const word of words) {
+  for (const spellings of words) {
     let best = 0
-    for (const [weight, text] of fields) {
-      const position = matchPosition(text, word)
-      if (position) best = Math.max(best, weight + position)
-    }
-    if (!best) return 0
-    total += best
-  }
-  return total
-}
-
-function scoreCommandVariants(item: CommandItem, wordVariants: readonly (readonly string[])[], locale?: string): number {
-  const fields: [weight: number, text: string][] = [
-    [6, foldSearchText(item.label, locale)],
-    ...(item.keywords ?? []).map((keyword): [number, string] => [3, foldSearchText(keyword, locale)]),
-    [0, foldSearchText(item.description ?? '', locale)],
-  ]
-  let total = 0
-  for (const variants of wordVariants) {
-    let best = 0
-    for (const word of variants) {
+    for (const word of spellings) {
       for (const [weight, text] of fields) {
         const position = matchPosition(text, word)
         if (position) best = Math.max(best, weight + position)
@@ -154,12 +120,10 @@ function scoreCommandVariants(item: CommandItem, wordVariants: readonly (readonl
 
 /** The palette's own matching, for a custom `filter` that treats only some commands differently. */
 export function commandMatches(item: CommandItem, query: string, locale?: string): boolean {
-  if (!query.trim()) return true
   const words = queryWords(query, locale)
-  if (words.length && scoreCommand(item, words, locale) > 0) return true
-  const variants = alternateQueryWords(query, locale)
-  if (variants) return scoreCommandVariants(item, variants, locale) > 0
-  return !words.length
+  if (!words.length || scoreCommand(item, words, locale) > 0) return true
+  const alternate = alternateSearchWords(query, locale)
+  return !!alternate && scoreCommand(item, alternate, locale) > 0
 }
 
 function filterCommands(options: CommandPaletteOptions, query: string): CommandItem[] {
@@ -168,20 +132,17 @@ function filterCommands(options: CommandPaletteOptions, query: string): CommandI
   if (filter === false || !query.trim()) return items
   if (filter) return items.filter(item => filter(item, query))
   const words = queryWords(query, locale)
+  if (!words.length) return items
   // Stable sort: equally good matches keep the order the application chose.
-  const direct = words.length
-    ? items.map(item => ({ item, score: scoreCommand(item, words, locale) }))
-        .filter(({ score }) => score > 0)
-        .sort((a, b) => b.score - a.score)
-        .map(({ item }) => item)
-    : []
-  if (direct.length) return direct
-  const variants = alternateQueryWords(query, locale)
-  if (!variants) return words.length ? direct : items
-  return items.map(item => ({ item, score: scoreCommandVariants(item, variants, locale) }))
+  const ranked = (wanted: readonly (readonly string[])[]) => items
+    .map(item => ({ item, score: scoreCommand(item, wanted, locale) }))
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score)
     .map(({ item }) => item)
+  const direct = ranked(words)
+  if (direct.length) return direct
+  const alternate = alternateSearchWords(query, locale)
+  return alternate ? ranked(alternate) : direct
 }
 
 interface CachedView {
