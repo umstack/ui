@@ -286,7 +286,7 @@ export function iconsPreview(container: HTMLElement) {
 
   const searchInput = el('input', {
     type: 'search',
-    placeholder: 'Filter 34 icons…',
+    placeholder: `Filter ${allIcons.length} icons…`,
     'aria-label': 'Filter icons',
     style: 'padding:0.4rem 0.7rem;border:1px solid var(--um-divider);border-radius:var(--um-radius-small);background:var(--um-content1);color:var(--um-foreground);',
     onInput: (event: Event) => {
@@ -346,7 +346,7 @@ export function iconsPreview(container: HTMLElement) {
       react: `import { ${sym} } from '@umstack/icons'\nimport { UmIcon } from '@umstack/icons/react'\n<UmIcon icon={${sym}} size={${size}} />`,
       vue: `import { ${sym} } from '@umstack/icons'\nimport { UmIcon } from '@umstack/icons/vue'\n// <UmIcon :icon="${sym}" :size="${size}" />`,
       remix: `import { ${sym} } from '@umstack/icons'\nimport { UmIcon } from '@umstack/icons/remix'\n<UmIcon icon={${sym}} size={${size}} />`,
-      svelte: `import { ${sym} } from '@umstack/icons'\nimport { umIcon } from '@umstack/icons/svelte'\n// <span use:umIcon={{ icon: ${sym}, size: ${size} }}></span>`,
+      svelte: `import { ${sym} } from '@umstack/icons'\nimport { umIcon } from '@umstack/icons/svelte'\n// <span {@attach umIcon({ icon: ${sym}, size: ${size} })}></span>`,
       solid: `import { ${sym} } from '@umstack/icons'\nimport { UmIcon } from '@umstack/icons/solid'\n<UmIcon icon={${sym}} size={${size}} />`,
       angular: `import { ${sym} } from '@umstack/icons'\nimport { mountUmIcon } from '@umstack/icons/angular'\nmountUmIcon(hostEl, ${sym}, { size: ${size} })`,
     }
@@ -377,8 +377,16 @@ export function iconsPreview(container: HTMLElement) {
   toolbar.append(searchInput, fwSelect, sizeRange, rtlBtn)
   updateSnippet(iconCheck)
   renderGrid()
-  root.append(toolbar, snippet, status, grid)
+  const remixDemo = el('div')
+  root.append(toolbar, snippet, status, grid, el('h3', { className: 'showcase__label' }, 'Remix'), remixDemo)
   container.replaceChildren(root)
+
+  let disposed = false
+  let dispose: (() => void) | undefined
+  void import('./remix-icons').then(({ mountRemixIcons }) => {
+    if (!disposed) dispose = mountRemixIcons(remixDemo)
+  })
+  return () => { disposed = true; dispose?.() }
 }
 
 /** Item 676: Swift (SwiftUI) and Kotlin (Jetpack Compose) design token export viewer. */

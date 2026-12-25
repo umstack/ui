@@ -180,3 +180,54 @@ test('validates runtime customer JSON and previews/applies Figma token diffs (67
   button('Apply Figma changes').click()
   assert.equal(pane('light').style.getPropertyValue('--um-radius-medium'), '16px')
 })
+
+test('a customer theme lies over the draft, replaces the previous customer and can be removed', () => {
+  open()
+  const apply = theme => {
+    main.querySelector('textarea[aria-label="Customer theme JSON"]').value = JSON.stringify(theme)
+    button('Validate and apply').click()
+  }
+  const token = (scheme, name) => pane(scheme).style.getPropertyValue(`--um-${name}`)
+  type(control('Colour, Primary, Light'), '#123456', 'input')
+  const css = main.querySelector('pre code').textContent
+
+  apply({ id: 'first', light: { primary: '#aa0000', secondary: '#00aa00' }, density: 'compact', textSize: 'lg' })
+  assert.equal(token('light', 'secondary'), '#00aa00')
+  assert.equal(pane('light').getAttribute('data-density'), 'compact')
+  assert.equal(pane('dark').getAttribute('data-text-size'), 'lg')
+  assert.equal(window.localStorage.getItem('umstack.playground.text-size'), null)
+
+  apply({ id: 'second', light: { primary: '#0000bb' } })
+  assert.equal(token('light', 'primary'), '#0000bb')
+  assert.equal(token('light', 'secondary'), '')
+  assert.equal(pane('light').hasAttribute('data-density'), false)
+
+  button('Remove customer theme').click()
+  assert.equal(token('light', 'primary'), '#123456')
+  assert.equal(pane('light').hasAttribute('data-tenant'), false)
+  assert.equal(main.querySelector('pre code').textContent, css)
+})
+
+test('editing your own theme ends the customer preview, so the edit is visible', () => {
+  open()
+  button('Acme FinTech').click()
+  assert.ok(pane('light').hasAttribute('data-tenant'))
+  type(control('Colour, Primary, Light'), '#123456', 'input')
+  assert.equal(pane('light').hasAttribute('data-tenant'), false)
+  assert.equal(pane('light').style.getPropertyValue('--um-primary'), '#123456')
+  assert.match(main.textContent, /The customer theme is removed/)
+})
+
+test('changed Figma text is checked again before it is applied', () => {
+  open()
+  button('Preview diff').click()
+  const area = main.querySelector('textarea[aria-label="Figma light.tokens.json"]')
+  const tokens = JSON.parse(area.value)
+  tokens.dimension['radius-medium'].$value.value = 20
+  // The page has no control for speeds, so it must not say it applied this one.
+  tokens.duration = { 'motion-fast': { $type: 'duration', $value: { value: 0.2, unit: 's' } } }
+  type(area, JSON.stringify(tokens), 'input')
+  button('Apply Figma changes').click()
+  assert.equal(pane('light').style.getPropertyValue('--um-radius-medium'), '20px')
+  assert.match(main.textContent, /Applied 2 token changes from Figma. Not editable on this page: 1/)
+})

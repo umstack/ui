@@ -18,6 +18,8 @@ import { TransferList } from '@umstack/react/transfer-list'
 import { Kanban, moveKanbanCard } from '@umstack/react/kanban'
 import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
 import { NavLink } from '@umstack/react/nav-link'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/react'
 import { Calendar } from '@umstack/react/calendar'
 import { ColorPicker } from '@umstack/react/color-picker'
 import { MaskedInput } from '@umstack/react/masked-input'
@@ -106,6 +108,18 @@ const fabStageStyle: CSSProperties = {
   padding: '1rem',
   background: 'var(--um-content1, #ffffff)',
   overflow: 'hidden',
+}
+
+function IconsDemo() {
+  const [size, setSize] = useState(20)
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+      <span><UmIcon icon={iconCheck} size={size} /> Saved</span>
+      <UmIcon icon={iconInfo} size={size} label="React information" />
+      <span dir="rtl"><UmIcon icon={iconChevronRight} size={size} /></span>
+      <button type="button" onClick={() => setSize(size === 20 ? 32 : 20)}>Change icon size</button>
+    </div>
+  )
 }
 
 function StackDemo() {
@@ -1087,6 +1101,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'donut-chart': return <DonutChart {...workload} />
     case 'product-tour': return <ProductTourDemo />
     case 'feature-hint': return <FeatureHintDemo />
+    case 'icons': return <IconsDemo />
     case 'sparkline': return <Sparkline {...applications} dataTable />
     case 'heatmap': return <Heatmap {...roomLoad} />
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />

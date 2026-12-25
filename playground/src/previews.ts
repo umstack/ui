@@ -181,7 +181,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   density: densityPreview,
   'motion-tokens': motionTokensPreview,
   'chart-colorblind': chartColorblindPreview,
-  icons: iconsPreview,
+  icons: withCatalogPreview(iconsPreview, 'icons'),
   'native-tokens': nativeTokensPreview,
   'email-styles': emailStylesPreview,
 }

@@ -2,6 +2,8 @@
 import { createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/solid/layout'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/solid'
 import { Timeline, TimelineItem } from '@umstack/solid/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/solid/key-value'
 import { Banner } from '@umstack/solid/banner'
@@ -105,6 +107,18 @@ const fabStageStyle: JSX.CSSProperties = {
   padding: '1rem',
   background: 'var(--um-content1, #ffffff)',
   overflow: 'hidden',
+}
+
+function IconsDemo() {
+  const [size, setSize] = createSignal(20)
+  return (
+    <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+      <span><UmIcon icon={iconCheck} size={size()} /> Saved</span>
+      <UmIcon icon={iconInfo} size={size()} label="Solid information" />
+      <span dir="rtl"><UmIcon icon={iconChevronRight} size={size()} /></span>
+      <button type="button" onClick={() => setSize(size() === 20 ? 32 : 20)}>Change icon size</button>
+    </div>
+  )
 }
 
 function StackDemo() {
@@ -1077,6 +1091,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'donut-chart'}><DonutChart {...workload} /></Match>
       <Match when={props.kind === 'product-tour'}><ProductTourDemo /></Match>
       <Match when={props.kind === 'feature-hint'}><FeatureHintDemo /></Match>
+      <Match when={props.kind === 'icons'}><IconsDemo /></Match>
       <Match when={props.kind === 'sparkline'}><Sparkline {...applications} dataTable /></Match>
       <Match when={props.kind === 'heatmap'}><Heatmap {...roomLoad} /></Match>
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
