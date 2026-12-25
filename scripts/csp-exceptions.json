@@ -77,6 +77,10 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/code-field.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/code.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -131,6 +135,10 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/form-wizard.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/image.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -162,6 +170,10 @@
     },
     "packages/angular/src/listbox.component.ts": {
       "browser": 3,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/markdown-editor.component.ts": {
+      "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/masked-input.component.ts": {
@@ -321,6 +333,10 @@
     },
     "packages/angular/src/tabs.component.ts": {
       "browser": 4,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/text-editor.component.ts": {
+      "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/textarea.component.ts": {

@@ -1,6 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import { isApple } from './hotkey.js'
+import { writeSafeHtml } from './safe-html.js'
 import { matchesShortcut, shortcutText } from './shortcut.js'
 import { escapeHtmlAttr, escapeHtmlText, isExternalHttpUrl, sanitizeEditorUrl } from './text-editor-html.js'
 import { editTextarea, normalizeLineEnds, readTyped, writeTextarea } from './textarea.js'
@@ -602,7 +603,7 @@ export function syncMarkdownEditor(root: HTMLElement, view: MarkdownEditorView, 
   const html = view.previewHtml || `<p class="markdown-editor-empty">${escapeHtmlText(view.labels.emptyPreview)}</p>`
   // Writing the same content again would drop a selection or the focus of a link in it.
   if (state.shownPreview?.element === preview && state.shownPreview.html === html) return
-  preview.innerHTML = html
+  writeSafeHtml(preview, html)
   state.shownPreview = { element: preview, html }
 }
 

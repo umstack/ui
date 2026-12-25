@@ -1,6 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import { isApple } from './hotkey.js'
+import { writeSafeHtml } from './safe-html.js'
 import { matchesShortcut, shortcutText } from './shortcut.js'
 import {
   clampRange,
@@ -665,8 +666,7 @@ function isTidy(surface: HTMLElement): boolean {
 }
 
 function writeSurface(surface: HTMLElement, blocks: readonly RichBlock[]): void {
-  // Safe: `renderRichText` writes only escaped text, allowed elements and checked addresses.
-  surface.innerHTML = renderRichText(blocks) || EMPTY_SURFACE
+  writeSafeHtml(surface, renderRichText(blocks) || EMPTY_SURFACE)
 }
 
 function readActiveFormats(surface: HTMLElement): Record<string, boolean> | undefined {
