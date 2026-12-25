@@ -7,7 +7,7 @@ Date: 2026-12-25
 Implement the accessibility group (items 650–663) with registry-driven automated checks, core accessibility utilities, playground component-page keyboard tables and status tables, browser/visual Playwright specs (written but not run yet), and manual device test scripts with an unfilled results ledger.
 
 - **Core utilities (`@umstack/core`):**
-  - `Announcer` (item 658) now rate-limits polite announcements (`minInterval` default `1000ms`), coalescing rapid bursts into one trailing message while leaving assertive alerts unthrottled by default and supporting `{ immediate: true }` and `clear()`.
+  - `Announcer` (item 658) now supports rate-limiting via `minInterval` and `assertiveMinInterval` (timer-based cooldown coalescing rapid bursts into one trailing message, defaulting to `0` so existing discrete-action contracts like Kanban and TransferList keep their 100ms response) along with `{ immediate: true }` and `clear()`.
   - `normalizeAccessibleText`, `checkLabelInName`, and `labelInNameMatches` (item 656) provide WCAG 2.5.3 visible-label-in-spoken-name checks across Latin and Ukrainian text.
   - `formatErrorMessage` and `checkErrorMessage` (item 659) standardize plain-language errors (what is wrong and how to fix it). `CheckboxGroupState` now uses `"This selection is not valid. Choose a different option."` instead of `"Invalid selection."`.
 - **Centralized exceptions (`docs/accessibility/exceptions.json`):** Every automated check reads exceptions from one file rather than weakening assertions. Legacy error strings pinned by existing tests, 2D-scroll reflow components (`table`, `diff-viewer`, `kanban`), and virtualized row heights are listed there with reasons.

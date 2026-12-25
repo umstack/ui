@@ -12,7 +12,7 @@ afterEach(() => {
 
 describe('Announcer rate limiting', () => {
   it('speaks the first polite message after the standard delay and rate-limits rapid follow-ups', () => {
-    const announcer = new Announcer()
+    const announcer = new Announcer({ minInterval: 1000 })
     announcer.announce('10 results')
     const region = document.querySelector<HTMLElement>('[data-um-announcer="polite"]')!
     expect(region.textContent).toBe('')
@@ -33,6 +33,23 @@ describe('Announcer rate limiting', () => {
     vi.advanceTimersByTime(1)
     expect(region.textContent).toBe('8 results')
 
+    announcer.dispose()
+  })
+
+  it('works with timer-only fake timers (without faking Date)', () => {
+    vi.useRealTimers()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const announcer = new Announcer({ delay: 50, minInterval: 400 })
+    announcer.announce('First')
+    vi.advanceTimersByTime(50)
+    const region = document.querySelector<HTMLElement>('[data-um-announcer="polite"]')!
+    expect(region.textContent).toBe('First')
+    announcer.announce('Second')
+    announcer.announce('Third')
+    vi.advanceTimersByTime(399)
+    expect(region.textContent).toBe('')
+    vi.advanceTimersByTime(1)
+    expect(region.textContent).toBe('Third')
     announcer.dispose()
   })
 

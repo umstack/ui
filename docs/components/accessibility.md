@@ -78,7 +78,7 @@ application descriptions remain attached.
 
 ## Live messages, error copy, and drag alternatives
 
-- **Rate-limited announcements (`Announcer`):** `Announcer` in `@umstack/core` defaults to a `1000ms` minimum interval between polite announcements (`minInterval`) while coalescing rapid bursts so the latest state speaks once the window opens. Assertive alerts remain unthrottled by default (`assertiveMinInterval: 0`), and individual calls can pass `{ immediate: true }`.
+- **Rate-limited announcements (`Announcer`):** `Announcer` in `@umstack/core` accepts `minInterval` and `assertiveMinInterval` options to throttle rapid live-region bursts into a single trailing utterance while preserving immediate 100ms delivery for discrete user actions by default, plus `clear()` and `{ immediate: true }`.
 - **Label in name (`checkLabelInName` / `labelInNameMatches`):** Visible text on interactive controls must appear inside the spoken accessible name so voice-control users can activate controls by reading them aloud.
 - **Plain error messages (`formatErrorMessage` / `checkErrorMessage`):** State what is wrong and how to fix it in plain words. Avoid raw error codes, developer jargon, or bare dead-end labels such as `"Invalid selection."`. `scripts/check-error-messages.mjs` audits built-in core error strings.
 - **Single-pointer alternatives to dragging:** Every component that handles dragging (`Kanban`, `Carousel`, `FileUpload`, `FileViewer`, and `SignaturePad`) provides a single-click button or text alternative. `scripts/check-drag-alternatives.mjs` and `packages/core/src/__tests__/drag-alternatives.test.ts` guard this contract.
