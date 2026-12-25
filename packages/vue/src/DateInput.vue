@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, onUpdated, ref, shallowRef, useAttrs, useId } from 'vue'
-import { DateFieldState, dateSegmentKey, mergeAriaIds, parseDateValue, xIcon } from '@umstack/core'
+import { DateFieldState, dateSegmentKey, mergeAriaIds, parseDateValue, xIcon, isRtl } from '@umstack/core'
 import type { DateSegment, DateSegmentType } from '@umstack/core'
 import type { DateInputProps } from './date-collection-types.js'
 import '@umstack/core/css/date-input'
@@ -52,6 +52,7 @@ const view = computed(() => {
     error,
     description,
     segments,
+    segmentDirection: state.segmentDirection,
     firstEditable,
     fieldName,
     described,
@@ -120,7 +121,7 @@ function onSegmentInput(segment: DateSegment, event: Event) {
 function onSegmentKeydown(segment: DateSegment, event: KeyboardEvent) {
   if (event.altKey || event.ctrlKey || event.metaKey) return
   const input = event.target as HTMLInputElement
-  const rtl = getComputedStyle(input).direction === 'rtl'
+  const rtl = isRtl(input)
   const result = dateSegmentKey(state, segment.type as DateSegmentType, event.key, rtl)
   if (!result.handled) return
   event.preventDefault()
@@ -235,6 +236,7 @@ onUnmounted(() => {
         <div
           class="date-input-segments"
           role="group"
+          :dir="view.segmentDirection"
           :aria-label="ariaLabelledby ? undefined : view.fieldName"
           :aria-labelledby="ariaLabelledby"
         >

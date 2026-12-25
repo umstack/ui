@@ -51,3 +51,6 @@ case because it has no controlled mode.
 
 No browser was run. The browser PDF viewer, scrolling, dragging, zoom position, right-to-left
 layout, dark theme, forced colors, and screen-reader output are unverified.
+
+The screenshot scene `playground/visual/scenes/file-viewer.tsx` has no committed image yet. The
+visual suite fails until someone runs `pnpm test:visual --update -g file-viewer` and reviews it.

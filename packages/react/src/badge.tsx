@@ -53,7 +53,7 @@ export function Badge({
         {...(isOneChar && !dot ? { 'data-one-char': '' } : {})}
         {...(disableAnimation ? { 'data-disable-animation': '' } : {})}
       >
-        {dot ? null : contentStr}
+        {dot ? null : <bdi>{contentStr}</bdi>}
       </span>
     </div>
   )

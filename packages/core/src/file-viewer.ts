@@ -186,17 +186,13 @@ const imageTypes: Readonly<Record<string, string>> = {
   webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', ico: 'image/x-icon', svg: svgType,
   heic: 'image/heic', heif: 'image/heif', tif: 'image/tiff', tiff: 'image/tiff',
 }
-const knownImageTypes = new Set(Object.values(imageTypes))
+const isKnownImage = (type: string) => Object.values(imageTypes).includes(type)
 /** Only some browsers can decode these. */
-const rareImageTypes = new Set(['image/heic', 'image/heif', 'image/tiff'])
-const textExtensions = new Set((
-  'txt text log md markdown csv tsv json jsonl xml html htm xhtml css scss js mjs cjs jsx ts tsx yaml yml toml ini conf '
-  + 'sql sh py java c h cpp cs go rs rb php swift kt vue svelte vtt srt'
-).split(' '))
+const rareImage = /^image\/(?:heic|heif|tiff)$/
+// Literals, not sets built at load time: those would stay in every bundle that uses any core helper.
+const textExtension = /^(?:txt|text|log|md|markdown|csv|tsv|json|jsonl|xml|html|htm|xhtml|css|scss|js|mjs|cjs|jsx|ts|tsx|yaml|yml|toml|ini|conf|sql|sh|py|java|c|h|cpp|cs|go|rs|rb|php|swift|kt|vue|svelte|vtt|srt)$/
 /** Not worth a request only to say that the browser cannot show them. */
-const closedExtensions = new Set((
-  'doc docx xls xlsx ppt pptx odt ods odp rtf epub zip rar 7z gz tar mp3 wav ogg mp4 mov avi mkv webm exe dmg apk iso'
-).split(' '))
+const closedExtension = /^(?:doc|docx|xls|xlsx|ppt|pptx|odt|ods|odp|rtf|epub|zip|rar|7z|gz|tar|mp3|wav|ogg|mp4|mov|avi|mkv|webm|exe|dmg|apk|iso)$/
 
 function mimeType(type: string | null | undefined): string {
   const name = type?.split(';', 1)[0]!.trim().toLowerCase() ?? ''
@@ -206,7 +202,7 @@ function mimeType(type: string | null | undefined): string {
 
 function kindOfType(type: string): FileViewerKind {
   if (type === 'application/pdf' || type === 'application/x-pdf') return 'pdf'
-  if (knownImageTypes.has(type)) return 'image'
+  if (isKnownImage(type)) return 'image'
   if (type.startsWith('text/') || /^application\/(?:.+\+)?(?:json|xml|javascript|yaml|x-yaml|sql|x-sh|toml)$/.test(type)) return 'text'
   return 'other'
 }
@@ -218,7 +214,7 @@ function extensionOf(name: string): string {
 function kindOfExtension(extension: string): FileViewerKind {
   if (extension === 'pdf') return 'pdf'
   if (Object.hasOwn(imageTypes, extension)) return 'image'
-  return textExtensions.has(extension) ? 'text' : 'other'
+  return textExtension.test(extension) ? 'text' : 'other'
 }
 
 /** How the viewer shows a file. HTML and other markup is text; its source is shown and never rendered. */
@@ -548,7 +544,7 @@ export class FileViewerController {
     if (typeof src === 'string') {
       const plugged = this.rendererFor({ name, type, kind })
       if (!plugged) {
-        if (kind === 'other' && (type || closedExtensions.has(extensionOf(name)))) return this.refuse(session)
+        if (kind === 'other' && (type || closedExtension.test(extensionOf(name)))) return this.refuse(session)
         if (kind === 'pdf' && navigator.pdfViewerEnabled === false) return this.refuse(session, 'noPdfViewer')
         // An image element needs no permission from another origin, unlike a request.
         if (kind === 'image' && !this.options.fetchFile && isWebUrl(src)) return this.showImage(session, src, type || imageTypes[extensionOf(name)]!)
@@ -599,7 +595,7 @@ export class FileViewerController {
       return this.ready(session)
     }
     if (info.kind === 'image') {
-      const type = knownImageTypes.has(info.type) ? info.type : imageTypes[extensionOf(info.name)]!
+      const type = isKnownImage(info.type) ? info.type : imageTypes[extensionOf(info.name)]!
       if (type !== svgType) return this.showImage(session, this.objectUrl(session, blob, type), type)
       // An image element never runs SVG scripts, but an object URL opened in a new tab would.
       const bytes = await settled(blob.arrayBuffer())
@@ -654,7 +650,7 @@ export class FileViewerController {
       this.ready(session)
     }, { signal, once: true })
     image.addEventListener('error', () => {
-      if (rareImageTypes.has(type)) this.refuse(session)
+      if (rareImage.test(type)) this.refuse(session)
       else this.fail(session, 'damaged')
     }, { signal, once: true })
     image.src = url
@@ -762,10 +758,12 @@ export class FileViewerController {
     const box = stage.getBoundingClientRect()
     const x = pointer ? pointer.clientX - box.left : stage.clientWidth / 2
     const y = pointer ? pointer.clientY - box.top : stage.clientHeight / 2
+    // rtl: an image stage always scrolls from the left, because ready() sets dir="ltr" on it.
     const left = (stage.scrollLeft + x) / (stage.scrollWidth || 1)
     const top = (stage.scrollTop + y) / (stage.scrollHeight || 1)
     this.zoom = Math.min(maxZoom, Math.max(1, zoom))
     this.layout()
+    // rtl: an image stage always scrolls from the left, because ready() sets dir="ltr" on it.
     stage.scrollLeft = left * stage.scrollWidth - x
     stage.scrollTop = top * stage.scrollHeight - y
     this.binding?.render()
@@ -806,6 +804,7 @@ export class FileViewerController {
     }, { signal })
     window.addEventListener('pointermove', event => {
       if (event.pointerId !== drag?.pointer) return
+      // rtl: an image stage always scrolls from the left, because ready() sets dir="ltr" on it.
       stage.scrollLeft -= event.clientX - drag.x
       stage.scrollTop -= event.clientY - drag.y
       drag.x = event.clientX

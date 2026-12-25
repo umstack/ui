@@ -1,4 +1,4 @@
-import { clampPage, pageCount, paginationControls, paginationKeyTarget, paginationTarget } from '@umstack/core'
+import { clampPage, pageCount, paginationControls, paginationKeyTarget, paginationTarget, isRtl } from '@umstack/core'
 import type { PaginationControl, PaginationOptions } from '@umstack/core'
 import '@umstack/core/css/pagination'
 
@@ -29,7 +29,7 @@ export class UmPagination extends HTMLElement {
       })
       this._nav.addEventListener('keydown', (event) => {
         if (this.hasAttribute('disabled') || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
-        const target = paginationKeyTarget(event.key, this.page, this.total, getComputedStyle(this._nav!).direction === 'rtl')
+        const target = paginationKeyTarget(event.key, this.page, this.total, isRtl(this._nav!))
         if (target === undefined) return
         event.preventDefault()
         this._select(target)

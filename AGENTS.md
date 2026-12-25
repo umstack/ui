@@ -2,7 +2,7 @@
 
 ## Scope and package guides
 
-This is a pnpm workspace for a shared component system, framework adapters, Web Components, a CLI, an MCP server with consumer skills, and a playground. Read this file and the relevant package's `AGENTS.md` before editing. Package guides describe the actual implementation and any migration gaps; do not assume every adapter has the same component coverage or behavior. Keep `AGENTS.md` and [CLAUDE.md](CLAUDE.md) in sync when repository guidance changes.
+This is a pnpm workspace for a shared component system, framework adapters, Web Components, a CLI, an MCP server with consumer skills, an Oxlint plugin, and a playground. Read this file and the relevant package's `AGENTS.md` before editing. Package guides describe the actual implementation and any migration gaps; do not assume every adapter has the same component coverage or behavior. Keep `AGENTS.md` and [CLAUDE.md](CLAUDE.md) in sync when repository guidance changes.
 
 Read `docs/components/<slug>/AGENTS.md` before working on a public component. These guides link the source and include an example for each framework. Edit the examples in [scripts/component-examples/](scripts/component-examples/) and regenerate the guides with `pnpm docs:components`. Use the [media query and reduced motion guide](docs/hooks.md) for framework-native lifecycle examples.
 
@@ -18,6 +18,7 @@ Read `docs/components/<slug>/AGENTS.md` before working on a public component. Th
 | `packages/angular/` | [Angular adapter](packages/angular/AGENTS.md) |
 | `packages/cli/` | [Component-copying CLI and consumer codemods](packages/cli/AGENTS.md) |
 | `packages/mcp/` | [Read-only MCP server and component catalog](packages/mcp/AGENTS.md) |
+| `packages/oxlint-plugin/` | [Oxlint rules for applications using the React, Remix and Solid adapters](packages/oxlint-plugin/AGENTS.md) |
 | `skills/` | [Distributable consumer skills](skills/AGENTS.md) (`umstack-components`, `umstack-remix`, `umstack-solid`) |
 | `playground/` | [Live examples and API reference](playground/AGENTS.md) |
 | `packages/core/src/css/` | [Shared CSS layers and `--um-*` tokens](packages/core/src/css/AGENTS.md) |
@@ -58,16 +59,20 @@ Run these from the repository root:
 
 ```sh
 pnpm build                    # Recursive package builds, then scripts/check-package-exports.mjs
+pnpm size                     # Checks built component sizes against scripts/bench/bundle-sizes.json
 pnpm typecheck                # Builds core first, then runs package typecheck scripts
 pnpm test                     # Runs test scripts across all workspace packages
 pnpm docs:components --check  # Verifies generated component guides (when examples/guides change)
 pnpm tokens:figma --check     # Verifies docs/figma/ against the --um-* CSS (when theme tokens change)
+pnpm check:direction          # Find left/right rules that ignore dir="rtl"
 pnpm peers check              # Verifies peer ranges (when manifests/dependencies change)
 ```
 
-Every workspace package (`core`, `web`, all six framework adapters, `cli`, `mcp`, and `playground`) defines a `test` script, and `node --test scripts/tests/*.test.mjs` covers workspace scripts. For targeted work, build `@umstack/core` first when consumers need its generated exports (`pnpm --filter @umstack/core build`), and build `@umstack/angular` before running its tests (`dist/` is tested). In a shared checkout, avoid running concurrent `pnpm build` or `@umstack/core` builds while another session is building or migrating, as overlapping writes to `packages/core/dist/` break sibling runs. In a detached worktree whose `node_modules` is symlinked to another checkout, do not run `pnpm`; invoke `node_modules/.bin/<tool>` directly.
+Every workspace package (`core`, `web`, all six framework adapters, `cli`, `mcp`, `oxlint-plugin`, and `playground`) defines a `test` script, and `node --test scripts/tests/*.test.mjs` covers workspace scripts. For targeted work, build `@umstack/core` first when consumers need its generated exports (`pnpm --filter @umstack/core build`), and build `@umstack/angular` before running its tests (`dist/` is tested). In a shared checkout, avoid running concurrent `pnpm build` or `@umstack/core` builds while another session is building or migrating, as overlapping writes to `packages/core/dist/` break sibling runs. In a detached worktree whose `node_modules` is symlinked to another checkout, do not run `pnpm`; invoke `node_modules/.bin/<tool>` directly.
 
-The playground development command is `pnpm dev` (port 3000). Run local E2E or browser automation only when explicitly requested; the existing command is `pnpm test:e2e`. A build, typecheck, or jsdom test does not establish browser layout or native top-layer behavior. See [verification notes](docs/verification.md); dated checkpoints describe past runs, not current proof.
+CI fails when a component outgrows its recorded bundle size, starts loading another component or stylesheet, or has no recorded size yet (every new export). If that is intended, run `pnpm size:update` (rebuilds, then records) and commit `scripts/bench/bundle-sizes.json`; resolve merge conflicts in that file the same way.
+
+The playground development command is `pnpm dev` (port 3000). Run local E2E or browser automation only when explicitly requested; the existing command is `pnpm test:e2e`. `pnpm test:visual` compares component screenshots in a container and is also run only on request; see [visual tests](docs/visual-tests.md). A build, typecheck, or jsdom test does not establish browser layout or native top-layer behavior. See [verification notes](docs/verification.md); dated checkpoints describe past runs, not current proof.
 
 ## Communication, shell, and security
 

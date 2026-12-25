@@ -2,7 +2,7 @@
 
 # Theme values that are not in the Figma files
 
-The [import guide](README.md) explains how to bring the other 121 values into Figma.
+The [import guide](README.md) explains how to bring the other 129 values into Figma.
 
 | CSS property | Light | Dark | Why |
 | --- | --- | --- | --- |

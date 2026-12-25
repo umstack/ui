@@ -4,7 +4,7 @@ import { createContext, useContext, useCallback, useId, useMemo, useRef, useEffe
 import { useMergedRef } from './merge-refs.js'
 
 const CHEVRON_ICON = (
-  <svg
+  <svg className="um-mirror-rtl"
     aria-hidden="true"
     fill="none"
     height="1em"

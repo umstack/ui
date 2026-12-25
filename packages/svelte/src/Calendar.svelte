@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte'
-  import { CalendarState, cls, mergeAriaIds } from '@umstack/core'
+  import { CalendarState, cls, mergeAriaIds, isRtl } from '@umstack/core'
   import type { CalendarOptions } from '@umstack/core'
   import type { CalendarProps } from './calendar.js'
   import '@umstack/core/css/calendar'
@@ -120,7 +120,7 @@
       if (event.defaultPrevented) return
       if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute('data-date')) return
       snapshot
-      if (calendarState.key(event.key, event.shiftKey, getComputedStyle(node).direction === 'rtl')) {
+      if (calendarState.key(event.key, event.shiftKey, isRtl(node))) {
         event.preventDefault()
         version++
         notifyFocus()

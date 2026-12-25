@@ -172,6 +172,14 @@ export class DateFieldState {
       return { type, text, value, editable: true, placeholder, label: labels.of(type), valueText: value === undefined ? 'Empty' : type === 'month' ? new DateFormatter(this.locale, { month: 'long', calendar: candidate.calendar.identifier, timeZone: this.zone(candidate) }).format(nativeDate) : text, ...this.range(type, false, hour12) }
     })
   }
+  /**
+   * Digits read left to right on right-to-left pages too, or `12/31/2026` would show as `2026/31/12`.
+   * Undefined (follow the page) only for dates the locale itself runs right to left, which CLDR marks
+   * with U+200F. A time would be reversed there, so date-times stay left to right.
+   */
+  get segmentDirection(): 'ltr' | undefined {
+    return this.granularity === 'day' && this.formatter().format(this.nativeDate(this.base)).includes('\u200f') ? undefined : 'ltr'
+  }
   private get requiredParts(): DateSegmentType[] {
     const fields: DateSegmentType[] = ['year', 'month', 'day']
     if (this.granularity !== 'day') fields.push('hour')

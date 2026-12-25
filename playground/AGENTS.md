@@ -12,6 +12,7 @@ This guide covers `playground/`, the Vite documentation and demo site. Read the 
 - `src/*-previews.ts` hold the preview renderers by category (action, form, autocomplete, date, data display, collection, layout, feedback, navigation, overlay); [src/showcase.ts](src/showcase.ts) holds their shared markup helpers.
 - [src/views/component-page.ts](src/views/component-page.ts), the other views, and [src/ui.ts](src/ui.ts) render the site using DOM helpers.
 - `src/remix-*.tsx`, `src/solid-examples.tsx`, `src/framework-*.ts`, and `src/Svelte*Example.svelte` mount actual adapter demos. [src/framework-catalog.ts](src/framework-catalog.ts) loads the `*-catalog-examples` module of the chosen framework for layout, date, collection, pagination, and hook demos; [src/catalog-example-data.ts](src/catalog-example-data.ts) lists the kinds and holds their shared sample content. [src/umsystem-examples.ts](src/umsystem-examples.ts) and [src/workflow-example.ts](src/workflow-example.ts) cover composed workflows.
+- [visual/](visual) is a separate page for the screenshot suite: one scene per component, built from the packages without source aliases. See [visual tests](../docs/visual-tests.md).
 - [vite.config.ts](vite.config.ts) configures Svelte, the `solid-*.tsx` compiler include, shared CSS source aliases, and port 3000.
 
 ## Component examples

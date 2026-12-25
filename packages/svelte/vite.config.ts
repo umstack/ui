@@ -26,6 +26,7 @@ export default defineConfig({
         'command-palette': resolve(import.meta.dirname, 'src/command-palette.ts'),
         'tree-view': resolve(import.meta.dirname, 'src/tree-view.ts'),
         carousel: resolve(import.meta.dirname, 'src/carousel.ts'),
+        chart: resolve(import.meta.dirname, 'src/chart.ts'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 

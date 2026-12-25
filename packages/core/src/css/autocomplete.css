@@ -319,7 +319,7 @@
 		overflow-y: auto;
 		scrollbar-gutter: stable;
 
-		position-area: block-end span-inline-end;
+		position-area: bottom var(--um-span-end);
 		position-try-fallbacks: flip-block;
 		width: anchor-size(inline);
 	}

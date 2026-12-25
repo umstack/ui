@@ -1,3 +1,4 @@
+import { inlineArrowStep } from '@umstack/core'
 import '@umstack/core/css/stepper'
 
 let nextStepperItemId = 0
@@ -98,12 +99,11 @@ export class UmStepper extends HTMLElement {
     const enabled = this.items().filter(entry => !entry.hasAttribute('disabled'))
     const index = enabled.indexOf(item)
     const vertical = this.getAttribute('orientation') === 'vertical'
-    const rtl = getComputedStyle(this.nav!).direction === 'rtl'
-    const nextArrow = vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight'
-    const previousArrow = vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft'
+    const step = vertical
+      ? event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : undefined
+      : inlineArrowStep(event.key, this.nav!)
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? enabled.length - 1
-      : event.key === nextArrow ? (index + 1) % enabled.length
-        : event.key === previousArrow ? (index + enabled.length - 1) % enabled.length : undefined
+      : step && (index + step + enabled.length) % enabled.length
     if (next === undefined || !enabled[next]) return
     event.preventDefault()
     enabled[next].querySelector<HTMLButtonElement>('.stepper-trigger')!.focus()

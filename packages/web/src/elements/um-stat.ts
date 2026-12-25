@@ -14,6 +14,8 @@ export class UmStat extends HTMLElement {
   private readonly trend = document.createElement('p')
   private readonly trendSymbol = document.createElement('span')
   private readonly trendDirection = document.createElement('span')
+  // `bdi` keeps "+12%" in order on right-to-left pages.
+  private readonly trendText = document.createElement('bdi')
   private readonly extras = document.createElement('div')
   private readonly text = {
     label: document.createTextNode(''),
@@ -60,7 +62,8 @@ export class UmStat extends HTMLElement {
     this.trendSymbol.className = 'stat-trend-symbol'
     this.trendSymbol.setAttribute('aria-hidden', 'true')
     this.trendDirection.className = 'stat-trend-direction'
-    this.trend.append(this.trendSymbol, this.trendDirection, this.text.trend)
+    this.trendText.append(this.text.trend)
+    this.trend.append(this.trendSymbol, this.trendDirection, this.trendText)
     this.extras.className = 'stat-extra'
     body.append(metric, this.description, this.trend, this.extras)
     this.root.append(this.icon, body)
@@ -69,7 +72,7 @@ export class UmStat extends HTMLElement {
 
   private patch() {
     const slots = { icon: this.icon, label: this.label, value: this.value, description: this.description, trend: this.trend }
-    const internal = new Set<Node>([this.root!, this.trendSymbol, this.trendDirection, ...Object.values(this.text)])
+    const internal = new Set<Node>([this.root!, this.trendSymbol, this.trendDirection, this.trendText, ...Object.values(this.text)])
     const nodes = [...this.childNodes, ...Object.values(slots).flatMap((slot) => [...slot.childNodes]), ...this.extras.childNodes]
     for (const node of nodes) {
       if (internal.has(node)) continue
@@ -88,6 +91,7 @@ export class UmStat extends HTMLElement {
     this.description.hidden = !hasContent(this.description)
     const hasTrend = this.text.trend.data !== '' || [...this.trend.childNodes].some((node) => !internal.has(node))
     this.trend.hidden = !hasTrend
+    this.trendText.hidden = this.text.trend.data === ''
     this.extras.hidden = !hasContent(this.extras)
     const direction = this.getAttribute('direction')
     const symbols: Record<string, string> = { up: '↑', down: '↓', neutral: '→' }

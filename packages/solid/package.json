@@ -304,6 +304,10 @@
       "types": "./dist/carousel.d.ts",
       "import": "./dist/carousel.js"
     },
+    "./chart": {
+      "types": "./dist/chart.d.ts",
+      "import": "./dist/chart.js"
+    },
     "./file-viewer": {
       "types": "./dist/file-viewer.d.ts",
       "import": "./dist/file-viewer.js"

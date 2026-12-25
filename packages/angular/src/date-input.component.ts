@@ -14,7 +14,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core'
-import { cls, DateFieldState, dateSegmentKey, parseDateValue, xIcon } from '@umstack/core'
+import { cls, DateFieldState, dateSegmentKey, parseDateValue, xIcon, isRtl } from '@umstack/core'
 import type {
   CalendarIdentifier,
   DateFieldOptions,
@@ -68,7 +68,7 @@ type PendingFocus =
         }
         <div class="date-picker-field">
           <span class="date-input-start"><ng-content select="[startContent]" /></span>
-          <div class="date-input-segments" role="group" [attr.aria-label]="view().accessibleName">
+          <div class="date-input-segments" role="group" [attr.dir]="view().segmentDirection" [attr.aria-label]="view().accessibleName">
             @for (segment of view().segments; track segment.editable ? segment.type : segment.type + '-' + $index) {
               @if (segment.editable) {
                 <input
@@ -227,6 +227,7 @@ export class UmDateInput {
       description,
       described,
       segments,
+      segmentDirection: this.state.segmentDirection,
       firstEditable,
       empty: this.state.empty,
       serializedValue: this.state.serializedValue,
@@ -310,7 +311,7 @@ export class UmDateInput {
     if (event.altKey || event.ctrlKey || event.metaKey) return
     const input = event.target as HTMLInputElement
     const state = this.ensureState()
-    const rtl = typeof getComputedStyle !== 'undefined' && getComputedStyle(input).direction === 'rtl'
+    const rtl = isRtl(input)
     const result = dateSegmentKey(state, segment.type as DateSegmentType, event.key, rtl)
     if (!result.handled) return
     event.preventDefault()

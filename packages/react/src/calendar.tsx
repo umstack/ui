@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
   type Ref,
 } from 'react'
-import { CalendarState, cls, mergeAriaIds } from '@umstack/core'
+import { CalendarState, cls, mergeAriaIds, isRtl } from '@umstack/core'
 import type { CalendarOptions, SemanticColor } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/calendar'
@@ -88,7 +88,7 @@ export function Calendar(props: CalendarProps) {
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute('data-date')) return
-    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'
+    const rtl = isRtl(event.currentTarget)
     if (state.key(event.key, event.shiftKey, rtl)) {
       event.preventDefault()
       notifyFocus()
