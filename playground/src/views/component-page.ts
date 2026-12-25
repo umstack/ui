@@ -3,6 +3,8 @@ import { el, clear, statusBadge, categoryTag } from '../ui'
 import { renderPreview, hasPreview, disposePreview } from '../previews'
 import { categoryLabel, t, translateDescription } from '../i18n'
 import { copyTextToClipboard } from '../clipboard'
+import { getAppPictures, renderAppPictures } from '../app-pictures'
+import type { LiveSandboxHandle } from './live-sandbox'
 import {
   buildImportSnippet,
   getVerifiedSubpath,
@@ -193,6 +195,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
   const pageAbort = new AbortController()
   const timers = new Set<ReturnType<typeof setTimeout>>()
   let tocObserver: IntersectionObserver | undefined
+  let liveSandbox: LiveSandboxHandle | undefined
   let disposed = false
 
   const registerTimer = (id: ReturnType<typeof setTimeout>) => {
@@ -208,6 +211,8 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     pageAbort.abort()
     tocObserver?.disconnect()
     tocObserver = undefined
+    liveSandbox?.dispose()
+    liveSandbox = undefined
     for (const id of timers) clearTimeout(id)
     timers.clear()
   }
@@ -231,24 +236,30 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
   const article = el('article', { className: 'component-page' }, pageLayout, pageLiveRegion)
 
   // Header
+  const headerTop = el('div', { className: 'page__header-top' }, categoryTag(entry.category), statusBadge(entry.status))
   const header = el(
     'header',
     { className: 'page__header' },
-    el(
-      'div',
-      { className: 'page__header-top' },
-      categoryTag(entry.category),
-      statusBadge(entry.status),
-    ),
+    headerTop,
     el('h1', { className: 'page__title' }, entry.name),
     el('p', { className: 'page__description' }, translateDescription(entry.description)),
   )
   pageContent.appendChild(header)
 
+  // The release notes load after the page; without them the page only misses this link.
+  void import('../changelog-loader').then(({ countChangesForComponent }) => {
+    const count = countChangesForComponent(entry.slug)
+    if (disposed || count === 0) return
+    headerTop.append(el('a', { className: 'page__changelog-pill', href: `#changelog/${entry.slug}` },
+      `${t('page.changelogLink', { name: entry.name })} (${count})`))
+  }, (error: unknown) => console.error(error))
+
   let previewMount: HTMLElement | null = null
   let previewSubsections: TocItem[] = []
   const hasPreviewSection = hasPreview(entry.slug)
   const hasExampleSection = Boolean(entry.example)
+  let hasGoodBadSection = true
+  const appPictures = getAppPictures(entry.slug)
   const hasPropsSection = Boolean(entry.props && entry.props.length > 0)
 
   const focusSection = (sectionId: string, instant = false) => {
@@ -275,6 +286,10 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     if (hasExampleSection) {
       items.push({ id: 'section-example', label: t('page.example') })
     }
+    if (hasGoodBadSection) {
+      items.push({ id: 'section-good-bad', label: t('page.goodBad') })
+    }
+    if (appPictures.length > 0) items.push({ id: 'section-in-apps', label: t('page.inRealApps') })
     if (hasPropsSection) {
       items.push({ id: 'section-props', label: t('page.props') })
     }
@@ -443,6 +458,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
           rtlButton.setAttribute('aria-pressed', String(previewIsRtl))
           viewport.dir = previewIsRtl ? 'rtl' : 'ltr'
           remountPreview()
+          liveSandbox?.syncEnvironment()
           feedback.textContent = previewIsRtl ? t('preview.dirRtlDone') : t('preview.dirLtrDone')
         },
       },
@@ -714,6 +730,9 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
         parsedGuides = loaded
         guideState = 'loaded'
         renderCodePanel()
+        if (loaded?.web?.code) {
+          liveSandbox?.setSourceFromGuide(loaded.web.code)
+        }
       } catch {
         if (disposed || current !== guideLoadGeneration) return
         guideState = 'error'
@@ -735,17 +754,75 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       }),
     )
 
+    // The editor loads every component, so it waits for a visitor who wants it.
+    const editorStatus = el('p', { className: 'live-editor__status', role: 'status' })
+    const editor = el('details', { className: 'live-editor' },
+      el('summary', { className: 'live-editor__summary' }, t('page.liveEditor')), editorStatus) as HTMLDetailsElement
+    let editorLoading = false
+    editor.addEventListener('toggle', async () => {
+      if (!editor.open || liveSandbox || editorLoading || disposed) return
+      editorLoading = true
+      editorStatus.textContent = t('view.loading')
+      try {
+        const { createLiveSandbox } = await import('./live-sandbox')
+        if (disposed) return
+        liveSandbox = createLiveSandbox({
+          componentName: entry.name,
+          initialWebCode: parsedGuides?.web?.code ?? entry.example,
+          getDir: () => (previewIsRtl ? 'rtl' : 'ltr'),
+        })
+        editorStatus.replaceWith(liveSandbox.element)
+      } catch (error) {
+        console.error(error)
+        // Closing and opening the editor tries again.
+        editorStatus.textContent = t('page.liveEditorError')
+      } finally {
+        editorLoading = false
+      }
+    })
+
     const codeSection = el(
       'section',
       { className: 'page__section page__example', id: 'section-example' },
       exampleHeading,
       tabList,
       panel,
+      // Pages without a guide show code that has no markup to change.
+      resolveDocSlug(entry.slug) === null ? null : editor,
       codeLiveRegion,
     )
     pageContent.appendChild(codeSection)
     renderCodePanel()
     if (hasRemoteGuide) void fetchGuide()
+  }
+
+  const sectionHeading = (sectionId: string, label: string) => el('div', { className: 'section__head' },
+    el('h2', { className: 'section__title' }, label),
+    createSectionAnchorLink({ componentSlug: entry.slug, sectionId, sectionLabel: label, liveRegion: pageLiveRegion, registerTimer, unregisterTimer }))
+
+  // The section keeps its place while the examples load, so a link to it works at once.
+  const goodBadBody = el('div', { className: 'good-bad__grid' })
+  const goodBadSection = el('section', { className: 'page__section page__good-bad', id: 'section-good-bad' },
+    sectionHeading('section-good-bad', t('page.goodBad')), goodBadBody)
+  pageContent.appendChild(goodBadSection)
+  void import('./good-bad').then(({ renderGoodBadCards }) => {
+    if (disposed) return
+    const cards = renderGoodBadCards(entry)
+    if (cards.length > 0) {
+      goodBadBody.append(...cards)
+      return
+    }
+    goodBadSection.remove()
+    hasGoodBadSection = false
+    updateToc()
+  }, (error: unknown) => {
+    console.error(error)
+    if (!disposed) goodBadBody.append(el('p', { className: 'good-bad__reason' }, t('page.goodBadError')))
+  })
+
+  if (appPictures.length > 0) {
+    pageContent.appendChild(el('section', { className: 'page__section page__in-apps', id: 'section-in-apps' },
+      sectionHeading('section-in-apps', t('page.inRealApps')), renderAppPictures(appPictures)))
   }
 
   // Props table
