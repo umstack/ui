@@ -34,9 +34,10 @@ runs:
     - name: Test packages
       shell: bash
       run: pnpm test
+    # Headless tests use only the headless shell; the full browser is another 218 MB.
     - name: Install Chromium
       shell: bash
-      run: pnpm exec playwright install --with-deps chromium
+      run: pnpm exec playwright install --with-deps --only-shell chromium
     - name: Test browser behavior
       shell: bash
       run: pnpm test:e2e
