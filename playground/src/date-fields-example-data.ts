@@ -1,8 +1,8 @@
 import { defaultWorkingHours, type DurationFieldLabels, type MonthPickerLabels, type RepeatRuleLabels, type WeekPickerLabels, type WorkingHoursLabels, type WorkingHoursSchedule } from '@umstack/core'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 export function dateFieldsExample() {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   const clinicSchedule: WorkingHoursSchedule = {
     ...defaultWorkingHours(),
     mon: { closed: false, shifts: [{ start: '09:00', end: '13:00' }, { start: '14:00', end: '18:00' }] },
