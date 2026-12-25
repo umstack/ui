@@ -4,7 +4,7 @@ import type { AutocompleteItem, CommandItem, SemanticColor, TreeItem } from '@um
 export type CatalogKind =
   | 'stack' | 'grid' | 'container' | 'aspect-ratio' | 'timeline' | 'key-value' | 'banner'
   | 'floating-action' | 'sidebar-nav' | 'calendar' | 'color-picker' | 'date-input' | 'multi-autocomplete'
-  | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-view' | 'hooks' | 'carousel'
+  | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-select' | 'tree-view' | 'hooks' | 'carousel'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']
@@ -47,6 +47,30 @@ export function createArchiveLoader() {
     await new Promise(resolve => { setTimeout(resolve, 600) })
     if (++attempts === 1) throw new Error('The archive is offline')
     return [{ value: 'archive-2025', label: 'Course 2025' }, { value: 'archive-2024', label: 'Course 2024' }]
+  }
+}
+export const facultyTree: TreeItem[] = [
+  { value: 'science', label: 'Faculty of Science', children: [
+    { value: 'mathematics', label: 'Mathematics', children: [
+      { value: 'algebra', label: 'Algebra', children: [{ value: 'ma-11', label: 'Group MA-11' }, { value: 'ma-12', label: 'Group MA-12' }] },
+      { value: 'geometry', label: 'Geometry', children: [{ value: 'mg-11', label: 'Group MG-11' }] },
+    ] },
+    { value: 'physics', label: 'Physics', children: [
+      { value: 'ph-11', label: 'Group PH-11' },
+      { value: 'ph-12', label: 'Group PH-12', description: 'Enrollment is closed', disabled: true },
+    ] },
+  ] },
+  { value: 'arts', label: 'Faculty of Arts', children: [{ value: 'music', label: 'Music' }, { value: 'theatre', label: 'Theatre' }] },
+  { value: 'law', label: 'Faculty of Law', hasChildren: true },
+]
+export const defaultAudience = ['algebra']
+/** Fails on the first try, so every demo shows the retry row. */
+export function createGroupLoader() {
+  let attempts = 0
+  return async (): Promise<TreeItem[]> => {
+    await new Promise(resolve => { setTimeout(resolve, 600) })
+    if (++attempts === 1) throw new Error('The faculty list is offline')
+    return [{ value: 'law-11', label: 'Group LAW-11' }, { value: 'law-21', label: 'Group LAW-21' }]
   }
 }
 export const calendarRange = { locale: 'en-US', defaultValue: '2026-09-15', min: '2026-09-07', max: '2026-10-30' }

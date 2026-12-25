@@ -6,6 +6,7 @@ import { Banner } from '@umstack/vue/banner'
 import { Carousel, CarouselSlide } from '@umstack/vue/carousel'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
+import { TreeSelect } from '@umstack/vue/tree-select'
 import { TreeView } from '@umstack/vue/tree-view'
 import { NavLink } from '@umstack/vue/nav-link'
 import { Calendar } from '@umstack/vue/calendar'
@@ -37,6 +38,9 @@ import {
   courses,
   courseTree,
   createArchiveLoader,
+  createGroupLoader,
+  defaultAudience,
+  facultyTree,
   inviteCode,
   milestones,
   type CatalogKind,
@@ -178,6 +182,8 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const dateInputValue = ref(calendarRange.defaultValue)
   const selectedCities = ref<string[]>(['kyiv'])
   const paletteOpen = ref(false)
+  const audience = ref<string[]>(defaultAudience)
+  const loadGroups = createGroupLoader()
   const selectedFiles = ref<string[]>(['week-1'])
   const loadArchive = createArchiveLoader()
   const page = ref(1)
@@ -578,6 +584,45 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             onAction: (_value: string, item: CommandItem) => { result.value = `Ran: ${item.label}` },
           }),
           h('output', { 'aria-live': 'polite' }, result.value || 'No command yet'),
+        ])
+      }
+
+      if (kind === 'tree-select') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(
+            'form',
+            {
+              style: 'display:grid;gap:0.75rem',
+              onSubmit: (event: SubmitEvent) => {
+                event.preventDefault()
+                const submitted = new FormData(event.currentTarget as HTMLFormElement).getAll('audience')
+                result.value = `Submitted: ${submitted.join(', ')}`
+              },
+              onReset: () => {
+                audience.value = defaultAudience
+                result.value = 'Reset'
+              },
+            },
+            [
+              h(TreeSelect, {
+                name: 'audience',
+                label: 'Vue course audience',
+                items: facultyTree,
+                selectionMode: 'multiple',
+                searchable: true,
+                clearable: true,
+                required: true,
+                selectedKeys: audience.value,
+                loadChildren: loadGroups,
+                'onUpdate:selectedKeys': (keys: string[]) => { audience.value = keys },
+              }),
+              h('div', { style: 'display:flex;gap:0.5rem' }, [
+                h('button', { type: 'submit' }, 'Submit audience'),
+                h('button', { type: 'reset' }, 'Reset audience'),
+              ]),
+            ],
+          ),
+          h('output', { 'aria-live': 'polite' }, `Value: ${audience.value.join(', ') || 'empty'}; ${result.value || 'Not submitted yet'}`),
         ])
       }
 

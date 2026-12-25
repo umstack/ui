@@ -506,6 +506,29 @@ form.addEventListener('submit', event => {
 //   swatches='[{"value":"#006fee","label":"Blue"}]'></um-color-picker>`,
   },
   {
+    name: 'TreeSelect', slug: 'tree-select', category: 'Forms', status: 'stable',
+    description: 'Field that opens a tree to choose one or several items, with search and branches loaded on demand.',
+    props: [
+      { name: 'items', type: 'TreeItem[] / JSON', default: '[]', description: 'Nested items, the same as in TreeView: a unique value, a label, and optional description, textValue, disabled, children, and hasChildren.' },
+      { name: 'selection-mode', type: "'single' | 'multiple'", default: "'single'", description: 'With several choices, ticking a parent ticks everything enabled inside it, and a partly ticked parent shows a dash.' },
+      { name: 'independent-selection', type: 'boolean', default: 'false', description: 'With several choices, tick a parent and its children separately.' },
+      { name: 'selected-keys / default-selected-keys', type: 'string[]', description: 'Chosen values. A fully ticked parent replaces its children, so it also covers a branch that is not loaded.' },
+      { name: 'valueLabels', type: 'Record<string, string>', description: 'Names for chosen values whose branch is not loaded yet. Web: property only.' },
+      { name: 'searchable', type: 'boolean', default: 'false', description: 'Add a search field. Parents of a match stay visible. It covers the loaded items.' },
+      { name: 'clearable', type: 'boolean', default: 'false', description: 'Add a button that removes the choice. Disabled choices stay when several are possible.' },
+      { name: 'loadChildren', type: '(item, { signal }) => Promise<TreeItem[]>', description: 'Load children when an item with hasChildren opens. A rejected promise shows a retry row. Web: property only.' },
+      { name: 'default-expanded-keys / disabled-keys', type: 'string[]', description: 'Branches that are open at first, and items that cannot be chosen or opened.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation. The form receives one entry per chosen value.' },
+      { name: 'label / placeholder / description / error-message', type: 'string', description: 'Accessible field name, empty text, help, and application error. Remix: errorMessage.' },
+      { name: 'labels', type: 'Partial<TreeSelectLabels>', description: 'Translations for the built-in names and messages. Web: a property, not an attribute.' },
+      { name: 'um-selection-change', type: 'CustomEvent<{ selectedKeys: string[] }>', description: 'One notification per changed choice. Remix: onSelectionChange(keys).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-tree-select label="Audience" name="audience" selection-mode="multiple" searchable
+//   items='[{"value":"science","label":"Science","children":[{"value":"math","label":"Mathematics"}]}]'></um-tree-select>`,
+  },
+  {
     name: 'DateInput', slug: 'date-input', category: 'Forms', status: 'stable',
     description: 'Segmented date and time entry with native form validation and localized fields.',
     props: [

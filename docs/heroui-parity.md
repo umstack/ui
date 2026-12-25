@@ -85,6 +85,7 @@ Names present only in Umstack relative to that local reference:
 - `progress-circle`
 - `textarea`
 - `toggle-button`
+- `tree-select`
 - `tree-view`
 - `upload`
 
@@ -370,6 +371,10 @@ Modal, Drawer, and AlertDialog now use the shared native lifecycle in all seven 
 ## TreeView — 2026-12-24
 
 HeroUI v2 has no tree view, so this is an Umstack addition in all seven adapters. It covers keyboard navigation, expansion, single and multiple selection, disabled items, and children loaded on demand. Drag and drop, checkbox selection that includes children, and virtualization are not implemented. See the [tree view contract](components/tree-view.md) and the [decision](decisions/2026-12-24-tree-view.md).
+
+### TreeSelect
+
+HeroUI v2 has no tree select, so this is an Umstack addition in all seven adapters: one or several choices from a TreeView in a popover, with search, branches loaded on demand, and form support. Not implemented: chips for the choices, a limit to items without children, server search, and virtualization. See the [contract](components/tree-select.md) and [decision](decisions/2026-12-25-tree-select.md).
 
 ### ColorPicker
 

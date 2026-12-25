@@ -74,4 +74,4 @@ This has not been tried on a device yet.
 
 ## Not included
 
-Drag and drop, checkboxes that select children, and virtualization. Every visible item is in the document, so keep large branches closed.
+Drag and drop, checkboxes that select children (see [TreeSelect](tree-select.md)), and virtualization. Every visible item is in the document, so keep large branches closed.

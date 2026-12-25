@@ -36,6 +36,7 @@ import { UmMultiAutocomplete } from '@umstack/angular/multi-autocomplete'
 import { UmNavLink } from '@umstack/angular/nav-link'
 import { UmPagination } from '@umstack/angular/pagination'
 import { UmSidebarNav, UmSidebarNavGroup } from '@umstack/angular/sidebar-nav'
+import { UmTreeSelect } from '@umstack/angular/tree-select'
 import { UmTreeView } from '@umstack/angular/tree-view'
 import { UmTimeline, UmTimelineItem } from '@umstack/angular/timeline'
 import {
@@ -49,6 +50,9 @@ import {
   courses,
   courseTree,
   createArchiveLoader,
+  createGroupLoader,
+  defaultAudience,
+  facultyTree,
   inviteCode,
   milestones,
 } from './catalog-example-data'
@@ -543,6 +547,49 @@ Component({
   `,
 })(CommandPaletteHost)
 
+class TreeSelectHost {
+  readonly items = facultyTree
+  readonly loadChildren = createGroupLoader()
+  readonly selected = signal<string[]>(defaultAudience)
+  readonly submitted = signal('Not submitted yet')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    this.submitted.set(`Submitted: ${new FormData(event.target as HTMLFormElement).getAll('audience').join(', ')}`)
+  }
+
+  onReset(): void {
+    this.selected.set(defaultAudience)
+    this.submitted.set('Reset')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmTreeSelect],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+      <form style="display:grid;gap:0.75rem" (submit)="onSubmit($event)" (reset)="onReset()">
+        <um-tree-select
+          name="audience"
+          label="Angular course audience"
+          selectionMode="multiple"
+          [searchable]="true"
+          [clearable]="true"
+          [required]="true"
+          [items]="items"
+          [loadChildren]="loadChildren"
+          [(selectedKeys)]="selected"
+        />
+        <div style="display:flex;gap:0.5rem">
+          <button type="submit">Submit audience</button>
+          <button type="reset">Reset audience</button>
+        </div>
+      </form>
+      <output aria-live="polite">Value: {{ selected().join(', ') || 'empty' }}; {{ submitted() }}</output>
+    </div>
+  `,
+})(TreeSelectHost)
+
 class TreeViewHost {
   readonly items = courseTree
   readonly expanded = ['lessons']
@@ -758,6 +805,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'color-picker': ColorPickerHost,
   'date-input': DateInputHost,
   'multi-autocomplete': MultiAutocompleteHost,
+  'tree-select': TreeSelectHost,
   'tree-view': TreeViewHost,
   'checkbox-group': CheckboxGroupHost,
   pagination: PaginationHost,
