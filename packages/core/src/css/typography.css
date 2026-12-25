@@ -1,0 +1,93 @@
+@layer components {
+  :is(um-text, um-heading) { display: contents; }
+
+  .typography-text,
+  .typography-heading {
+    margin: 0;
+    min-inline-size: 0;
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-medium);
+    line-height: var(--um-line-height-medium);
+    text-align: start;
+
+    /* Unified single size scale shared by Text and Heading */
+    &[data-size="xs"] {
+      font-size: var(--um-font-size-tiny);
+      line-height: var(--um-line-height-tiny);
+    }
+    &[data-size="sm"] {
+      font-size: var(--um-font-size-small);
+      line-height: var(--um-line-height-small);
+    }
+    &[data-size="md"] {
+      font-size: var(--um-font-size-medium);
+      line-height: var(--um-line-height-medium);
+    }
+    &[data-size="lg"] {
+      font-size: var(--um-font-size-large);
+      line-height: var(--um-line-height-large);
+    }
+    &[data-size="xl"] {
+      font-size: 1.25rem;
+      line-height: 1.75rem;
+    }
+    &[data-size="2xl"] {
+      font-size: 1.5rem;
+      line-height: 2rem;
+      letter-spacing: -0.015em;
+    }
+    &[data-size="3xl"] {
+      font-size: 1.875rem;
+      line-height: 2.25rem;
+      letter-spacing: -0.02em;
+    }
+    &[data-size="4xl"] {
+      font-size: 2.25rem;
+      line-height: 2.5rem;
+      letter-spacing: -0.025em;
+    }
+
+    &[data-weight="regular"] { font-weight: 400; }
+    &[data-weight="medium"] { font-weight: 500; }
+    &[data-weight="semibold"] { font-weight: 600; }
+    &[data-weight="bold"] { font-weight: 700; }
+
+    &[data-tone="muted"] { color: var(--um-default-600); }
+    &[data-tone="primary"] { color: var(--um-primary-700); }
+    &[data-tone="secondary"] { color: var(--um-secondary-700); }
+    &[data-tone="success"] { color: var(--um-success-800); }
+    &[data-tone="warning"] { color: var(--um-warning-800); }
+    &[data-tone="danger"] { color: var(--um-danger-700); }
+
+    &[data-align="start"] { text-align: start; }
+    &[data-align="center"] { text-align: center; }
+    &[data-align="end"] { text-align: end; }
+
+    &[data-wrap="normal"] { text-wrap: wrap; }
+    &[data-wrap="balance"] { text-wrap: balance; }
+    &[data-wrap="pretty"] { text-wrap: pretty; }
+    &[data-wrap="nowrap"] { white-space: nowrap; }
+
+    &[data-truncate] {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &[data-clamp] {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: var(--typography-clamp, 2);
+      overflow: hidden;
+    }
+  }
+
+  .typography-text {
+    font-weight: 400;
+  }
+
+  .typography-heading {
+    font-weight: 700;
+    text-wrap: balance;
+  }
+}

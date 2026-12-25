@@ -122,7 +122,16 @@
     "./css/product-tour": "./dist/product-tour.css",
     "./css/kanban": "./dist/kanban.css",
     "./css/chat-message": "./dist/chat-message.css",
-    "./css/file-viewer": "./dist/file-viewer.css"
+    "./css/file-viewer": "./dist/file-viewer.css",
+    "./css/overflow-list": "./dist/overflow-list.css",
+    "./css/container-visibility": "./dist/container-visibility.css",
+    "./css/sticky-section": "./dist/sticky-section.css",
+    "./css/masonry": "./dist/masonry.css",
+    "./css/split-tabs": "./dist/split-tabs.css",
+    "./css/snap-row": "./dist/snap-row.css",
+    "./css/auto-hide-header": "./dist/auto-hide-header.css",
+    "./css/typography": "./dist/typography.css",
+    "./css/visually-hidden": "./dist/visually-hidden.css"
   },
   "sideEffects": [
     "*.css"

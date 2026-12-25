@@ -302,3 +302,120 @@ export type {
   FileViewerTool,
   FileViewerView,
 } from './file-viewer.js'
+export {
+  OverflowListController,
+  calculateOverflowCount,
+  formatOverflowCount,
+  overflowListLabels,
+  overflowListStyle,
+  partitionOverflowItems,
+} from './overflow-list.js'
+export type {
+  OverflowCollapseFrom,
+  OverflowCountOptions,
+  OverflowCountResult,
+  OverflowListControllerOptions,
+  OverflowListItem,
+  OverflowListLabels,
+  OverflowListOptions,
+  OverflowMeasureResult,
+} from './overflow-list.js'
+export {
+  containerBreakpoints,
+  matchesContainerWidth,
+  observeContainerVisibility,
+  resolveContainerRange,
+  usesCustomContainerRange,
+} from './container-visibility.js'
+export type {
+  ContainerBreakpoint,
+  ContainerVisibilityMode,
+  ContainerVisibilityOptions,
+  ContainerWidthRange,
+} from './container-visibility.js'
+export {
+  StickySectionController,
+  computeStickyFocusScroll,
+  stickyEdgeState,
+  stickySectionStyle,
+} from './sticky-section.js'
+export type {
+  StickyEdgeState,
+  StickyScrollInput,
+  StickySectionOptions,
+} from './sticky-section.js'
+export {
+  MasonryController,
+  calculateMasonryColumns,
+  calculateMasonryRowSpan,
+  calculateMasonrySpans,
+  masonryStyle,
+  planMasonryPlacements,
+} from './masonry.js'
+export type {
+  MasonryOptions,
+  MasonryPlacement,
+} from './masonry.js'
+export {
+  isPresetSplitBreakpoint,
+  observeSplitTabsMode,
+  resolveSplitBreakpoint,
+  splitTabsMode,
+  splitTabsNextSide,
+  splitTabsStyle,
+} from './split-tabs.js'
+export type {
+  SplitSide,
+  SplitTabsMode,
+  SplitTabsOptions,
+} from './split-tabs.js'
+export {
+  SnapRowController,
+  clampSnapIndex,
+  snapRowIndexFromScroll,
+  snapRowItemLabel,
+  snapRowLabels,
+  snapRowPositionText,
+  snapRowStepTarget,
+  snapRowStyle,
+} from './snap-row.js'
+export type {
+  SnapRowAlign,
+  SnapRowControllerOptions,
+  SnapRowLabels,
+  SnapRowOptions,
+} from './snap-row.js'
+export {
+  AutoHideHeaderController,
+  findScrollContainer,
+  initialAutoHideState,
+  nextAutoHideState,
+} from './auto-hide-header.js'
+export type {
+  AutoHideHeaderOptions,
+  AutoHideHeaderState,
+  AutoHideScrollInput,
+  AutoHideScrollTarget,
+} from './auto-hide-header.js'
+export {
+  defaultHeadingSize,
+  normalizeHeadingLevel,
+  normalizeTextElement,
+  resolveHeadingSize,
+  typographySizes,
+  typographyStyle,
+} from './typography.js'
+export type {
+  HeadingLevel,
+  HeadingOptions,
+  TextElement,
+  TextOptions,
+  TypographyAlign,
+  TypographyBaseOptions,
+  TypographySize,
+  TypographyTone,
+  TypographyWeight,
+  TypographyWrap,
+} from './typography.js'
+export { normalizeVisuallyHiddenElement } from './visually-hidden.js'
+export type { VisuallyHiddenElement, VisuallyHiddenOptions } from './visually-hidden.js'

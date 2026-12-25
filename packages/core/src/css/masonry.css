@@ -1,0 +1,27 @@
+@layer components {
+  um-masonry { display: contents; }
+
+  .masonry {
+    display: grid;
+    grid-template-columns: repeat(var(--masonry-columns, 3), minmax(0, 1fr));
+    column-gap: var(--masonry-gap, 1rem);
+    row-gap: var(--masonry-gap, 1rem);
+    align-items: start;
+    min-inline-size: 0;
+    inline-size: 100%;
+
+    &[data-auto-fit] {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--masonry-min, 16rem)), 1fr));
+    }
+
+    &[data-masonry-ready] {
+      grid-auto-rows: var(--masonry-row-unit, 1px);
+      row-gap: 0;
+    }
+
+    & > * {
+      min-inline-size: 0;
+      align-self: start;
+    }
+  }
+}

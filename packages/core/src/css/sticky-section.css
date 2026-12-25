@@ -1,0 +1,88 @@
+@layer components {
+  um-sticky-section { display: contents; }
+
+  .sticky-section {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    inline-size: 100%;
+    max-block-size: var(--sticky-section-max-height, none);
+    overflow-y: auto;
+    overscroll-behavior-block: contain;
+    background-color: var(--um-content1);
+    color: var(--um-content1-foreground);
+    scroll-padding-block-start: calc(var(--sticky-header-height, 3.25rem) + var(--sticky-header-offset, 0px) + var(--sticky-scroll-margin, 0.5rem));
+    scroll-padding-block-end: calc(var(--sticky-footer-height, 3.25rem) + var(--sticky-footer-offset, 0px) + var(--sticky-scroll-margin, 0.5rem));
+
+    &[data-bordered] {
+      border: var(--um-border-width-small) solid var(--um-divider);
+      border-radius: var(--um-radius-medium);
+    }
+  }
+
+  .sticky-section-header {
+    position: sticky;
+    inset-block-start: var(--sticky-header-offset, 0px);
+    z-index: 2;
+    padding-block: 0.75rem;
+    padding-inline: 1rem;
+    background-color: var(--um-content1);
+    border-block-end: var(--um-border-width-small) solid var(--um-divider);
+    transition: box-shadow var(--um-transition-duration) var(--um-transition-easing);
+
+    .sticky-section[data-header-stuck] & {
+      box-shadow: var(--um-shadow-small);
+    }
+  }
+
+  .sticky-section-body {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding-block: 1rem;
+    padding-inline: 1rem;
+
+    & :focus,
+    & :focus-visible {
+      scroll-margin-block-start: calc(var(--sticky-header-height, 3.25rem) + var(--sticky-header-offset, 0px) + var(--sticky-scroll-margin, 0.5rem));
+      scroll-margin-block-end: calc(var(--sticky-footer-height, 3.25rem) + var(--sticky-footer-offset, 0px) + var(--sticky-scroll-margin, 0.5rem));
+    }
+  }
+
+  .sticky-section-footer {
+    position: sticky;
+    inset-block-end: var(--sticky-footer-offset, 0px);
+    z-index: 2;
+    padding-block: 0.75rem;
+    padding-inline: 1rem;
+    background-color: var(--um-content1);
+    border-block-start: var(--um-border-width-small) solid var(--um-divider);
+    transition: box-shadow var(--um-transition-duration) var(--um-transition-easing);
+
+    .sticky-section[data-footer-stuck] & {
+      box-shadow: var(--um-shadow-small);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sticky-section {
+      scroll-behavior: auto;
+    }
+    .sticky-section-header,
+    .sticky-section-footer {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .sticky-section[data-bordered] {
+      border: 1px solid CanvasText;
+    }
+    .sticky-section-header {
+      border-block-end: 1px solid CanvasText;
+    }
+    .sticky-section-footer {
+      border-block-start: 1px solid CanvasText;
+    }
+  }
+}
