@@ -94,7 +94,6 @@ export abstract class UmChartShapeBase extends HTMLElement {
   private customZoomOptions: ChartZoomOptions | undefined
   private queued = false
 
-  private readonly header = html('div', { class: 'chart-header' })
   private readonly caption = html('figcaption', { class: 'chart-caption' })
   private readonly toolbar = html('div', { class: 'chart-toolbar', role: 'toolbar' })
   private readonly plot = html('div', { class: 'chart-plot', dir: 'ltr' })
@@ -128,8 +127,7 @@ export abstract class UmChartShapeBase extends HTMLElement {
     if (!this.root) {
       this.image.append(this.behind, this.drawing, this.above, this.axis, this.labelsLayer)
       this.plot.append(this.image, this.cursor)
-      this.header.append(this.caption)
-      this.root = html('figure', { class: 'chart' }, this.header, this.plot, this.statusRegion)
+      this.root = html('figure', { class: 'chart' }, this.caption, this.plot, this.statusRegion)
       this.append(this.root)
     }
     this.draw()
@@ -283,7 +281,7 @@ export abstract class UmChartShapeBase extends HTMLElement {
     }
     setAttr(this.toolbar, 'aria-label', `${view.label}`)
     this.toolbar.replaceChildren(...buttons)
-    if (this.toolbar.parentNode !== this.header) this.header.append(this.toolbar)
+    if (this.toolbar.parentNode !== this.root) this.caption.after(this.toolbar)
   }
 
   private drawMeter(view: ChartShapeView) {

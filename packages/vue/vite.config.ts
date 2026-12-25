@@ -42,6 +42,12 @@ export default defineConfig({
         kanban: resolve(import.meta.dirname, 'src/kanban.ts'),
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.ts'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.ts'),
+        histogram: resolve(import.meta.dirname, 'src/histogram.ts'),
+        'scatter-chart': resolve(import.meta.dirname, 'src/scatter-chart.ts'),
+        gauge: resolve(import.meta.dirname, 'src/gauge.ts'),
+        'funnel-chart': resolve(import.meta.dirname, 'src/funnel-chart.ts'),
+        treemap: resolve(import.meta.dirname, 'src/treemap.ts'),
+        'live-chart': resolve(import.meta.dirname, 'src/live-chart.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

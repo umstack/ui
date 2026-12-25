@@ -87,43 +87,41 @@ export function ChartShapeFrame(props: {
       aria-labelledby={view().titleId}
       aria-describedby={view().description ? view().descriptionId : undefined}
     >
-      <div class="chart-header">
-        <figcaption class="chart-caption" data-hidden={view().hideLabel ? '' : undefined}>
-          <span class="chart-title" id={view().titleId}>{view().label}</span>
-          <Show when={view().description}>
-            <span class="chart-description" id={view().descriptionId}>{view().description}</span>
-          </Show>
-        </figcaption>
-        <Show when={showToolbar()}>
-          <div class="chart-toolbar" role="toolbar" aria-label={view().label}>
-            <Show when={view().toolbar.live}>
-              <button
-                type="button"
-                class="chart-action"
-                data-chart-action="toggle-pause"
-                aria-pressed={effectivePaused() ? 'true' : 'false'}
-              >
-                {effectivePaused() ? view().toolbar.labels.resume : view().toolbar.labels.pause}
-              </button>
-            </Show>
-            <Show when={view().toolbar.zoomable}>
-              <button type="button" class="chart-action" data-chart-action="zoom-in" aria-label={view().toolbar.labels.zoomIn}>+</button>
-              <button type="button" class="chart-action" data-chart-action="zoom-out" aria-label={view().toolbar.labels.zoomOut} disabled={!zoomed()}>−</button>
-              <button type="button" class="chart-action" data-chart-action="zoom-reset" disabled={!zoomed()}>{view().toolbar.labels.zoomReset}</button>
-              <Show when={zoomed()}>
-                <span class="chart-zoom-badge" aria-hidden="true">{zoomPercent(state().zoom)}%</span>
-              </Show>
-            </Show>
-            <Show when={view().toolbar.exportable}>
-              <button type="button" class="chart-action" data-chart-action="export-svg">{view().toolbar.labels.exportSvg}</button>
-              <button type="button" class="chart-action" data-chart-action="export-png">{view().toolbar.labels.exportPng}</button>
-              <Show when={view().table}>
-                <button type="button" class="chart-action" data-chart-action="export-csv">{view().toolbar.labels.exportCsv}</button>
-              </Show>
-            </Show>
-          </div>
+      <figcaption class="chart-caption" data-hidden={view().hideLabel ? '' : undefined}>
+        <span class="chart-title" id={view().titleId}>{view().label}</span>
+        <Show when={view().description}>
+          <span class="chart-description" id={view().descriptionId}>{view().description}</span>
         </Show>
-      </div>
+      </figcaption>
+      <Show when={showToolbar()}>
+        <div class="chart-toolbar" role="toolbar" aria-label={view().label}>
+          <Show when={view().toolbar.live}>
+            <button
+              type="button"
+              class="chart-action"
+              data-chart-action="toggle-pause"
+              aria-pressed={effectivePaused() ? 'true' : 'false'}
+            >
+              {effectivePaused() ? view().toolbar.labels.resume : view().toolbar.labels.pause}
+            </button>
+          </Show>
+          <Show when={view().toolbar.zoomable}>
+            <button type="button" class="chart-action" data-chart-action="zoom-in" aria-label={view().toolbar.labels.zoomIn}>+</button>
+            <button type="button" class="chart-action" data-chart-action="zoom-out" aria-label={view().toolbar.labels.zoomOut} disabled={!zoomed()}>−</button>
+            <button type="button" class="chart-action" data-chart-action="zoom-reset" disabled={!zoomed()}>{view().toolbar.labels.zoomReset}</button>
+            <Show when={zoomed()}>
+              <span class="chart-zoom-badge" aria-hidden="true">{zoomPercent(state().zoom)}%</span>
+            </Show>
+          </Show>
+          <Show when={view().toolbar.exportable}>
+            <button type="button" class="chart-action" data-chart-action="export-svg">{view().toolbar.labels.exportSvg}</button>
+            <button type="button" class="chart-action" data-chart-action="export-png">{view().toolbar.labels.exportPng}</button>
+            <Show when={view().table}>
+              <button type="button" class="chart-action" data-chart-action="export-csv">{view().toolbar.labels.exportCsv}</button>
+            </Show>
+          </Show>
+        </div>
+      </Show>
       <div class="chart-plot" dir="ltr">
         <Show when={view().meter}>
           {meter => (

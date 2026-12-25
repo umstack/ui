@@ -95,41 +95,39 @@ export function ChartShapeFrame<Options extends ChartShapeOptions>({
       aria-labelledby={view.titleId}
       aria-describedby={view.description ? view.descriptionId : undefined}
     >
-      <div className="chart-header">
-        <figcaption className="chart-caption" data-hidden={view.hideLabel ? '' : undefined}>
-          <span className="chart-title" id={view.titleId}>{view.label}</span>
-          {view.description && <span className="chart-description" id={view.descriptionId}>{view.description}</span>}
-        </figcaption>
-        {showToolbar && (
-          <div className="chart-toolbar" role="toolbar" aria-label={view.label}>
-            {view.toolbar.live && (
-              <button
-                type="button"
-                className="chart-action"
-                data-chart-action="toggle-pause"
-                aria-pressed={effectivePaused}
-              >
-                {effectivePaused ? view.toolbar.labels.resume : view.toolbar.labels.pause}
-              </button>
-            )}
-            {view.toolbar.zoomable && (
-              <>
-                <button type="button" className="chart-action" data-chart-action="zoom-in" aria-label={view.toolbar.labels.zoomIn}>+</button>
-                <button type="button" className="chart-action" data-chart-action="zoom-out" aria-label={view.toolbar.labels.zoomOut} disabled={!zoomed}>−</button>
-                <button type="button" className="chart-action" data-chart-action="zoom-reset" disabled={!zoomed}>{view.toolbar.labels.zoomReset}</button>
-                {zoomed && <span className="chart-zoom-badge" aria-hidden="true">{zoomPercent(state.zoom)}%</span>}
-              </>
-            )}
-            {view.toolbar.exportable && (
-              <>
-                <button type="button" className="chart-action" data-chart-action="export-svg">{view.toolbar.labels.exportSvg}</button>
-                <button type="button" className="chart-action" data-chart-action="export-png">{view.toolbar.labels.exportPng}</button>
-                {view.table && <button type="button" className="chart-action" data-chart-action="export-csv">{view.toolbar.labels.exportCsv}</button>}
-              </>
-            )}
-          </div>
-        )}
-      </div>
+      <figcaption className="chart-caption" data-hidden={view.hideLabel ? '' : undefined}>
+        <span className="chart-title" id={view.titleId}>{view.label}</span>
+        {view.description && <span className="chart-description" id={view.descriptionId}>{view.description}</span>}
+      </figcaption>
+      {showToolbar && (
+        <div className="chart-toolbar" role="toolbar" aria-label={view.label}>
+          {view.toolbar.live && (
+            <button
+              type="button"
+              className="chart-action"
+              data-chart-action="toggle-pause"
+              aria-pressed={effectivePaused}
+            >
+              {effectivePaused ? view.toolbar.labels.resume : view.toolbar.labels.pause}
+            </button>
+          )}
+          {view.toolbar.zoomable && (
+            <>
+              <button type="button" className="chart-action" data-chart-action="zoom-in" aria-label={view.toolbar.labels.zoomIn}>+</button>
+              <button type="button" className="chart-action" data-chart-action="zoom-out" aria-label={view.toolbar.labels.zoomOut} disabled={!zoomed}>−</button>
+              <button type="button" className="chart-action" data-chart-action="zoom-reset" disabled={!zoomed}>{view.toolbar.labels.zoomReset}</button>
+              {zoomed && <span className="chart-zoom-badge" aria-hidden="true">{zoomPercent(state.zoom)}%</span>}
+            </>
+          )}
+          {view.toolbar.exportable && (
+            <>
+              <button type="button" className="chart-action" data-chart-action="export-svg">{view.toolbar.labels.exportSvg}</button>
+              <button type="button" className="chart-action" data-chart-action="export-png">{view.toolbar.labels.exportPng}</button>
+              {view.table && <button type="button" className="chart-action" data-chart-action="export-csv">{view.toolbar.labels.exportCsv}</button>}
+            </>
+          )}
+        </div>
+      )}
       <div className="chart-plot" dir="ltr">
         {view.meter && (
           <meter
