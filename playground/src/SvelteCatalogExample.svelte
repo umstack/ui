@@ -72,6 +72,7 @@
     useReducedMotion,
   } from '@umstack/svelte/hooks'
   import SvelteChatMessageExample from './SvelteChatMessageExample.svelte'
+  import SvelteInteractionHooksExample from './SvelteInteractionHooksExample.svelte'
   import {
     accentSwatches,
     calendarRange,
@@ -228,6 +229,7 @@
   const announcer = useAnnouncer()
   const isWide = useMediaQuery('(min-width: 48rem)')
   const reducedMotion = useReducedMotion()
+
 
   function selectSection(name: string) {
     return (event: MouseEvent) => {
@@ -1029,6 +1031,7 @@
     </div>
     <output aria-live="polite">{hookStatus}</output>
   </div>
+  <SvelteInteractionHooksExample />
 {:else if kind === 'overflow-list'}
   <div style="display:grid;gap:0.75rem">
     <OverflowList label="Svelte course topics" items={overflowTopics} onSelect={(_key, item) => { hookStatus = `Selected: ${item.label}` }} />

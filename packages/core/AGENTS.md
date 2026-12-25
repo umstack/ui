@@ -58,6 +58,12 @@ the Web Components and framework adapters.
   and small-display models/controllers used across all seven adapters. The first render of
   the clock components must not read the clock, time zone, or language of the machine
   (`initialRelativeTime`, `initialCountdown`, `src/number-format.ts`).
+- `src/tab-stops.ts` and `src/editable.ts`: what Tab can reach in a container, and whether an event
+  comes from a text field. Dialogs, focus traps, roving focus, hotkeys, and paste share them.
+- `src/roving-focus.ts`, `src/focus-trap.ts`, `src/scroll-lock.ts`, `src/drag.ts`, `src/swipe.ts`,
+  `src/long-press.ts`, `src/presence.ts`, `src/row-selection.ts`, `src/page-drop.ts`,
+  `src/paste-image.ts`, and `src/visual-viewport.ts`: interaction helpers behind the `use*` and
+  `inject*` hooks. Build new behavior on them; see [hooks](../../docs/hooks.md).
 - `src/density.ts` and `src/text-size.ts`: the `data-density` and `data-text-size` choices, how they are
   saved, and the script that sets them before the first paint.
 - `src/runtime-theme.ts` and `src/theme-scope.ts`: checking and applying a customer theme. Treat every

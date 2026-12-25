@@ -34,6 +34,10 @@
       // Part of Xcode. scripts/tests/native-tokens.test.mjs skips the Swift check without it.
       "ignoreBinaries": ["swiftc"]
     },
+    "packages/core": {
+      // Types of the stylesheet entries. Only `exports` in package.json names it.
+      "entry": ["src/stylesheet.ts"]
+    },
     "packages/cli": {
       // Input and expected output of the migrations, compared as text.
       "ignore": ["tests/fixtures/**"]
