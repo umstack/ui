@@ -1312,6 +1312,88 @@
         min-block-size: 2.75rem;
       }
     }
+    /* event-calendar.css */
+    &.event-calendar-nav-btn, &.event-calendar-view-btn {
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.event-calendar-col-head-btn {
+      min-block-size: max(1.5rem, 1.75rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.event-calendar-event-btn {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.event-calendar-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.event-calendar-control, &.event-calendar-nav-btn, &.event-calendar-view-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* timetable.css */
+    &.timetable-entry-btn {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.timetable-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.timetable-control, &.timetable-select {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* agenda-list.css */
+    &.agenda-list-item-btn {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.agenda-list-shift-btn {
+      min-inline-size: max(1.5rem, 1.75rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.75rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.agenda-list-shift-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* gantt-chart.css */
+    &.gantt-scale-btn {
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.gantt-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.gantt-control, &.gantt-scale-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* resource-planner.css */
+    &.planner-nav-btn, &.planner-view-btn {
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.planner-allocation-btn {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.planner-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.planner-control, &.planner-nav-btn, &.planner-view-btn, &.planner-group-select {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
   }
 
   /* Larger text wraps instead of running out of its box. */
