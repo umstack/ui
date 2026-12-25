@@ -9,6 +9,8 @@ export interface DrawerProps extends DialogProps {
   size?: DrawerSize
   noDismiss?: boolean
   hideCloseButton?: boolean
+  /** Open as a non-blocking side panel without backdrop or scroll lock. */
+  nonModal?: boolean
   ref?: Ref<HTMLDialogElement>
   /** Called when the drawer requests to close. */
   onClose?: () => void
@@ -20,6 +22,7 @@ export function Drawer({
   size = 'md',
   noDismiss,
   hideCloseButton,
+  nonModal,
   ref,
   onOpenChange,
   onClose,
@@ -36,6 +39,7 @@ export function Drawer({
   }, {
     dismissable,
     keyboardDismissDisabled: props.keyboardDismissDisabled ?? !dismissable,
+    modal: !nonModal,
   }, ref, onAfterClose)
 
   return (
@@ -44,11 +48,12 @@ export function Drawer({
       aria-label={props['aria-label']}
       aria-labelledby={props['aria-labelledby']}
       aria-describedby={props['aria-describedby']}
-      aria-modal="true"
+      aria-modal={nonModal ? 'false' : 'true'}
       ref={setRef}
       className={cls('drawer', props.className)}
       data-placement={placement}
       data-size={size}
+      data-non-modal={nonModal ? '' : undefined}
       data-disable-animation={props.disableAnimation ? '' : undefined}
     >
       <button type="button" className="drawer-close" aria-label="Close" data-dialog-close="" hidden={hideCloseButton}>

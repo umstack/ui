@@ -1,4 +1,4 @@
-import { DialogController, type DialogCloseDetails, type DialogOptions } from '@umstack/core'
+import { DialogController, type DialogCloseDetails, type DialogOptions, type OverlayPriority, type OverlayQueue } from '@umstack/core'
 import { getAbortSignal, untrack, type Snippet } from 'svelte'
 import type { Attachment } from 'svelte/attachments'
 
@@ -9,6 +9,8 @@ export interface DialogProps {
   open?: boolean
   initialFocus?: DialogOptions['initialFocus']
   restoreFocus?: boolean
+  queue?: boolean | OverlayQueue
+  queuePriority?: OverlayPriority
   children?: Snippet
   onOpenChange?: (open: boolean, details: DialogCloseDetails) => void
 }

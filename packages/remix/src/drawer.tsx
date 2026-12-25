@@ -11,6 +11,7 @@ export interface DrawerSetup {
   dismissable?: boolean
   keyboardDismissDisabled?: boolean
   hideCloseButton?: boolean
+  nonModal?: boolean
   disableAnimation?: boolean
 }
 
@@ -30,11 +31,12 @@ export function Drawer(handle: Handle<DrawerProps & { setup?: DrawerSetup }>) {
     const props = handle.props
 
     const { placement = 'right', size = 'md', dismissable = true, keyboardDismissDisabled = !dismissable,
-      hideCloseButton = false, disableAnimation = false } = { ...setup, ...props }
-    binding.update(props, { dismissable, keyboardDismissDisabled })
+      hideCloseButton = false, nonModal = false, disableAnimation = false } = { ...setup, ...props }
+    binding.update(props, { dismissable, keyboardDismissDisabled, modal: !nonModal })
     return (
-      <dialog id={props.id} class={cls('drawer', props.class)} role="dialog" aria-modal="true" data-placement={placement} data-size={size}
+      <dialog id={props.id} class={cls('drawer', props.class)} role="dialog" aria-modal={nonModal ? 'false' : 'true'} data-placement={placement} data-size={size}
         aria-label={props['aria-label']} aria-labelledby={props['aria-labelledby']} aria-describedby={props['aria-describedby']}
+        {...(nonModal ? { 'data-non-modal': '' } : {})}
         {...(disableAnimation ? { 'data-disable-animation': '' } : {})}
         mix={[binding.mix, ...(Array.isArray(props.mix) ? props.mix : props.mix ? [props.mix] : [])]}>
         <button class="drawer-close" type="button" aria-label="Close" data-dialog-close="" hidden={hideCloseButton}>

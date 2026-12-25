@@ -10,6 +10,7 @@
     size?: DrawerSize
     noDismiss?: boolean
     hideCloseButton?: boolean
+    nonModal?: boolean
     disableAnimation?: boolean
     onClose?: (details: DialogCloseDetails) => void
   }
@@ -22,10 +23,13 @@
     open = $bindable(false),
     initialFocus,
     restoreFocus,
+    queue,
+    queuePriority,
     placement = 'right',
     size,
     noDismiss = false,
     hideCloseButton = false,
+    nonModal = false,
     disableAnimation = false,
     children,
     onOpenChange,
@@ -36,6 +40,9 @@
     open,
     initialFocus,
     restoreFocus,
+    queue,
+    queuePriority,
+    modal: !nonModal,
     label: ariaLabel,
     labelledBy: ariaLabelledby,
     describedBy: ariaDescribedby,
@@ -59,6 +66,7 @@
   class="drawer"
   data-placement={placement}
   data-size={size}
+  data-non-modal={nonModal ? '' : undefined}
   data-disable-animation={disableAnimation || undefined}
 >
   {#if !hideCloseButton}

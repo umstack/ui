@@ -7,11 +7,13 @@ import {
 } from 'vue'
 import type { Ref } from 'vue'
 import { DialogController } from '@umstack/core'
-import type { DialogCloseReason, DialogOptions } from '@umstack/core'
+import type { DialogCloseReason, DialogOptions, OverlayPriority, OverlayQueue } from '@umstack/core'
 
 export interface VueDialogProps {
   initialFocus?: string | (() => HTMLElement | null | undefined)
   restoreFocus?: boolean
+  queue?: boolean | OverlayQueue
+  queuePriority?: OverlayPriority
   ariaLabel?: string
   ariaLabelledby?: string
   ariaDescribedby?: string
@@ -21,7 +23,7 @@ export function useDialogBinding(
   kind: 'modal' | 'drawer' | 'alert-dialog',
   open: Ref<boolean | undefined>,
   props: VueDialogProps,
-  getDismissal: () => Pick<DialogOptions, 'dismissable' | 'keyboardDismissDisabled'>,
+  getDismissal: () => Pick<DialogOptions, 'dismissable' | 'keyboardDismissDisabled' | 'modal' | 'movable'>,
   onClose: (event: Event) => void,
 ) {
   const element = useTemplateRef<HTMLDialogElement>('dialogRef')
@@ -34,6 +36,8 @@ export function useDialogBinding(
     const options = {
       ...getDismissal(),
       open: !!open.value,
+      queue: props.queue,
+      queuePriority: props.queuePriority,
       headingSelector: kind === 'alert-dialog' ? '.alert-dialog-heading' : `.${kind}-header`,
       bodySelector: `.${kind}-body`,
       label: props.ariaLabel,

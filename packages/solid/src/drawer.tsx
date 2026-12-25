@@ -15,6 +15,7 @@ export interface DrawerProps extends DialogProps {
   size?: DrawerSize
   noDismiss?: boolean
   hideCloseButton?: boolean
+  nonModal?: boolean
   disableAnimation?: boolean
   onClose?: () => void
 }
@@ -43,11 +44,12 @@ export interface DrawerFooterProps extends ParentProps {
 
 export function Drawer(props: DrawerProps) {
   const rest = omit(props,
-    ...dialogPropKeys, 'placement', 'size', 'noDismiss', 'hideCloseButton', 'disableAnimation', 'onClose'
+    ...dialogPropKeys, 'placement', 'size', 'noDismiss', 'hideCloseButton', 'nonModal', 'disableAnimation', 'onClose'
   )
   const dialogRef = bindDialog(props, 'drawer', () => ({
     dismissable: !props.noDismiss,
     keyboardDismissDisabled: props.noDismiss,
+    modal: !props.nonModal,
   }), () => props.onClose?.())
 
   return (
@@ -57,6 +59,7 @@ export function Drawer(props: DrawerProps) {
       class={cls('drawer', props.class)}
       data-placement={props.placement}
       data-size={props.size}
+      data-non-modal={props.nonModal ? '' : undefined}
       data-disable-animation={props.disableAnimation ? '' : undefined}
       {...rest}
     >

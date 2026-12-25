@@ -13,6 +13,8 @@ import type {
   ModalPlacement,
   ModalBackdrop,
   ModalScrollBehavior,
+  OverlayPriority,
+  OverlayQueue,
   Shadow,
 } from '@umstack/core'
 import { bindDialog } from './dialog-binding.js'
@@ -33,6 +35,9 @@ import { bindDialog } from './dialog-binding.js'
       [attr.data-scroll-behavior]="scrollBehavior() ?? 'normal'"
       [attr.data-dismissable]="noDismiss() ? null : ''"
       [attr.data-has-close-button]="hideCloseButton() ? null : 'true'"
+      [attr.data-fullscreen-mobile]="fullScreenOnMobile() ? '' : null"
+      [attr.data-movable]="movable() ? '' : null"
+      [attr.data-non-modal]="nonModal() ? '' : null"
       [attr.data-disable-animation]="disableAnimation() ? '' : null"
     >
       <button type="button" class="modal-close-btn" aria-label="Close" data-dialog-close [hidden]="hideCloseButton()">
@@ -59,6 +64,11 @@ export class UmModal {
   noDismiss = input(false)
   noKeyboardDismiss = input(false)
   hideCloseButton = input(false)
+  fullScreenOnMobile = input(false)
+  movable = input(false)
+  nonModal = input(false)
+  queue = input<boolean | OverlayQueue | undefined>(undefined)
+  queuePriority = input<OverlayPriority | undefined>(undefined)
   disableAnimation = input(false)
 
   private readonly dialogEl = viewChild.required<ElementRef<HTMLDialogElement>>('dialogEl')
@@ -67,6 +77,10 @@ export class UmModal {
     bindDialog(this.dialogEl, this.open, () => ({
       dismissable: !this.noDismiss(),
       keyboardDismissDisabled: this.noKeyboardDismiss(),
+      modal: !this.nonModal(),
+      movable: this.movable(),
+      queue: this.queue(),
+      queuePriority: this.queuePriority(),
       label: this.ariaLabel(),
       labelledBy: this.ariaLabelledby(),
       describedBy: this.ariaDescribedby(),

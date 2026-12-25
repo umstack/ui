@@ -15,6 +15,9 @@ export interface ModalSetup {
   dismissable?: boolean
   keyboardDismissDisabled?: boolean
   hideCloseButton?: boolean
+  fullScreenOnMobile?: boolean
+  movable?: boolean
+  nonModal?: boolean
   disableAnimation?: boolean
 }
 
@@ -34,13 +37,16 @@ export function Modal(handle: Handle<ModalProps & { setup?: ModalSetup }>) {
     const props = handle.props
 
     const { size = 'md', radius = 'lg', placement = 'auto', shadow = 'lg', backdrop = 'opaque', scrollBehavior = 'normal',
-      dismissable = true, keyboardDismissDisabled = false, hideCloseButton = false, disableAnimation = false } = { ...setup, ...props }
-    binding.update(props, { dismissable, keyboardDismissDisabled })
+      dismissable = true, keyboardDismissDisabled = false, hideCloseButton = false, fullScreenOnMobile = false,
+      movable = false, nonModal = false, disableAnimation = false } = { ...setup, ...props }
+    binding.update(props, { dismissable, keyboardDismissDisabled, modal: !nonModal, movable })
     return (
-      <dialog id={props.id} class={cls('modal', props.class)} role="dialog" aria-modal="true"
+      <dialog id={props.id} class={cls('modal', props.class)} role="dialog" aria-modal={nonModal ? 'false' : 'true'}
         aria-label={props['aria-label']} aria-labelledby={props['aria-labelledby']} aria-describedby={props['aria-describedby']}
         data-size={size} data-radius={radius} data-placement={placement} data-shadow={shadow} data-backdrop={backdrop} data-scroll-behavior={scrollBehavior}
         {...(disableAnimation ? { 'data-disable-animation': '' } : {})} {...(dismissable ? { 'data-dismissable': '' } : {})}
+        {...(fullScreenOnMobile ? { 'data-fullscreen-mobile': '' } : {})} {...(movable ? { 'data-movable': '' } : {})}
+        {...(nonModal ? { 'data-non-modal': '' } : {})}
         data-has-close-button={!hideCloseButton ? 'true' : undefined}
         mix={[binding.mix, ...(Array.isArray(props.mix) ? props.mix : props.mix ? [props.mix] : [])]}>
         <button class="modal-close-btn" type="button" aria-label="Close" data-dialog-close="" hidden={hideCloseButton}>

@@ -21,6 +21,9 @@
     noDismiss?: boolean
     noKeyboardDismiss?: boolean
     hideCloseButton?: boolean
+    fullScreenOnMobile?: boolean
+    movable?: boolean
+    nonModal?: boolean
     disableAnimation?: boolean
   }
 
@@ -32,6 +35,8 @@
     open = $bindable(false),
     initialFocus,
     restoreFocus,
+    queue,
+    queuePriority,
     size,
     radius,
     placement = 'auto',
@@ -41,6 +46,9 @@
     noDismiss = false,
     noKeyboardDismiss = false,
     hideCloseButton = false,
+    fullScreenOnMobile = false,
+    movable = false,
+    nonModal = false,
     disableAnimation = false,
     children,
     onOpenChange,
@@ -50,6 +58,10 @@
     open,
     initialFocus,
     restoreFocus,
+    queue,
+    queuePriority,
+    modal: !nonModal,
+    movable,
     label: ariaLabel,
     labelledBy: ariaLabelledby,
     describedBy: ariaDescribedby,
@@ -74,6 +86,9 @@
   data-shadow={shadow}
   data-backdrop={backdrop}
   data-scroll-behavior={scrollBehavior}
+  data-fullscreen-mobile={fullScreenOnMobile ? '' : undefined}
+  data-movable={movable ? '' : undefined}
+  data-non-modal={nonModal ? '' : undefined}
   data-disable-animation={disableAnimation || undefined}
   data-has-close-button={!hideCloseButton ? 'true' : undefined}
 >

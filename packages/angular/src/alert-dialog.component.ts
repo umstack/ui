@@ -7,7 +7,7 @@ import {
   viewChild,
 } from '@angular/core'
 import type { ElementRef, OutputRef } from '@angular/core'
-import type { AlertDialogSize, ModalPlacement, ModalBackdrop, SemanticColor } from '@umstack/core'
+import type { AlertDialogSize, ModalPlacement, ModalBackdrop, OverlayPriority, OverlayQueue, SemanticColor } from '@umstack/core'
 import { bindDialog } from './dialog-binding.js'
 
 @Component({
@@ -39,6 +39,8 @@ export class UmAlertDialog {
   backdrop = input<ModalBackdrop>('opaque')
   noDismiss = input(false)
   noKeyboardDismiss = input(true)
+  queue = input<boolean | OverlayQueue | undefined>(undefined)
+  queuePriority = input<OverlayPriority | undefined>(undefined)
   disableAnimation = input(false)
 
   private readonly dialogEl = viewChild.required<ElementRef<HTMLDialogElement>>('dialogEl')
@@ -47,6 +49,8 @@ export class UmAlertDialog {
     bindDialog(this.dialogEl, this.open, () => ({
       dismissable: !this.noDismiss(),
       keyboardDismissDisabled: this.noKeyboardDismiss(),
+      queue: this.queue(),
+      queuePriority: this.queuePriority(),
       label: this.ariaLabel(),
       labelledBy: this.ariaLabelledby(),
       describedBy: this.ariaDescribedby(),

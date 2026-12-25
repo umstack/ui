@@ -184,6 +184,26 @@ export { AutocompleteController } from './autocomplete-controller.js'
 export type { AutocompleteElements } from './autocomplete-controller.js'
 export { DialogController } from './dialog.js'
 export type { DialogOptions, DialogCloseReason, DialogCloseDetails } from './dialog.js'
+export {
+  createOverlayQueue,
+  getDialogQueue,
+  pushOverlayLayer,
+  removeOverlayLayer,
+  getTopOverlayLayer,
+  isTopOverlayLayer,
+  getOverlayStack,
+  acquireOverlayScrollLock,
+  releaseOverlayScrollLock,
+  isOverlayScrollLocked,
+} from './overlay-queue.js'
+export type {
+  OverlayLayer,
+  OverlayPriority,
+  OverlayQueue,
+  OverlayQueueEnqueueOptions,
+  OverlayQueueEntry,
+  OverlayQueueSnapshot,
+} from './overlay-queue.js'
 export { avatarInitials, AvatarImageController, avatarGroupCount, AvatarGroupController } from './avatar.js'
 export type { AvatarImageStatus, AvatarImageOptions, AvatarGroupOptions } from './avatar.js'
 

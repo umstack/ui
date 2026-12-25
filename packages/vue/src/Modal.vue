@@ -25,6 +25,9 @@ const props = withDefaults(defineProps<VueDialogProps & {
   noDismiss?: boolean
   noKeyboardDismiss?: boolean
   hideCloseButton?: boolean
+  fullScreenOnMobile?: boolean
+  movable?: boolean
+  nonModal?: boolean
   disableAnimation?: boolean
 }>(), {
   placement: 'auto',
@@ -35,6 +38,8 @@ const props = withDefaults(defineProps<VueDialogProps & {
 useDialogBinding('modal', open, props, () => ({
   dismissable: !props.noDismiss,
   keyboardDismissDisabled: props.noDismiss || props.noKeyboardDismiss,
+  modal: !props.nonModal,
+  movable: props.movable,
 }), event => emit('close', event))
 </script>
 
@@ -42,7 +47,7 @@ useDialogBinding('modal', open, props, () => ({
   <dialog
     ref="dialogRef"
     class="modal"
-    aria-modal="true"
+    :aria-modal="nonModal ? 'false' : 'true'"
     :aria-label="ariaLabel"
     :aria-labelledby="ariaLabelledby"
     :aria-describedby="ariaDescribedby"
@@ -52,6 +57,9 @@ useDialogBinding('modal', open, props, () => ({
     :data-shadow="shadow"
     :data-backdrop="backdrop"
     :data-scroll-behavior="scrollBehavior"
+    :data-fullscreen-mobile="fullScreenOnMobile ? '' : undefined"
+    :data-movable="movable ? '' : undefined"
+    :data-non-modal="nonModal ? '' : undefined"
     :data-disable-animation="disableAnimation || undefined"
     :data-has-close-button="!hideCloseButton ? 'true' : undefined"
   >

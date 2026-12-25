@@ -7,7 +7,7 @@ import {
   viewChild,
 } from '@angular/core'
 import type { ElementRef, OutputRef } from '@angular/core'
-import type { DrawerSize, DrawerPlacement } from '@umstack/core'
+import type { DrawerSize, DrawerPlacement, OverlayPriority, OverlayQueue } from '@umstack/core'
 import { bindDialog } from './dialog-binding.js'
 
 @Component({
@@ -20,6 +20,7 @@ import { bindDialog } from './dialog-binding.js'
       class="drawer"
       [attr.data-placement]="placement()"
       [attr.data-size]="size()"
+      [attr.data-non-modal]="nonModal() ? '' : null"
       [attr.data-disable-animation]="disableAnimation() ? '' : null"
     >
       @if (!hideCloseButton()) {
@@ -48,6 +49,9 @@ export class UmDrawer {
   size = input<DrawerSize>()
   noDismiss = input(false)
   hideCloseButton = input(false)
+  nonModal = input(false)
+  queue = input<boolean | OverlayQueue | undefined>(undefined)
+  queuePriority = input<OverlayPriority | undefined>(undefined)
   disableAnimation = input(false)
 
   private readonly dialogEl = viewChild.required<ElementRef<HTMLDialogElement>>('dialogEl')
@@ -56,6 +60,9 @@ export class UmDrawer {
     bindDialog(this.dialogEl, this.open, () => ({
       dismissable: !this.noDismiss(),
       keyboardDismissDisabled: this.noDismiss(),
+      modal: !this.nonModal(),
+      queue: this.queue(),
+      queuePriority: this.queuePriority(),
       label: this.ariaLabel(),
       labelledBy: this.ariaLabelledby(),
       describedBy: this.ariaDescribedby(),

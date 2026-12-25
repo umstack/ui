@@ -1,7 +1,7 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { DialogController } from '@umstack/core'
-import type { DialogCloseDetails, DialogOptions } from '@umstack/core'
+import type { DialogCloseDetails, DialogOptions, OverlayPriority, OverlayQueue } from '@umstack/core'
 export type { DialogCloseDetails } from '@umstack/core'
 
 export interface DialogProps {
@@ -10,6 +10,8 @@ export interface DialogProps {
   defaultOpen?: boolean
   initialFocus?: DialogOptions['initialFocus']
   restoreFocus?: boolean
+  queue?: boolean | OverlayQueue
+  queuePriority?: OverlayPriority
   'aria-label'?: string
   'aria-labelledby'?: string
   'aria-describedby'?: string
@@ -26,12 +28,13 @@ let nextDialog = 0
 export function createDialogBinding(handle: Pick<Handle, 'id' | 'update' | 'queueTask' | 'signal'>, kind: 'modal' | 'drawer' | 'alert-dialog') {
   const id = `um-remix-dialog-${++nextDialog}`
   let current: DialogProps = {}
-  let behavior: Pick<DialogOptions, 'dismissable' | 'keyboardDismissDisabled'> = {}
+  let behavior: Pick<DialogOptions, 'dismissable' | 'keyboardDismissDisabled' | 'modal' | 'movable'> = {}
   let controller: DialogController | undefined
   let initialized = false
   let internalOpen = false
   const commit = () => controller?.update({
     ...behavior, open: current.open ?? internalOpen,
+    queue: current.queue, queuePriority: current.queuePriority,
     label: current['aria-label'], labelledBy: current['aria-labelledby'], describedBy: current['aria-describedby'],
     headingSelector: kind === 'alert-dialog' ? '.alert-dialog-heading' : `.${kind}-header`, bodySelector: `.${kind}-body`,
     initialFocus: current.initialFocus, restoreFocus: current.restoreFocus,

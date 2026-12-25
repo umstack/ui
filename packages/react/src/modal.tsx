@@ -21,6 +21,12 @@ export interface ModalProps extends DialogProps {
   noDismiss?: boolean
   noKeyboardDismiss?: boolean
   hideCloseButton?: boolean
+  /** Render as a full-screen dialog on phone viewports (< 640px). */
+  fullScreenOnMobile?: boolean
+  /** Allow moving the dialog by dragging its header or using arrow keys. */
+  movable?: boolean
+  /** Open as a non-blocking window without backdrop or scroll lock. */
+  nonModal?: boolean
   ref?: Ref<HTMLElement>
   onClose?: (details: DialogCloseDetails) => void
 }
@@ -35,6 +41,9 @@ export function Modal({
   noDismiss,
   noKeyboardDismiss,
   hideCloseButton,
+  fullScreenOnMobile,
+  movable,
+  nonModal,
   ref,
   onClose,
   ...props
@@ -42,6 +51,8 @@ export function Modal({
   const setRef = useDialog('modal', props, {
     dismissable: props.dismissable ?? !noDismiss,
     keyboardDismissDisabled: props.keyboardDismissDisabled ?? noKeyboardDismiss ?? false,
+    modal: !nonModal,
+    movable,
   }, ref, onClose)
 
   return (
@@ -50,7 +61,7 @@ export function Modal({
       aria-label={props['aria-label']}
       aria-labelledby={props['aria-labelledby']}
       aria-describedby={props['aria-describedby']}
-      aria-modal="true"
+      aria-modal={nonModal ? 'false' : 'true'}
       ref={setRef}
       className={cls('modal', props.className)}
       data-size={size}
@@ -60,6 +71,9 @@ export function Modal({
       data-backdrop={backdrop}
       data-scroll-behavior={scrollBehavior}
       data-has-close-button={!hideCloseButton ? 'true' : undefined}
+      data-fullscreen-mobile={fullScreenOnMobile ? '' : undefined}
+      data-movable={movable ? '' : undefined}
+      data-non-modal={nonModal ? '' : undefined}
       data-disable-animation={props.disableAnimation ? '' : undefined}
     >
       <button type="button" className="modal-close-btn" aria-label="Close" data-dialog-close="" hidden={hideCloseButton}>

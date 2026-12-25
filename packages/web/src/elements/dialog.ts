@@ -1,21 +1,32 @@
 import { DialogController } from '@umstack/core'
-import type { DialogCloseReason } from '@umstack/core'
+import type { DialogCloseReason, OverlayPriority, OverlayQueue } from '@umstack/core'
 import { createXIcon } from '../icons.js'
 
 let nextDialog = 0
 export class UmDialogBase extends HTMLElement {
-  static observedAttributes = ['open', 'size', 'radius', 'placement', 'shadow', 'backdrop', 'scroll-behavior', 'dismissable', 'keyboard-dismiss', 'no-dismiss', 'no-keyboard-dismiss', 'hide-close-button', 'disable-animation', 'aria-label', 'aria-labelledby', 'aria-describedby', 'initial-focus']
+  static observedAttributes = ['open', 'size', 'radius', 'placement', 'shadow', 'backdrop', 'scroll-behavior', 'dismissable', 'keyboard-dismiss', 'no-dismiss', 'no-keyboard-dismiss', 'hide-close-button', 'disable-animation', 'aria-label', 'aria-labelledby', 'aria-describedby', 'initial-focus', 'non-modal', 'movable', 'full-screen-on-mobile', 'queue', 'queue-priority']
   protected get kind(): 'modal' | 'drawer' | 'alert-dialog' { return 'modal' }
   private dialogId = `um-dialog-${++nextDialog}`
   private dialog: HTMLDialogElement | undefined
   private closeButton: HTMLButtonElement | undefined
   private controller: DialogController | undefined
   private events: AbortController | undefined
+  private customQueue: OverlayQueue | undefined
   get headingId() { return `${this.dialogId}-heading` }
   get headerId() { return this.headingId }
   get bodyId() { return `${this.dialogId}-body` }
   get open() { return this.hasAttribute('open') }
   set open(value: boolean) { this.toggleAttribute('open', value) }
+  get queue(): boolean | OverlayQueue { return this.customQueue ?? this.hasAttribute('queue') }
+  set queue(value: boolean | OverlayQueue) {
+    if (typeof value === 'boolean') {
+      this.customQueue = undefined
+      this.toggleAttribute('queue', value)
+    } else {
+      this.customQueue = value
+      if (this.isConnected && this.dialog) this.patch()
+    }
+  }
   showModal() { this.open = true }
   close(returnValue = '') {
     if (this.dialog) this.dialog.returnValue = returnValue
@@ -70,12 +81,20 @@ export class UmDialogBase extends HTMLElement {
     for (const [name, fallback] of Object.entries(defaults)) dialog.setAttribute(`data-${name}`, this.getAttribute(name) || fallback)
     dialog.toggleAttribute('data-disable-animation', this.hasAttribute('disable-animation'))
     dialog.toggleAttribute('data-dismissable', dismissable)
+    dialog.toggleAttribute('data-fullscreen-mobile', this.hasAttribute('full-screen-on-mobile'))
     if (this.closeButton) {
       this.closeButton.hidden = this.hasAttribute('hide-close-button')
       if (this.closeButton.hidden) dialog.removeAttribute('data-has-close-button')
       else dialog.dataset.hasCloseButton = 'true'
     }
-    this.controller!.update({ open: this.open, dismissable, keyboardDismissDisabled,
+    const queuePriority = this.getAttribute('queue-priority') === 'high' ? 'high' as OverlayPriority : undefined
+    this.controller!.update({
+      open: this.open,
+      modal: !this.hasAttribute('non-modal'),
+      movable: this.hasAttribute('movable'),
+      queue: this.customQueue ?? (this.hasAttribute('queue') ? true : undefined),
+      queuePriority,
+      dismissable, keyboardDismissDisabled,
       headingSelector: alert ? '.alert-dialog-heading' : `.${this.kind}-header`, bodySelector: `.${this.kind}-body`,
       label: this.getAttribute('aria-label') ?? undefined, labelledBy: this.getAttribute('aria-labelledby') ?? undefined,
       describedBy: this.getAttribute('aria-describedby') ?? undefined, initialFocus: this.getAttribute('initial-focus') ?? undefined,

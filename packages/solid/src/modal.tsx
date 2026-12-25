@@ -16,6 +16,9 @@ export interface ModalProps extends DialogProps {
   noDismiss?: boolean
   noKeyboardDismiss?: boolean
   hideCloseButton?: boolean
+  fullScreenOnMobile?: boolean
+  movable?: boolean
+  nonModal?: boolean
   disableAnimation?: boolean
 }
 
@@ -31,11 +34,13 @@ export type ModalFooterProps = ModalHeaderProps
 export function Modal(props: ModalProps) {
   const rest = omit(props,
     ...dialogPropKeys, 'size', 'radius', 'placement', 'shadow', 'backdrop', 'scrollBehavior',
-    'noDismiss', 'noKeyboardDismiss', 'hideCloseButton', 'disableAnimation'
+    'noDismiss', 'noKeyboardDismiss', 'hideCloseButton', 'fullScreenOnMobile', 'movable', 'nonModal', 'disableAnimation'
   )
   const dialogRef = bindDialog(props, 'modal', () => ({
     dismissable: !props.noDismiss,
     keyboardDismissDisabled: props.noKeyboardDismiss,
+    modal: !props.nonModal,
+    movable: props.movable,
   }))
 
   return (
@@ -51,6 +56,9 @@ export function Modal(props: ModalProps) {
       data-scroll-behavior={props.scrollBehavior ?? 'normal'}
       data-dismissable={props.noDismiss ? undefined : ''}
       data-has-close-button={props.hideCloseButton ? undefined : 'true'}
+      data-fullscreen-mobile={props.fullScreenOnMobile ? '' : undefined}
+      data-movable={props.movable ? '' : undefined}
+      data-non-modal={props.nonModal ? '' : undefined}
       data-disable-animation={props.disableAnimation ? '' : undefined}
       {...rest}
     >

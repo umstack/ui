@@ -266,8 +266,37 @@
 
   /* ── Scroll lock ─────────────────────────────── */
 
-  body:has(dialog[open].modal) {
+  body:has(dialog[open].modal:not([data-non-modal])) {
     overflow: hidden;
+  }
+
+  /* ── Movable and non-modal windows (597, 596) ── */
+
+  .modal[data-movable] {
+    translate: var(--dialog-x, 0px) var(--dialog-y, 0px);
+
+    &[data-dragging="true"] {
+      transition: none;
+      user-select: none;
+    }
+
+    & :is(.modal-header, [data-dialog-drag-handle]) {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    &[data-dragging="true"] :is(.modal-header, [data-dialog-drag-handle]) {
+      cursor: grabbing;
+    }
+  }
+
+  .modal[data-non-modal] {
+    position: fixed;
+    inset-block-start: 4rem;
+    inset-inline: 0;
+    z-index: 40;
+    margin-inline: auto;
+    pointer-events: auto;
   }
 
   /* ── Mobile ──────────────────────────────────── */
@@ -341,6 +370,39 @@
     .modal:not([open])[data-placement="auto"] {
       translate: 0 100%;
       scale: 1;
+    }
+
+    /* ── Full-screen dialog on phones (598) ────── */
+
+    .modal[data-fullscreen-mobile] {
+      width: 100dvw;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      inset: 0;
+      border-radius: 0;
+      overflow: hidden;
+      translate: 0 0;
+
+      & .modal-header {
+        padding-block-start: max(1rem, env(safe-area-inset-top));
+      }
+
+      & .modal-close-btn {
+        top: max(0.75rem, env(safe-area-inset-top));
+      }
+
+      & .modal-body {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+        overscroll-behavior: contain;
+      }
+
+      & .modal-footer {
+        padding-block-end: max(1rem, env(safe-area-inset-bottom));
+      }
     }
   }
 }
