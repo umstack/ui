@@ -1,5 +1,5 @@
 import '@umstack/core/css/date-input'
-import { DateFieldState, dateSegmentKey, parseDateValue } from '@umstack/core'
+import { DateFieldState, dateSegmentKey, parseDateValue, isRtl } from '@umstack/core'
 import type { DateFieldOptions, DateSegmentType, CalendarIdentifier, DateGranularity, ValidationBehavior } from '@umstack/core'
 import { createXIcon } from '../icons.js'
 
@@ -166,6 +166,9 @@ export class UmDateInput extends HTMLElement {
     else if (!inside && this._label!.parentElement !== root) root.prepend(this._label!)
     const name = this.getAttribute('aria-label') || label || 'Date'
     this._segments!.setAttribute('aria-label', name)
+    const direction = this._state.segmentDirection
+    if (direction) this._segments!.dir = direction
+    else this._segments!.removeAttribute('dir')
     const behavior = (this.getAttribute('validation-behavior') ?? this.closest('um-form')?.getAttribute('validation-behavior') ?? 'native') as ValidationBehavior
     const validation = this.getAttribute('error-message') || this._state.validationMessage
     const error = this.getAttribute('error-message') || (this._showValidation || behavior === 'aria' ? validation : '')
@@ -214,7 +217,7 @@ export class UmDateInput extends HTMLElement {
         })
         input.addEventListener('keydown', event => {
           if (event.altKey || event.ctrlKey || event.metaKey) return
-          const result = dateSegmentKey(this._state!, segment.type as DateSegmentType, event.key, getComputedStyle(this._segments!).direction === 'rtl')
+          const result = dateSegmentKey(this._state!, segment.type as DateSegmentType, event.key, isRtl(this._segments!))
           if (!result.handled) return
           event.preventDefault()
           this._editing = undefined

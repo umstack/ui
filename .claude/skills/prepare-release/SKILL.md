@@ -24,6 +24,7 @@ Check [docs/framework-support.md](../../../docs/framework-support.md), [docs/pub
 3. **Run full workspace build, typecheck, and unit tests**
    ```sh
    pnpm build
+   pnpm size
    pnpm typecheck
    pnpm test
    ```

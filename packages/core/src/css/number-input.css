@@ -252,7 +252,9 @@
 		color: var(--um-foreground);
 		font: inherit;
 		font-variant-numeric: tabular-nums;
-		text-align: start;
+		/* A leading minus moves behind the digits in right-to-left text. */
+		direction: ltr;
+		text-align: var(--um-side-start);
 
 		&::placeholder {
 			color: var(--um-foreground-600);

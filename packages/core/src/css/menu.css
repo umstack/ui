@@ -43,6 +43,7 @@
 			width: 0.35em;
 			height: 0.65em;
 			border: solid currentColor;
+			/* rtl: a check mark is not mirrored. */
 			border-width: 0 2px 2px 0;
 			rotate: 45deg;
 			flex-shrink: 0;
@@ -73,6 +74,8 @@
 		flex: 1;
 	}
 	.menu-item-shortcut {
+		/* Key names keep their order, or ⌘N would show as N⌘. */
+		direction: ltr;
 		font-size: var(--um-font-size-tiny);
 		color: var(--um-default-400);
 	}

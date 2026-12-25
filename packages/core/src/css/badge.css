@@ -138,45 +138,45 @@
 		&[data-placement="top-right"]:not([data-shape="circle"]),
 		&:not([data-placement]):not([data-shape="circle"]) {
 			top: 5%;
-			right: 5%;
-			translate: 50% -50%;
+			inset-inline-end: 5%;
+			translate: calc(var(--um-inline-sign) * 50%) -50%;
 		}
 		&[data-placement="top-left"]:not([data-shape="circle"]) {
 			top: 5%;
-			left: 5%;
-			translate: -50% -50%;
+			inset-inline-start: 5%;
+			translate: calc(var(--um-inline-sign) * -50%) -50%;
 		}
 		&[data-placement="bottom-right"]:not([data-shape="circle"]) {
 			bottom: 5%;
-			right: 5%;
-			translate: 50% 50%;
+			inset-inline-end: 5%;
+			translate: calc(var(--um-inline-sign) * 50%) 50%;
 		}
 		&[data-placement="bottom-left"]:not([data-shape="circle"]) {
 			bottom: 5%;
-			left: 5%;
-			translate: -50% 50%;
+			inset-inline-start: 5%;
+			translate: calc(var(--um-inline-sign) * -50%) 50%;
 		}
 
 		&[data-placement="top-right"][data-shape="circle"],
 		&:not([data-placement])[data-shape="circle"] {
 			top: 10%;
-			right: 10%;
-			translate: 50% -50%;
+			inset-inline-end: 10%;
+			translate: calc(var(--um-inline-sign) * 50%) -50%;
 		}
 		&[data-placement="top-left"][data-shape="circle"] {
 			top: 10%;
-			left: 10%;
-			translate: -50% -50%;
+			inset-inline-start: 10%;
+			translate: calc(var(--um-inline-sign) * -50%) -50%;
 		}
 		&[data-placement="bottom-right"][data-shape="circle"] {
 			bottom: 10%;
-			right: 10%;
-			translate: 50% 50%;
+			inset-inline-end: 10%;
+			translate: calc(var(--um-inline-sign) * 50%) 50%;
 		}
 		&[data-placement="bottom-left"][data-shape="circle"] {
 			bottom: 10%;
-			left: 10%;
-			translate: -50% 50%;
+			inset-inline-start: 10%;
+			translate: calc(var(--um-inline-sign) * -50%) 50%;
 		}
 
 		&[data-disable-animation] {

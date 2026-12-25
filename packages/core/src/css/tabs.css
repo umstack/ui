@@ -98,7 +98,7 @@
 			flex-direction: column;
 			.tabs[data-variant="underlined"] & {
 				border-bottom: none;
-				border-right: var(--um-border-width-medium) solid var(--um-default-200);
+				border-inline-end: var(--um-border-width-medium) solid var(--um-default-200);
 			}
 		}
 	}
@@ -192,8 +192,7 @@
 					content: "";
 					position: absolute;
 					bottom: -2px;
-					left: 10%;
-					right: 10%;
+					inset-inline: 10%;
 					height: 2px;
 					background-color: var(--tabs-color);
 					border-radius: 9999px;
@@ -234,7 +233,7 @@
 		&[data-animated="true"] {
 			visibility: visible;
 			transition:
-				left 200ms,
+				left 200ms, /* rtl: adapters copy the tab's physical offsetLeft. */
 				top 200ms,
 				width 200ms,
 				height 200ms;

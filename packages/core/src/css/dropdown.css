@@ -20,7 +20,7 @@
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
 		overflow-wrap: anywhere;
-		position-area: block-end span-inline-end;
+		position-area: bottom var(--um-span-end);
 		position-try-fallbacks: flip-block, flip-inline;
 
 		&:popover-open {

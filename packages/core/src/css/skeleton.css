@@ -10,9 +10,9 @@
       content: "";
       position: absolute;
       inset: 0;
-      translate: -150% 0;
+      translate: calc(var(--um-inline-sign) * -150%) 0;
       background: linear-gradient(
-        110deg,
+        calc(var(--um-inline-sign) * 110deg),
         transparent 20%,
         color-mix(in oklch, var(--um-white) 48%, transparent) 45%,
         transparent 70%

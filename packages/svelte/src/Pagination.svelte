@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte'
-  import { clampPage, pageCount, paginationControls, paginationKeyTarget, paginationTarget } from '@umstack/core'
+  import { clampPage, pageCount, paginationControls, paginationKeyTarget, paginationTarget, isRtl } from '@umstack/core'
   import type { PaginationProps } from './pagination-types.js'
   import '@umstack/core/css/pagination'
 
@@ -43,7 +43,7 @@
   function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLElement }) {
     onkeydown?.(event)
     if (disabled || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return
-    const next = paginationKeyTarget(event.key, page, total, getComputedStyle(nav!).direction === 'rtl')
+    const next = paginationKeyTarget(event.key, page, total, isRtl(nav!))
     if (next === undefined) return
     event.preventDefault()
     void select(next, true)

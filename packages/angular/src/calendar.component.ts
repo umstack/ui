@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core'
-import { CalendarState, cls } from '@umstack/core'
+import { CalendarState, cls, isRtl } from '@umstack/core'
 import type {
   CalendarCell,
   CalendarIdentifier,
@@ -249,7 +249,7 @@ export class UmCalendar {
     if (!(target instanceof HTMLElement) || !target.hasAttribute('data-date')) return
     const state = this.ensureState()
     const root = event.currentTarget as HTMLElement
-    const rtl = typeof getComputedStyle !== 'undefined' && getComputedStyle(root).direction === 'rtl'
+    const rtl = isRtl(root)
     if (state.key(event.key, event.shiftKey, rtl)) {
       event.preventDefault()
       this.pendingFocus = true

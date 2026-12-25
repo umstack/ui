@@ -1,4 +1,5 @@
 import { CollectionState, CollectionTypeahead } from './collection.js'
+import { inlineArrowStep } from './direction.js'
 import type { SelectionMode } from './types.js'
 
 export interface TreeItem {
@@ -531,12 +532,12 @@ export class TreeController {
       this.expand(this.state.expandSiblings(row.item.value))
       return
     }
-    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    const step = inlineArrowStep(event.key, this.root)
+    if (step) {
       event.preventDefault()
       this.typeahead.reset()
       this.rangeBaseline = undefined
-      const inward = (event.key === 'ArrowRight') !== (getComputedStyle(this.root).direction === 'rtl')
-      if (inward) {
+      if (step === 1) {
         if (row.expandable && !row.expanded) this.expand(this.state.setExpanded(row.item.value, true))
         else if (row.expanded) {
           const child = this.state.rows[this.state.rows.findIndex(({ key }) => key === row.key) + 1]

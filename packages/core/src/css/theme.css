@@ -161,6 +161,15 @@
     --um-ease-out: cubic-bezier(0, 0, 0.2, 1);
     --um-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
     --um-duration-enter: 500ms;
+    /* Categorical chart palette; docs/decisions/2026-12-24-charts.md records the contrast checks. */
+    --um-chart-1: hsl(212.02 100% 46.67%);
+    --um-chart-2: hsl(21 90.16% 47.84%);
+    --um-chart-3: hsl(169.51 85.63% 32.75%);
+    --um-chart-4: hsl(40.91 100% 34.51%);
+    --um-chart-5: hsl(334.17 70.89% 58.24%);
+    --um-chart-6: hsl(130 100% 27.06%);
+    --um-chart-7: hsl(252 72.12% 59.22%);
+    --um-chart-8: hsl(359.63 69.57% 54.9%);
   }
 
   :where([data-theme="dark"], .dark) {
@@ -296,10 +305,42 @@
     --um-ease-out: cubic-bezier(0, 0, 0.2, 1);
     --um-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
     --um-duration-enter: 500ms;
+    --um-chart-1: hsl(211.29 83.78% 56.47%);
+    --um-chart-2: hsl(20.31 80.25% 52.35%);
+    --um-chart-3: hsl(168.57 100% 32.94%);
+    --um-chart-4: hsl(40.1 95.35% 42.16%);
+    --um-chart-5: hsl(335.03 71.98% 59.41%);
+    --um-chart-6: hsl(129.26 89.01% 35.69%);
+    --um-chart-7: hsl(249.81 76.47% 73.33%);
+    --um-chart-8: hsl(359.56 77.4% 65.29%);
+  }
+
+  /*
+   * Reading direction for the properties that have no logical form: transforms, gradients,
+   * `position-area` and safe areas. The nearest `dir` sets them, so a page can nest directions.
+   */
+  :where(:root, [dir="ltr"], [dir="auto"]) {
+    --um-inline-sign: 1;
+    --um-side-start: left;
+    --um-side-end: right;
+    --um-span-start: span-left;
+    --um-span-end: span-right;
+  }
+  :where([dir="rtl"], [dir="auto"]:dir(rtl)) {
+    --um-inline-sign: -1;
+    --um-side-start: right;
+    --um-side-end: left;
+    --um-span-start: span-right;
+    --um-span-end: span-left;
   }
 
   :where(:root, [data-theme], .light, .dark) {
     color: var(--um-foreground);
     background-color: var(--um-background);
   }
+}
+
+@layer components {
+  /* Icons that point along the reading direction, such as chevrons. */
+  .um-mirror-rtl { scale: var(--um-inline-sign) 1; }
 }

@@ -53,7 +53,7 @@
             >{statDirectionSymbols[p.direction!]}</span
           ><span class="stat-trend-direction"
             >{statDirectionLabels[p.direction!]}</span
-          >{/if}{p.trend}
+          >{/if}<bdi>{p.trend}</bdi>
       </p>{/if}{#if p.children != null}<div class="stat-extra">
         {@render p.children?.()}
       </div>{/if}

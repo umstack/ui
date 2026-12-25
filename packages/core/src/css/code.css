@@ -4,6 +4,7 @@
     --code-surface: color-mix(in oklch, var(--code-color) 14%, var(--um-content2));
     --code-ink: var(--um-default-800);
 
+    direction: ltr;
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;

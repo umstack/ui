@@ -150,7 +150,7 @@
     color: var(--um-foreground);
     font-size: var(--um-font-size-small);
     box-shadow: var(--um-shadow-medium);
-    position-area: block-end span-inline-end;
+    position-area: bottom var(--um-span-end);
     position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
 
     &:popover-open { animation: var(--um-animation-appearance-in); }
