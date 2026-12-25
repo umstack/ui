@@ -26,7 +26,8 @@ function withinPage(x: number, y: number, maxY: number): { x: number; y: number;
 }
 
 function readMetrics(target: Window | Element): { x: number; y: number; maxY: number } {
-  if (typeof Window !== 'undefined' && target instanceof Window) {
+  // `instanceof Window` is false for a window from another frame.
+  if ('window' in target) {
     const doc = target.document?.documentElement
     // rtl: DOM scrollX/scrollLeft are the browser APIs for raw horizontal scroll coordinates
     const x = typeof target.scrollX === 'number' ? target.scrollX : (doc?.scrollLeft ?? 0)

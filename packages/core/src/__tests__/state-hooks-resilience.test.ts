@@ -325,6 +325,17 @@ describe('scroll direction (630)', () => {
   })
 })
 
+it('reads the scroll position of a window from another frame (630)', () => {
+  const frame = document.createElement('iframe')
+  document.body.append(frame)
+  const inner = frame.contentWindow!
+  Object.defineProperty(inner, 'scrollY', { value: 40, configurable: true })
+  const scroll = createScrollPosition()
+  scroll.observe(inner)
+  expect(scroll.getSnapshot()).toMatchObject({ y: 40, atTop: false })
+  scroll.dispose()
+})
+
 describe('full screen (638)', () => {
   it('reports one failed request once', async () => {
     const box = document.createElement('div')
