@@ -770,20 +770,20 @@ Component({
   `,
 })(VideoPlayerHost)
 
-class OrgChartHost { readonly d = orgChartData[getLocale()] }
+class OrgChartHost { readonly d = orgChartData[getContentLocale()] }
 Component({ standalone: true, imports: [UmOrgChart], template: `<um-org-chart [label]="d.label" [labels]="d.labels" [items]="d.items" [searchable]="true" />` })(OrgChartHost)
 
-class FlowDiagramHost { readonly d = flowDiagramData[getLocale()] }
+class FlowDiagramHost { readonly d = flowDiagramData[getContentLocale()] }
 Component({ standalone: true, imports: [UmFlowDiagram], template: `<um-flow-diagram [label]="d.label" [labels]="d.labels" [nodes]="d.nodes" [edges]="d.edges" defaultSelectedNodeId="legal" />` })(FlowDiagramHost)
 
-class ComparisonTableHost { readonly d = comparisonTableData[getLocale()] }
+class ComparisonTableHost { readonly d = comparisonTableData[getContentLocale()] }
 Component({ standalone: true, imports: [UmComparisonTable], template: `<um-comparison-table [label]="d.label" [labels]="d.labels" [columns]="d.columns" [rows]="d.rows" [collapsibleGroups]="true" />` })(ComparisonTableHost)
 
-class PivotTableHost { readonly d = pivotTableData[getLocale()] }
+class PivotTableHost { readonly d = pivotTableData[getContentLocale()] }
 Component({ standalone: true, imports: [UmPivotTable], template: `<um-pivot-table [label]="d.label" [labels]="d.labels" [data]="d.data" [rows]="d.rows" [columns]="d.columns" [valueField]="d.valueField" [locale]="d.locale" />` })(PivotTableHost)
 
 class CommentThreadHost {
-  private readonly locale = getLocale()
+  private readonly locale = getContentLocale()
   readonly d = commentThreadData[this.locale]
   readonly comments = signal(this.d.comments)
   add(event: CommentReplyEvent) { this.comments.update(list => addComment(list, event.parentId, event.body, this.locale)) }
@@ -791,10 +791,10 @@ class CommentThreadHost {
 }
 Component({ standalone: true, imports: [UmCommentThread], template: `<um-comment-thread [label]="d.label" [labels]="d.labels" [comments]="comments()" [allowDelete]="true" (reply)="add($event)" (deleteComment)="remove($event)" />` })(CommentThreadHost)
 
-class ActivityFeedHost { readonly d = activityFeedData[getLocale()] }
+class ActivityFeedHost { readonly d = activityFeedData[getContentLocale()] }
 Component({ standalone: true, imports: [UmActivityFeed], template: `<um-activity-feed [label]="d.label" [labels]="d.labels" [items]="d.items" [filterable]="true" [typeLabels]="d.typeLabels" />` })(ActivityFeedHost)
 
-class SeatMapHost { readonly d = seatMapData[getLocale()] }
+class SeatMapHost { readonly d = seatMapData[getContentLocale()] }
 Component({ standalone: true, imports: [UmSeatMap], template: `<um-seat-map [label]="d.label" [labels]="d.labels" [stageLabel]="d.stageLabel" [items]="d.items" [defaultSelectedIds]="['a1']" />` })(SeatMapHost)
 
 class JsonViewerHost { readonly value = sampleJsonPayload }

@@ -1340,7 +1340,7 @@ function NaturalDateInputDemo() {
 }
 
 function CommentExample() {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const { label, labels, comments: initial } = commentThreadData[locale]
   const [comments, setComments] = useState(initial)
   return (
@@ -1481,13 +1481,13 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'image-compare': return <ImageCompareDemo />
     case 'audio-player': return <AudioPlayerDemo />
     case 'video-player': return <VideoPlayerDemo />
-    case 'org-chart': { const d = orgChartData[getLocale()]; return <OrgChart label={d.label} labels={d.labels} items={d.items} searchable /> }
-    case 'flow-diagram': { const d = flowDiagramData[getLocale()]; return <FlowDiagram label={d.label} labels={d.labels} nodes={d.nodes} edges={d.edges} defaultSelectedNodeId="legal" /> }
-    case 'comparison-table': { const d = comparisonTableData[getLocale()]; return <ComparisonTable label={d.label} labels={d.labels} columns={d.columns} rows={d.rows} collapsibleGroups /> }
-    case 'pivot-table': { const d = pivotTableData[getLocale()]; return <PivotTable label={d.label} labels={d.labels} data={d.data} rows={d.rows} columns={d.columns} valueField={d.valueField} locale={d.locale} /> }
+    case 'org-chart': { const d = orgChartData[getContentLocale()]; return <OrgChart label={d.label} labels={d.labels} items={d.items} searchable /> }
+    case 'flow-diagram': { const d = flowDiagramData[getContentLocale()]; return <FlowDiagram label={d.label} labels={d.labels} nodes={d.nodes} edges={d.edges} defaultSelectedNodeId="legal" /> }
+    case 'comparison-table': { const d = comparisonTableData[getContentLocale()]; return <ComparisonTable label={d.label} labels={d.labels} columns={d.columns} rows={d.rows} collapsibleGroups /> }
+    case 'pivot-table': { const d = pivotTableData[getContentLocale()]; return <PivotTable label={d.label} labels={d.labels} data={d.data} rows={d.rows} columns={d.columns} valueField={d.valueField} locale={d.locale} /> }
     case 'comment-thread': return <CommentExample />
-    case 'activity-feed': { const d = activityFeedData[getLocale()]; return <ActivityFeed label={d.label} labels={d.labels} items={d.items} filterable typeLabels={d.typeLabels} /> }
-    case 'seat-map': { const d = seatMapData[getLocale()]; return <SeatMap label={d.label} labels={d.labels} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }
+    case 'activity-feed': { const d = activityFeedData[getContentLocale()]; return <ActivityFeed label={d.label} labels={d.labels} items={d.items} filterable typeLabels={d.typeLabels} /> }
+    case 'seat-map': { const d = seatMapData[getContentLocale()]; return <SeatMap label={d.label} labels={d.labels} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }
     case 'json-viewer': return <JsonViewer label="React API response" value={sampleJsonPayload} defaultExpandDepth={2} />
     case 'log-viewer': return <LogViewer label="React server logs" entries={sampleLogEntries} />
     case 'code-block': return <CodeBlock label="React code block" title="release-notes.ts" language="ts" code={sampleCodeSnippet} markedLines="4-5" />

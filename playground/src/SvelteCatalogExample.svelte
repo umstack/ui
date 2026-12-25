@@ -155,7 +155,7 @@
   let countUpTarget = $state(12840)
   let meterUsage = $state(78)
   let settingsStatus = $state('Default settings active')
-  const locale = getLocale()
+  const locale = getContentLocale()
   const orgDemo = orgChartData[locale]
   const flowDemo = flowDiagramData[locale]
   const compDemo = comparisonTableData[locale]
