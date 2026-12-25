@@ -8,7 +8,9 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Immutable
 data class UmstackColorScheme(
@@ -370,14 +372,14 @@ val UmstackDarkColors = UmstackColorScheme(
 
 object UmstackDimensions {
     val dividerWeight: Dp = 1.0.dp
-    val fontSizeTiny: Dp = 12.0.dp
-    val fontSizeSmall: Dp = 14.0.dp
-    val fontSizeMedium: Dp = 16.0.dp
-    val fontSizeLarge: Dp = 18.0.dp
-    val lineHeightTiny: Dp = 16.0.dp
-    val lineHeightSmall: Dp = 20.0.dp
-    val lineHeightMedium: Dp = 24.0.dp
-    val lineHeightLarge: Dp = 28.0.dp
+    val fontSizeTiny: TextUnit = 12.0.sp
+    val fontSizeSmall: TextUnit = 14.0.sp
+    val fontSizeMedium: TextUnit = 16.0.sp
+    val fontSizeLarge: TextUnit = 18.0.sp
+    val lineHeightTiny: TextUnit = 16.0.sp
+    val lineHeightSmall: TextUnit = 20.0.sp
+    val lineHeightMedium: TextUnit = 24.0.sp
+    val lineHeightLarge: TextUnit = 28.0.sp
     val radiusSmall: Dp = 8.0.dp
     val radiusMedium: Dp = 12.0.dp
     val radiusLarge: Dp = 14.0.dp
@@ -403,14 +405,6 @@ object UmstackOpacity {
     const val opacityDisabled: Float = 0.5f
     const val opacityHoverLight: Float = 0.8f
     const val opacityHoverDark: Float = 0.9f
-}
-
-object UmstackNumbers {
-    const val densityScale: Float = 1.0f
-    const val densitySpaceX: Float = 1.0f
-    const val densitySpaceY: Float = 1.0f
-    const val densityControlScale: Float = 1.0f
-    const val textScale: Float = 1.0f
 }
 
 object UmstackEasings {

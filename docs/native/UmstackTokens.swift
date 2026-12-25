@@ -65,7 +65,7 @@ public enum UmstackTokens {
         public static let default800 = UmstackColorPair(light: Color(.sRGB, red: 0.1529, green: 0.1529, blue: 0.1647, opacity: 1.0), dark: Color(.sRGB, red: 0.9568, green: 0.9568, blue: 0.9608, opacity: 1.0))
         public static let default900 = UmstackColorPair(light: Color(.sRGB, red: 0.0941, green: 0.0941, blue: 0.1059, opacity: 1.0), dark: Color(.sRGB, red: 0.9804, green: 0.9804, blue: 0.9804, opacity: 1.0))
         public static let defaultForeground = UmstackColorPair(light: Color(.sRGB, red: 0.0, green: 0.0, blue: 0.0, opacity: 1.0), dark: Color(.sRGB, red: 1.0, green: 1.0, blue: 1.0, opacity: 1.0))
-        public static let default = UmstackColorPair(light: Color(.sRGB, red: 0.8314, green: 0.8314, blue: 0.847, opacity: 1.0), dark: Color(.sRGB, red: 0.2471, green: 0.2471, blue: 0.2745, opacity: 1.0))
+        public static let `default` = UmstackColorPair(light: Color(.sRGB, red: 0.8314, green: 0.8314, blue: 0.847, opacity: 1.0), dark: Color(.sRGB, red: 0.2471, green: 0.2471, blue: 0.2745, opacity: 1.0))
         public static let primary50 = UmstackColorPair(light: Color(.sRGB, red: 0.9019, green: 0.9451, blue: 0.9961, opacity: 1.0), dark: Color(.sRGB, red: 0.0, green: 0.0902, blue: 0.1922, opacity: 1.0))
         public static let primary100 = UmstackColorPair(light: Color(.sRGB, red: 0.8, green: 0.8902, blue: 0.9922, opacity: 1.0), dark: Color(.sRGB, red: 0.0, green: 0.1804, blue: 0.3844, opacity: 1.0))
         public static let primary200 = UmstackColorPair(light: Color(.sRGB, red: 0.6001, green: 0.7804, blue: 0.9843, opacity: 1.0), dark: Color(.sRGB, red: 0.0, green: 0.2667, blue: 0.5764, opacity: 1.0))
@@ -184,14 +184,6 @@ public enum UmstackTokens {
         public static let opacityDisabled: Double = 0.5
         public static let opacityHoverLight: Double = 0.8
         public static let opacityHoverDark: Double = 0.9
-    }
-
-    public enum Numbers {
-        public static let densityScale: Double = 1.0
-        public static let densitySpaceX: Double = 1.0
-        public static let densitySpaceY: Double = 1.0
-        public static let densityControlScale: Double = 1.0
-        public static let textScale: Double = 1.0
     }
 
     public enum Easings {

@@ -2,13 +2,18 @@
 
 # Theme values not exported to Swift and Kotlin
 
-The [native export guide](README.md) explains how to use the other 159 tokens in SwiftUI and Jetpack Compose.
+The [native export guide](README.md) explains how to use the other 154 tokens in SwiftUI and Jetpack Compose.
 
 | CSS property | Light | Dark | Why |
 | --- | --- | --- | --- |
 | `--um-shadow-small` | `0px 0px 5px 0px rgb(0 0 0 / 0.02), 0px 2px 10px 0px rgb(0 0 0 / 0.06), 0px 0px 1px 0px rgb(0 0 0 / 0.3)` | `0px 0px 5px 0px rgb(0 0 0 / 0.05), 0px 2px 10px 0px rgb(0 0 0 / 0.2), inset 0px 0px 1px 0px rgb(255 255 255 / 0.15)` | Layered CSS box-shadows map to platform elevation/shadow helpers rather than a single token. |
 | `--um-shadow-medium` | `0px 0px 15px 0px rgb(0 0 0 / 0.03), 0px 2px 30px 0px rgb(0 0 0 / 0.08), 0px 0px 1px 0px rgb(0 0 0 / 0.3)` | `0px 0px 15px 0px rgb(0 0 0 / 0.06), 0px 2px 30px 0px rgb(0 0 0 / 0.22), inset 0px 0px 1px 0px rgb(255 255 255 / 0.15)` | Layered CSS box-shadows map to platform elevation/shadow helpers rather than a single token. |
 | `--um-shadow-large` | `0px 0px 30px 0px rgb(0 0 0 / 0.04), 0px 30px 60px 0px rgb(0 0 0 / 0.12), 0px 0px 1px 0px rgb(0 0 0 / 0.3)` | `0px 0px 30px 0px rgb(0 0 0 / 0.07), 0px 30px 60px 0px rgb(0 0 0 / 0.26), inset 0px 0px 1px 0px rgb(255 255 255 / 0.15)` | Layered CSS box-shadows map to platform elevation/shadow helpers rather than a single token. |
+| `--um-density-scale` | `1` | same | A web page setting for density or text size, not a design value. |
+| `--um-density-space-x` | `1` | same | A web page setting for density or text size, not a design value. |
+| `--um-density-space-y` | `1` | same | A web page setting for density or text size, not a design value. |
+| `--um-density-control-scale` | `1` | same | A web page setting for density or text size, not a design value. |
+| `--um-text-scale` | `1` | same | A web page setting for density or text size, not a design value. |
 | `--um-animation-shimmer` | `um-shimmer 2s infinite` | same | CSS @keyframes shorthands have no direct native constant. |
 | `--um-animation-drip-expand` | `um-drip-expand 420ms linear` | same | CSS @keyframes shorthands have no direct native constant. |
 | `--um-animation-spinner-ease` | `um-spinner-spin 0.8s ease infinite` | same | CSS @keyframes shorthands have no direct native constant. |
