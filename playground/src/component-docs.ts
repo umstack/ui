@@ -22,6 +22,7 @@ const DOC_SLUG_ALIASES: Record<string, string | null> = {
   radio: 'radio-group',
   hooks: null,
   'testing-helpers': null,
+  'list-benchmark': null,
   'umsystem-workflow': null,
 }
 
@@ -40,6 +41,7 @@ const SUBPATH_ALIASES: Record<string, string | null> = {
   container: './layout',
   'aspect-ratio': './layout',
   'testing-helpers': null,
+  'list-benchmark': null,
   'umsystem-workflow': null,
 }
 

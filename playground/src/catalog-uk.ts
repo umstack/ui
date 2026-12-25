@@ -719,7 +719,8 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Open a Dropdown or Menu trigger if closed and click a matching item.": "Відкриває тригер Dropdown або Menu, якщо закрито, і натискає відповідний пункт.",
   "Open, inspect, and close Modal, Drawer, or AlertDialog overlays.": "Відкриває, знаходить і закриває накладки Modal, Drawer або AlertDialog.",
   "Fill text inputs, MoneyField amounts and currency, or InputOtp slots using native setters.": "Заповнює текстові поля, суму й валюту в MoneyField або комірки InputOtp через нативні сеттери.",
-  "Submit or reset native forms and read accessible validation error text.": "Надсилає або скидає нативні форми й зчитує доступний текст помилки валідації."
+  "Submit or reset native forms and read accessible validation error text.": "Надсилає або скидає нативні форми й зчитує доступний текст помилки валідації.",
+  "Interactive slow-phone measuring page for large Table, Listbox, and Select response times with JSON report export.": "Інтерактивна сторінка вимірювання часу відгуку великих списків Table, Listbox і Select на повільному телефоні з експортом JSON-звіту."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */

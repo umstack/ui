@@ -193,3 +193,300 @@ export function testingHelpersPreview(container: HTMLElement): () => void {
     disposed = true
   }
 }
+
+/* ── Item 737: Large-list slow-phone benchmark page ─────────── */
+
+interface BenchmarkRunRecord {
+  component: 'Table' | 'Listbox' | 'Select'
+  itemCount: number
+  mountMs: number
+  filterMs: number | null
+  selectMs: number | null
+}
+
+const benchmarkCopy = {
+  en: {
+    intro: 'Measure real render and interaction latency of large Table, Listbox, and Select lists directly on a slow physical phone. Numbers are never fabricated — run a test below to collect real timings from this device.',
+    sizeLabel: 'List size',
+    runTable: 'Measure Table',
+    runListbox: 'Measure Listbox',
+    runSelect: 'Measure Select',
+    runAll: 'Run all measurements',
+    copyJson: 'Copy JSON report',
+    copied: 'Copied JSON report',
+    copyFailed: 'Copy failed — select from the JSON box below',
+    deviceTitle: 'This device',
+    resultsTitle: 'Measured results (ms)',
+    empty: 'Not measured yet. Tap a button above on your target phone to record real timings.',
+    colComponent: 'Component',
+    colItems: 'Items',
+    colMount: 'Mount + paint',
+    colFilter: 'Filter input',
+    colSelect: 'Select item',
+    running: 'Measuring…',
+    done: 'Measurement complete.',
+  },
+  uk: {
+    intro: 'Вимірюйте справжній час рендерингу та відгуку великих списків Table, Listbox і Select безпосередньо на повільному фізичному телефоні. Числа ніколи не вигадуються — запустіть перевірку нижче, щоб отримати реальні виміри з цього пристрою.',
+    sizeLabel: 'Розмір списку',
+    runTable: 'Виміряти Table',
+    runListbox: 'Виміряти Listbox',
+    runSelect: 'Виміряти Select',
+    runAll: 'Виміряти все',
+    copyJson: 'Копіювати JSON-звіт',
+    copied: 'JSON-звіт скопійовано',
+    copyFailed: 'Не вдалося скопіювати — візьміть текст із поля JSON нижче',
+    deviceTitle: 'Цей пристрій',
+    resultsTitle: 'Виміряні результати (мс)',
+    empty: 'Ще не виміряно. Натисніть кнопку вище на цільовому телефоні, щоб записати реальні показники.',
+    colComponent: 'Компонент',
+    colItems: 'Елементи',
+    colMount: 'Монтування + кадр',
+    colFilter: 'Фільтрація',
+    colSelect: 'Вибір елемента',
+    running: 'Вимірювання…',
+    done: 'Вимірювання завершено.',
+  },
+} as const
+
+function nextPaint(): Promise<void> {
+  return new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  })
+}
+
+function roundMs(value: number): number {
+  return Math.round(value * 10) / 10
+}
+
+export function listBenchmarkPreview(container: HTMLElement): () => void {
+  const uk = getLocale() === 'uk'
+  const copy = uk ? benchmarkCopy.uk : benchmarkCopy.en
+  let disposed = false
+  let itemCount = 1000
+  const runs: BenchmarkRunRecord[] = []
+
+  const statusEl = el('p', {
+    role: 'status',
+    'aria-live': 'polite',
+    'data-benchmark-status': 'idle',
+    style: 'margin: 0; font-weight: 500;',
+  }, copy.empty)
+
+  const tbody = el('tbody')
+  const jsonPre = el('pre', {
+    className: 'code-block',
+    'data-benchmark-json': '',
+    style: 'margin: 0; max-height: 12rem; overflow: auto;',
+  }, '{}')
+
+  const stage = el('div', {
+    style: 'max-height: 280px; overflow: auto; border: 1px solid var(--um-border-subtle, #e4e4e7); border-radius: var(--um-radius-md, 12px); padding: 0.75rem;',
+  })
+
+  const navInfo = navigator as Navigator & { deviceMemory?: number }
+  const deviceInfo = {
+    userAgent: navigator.userAgent,
+    hardwareConcurrency: navigator.hardwareConcurrency ?? null,
+    deviceMemoryGb: navInfo.deviceMemory ?? null,
+    viewport: `${window.innerWidth}x${window.innerHeight}`,
+    devicePixelRatio: window.devicePixelRatio ?? 1,
+  }
+
+  function refreshReport() {
+    if (disposed) return
+    tbody.replaceChildren(
+      ...runs.map(run =>
+        el(
+          'tr',
+          null,
+          el('td', null, run.component),
+          el('td', null, String(run.itemCount)),
+          el('td', null, `${run.mountMs} ms`),
+          el('td', null, run.filterMs === null ? '—' : `${run.filterMs} ms`),
+          el('td', null, run.selectMs === null ? '—' : `${run.selectMs} ms`),
+        ),
+      ),
+    )
+    jsonPre.textContent = JSON.stringify({
+      source: 'real-device',
+      measuredAt: new Date().toISOString(),
+      device: deviceInfo,
+      runs,
+    }, null, 2)
+  }
+
+  async function measureTable(count: number): Promise<BenchmarkRunRecord> {
+    stage.replaceChildren()
+    const rows = Array.from({ length: count }, (_, i) => ({
+      id: i + 1,
+      name: `Course #${i + 1} — ${i % 3 === 0 ? 'Algorithms' : i % 3 === 1 ? 'Systems' : 'Design'}`,
+      credits: (i % 6) + 1,
+    }))
+
+    const t0 = performance.now()
+    const filterInput = el('input', { type: 'search', 'aria-label': 'Filter rows', placeholder: 'Filter…', className: 'input' }) as HTMLInputElement
+    const table = el('table', { className: 'table' })
+    const head = el('thead', null, el('tr', null, el('th', null, 'ID'), el('th', null, 'Course'), el('th', null, 'Credits')))
+    const body = el('tbody')
+    const renderRows = (list: typeof rows) => {
+      const frag = document.createDocumentFragment()
+      for (const r of list) {
+        const tr = document.createElement('tr')
+        tr.innerHTML = `<td>${r.id}</td><td>${r.name}</td><td>${r.credits}</td>`
+        frag.append(tr)
+      }
+      body.replaceChildren(frag)
+    }
+    renderRows(rows)
+    table.append(head, body)
+    stage.append(filterInput, table)
+    await nextPaint()
+    const mountMs = roundMs(performance.now() - t0)
+
+    const tf0 = performance.now()
+    filterInput.value = 'Algorithms'
+    renderRows(rows.filter(r => r.name.includes('Algorithms')))
+    await nextPaint()
+    const filterMs = roundMs(performance.now() - tf0)
+
+    return { component: 'Table', itemCount: count, mountMs, filterMs, selectMs: null }
+  }
+
+  async function measureListbox(count: number): Promise<BenchmarkRunRecord> {
+    stage.replaceChildren()
+    const t0 = performance.now()
+    const listbox = document.createElement('um-listbox')
+    listbox.setAttribute('label', 'Benchmark items')
+    listbox.setAttribute('selection-mode', 'single')
+    const frag = document.createDocumentFragment()
+    for (let i = 0; i < count; i++) {
+      const item = document.createElement('um-listbox-item')
+      item.setAttribute('value', `item-${i}`)
+      item.textContent = `Option ${i + 1}`
+      frag.append(item)
+    }
+    listbox.append(frag)
+    stage.append(listbox)
+    await nextPaint()
+    const mountMs = roundMs(performance.now() - t0)
+
+    const ts0 = performance.now()
+    const target = listbox.querySelector<HTMLElement>('[role="option"]')
+    target?.click()
+    await nextPaint()
+    const selectMs = roundMs(performance.now() - ts0)
+
+    return { component: 'Listbox', itemCount: count, mountMs, filterMs: null, selectMs }
+  }
+
+  async function measureSelect(count: number): Promise<BenchmarkRunRecord> {
+    stage.replaceChildren()
+    const options = Array.from({ length: count }, (_, i) => ({ value: `v-${i}`, label: `Item ${i + 1}` }))
+    const t0 = performance.now()
+    const select = document.createElement('um-select')
+    select.setAttribute('label', 'Large select')
+    select.setAttribute('options', JSON.stringify(options))
+    stage.append(select)
+    await nextPaint()
+    const mountMs = roundMs(performance.now() - t0)
+
+    const ts0 = performance.now()
+    const native = select.querySelector('select')
+    if (native) {
+      native.value = `v-${Math.min(count - 1, 50)}`
+      native.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+    await nextPaint()
+    const selectMs = roundMs(performance.now() - ts0)
+
+    return { component: 'Select', itemCount: count, mountMs, filterMs: null, selectMs }
+  }
+
+  async function execute(kind: 'table' | 'listbox' | 'select' | 'all') {
+    statusEl.setAttribute('data-benchmark-status', 'running')
+    statusEl.textContent = copy.running
+    if (kind === 'table' || kind === 'all') runs.push(await measureTable(itemCount))
+    if (kind === 'listbox' || kind === 'all') runs.push(await measureListbox(itemCount))
+    if (kind === 'select' || kind === 'all') runs.push(await measureSelect(itemCount))
+    refreshReport()
+    if (!disposed) {
+      statusEl.setAttribute('data-benchmark-status', 'done')
+      statusEl.textContent = copy.done
+    }
+  }
+
+  const sizeSelect = el(
+    'select',
+    {
+      className: 'select-native',
+      'aria-label': copy.sizeLabel,
+      onChange(event: Event) {
+        itemCount = Number((event.target as HTMLSelectElement).value)
+      },
+    },
+    el('option', { value: '200' }, '200'),
+    el('option', { value: '1000', selected: 'selected' }, '1,000'),
+    el('option', { value: '3000' }, '3,000'),
+  ) as HTMLSelectElement
+  sizeSelect.value = '1000'
+
+  const controls = el(
+    'div',
+    { style: 'display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;' },
+    el('label', { style: 'display: inline-flex; align-items: center; gap: 0.4rem;' }, el('span', null, copy.sizeLabel), sizeSelect),
+    el('button', { type: 'button', className: 'btn', 'data-variant': 'bordered', 'data-size': 'sm', onClick: () => void execute('table') }, copy.runTable),
+    el('button', { type: 'button', className: 'btn', 'data-variant': 'bordered', 'data-size': 'sm', onClick: () => void execute('listbox') }, copy.runListbox),
+    el('button', { type: 'button', className: 'btn', 'data-variant': 'bordered', 'data-size': 'sm', onClick: () => void execute('select') }, copy.runSelect),
+    el('button', { type: 'button', className: 'btn', 'data-variant': 'solid', 'data-color': 'primary', 'data-size': 'sm', 'data-benchmark-run-all': '', onClick: () => void execute('all') }, copy.runAll),
+    el('button', {
+      type: 'button',
+      className: 'btn',
+      'data-variant': 'flat',
+      'data-size': 'sm',
+      onClick: () => void (async () => {
+        try {
+          await navigator.clipboard.writeText(jsonPre.textContent ?? '{}')
+          statusEl.textContent = copy.copied
+        } catch {
+          statusEl.textContent = copy.copyFailed
+        }
+      })(),
+    }, copy.copyJson),
+  )
+
+  const table = el(
+    'table',
+    { className: 'table' },
+    el('thead', null, el('tr', null,
+      el('th', null, copy.colComponent),
+      el('th', null, copy.colItems),
+      el('th', null, copy.colMount),
+      el('th', null, copy.colFilter),
+      el('th', null, copy.colSelect),
+    )),
+    tbody,
+  )
+
+  const deviceSummary = el(
+    'p',
+    { style: 'margin: 0; font-size: 0.875rem; color: var(--um-text-muted, #52525b);' },
+    `${copy.deviceTitle}: ${deviceInfo.viewport} · cores=${deviceInfo.hardwareConcurrency ?? '?'} · RAM=${deviceInfo.deviceMemoryGb ?? '?'} GB`,
+  )
+
+  container.append(
+    el('div', { style: 'display: grid; gap: 1rem;' },
+      el('p', { style: 'margin: 0; color: var(--um-text-muted, #52525b);' }, copy.intro),
+      deviceSummary,
+      controls,
+      statusEl,
+      stage,
+      el('div', { style: 'display: grid; gap: 0.5rem;' }, el('strong', null, copy.resultsTitle), table),
+      jsonPre,
+    ),
+  )
+
+  return () => {
+    disposed = true
+  }
+}

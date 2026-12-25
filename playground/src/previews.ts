@@ -70,7 +70,7 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
-import { testingHelpersPreview } from './quality-previews'
+import { listBenchmarkPreview, testingHelpersPreview } from './quality-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -172,6 +172,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
   'testing-helpers': testingHelpersPreview,
+  'list-benchmark': listBenchmarkPreview,
 }
 
 let activeCleanup: (() => void) | undefined

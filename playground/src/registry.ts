@@ -2091,6 +2091,15 @@ await chooseInSelect(container, 'Lviv', { label: 'City' })
 await pickDate(container, '2026-06-15', { label: 'Event date' })
 await selectTab(container, 'Details')`,
   },
+  {
+    name: 'List Benchmark',
+    slug: 'list-benchmark',
+    category: 'Data Display',
+    description: 'Interactive slow-phone measuring page for large Table, Listbox, and Select response times with JSON report export.',
+    status: 'stable',
+    example: `# Open http://<lan-ip>:3000/#list-benchmark on a real phone, export JSON, then summarize:
+node scripts/bench/list-response-phone.mjs --summarize phone-list-report.json`,
+  },
 ]
 
 export function getBySlug(slug: string): ComponentEntry | undefined {
