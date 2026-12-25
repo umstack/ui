@@ -40,14 +40,11 @@ let nextCodeFieldId = 0
       <div class="code-field-frame">
         <div class="code-field-body">
           <div class="code-field-gutter" aria-hidden="true">
-            @for (line of view().lines; track line.number) {
-              <span class="code-field-line" [attr.data-active]="line.active ? 'true' : 'false'" [attr.data-severity]="line.severity ?? null">
-                @if (line.severity) {
-                  <span class="code-field-marker"></span>
-                }
-                {{ line.number }}
-              </span>
-            }
+            <span class="code-field-gutter-size">{{ view().lineCount }}</span>
+            <div class="code-field-gutter-content">
+              <div class="code-field-markers"></div>
+              <div class="code-field-lines">{{ view().lineNumbers }}</div>
+            </div>
           </div>
           <textarea
             [id]="id + '-textarea'"
@@ -74,7 +71,7 @@ let nextCodeFieldId = 0
             @if (view().language) {
               <span class="code-field-language">{{ view().language }}</span>
             }
-            <span class="code-field-summary">{{ view().diagnosticSummary }}</span>
+            <span [id]="id + '-summary'" class="code-field-summary">{{ view().diagnosticSummary }}</span>
           </div>
           <span class="code-field-cursor">{{ view().cursorText }}</span>
         </div>
@@ -85,8 +82,7 @@ let nextCodeFieldId = 0
                 type="button"
                 class="code-field-diagnostic-button"
                 [attr.data-severity]="diag.severity"
-                [attr.data-code-diagnostic-line]="diag.line"
-                [attr.data-code-diagnostic-column]="diag.column"
+                [attr.data-code-diagnostic]="diag.index"
                 [attr.aria-label]="diag.buttonLabel"
               >
                 <span class="code-field-diagnostic-badge">{{ diag.severityText }}</span>
@@ -96,6 +92,7 @@ let nextCodeFieldId = 0
             </li>
           }
         </ul>
+        <p class="code-field-diagnostics-more" [hidden]="!view().moreDiagnostics">{{ view().moreDiagnostics }}</p>
       </div>
       <div class="code-field-helper">
         @if (description()) {
@@ -168,7 +165,7 @@ export class UmCodeField {
 
   constructor() {
     const destroyRef = inject(DestroyRef)
-    afterRenderEffect(() => syncCodeField(this.rootEl().nativeElement, this.view(), this.state))
+    afterRenderEffect(() => syncCodeField(this.rootEl().nativeElement, this.view(), this.state!))
     afterNextRender(() => {
       destroyRef.onDestroy(connectCodeField(this.rootEl().nativeElement, this.state!, {
         onValueChange: value => this.valueChange.emit(value),

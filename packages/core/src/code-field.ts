@@ -1,5 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import { editTextarea, normalizeLineEnds, readTyped, writeTextarea } from './textarea.js'
+import type { TypedText } from './textarea.js'
 import type { ValidationBehavior } from './types.js'
 
 export type CodeFieldSeverity = 'error' | 'warning' | 'info'
@@ -23,7 +25,11 @@ export interface CodeFieldLabels {
   lineColumn: (line: number, column: number) => string
   diagnosticItem: (severity: string, line: number, column: number | undefined, message: string) => string
   diagnosticCount: (errors: number, warnings: number) => string
+  /** Ends a long list of problems. */
+  moreDiagnostics: (count: number) => string
   jumpedTo: (line: number, column: number) => string
+  /** Announced on focus when Tab indents, because a keyboard user has to know the way out. */
+  tabHint: string
   tabEscaped: string
   required: string
 }
@@ -51,11 +57,12 @@ export interface CodeFieldOptions {
   labels?: Partial<CodeFieldLabels>
 }
 
-export interface CodeFieldLineView {
-  number: number
-  active: boolean
-  severity: CodeFieldSeverity | undefined
-  diagnosticCount: number
+/** A line with problems. The sign differs for each severity, so colour is not the only difference. */
+export interface CodeFieldMarkerView {
+  line: number
+  severity: CodeFieldSeverity
+  sign: string
+  count: number
 }
 
 export interface CodeFieldDiagnosticView {
@@ -71,11 +78,16 @@ export interface CodeFieldDiagnosticView {
 export interface CodeFieldView {
   value: string
   language: string | undefined
-  lines: CodeFieldLineView[]
+  lineCount: number
+  /** All line numbers as one text. One text node stays fast with thousands of lines. */
+  lineNumbers: string
+  markers: CodeFieldMarkerView[]
   activeLine: number
   activeColumn: number
   cursorText: string
+  /** The first problems. `moreDiagnostics` tells how many are left out. */
   diagnostics: CodeFieldDiagnosticView[]
+  moreDiagnostics: string
   errorCount: number
   warningCount: number
   diagnosticSummary: string
@@ -117,10 +129,17 @@ const DEFAULT_LABELS: CodeFieldLabels = {
     if (warnings > 0) parts.push(`${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`)
     return parts.join(', ')
   },
+  moreDiagnostics: count => `${count} more. Fix the first ones to see them.`,
   jumpedTo: (line, column) => `Moved to line ${line}, column ${column}.`,
+  tabHint: 'Tab indents the code. Press Escape, then Tab, to leave the editor.',
   tabEscaped: 'Tab now moves focus out of the editor.',
   required: 'Enter code.',
 }
+
+/** A longer list helps nobody and makes every key press slow. F8 still visits all of them. */
+const MAX_LISTED = 100
+
+const SEVERITY_SIGN: Readonly<Record<CodeFieldSeverity, string>> = { error: '×', warning: '!', info: 'i' }
 
 const SEVERITY_RANK: Readonly<Record<CodeFieldSeverity, number>> = {
   info: 1,
@@ -185,8 +204,10 @@ export function indentCodeSelection(
     return { value: next, selectionStart: safeStart + spaces.length, selectionEnd: safeStart + spaces.length }
   }
 
-  const blockStart = value.lastIndexOf('\n', safeStart - 1) + 1
-  const nextBreak = value.indexOf('\n', safeEnd)
+  const blockStart = safeStart === 0 ? 0 : value.lastIndexOf('\n', safeStart - 1) + 1
+  // A selection that ends at the start of a line does not include that line.
+  const lastSelected = safeEnd > safeStart && value[safeEnd - 1] === '\n' ? safeEnd - 1 : safeEnd
+  const nextBreak = value.indexOf('\n', lastSelected)
   const blockEnd = nextBreak === -1 ? value.length : nextBreak
   const lines = value.slice(blockStart, blockEnd).split('\n')
 
@@ -194,6 +215,7 @@ export function indentCodeSelection(
   let totalDelta = 0
   const updated = lines.map((line, index) => {
     if (!outdent) {
+      if (!line) return line
       if (index === 0) firstDelta = spaces.length
       totalDelta += spaces.length
       return `${spaces}${line}`
@@ -224,17 +246,20 @@ export class CodeFieldState {
   private readonly id: string
   private options: CodeFieldOptions
   private internalValue: string
-  private readonly initialValue: string
+  readonly initialValue: string
+  typed: TypedText | undefined
   private activeLine = 1
   private activeColumn = 1
-  private diagnosticCursor = -1
+  /** Index of the problem that F8 or the list opened, until the caret moves on. */
+  private visited: number | undefined
+  private numbers = { count: 0, text: '' }
   private touched = false
   private status = ''
 
   constructor(id: string, options: CodeFieldOptions = {}) {
     this.id = id
     this.options = options
-    this.initialValue = options.value ?? options.defaultValue ?? ''
+    this.initialValue = normalizeLineEnds(options.value ?? options.defaultValue ?? '')
     this.internalValue = this.initialValue
   }
 
@@ -244,7 +269,7 @@ export class CodeFieldState {
 
   get controlled(): boolean { return this.options.value !== undefined }
   get locked(): boolean { return Boolean(this.options.disabled || this.options.readOnly) }
-  get value(): string { return this.controlled ? (this.options.value ?? '') : this.internalValue }
+  get value(): string { return this.options.value === undefined ? this.internalValue : normalizeLineEnds(this.options.value) }
   get indentWithTab(): boolean { return Boolean(this.options.indentWithTab) }
   get tabSize(): number { return Math.max(1, Math.min(8, this.options.tabSize ?? 2)) }
 
@@ -253,19 +278,54 @@ export class CodeFieldState {
   }
 
   setValue(next: string): void {
-    this.internalValue = next
+    this.internalValue = normalizeLineEnds(next)
   }
 
-  setCursor(offset: number): boolean {
-    const pos = codeOffsetToPosition(this.value, offset)
-    if (pos.line === this.activeLine && pos.column === this.activeColumn) return false
-    this.activeLine = pos.line
-    this.activeColumn = pos.column
+  /** Follows the caret, and announces the problems of a line when the caret comes to it. */
+  setCursor(offset: number, value = this.value): boolean {
+    const { line, column } = codeOffsetToPosition(value, offset)
+    if (line === this.activeLine && column === this.activeColumn) return false
+    if (line !== this.activeLine) {
+      this.status = this.sortedDiagnostics.filter(item => item.line === line).map(item => item.buttonLabel).join('. ')
+    }
+    this.activeLine = line
+    this.activeColumn = column
+    this.visited = undefined
     return true
   }
 
+  private get lineNumbers(): { count: number; text: string } {
+    const count = countCodeLines(this.value)
+    if (this.numbers.count !== count) {
+      this.numbers = { count, text: Array.from({ length: count }, (_, index) => index + 1).join('\n') }
+    }
+    return this.numbers
+  }
+
+  private get diagnosticViews(): CodeFieldDiagnosticView[] {
+    const { labels } = this
+    return (this.options.diagnostics ?? []).map((item, index) => {
+      const severity = item.severity ?? 'error'
+      const severityText = severity === 'error' ? labels.errorLabel : severity === 'warning' ? labels.warningLabel : labels.infoLabel
+      const line = Math.max(1, Math.floor(item.line))
+      return {
+        index,
+        line,
+        column: Math.max(1, Math.floor(item.column ?? 1)),
+        severity,
+        severityText,
+        message: item.message,
+        buttonLabel: labels.diagnosticItem(severityText, line, item.column, item.message),
+      }
+    })
+  }
+
+  private get sortedDiagnostics(): CodeFieldDiagnosticView[] {
+    return this.diagnosticViews.sort((a, b) => a.line - b.line || a.column - b.column)
+  }
+
+  /** The problem that blocks a native submit. An `errorMessage` from the owner is only shown. */
   get validationMessage(): string {
-    if (this.options.errorMessage) return this.options.errorMessage
     if (this.options.required && !this.value.trim()) return this.labels.required
     return ''
   }
@@ -273,47 +333,19 @@ export class CodeFieldState {
   get view(): CodeFieldView {
     const labels = this.labels
     const value = this.value
-    const rawDiagnostics = this.options.diagnostics ?? []
-    const lineCount = Math.max(countCodeLines(value), this.options.rows ?? 1)
-
-    const severityByLine = new Map<number, { severity: CodeFieldSeverity; count: number }>()
+    const diagnostics = this.diagnosticViews
+    const lineNumbers = this.lineNumbers
+    const markers = new Map<number, CodeFieldMarkerView>()
     let errorCount = 0
     let warningCount = 0
-    const diagnostics: CodeFieldDiagnosticView[] = rawDiagnostics.map((diag, index) => {
-      const severity: CodeFieldSeverity = diag.severity ?? 'error'
+    for (const { line, severity } of diagnostics) {
       if (severity === 'error') errorCount++
       else if (severity === 'warning') warningCount++
-      const line = Math.max(1, Math.floor(diag.line))
-      const column = Math.max(1, Math.floor(diag.column ?? 1))
-      const existing = severityByLine.get(line)
-      if (!existing) {
-        severityByLine.set(line, { severity, count: 1 })
-      } else {
-        existing.count++
-        if (SEVERITY_RANK[severity] > SEVERITY_RANK[existing.severity]) existing.severity = severity
-      }
-      const severityText = severity === 'error' ? labels.errorLabel : severity === 'warning' ? labels.warningLabel : labels.infoLabel
-      return {
-        index,
-        line,
-        column,
-        severity,
-        severityText,
-        message: diag.message,
-        buttonLabel: labels.diagnosticItem(severityText, line, diag.column, diag.message),
-      }
-    })
-
-    const lines: CodeFieldLineView[] = Array.from({ length: lineCount }, (_, i) => {
-      const number = i + 1
-      const info = severityByLine.get(number)
-      return {
-        number,
-        active: number === this.activeLine,
-        severity: info?.severity,
-        diagnosticCount: info?.count ?? 0,
-      }
-    })
+      const marker = markers.get(line)
+      if (marker) marker.count++
+      if (marker && SEVERITY_RANK[severity] <= SEVERITY_RANK[marker.severity]) continue
+      markers.set(line, { line, severity, sign: SEVERITY_SIGN[severity], count: marker?.count ?? 1 })
+    }
 
     const error = this.options.errorMessage || (this.touched && this.options.required && !value.trim() ? labels.required : '')
     const invalid = Boolean(error || errorCount > 0)
@@ -324,17 +356,22 @@ export class CodeFieldState {
       this.options.ariaDescribedby,
       this.options.description ? `${this.id}-description` : undefined,
       error ? `${this.id}-error` : undefined,
-      diagnostics.length > 0 ? `${this.id}-diagnostics` : undefined,
+      // Only the count. The list itself would be read in full on every focus.
+      diagnostics.length > 0 ? `${this.id}-summary` : undefined,
     )
 
     return {
       value,
       language: this.options.language,
-      lines,
+      lineCount: lineNumbers.count,
+      lineNumbers: lineNumbers.text,
+      // A problem below the end of the text has no line to mark.
+      markers: [...markers.values()].filter(marker => marker.line <= lineNumbers.count),
       activeLine: this.activeLine,
       activeColumn: this.activeColumn,
       cursorText: labels.lineColumn(this.activeLine, this.activeColumn),
-      diagnostics,
+      diagnostics: diagnostics.slice(0, MAX_LISTED),
+      moreDiagnostics: diagnostics.length > MAX_LISTED ? labels.moreDiagnostics(diagnostics.length - MAX_LISTED) : '',
       errorCount,
       warningCount,
       diagnosticSummary: diagnostics.length > 0 ? labels.diagnosticCount(errorCount, warningCount) : labels.noDiagnostics,
@@ -363,21 +400,33 @@ export class CodeFieldState {
     return next
   }
 
-  announceJump(line: number, column: number): void {
-    this.activeLine = line
-    this.activeColumn = column
-    this.status = this.labels.jumpedTo(line, column)
+  /** Moves to a problem and returns the offset of the caret there. */
+  jumpTo({ index, line, column, message }: CodeFieldDiagnosticView): number {
+    const offset = codePositionToOffset(this.value, line, column)
+    // The text may have become shorter since it was checked.
+    const place = codeOffsetToPosition(this.value, offset)
+    this.activeLine = place.line
+    this.activeColumn = place.column
+    this.visited = index
+    this.status = `${this.labels.jumpedTo(place.line, place.column)} ${message}`.trim()
+    return offset
   }
 
+  /** The next problem after the caret, or before it, in the order of the text. */
   nextDiagnostic(step: 1 | -1): CodeFieldDiagnosticView | undefined {
-    const list = this.view.diagnostics
-    if (list.length === 0) return undefined
-    if (this.diagnosticCursor < 0) {
-      this.diagnosticCursor = step === 1 ? 0 : list.length - 1
-    } else {
-      this.diagnosticCursor = (this.diagnosticCursor + step + list.length) % list.length
-    }
-    return list[this.diagnosticCursor]
+    const list = this.sortedDiagnostics
+    const at = list.findIndex(({ index }) => index === this.visited)
+    if (at >= 0) return list[(at + step + list.length) % list.length]
+    const distance = (item: CodeFieldDiagnosticView) => item.line - this.activeLine || item.column - this.activeColumn
+    return step === 1
+      ? list.find(item => distance(item) >= 0) ?? list[0]
+      : list.filter(item => distance(item) < 0).at(-1) ?? list.at(-1)
+  }
+
+  announceTabHint(): boolean {
+    if (!this.indentWithTab || this.locked) return false
+    this.status = this.labels.tabHint
+    return true
   }
 
   escapeTab(): void {
@@ -391,7 +440,7 @@ export class CodeFieldState {
     this.touched = false
     this.activeLine = 1
     this.activeColumn = 1
-    this.diagnosticCursor = -1
+    this.visited = undefined
     this.status = ''
     if (this.controlled) return undefined
     const changed = this.internalValue !== this.initialValue
@@ -400,145 +449,133 @@ export class CodeFieldState {
   }
 }
 
-/** Sync textarea value, scrollTop on the gutter, and native validity. */
-export function syncCodeField(root: HTMLElement, view: CodeFieldView, state?: CodeFieldState): void {
+/** Sync the textarea value, the marks beside the lines, and native validity. */
+export function syncCodeField(root: HTMLElement, view: CodeFieldView, state: CodeFieldState): void {
   const textarea = root.querySelector<HTMLTextAreaElement>('.code-field-textarea')
-  const gutter = root.querySelector<HTMLElement>('.code-field-gutter')
-  if (textarea) {
-    if (textarea.value !== view.value && !state?.composing) {
-      textarea.value = view.value
-    }
-    textarea.style.tabSize = String(view.tabSize)
-    textarea.setCustomValidity(view.behavior === 'native' ? (state?.validationMessage ?? view.error) : '')
-    if (gutter) gutter.scrollTop = textarea.scrollTop
+  if (!textarea) return
+  if (!state.composing) writeTextarea(textarea, view.value, state.typed)
+  textarea.style.tabSize = String(view.tabSize)
+  textarea.setCustomValidity(view.behavior === 'native' ? state.validationMessage : '')
+  syncGutterScroll(root, textarea)
+
+  const markers = root.querySelector<HTMLElement>('.code-field-markers')
+  if (!markers) return
+  const wanted = [{ line: view.activeLine, kind: 'active', sign: '' }, ...view.markers.map(({ line, severity, sign }) => ({ line, kind: severity, sign }))]
+  while (markers.childElementCount > wanted.length) markers.lastElementChild!.remove()
+  for (const [index, { line, kind, sign }] of wanted.entries()) {
+    const marker = (markers.children[index] ?? markers.appendChild(document.createElement('span'))) as HTMLElement
+    if (marker.dataset.line === String(line) && marker.dataset.kind === kind) continue
+    marker.className = 'code-field-marker'
+    marker.dataset.line = String(line)
+    marker.dataset.kind = kind
+    marker.textContent = sign
+    marker.style.insetBlockStart = `calc(${line - 1} * var(--code-field-line-height))`
   }
+}
+
+function syncGutterScroll(root: HTMLElement, textarea: HTMLTextAreaElement): void {
+  const gutter = root.querySelector<HTMLElement>('.code-field-gutter-content')
+  if (gutter) gutter.style.translate = `0 ${-textarea.scrollTop}px`
+}
+
+/** Shows the line of the caret. A selection made by a script does not scroll a textarea in every browser. */
+function revealLine(textarea: HTMLTextAreaElement, line: number): void {
+  const height = Number.parseFloat(getComputedStyle(textarea).lineHeight)
+  if (!height) return
+  const top = (line - 1) * height
+  if (top >= textarea.scrollTop && top + height * 2 <= textarea.scrollTop + textarea.clientHeight) return
+  textarea.scrollTop = Math.max(0, top - textarea.clientHeight / 2)
 }
 
 /** Connect DOM events, scroll sync, diagnostic jumping, optional Tab indent with Escape exit, and form lifecycle. */
 export function connectCodeField(root: HTMLElement, state: CodeFieldState, binding: CodeFieldBinding): () => void {
   const controller = new AbortController()
   const { signal } = controller
+  const isTextarea = (target: EventTarget | null): target is HTMLTextAreaElement =>
+    target instanceof HTMLTextAreaElement && target.classList.contains('code-field-textarea')
 
-  const getTextarea = () => root.querySelector<HTMLTextAreaElement>('.code-field-textarea')
+  state.composing = false
 
-  const jumpToDiagnostic = (line: number, column: number) => {
-    const textarea = getTextarea()
+  const moveCaret = (offset: number) => {
+    const textarea = root.querySelector<HTMLTextAreaElement>('.code-field-textarea')
     if (!textarea) return
-    const offset = codePositionToOffset(textarea.value, line, column)
-    state.announceJump(line, column)
-    binding.render()
-    syncCodeField(root, state.view, state)
     textarea.focus()
     textarea.setSelectionRange(offset, offset)
+    revealLine(textarea, state.view.activeLine)
+    binding.render()
   }
 
-  const updateCursor = () => {
-    const textarea = getTextarea()
-    if (!textarea) return
-    if (state.setCursor(textarea.selectionStart)) {
-      binding.render()
-    }
+  const readInput = (textarea: HTMLTextAreaElement) => {
+    state.typed = readTyped(textarea)
+    state.tabBypassed = false
+    const next = state.input(textarea.value)
+    state.setCursor(textarea.selectionStart, textarea.value)
+    if (next !== undefined) binding.onValueChange?.(next)
+    binding.render()
   }
 
   root.addEventListener('click', event => {
-    const target = event.target as Element | null
-    if (!target) return
-
-    const diagButton = target.closest<HTMLButtonElement>('[data-code-diagnostic-line]')
-    if (diagButton && root.contains(diagButton)) {
-      event.preventDefault()
-      const line = Number.parseInt(diagButton.dataset.codeDiagnosticLine ?? '1', 10)
-      const col = Number.parseInt(diagButton.dataset.codeDiagnosticColumn ?? '1', 10)
-      jumpToDiagnostic(line, col)
-      return
-    }
-
-    if (target.classList.contains('code-field-textarea')) {
-      updateCursor()
-    }
+    const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-code-diagnostic]')
+    if (!button || button.disabled) return
+    const item = state.view.diagnostics[Number(button.dataset.codeDiagnostic)]
+    if (item) moveCaret(state.jumpTo(item))
   }, { signal })
 
   root.addEventListener('scroll', event => {
-    const textarea = event.target as HTMLTextAreaElement | null
-    if (!textarea?.classList.contains('code-field-textarea')) return
-    const gutter = root.querySelector<HTMLElement>('.code-field-gutter')
-    if (gutter) gutter.scrollTop = textarea.scrollTop
-  }, { capture: true, signal })
+    if (isTextarea(event.target)) syncGutterScroll(root, event.target)
+  }, { capture: true, passive: true, signal })
 
-  root.addEventListener('keydown', event => {
-    const textarea = (event.target as HTMLElement | null)?.closest<HTMLTextAreaElement>('.code-field-textarea')
-    if (!textarea) return
-
-    if (event.key === 'F8') {
-      const diag = state.nextDiagnostic(event.shiftKey ? -1 : 1)
-      if (diag) {
-        event.preventDefault()
-        jumpToDiagnostic(diag.line, diag.column)
-      }
-      return
-    }
-
-    if (state.indentWithTab && !state.locked) {
-      if (event.key === 'Escape' && !state.tabBypassed) {
-        event.preventDefault()
-        state.escapeTab()
-        binding.render()
-        return
-      }
-      if (event.key === 'Tab' && !state.tabBypassed && !state.composing && !event.isComposing) {
-        event.preventDefault()
-        const result = indentCodeSelection(
-          textarea.value,
-          textarea.selectionStart,
-          textarea.selectionEnd,
-          state.tabSize,
-          event.shiftKey,
-        )
-        const next = state.input(result.value)
-        if (next !== undefined) {
-          textarea.value = next
-          binding.onValueChange?.(next)
-        }
-        state.setCursor(result.selectionStart)
-        binding.render()
-        syncCodeField(root, state.view, state)
-        textarea.setSelectionRange(result.selectionStart, result.selectionEnd)
-      }
+  root.addEventListener('focusin', event => {
+    if (isTextarea(event.target) && !(event.relatedTarget instanceof Node && root.contains(event.relatedTarget)) && state.announceTabHint()) {
+      binding.render()
     }
   }, { signal })
 
-  root.addEventListener('keyup', event => {
-    if ((event.target as Element | null)?.classList.contains('code-field-textarea') && !state.composing) {
-      updateCursor()
+  root.addEventListener('keydown', event => {
+    const textarea = event.target
+    if (!isTextarea(textarea) || state.composing || event.isComposing) return
+    if (event.key === 'F8' && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      const item = state.nextDiagnostic(event.shiftKey ? -1 : 1)
+      if (!item) return
+      event.preventDefault()
+      moveCaret(state.jumpTo(item))
+      return
     }
+    if (!state.indentWithTab || state.locked || state.tabBypassed) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      // The same key must not close a dialog around the editor.
+      event.stopPropagation()
+      state.escapeTab()
+      binding.render()
+    } else if (event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      event.preventDefault()
+      const { selectionStart, selectionEnd } = textarea
+      const result = indentCodeSelection(textarea.value, selectionStart, selectionEnd, state.tabSize, event.shiftKey)
+      editTextarea(textarea, result.value, result.selectionStart, result.selectionEnd)
+      state.typed = readTyped(textarea)
+    }
+  }, { signal })
+
+  // Fires for keys, pointers and touch handles alike.
+  document.addEventListener('selectionchange', () => {
+    const { activeElement } = document
+    if (isTextarea(activeElement) && root.contains(activeElement) && !state.composing
+      && state.setCursor(activeElement.selectionStart, activeElement.value)) binding.render()
   }, { signal })
 
   root.addEventListener('compositionstart', event => {
-    if ((event.target as Element | null)?.classList.contains('code-field-textarea')) {
-      state.composing = true
-    }
+    if (isTextarea(event.target)) state.composing = true
   }, { signal })
 
   root.addEventListener('compositionend', event => {
-    const textarea = event.target as HTMLTextAreaElement | null
-    if (!textarea?.classList.contains('code-field-textarea')) return
+    if (!isTextarea(event.target)) return
     state.composing = false
-    const next = state.input(textarea.value)
-    state.setCursor(textarea.selectionStart)
-    if (next !== undefined) binding.onValueChange?.(next)
-    binding.render()
-    syncCodeField(root, state.view, state)
+    readInput(event.target)
   }, { signal })
 
   root.addEventListener('input', event => {
-    const textarea = event.target as HTMLTextAreaElement | null
-    if (!textarea?.classList.contains('code-field-textarea')) return
-    if (state.composing || (event as InputEvent).isComposing) return
-    const next = state.input(textarea.value)
-    state.setCursor(textarea.selectionStart)
-    if (next !== undefined) binding.onValueChange?.(next)
-    binding.render()
-    syncCodeField(root, state.view, state)
+    if (isTextarea(event.target) && !state.composing && !(event as InputEvent).isComposing) readInput(event.target)
   }, { signal })
 
   connectFieldLifecycle(root, signal, {
@@ -546,24 +583,20 @@ export function connectCodeField(root: HTMLElement, state: CodeFieldState, bindi
       state.tabBypassed = false
       state.markTouched()
       binding.render()
-      syncCodeField(root, state.view, state)
     },
     invalid() {
       state.markTouched()
       binding.render()
-      syncCodeField(root, state.view, state)
     },
     reset() {
       const next = state.reset()
       if (next !== undefined) binding.onValueChange?.(next)
       binding.render()
-      syncCodeField(root, state.view, state)
     },
     noValidateChange(noValidate) {
       if (state.noValidate === noValidate) return
       state.noValidate = noValidate
       binding.render()
-      syncCodeField(root, state.view, state)
     },
   })
 

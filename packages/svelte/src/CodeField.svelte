@@ -92,12 +92,11 @@
   <div class="code-field-frame">
     <div class="code-field-body">
       <div class="code-field-gutter" aria-hidden="true">
-        {#each view.lines as line (line.number)}
-          <span class="code-field-line" data-active={String(line.active)} data-severity={line.severity}>
-            {#if line.severity}<span class="code-field-marker"></span>{/if}
-            {line.number}
-          </span>
-        {/each}
+        <span class="code-field-gutter-size">{view.lineCount}</span>
+        <div class="code-field-gutter-content">
+          <div class="code-field-markers"></div>
+          <div class="code-field-lines">{view.lineNumbers}</div>
+        </div>
       </div>
       <textarea
         id={`${id}-textarea`}
@@ -123,7 +122,7 @@
     <div class="code-field-bar">
       <div class="code-field-meta">
         {#if view.language}<span class="code-field-language">{view.language}</span>{/if}
-        <span class="code-field-summary">{view.diagnosticSummary}</span>
+        <span id={`${id}-summary`} class="code-field-summary">{view.diagnosticSummary}</span>
       </div>
       <span class="code-field-cursor">{view.cursorText}</span>
     </div>
@@ -134,8 +133,7 @@
             type="button"
             class="code-field-diagnostic-button"
             data-severity={diag.severity}
-            data-code-diagnostic-line={String(diag.line)}
-            data-code-diagnostic-column={String(diag.column)}
+            data-code-diagnostic={diag.index}
             aria-label={diag.buttonLabel}
           >
             <span class="code-field-diagnostic-badge">{diag.severityText}</span>
@@ -145,6 +143,7 @@
         </li>
       {/each}
     </ul>
+    <p class="code-field-diagnostics-more" hidden={!view.moreDiagnostics}>{view.moreDiagnostics}</p>
   </div>
   <div class="code-field-helper">
     {#if description}

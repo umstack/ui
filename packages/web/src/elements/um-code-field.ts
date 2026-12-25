@@ -30,6 +30,8 @@ export class UmCodeField extends HTMLElement {
   private readonly _frame = el('div', 'code-field-frame')
   private readonly _body = el('div', 'code-field-body')
   private readonly _gutter = el('div', 'code-field-gutter')
+  private readonly _gutterSize = el('span', 'code-field-gutter-size')
+  private readonly _lines = el('div', 'code-field-lines')
   private readonly _textarea = el('textarea', 'code-field-textarea')
   private readonly _bar = el('div', 'code-field-bar')
   private readonly _meta = el('div', 'code-field-meta')
@@ -37,6 +39,8 @@ export class UmCodeField extends HTMLElement {
   private readonly _summary = el('span', 'code-field-summary')
   private readonly _cursor = el('span', 'code-field-cursor')
   private readonly _diagnosticsList = el('ul', 'code-field-diagnostics')
+  private readonly _moreDiagnostics = el('p', 'code-field-diagnostics-more')
+  private _shownDiagnostics = ''
   private readonly _helper = el('div', 'code-field-helper')
   private readonly _description = el('p', 'code-field-description')
   private readonly _error = el('p', 'code-field-error')
@@ -128,11 +132,16 @@ export class UmCodeField extends HTMLElement {
     this._textarea.setAttribute('dir', 'ltr')
     this._gutter.setAttribute('aria-hidden', 'true')
 
+    const gutterContent = el('div', 'code-field-gutter-content')
+    gutterContent.append(el('div', 'code-field-markers'), this._lines)
+    this._gutter.append(this._gutterSize, gutterContent)
+    this._summary.id = `${id}-summary`
+
     this._body.append(this._gutter, this._textarea)
     this._meta.append(this._language, this._summary)
     this._bar.append(this._meta, this._cursor)
     this._diagnosticsList.id = `${id}-diagnostics`
-    this._frame.append(this._body, this._bar, this._diagnosticsList)
+    this._frame.append(this._body, this._bar, this._diagnosticsList, this._moreDiagnostics)
 
     this._description.id = `${id}-description`
     this._error.id = `${id}-error`
@@ -157,16 +166,10 @@ export class UmCodeField extends HTMLElement {
     this._label.textContent = opts.label ?? ''
     this._label.hidden = !opts.label
 
-    this._gutter.replaceChildren(...view.lines.map(line => {
-      const span = el('span', 'code-field-line')
-      span.dataset.active = String(line.active)
-      if (line.severity) {
-        span.dataset.severity = line.severity
-        span.append(el('span', 'code-field-marker'))
-      }
-      span.append(document.createTextNode(String(line.number)))
-      return span
-    }))
+    if (this._gutterSize.textContent !== String(view.lineCount)) {
+      this._gutterSize.textContent = String(view.lineCount)
+      this._lines.textContent = view.lineNumbers
+    }
 
     setAttr(this._textarea, 'name', this.getAttribute('name'))
     this._textarea.rows = view.rows
@@ -187,25 +190,31 @@ export class UmCodeField extends HTMLElement {
 
     this._diagnosticsList.hidden = view.diagnostics.length === 0
     this._diagnosticsList.setAttribute('aria-label', view.labels.diagnostics)
-    this._diagnosticsList.replaceChildren(...view.diagnostics.map(diag => {
-      const li = document.createElement('li')
-      const btn = el('button', 'code-field-diagnostic-button')
-      btn.type = 'button'
-      btn.dataset.severity = diag.severity
-      btn.dataset.codeDiagnosticLine = String(diag.line)
-      btn.dataset.codeDiagnosticColumn = String(diag.column)
-      btn.setAttribute('aria-label', diag.buttonLabel)
+    // Replacing a button between the press and the release of the mouse would lose the click.
+    const shown = JSON.stringify(view.diagnostics)
+    if (shown !== this._shownDiagnostics) {
+      this._shownDiagnostics = shown
+      this._diagnosticsList.replaceChildren(...view.diagnostics.map(diag => {
+        const li = document.createElement('li')
+        const btn = el('button', 'code-field-diagnostic-button')
+        btn.type = 'button'
+        btn.dataset.severity = diag.severity
+        btn.dataset.codeDiagnostic = String(diag.index)
+        btn.setAttribute('aria-label', diag.buttonLabel)
 
-      const badge = el('span', 'code-field-diagnostic-badge')
-      badge.textContent = diag.severityText
-      const pos = el('span', 'code-field-diagnostic-pos')
-      pos.textContent = `${diag.line}:${diag.column}`
-      const msg = el('span', 'code-field-diagnostic-message')
-      msg.textContent = diag.message
-      btn.append(badge, pos, msg)
-      li.append(btn)
-      return li
-    }))
+        const badge = el('span', 'code-field-diagnostic-badge')
+        badge.textContent = diag.severityText
+        const pos = el('span', 'code-field-diagnostic-pos')
+        pos.textContent = `${diag.line}:${diag.column}`
+        const msg = el('span', 'code-field-diagnostic-message')
+        msg.textContent = diag.message
+        btn.append(badge, pos, msg)
+        li.append(btn)
+        return li
+      }))
+    }
+    this._moreDiagnostics.textContent = view.moreDiagnostics
+    this._moreDiagnostics.hidden = !view.moreDiagnostics
 
     this._description.textContent = opts.description ?? ''
     this._description.hidden = !opts.description

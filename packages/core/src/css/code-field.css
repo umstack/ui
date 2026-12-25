@@ -54,62 +54,76 @@
     background-color: var(--um-content1);
   }
 
+  /* The numbers are out of the flow: a long text must not make the field taller than its rows. */
   .code-field-gutter {
-    display: flex;
-    flex-direction: column;
-    padding-block: 0.625rem;
-    padding-inline: 0.5rem;
+    position: relative;
+    overflow: hidden;
     border-inline-end: var(--um-border-width-small) solid var(--um-divider);
     background-color: var(--um-default-50);
-    color: var(--um-foreground-500);
+    color: var(--um-foreground-600);
     font-family: var(--code-field-font);
     font-size: var(--um-font-size-small);
     line-height: var(--code-field-line-height);
-    user-select: none;
-    overflow: hidden;
-    text-align: end;
     font-variant-numeric: tabular-nums;
+    text-align: end;
+    user-select: none;
   }
 
-  .code-field-line {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.25rem;
-    min-inline-size: 2rem;
-    block-size: var(--code-field-line-height);
-    padding-inline: 0.25rem;
-    border-radius: 4px;
+  /* Reserves the width of the longest number and of the sign. */
+  .code-field-gutter-size {
+    display: block;
+    block-size: 0;
+    min-inline-size: 2ch;
+    padding-inline: 1.75rem 0.5rem;
+    visibility: hidden;
+  }
 
-    &[data-active="true"] {
-      color: var(--um-foreground);
-      font-weight: 600;
-    }
+  .code-field-gutter-content {
+    position: absolute;
+    inset-block-start: 0.625rem;
+    inset-inline: 0;
+  }
 
-    &[data-severity="error"] {
-      background-color: var(--um-danger-50);
-      color: var(--um-danger-700);
-      font-weight: 600;
-    }
+  .code-field-lines {
+    position: relative;
+    z-index: 1;
+    padding-inline-end: 0.5rem;
+    white-space: pre;
+  }
 
-    &[data-severity="warning"] {
-      background-color: var(--um-warning-50);
-      color: var(--um-warning-700);
-      font-weight: 600;
-    }
-
-    &[data-severity="info"] {
-      background-color: var(--um-primary-50);
-      color: var(--um-primary-700);
-    }
+  .code-field-markers {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
   }
 
   .code-field-marker {
-    display: inline-block;
-    inline-size: 0.375rem;
-    block-size: 0.375rem;
-    border-radius: 9999px;
-    background-color: currentColor;
+    position: absolute;
+    inset-inline: 0;
+    block-size: var(--code-field-line-height);
+    padding-inline-start: 0.5rem;
+    border-inline-start: 3px solid transparent;
+    font-weight: 700;
+    text-align: start;
+
+    &[data-kind="active"] {
+      background-color: var(--um-default-200);
+    }
+
+    &[data-kind="error"] {
+      border-color: var(--um-danger);
+      color: var(--um-danger-700);
+    }
+
+    &[data-kind="warning"] {
+      border-color: var(--um-warning);
+      color: var(--um-warning-700);
+    }
+
+    &[data-kind="info"] {
+      border-color: var(--um-primary);
+      color: var(--um-primary-700);
+    }
   }
 
   .code-field-textarea {
@@ -162,8 +176,10 @@
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    max-block-size: 12rem;
     margin: 0;
     padding: 0.5rem;
+    overflow-y: auto;
     border-block-start: var(--um-border-width-small) solid var(--um-divider);
     background-color: var(--um-content2);
     list-style: none;
@@ -203,6 +219,12 @@
       color: var(--um-primary-700);
       font-weight: 600;
     }
+  }
+
+  .code-field-diagnostics-more {
+    padding-inline: 0.5rem;
+    color: var(--um-foreground-600);
+    font-size: var(--um-font-size-tiny);
   }
 
   .code-field-diagnostic-pos {

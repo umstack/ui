@@ -56,19 +56,18 @@ export function CodeField(handle: Handle<CodeFieldProps>) {
         <div class="code-field-frame">
           <div class="code-field-body">
             <div class="code-field-gutter" aria-hidden="true">
-              {view.lines.map(line => (
-                <span key={line.number} class="code-field-line" data-active={String(line.active)} data-severity={line.severity}>
-                  {line.severity && <span class="code-field-marker" />}
-                  {line.number}
-                </span>
-              ))}
+              <span class="code-field-gutter-size">{view.lineCount}</span>
+              <div class="code-field-gutter-content">
+                <div class="code-field-markers" />
+                <div class="code-field-lines">{view.lineNumbers}</div>
+              </div>
             </div>
             <textarea
               id={`${id}-textarea`}
               class="code-field-textarea"
               name={props.name}
               rows={view.rows}
-              defaultValue={view.value}
+              defaultValue={state.initialValue}
               placeholder={view.placeholder}
               spellCheck={false}
               autoComplete="off"
@@ -87,7 +86,7 @@ export function CodeField(handle: Handle<CodeFieldProps>) {
           <div class="code-field-bar">
             <div class="code-field-meta">
               {view.language && <span class="code-field-language">{view.language}</span>}
-              <span class="code-field-summary">{view.diagnosticSummary}</span>
+              <span id={`${id}-summary`} class="code-field-summary">{view.diagnosticSummary}</span>
             </div>
             <span class="code-field-cursor">{view.cursorText}</span>
           </div>
@@ -98,8 +97,7 @@ export function CodeField(handle: Handle<CodeFieldProps>) {
                   type="button"
                   class="code-field-diagnostic-button"
                   data-severity={diag.severity}
-                  data-code-diagnostic-line={String(diag.line)}
-                  data-code-diagnostic-column={String(diag.column)}
+                  data-code-diagnostic={diag.index}
                   aria-label={diag.buttonLabel}
                 >
                   <span class="code-field-diagnostic-badge">{diag.severityText}</span>
@@ -109,6 +107,7 @@ export function CodeField(handle: Handle<CodeFieldProps>) {
               </li>
             ))}
           </ul>
+          <p class="code-field-diagnostics-more" hidden={!view.moreDiagnostics}>{view.moreDiagnostics}</p>
         </div>
         <div class="code-field-helper">
           {props.description && <p id={`${id}-description`} class="code-field-description">{props.description}</p>}

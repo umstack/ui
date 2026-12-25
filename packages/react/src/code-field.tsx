@@ -60,24 +60,18 @@ export function CodeField({
       <div className="code-field-frame">
         <div className="code-field-body">
           <div className="code-field-gutter" aria-hidden="true">
-            {view.lines.map(line => (
-              <span
-                key={line.number}
-                className="code-field-line"
-                data-active={String(line.active)}
-                data-severity={line.severity}
-              >
-                {line.severity && <span className="code-field-marker" />}
-                {line.number}
-              </span>
-            ))}
+            <span className="code-field-gutter-size">{view.lineCount}</span>
+            <div className="code-field-gutter-content">
+              <div className="code-field-markers" />
+              <div className="code-field-lines">{view.lineNumbers}</div>
+            </div>
           </div>
           <textarea
             id={`${id}-textarea`}
             className="code-field-textarea"
             name={name}
             rows={view.rows}
-            defaultValue={view.value}
+            defaultValue={state.initialValue}
             placeholder={view.placeholder}
             spellCheck={false}
             autoComplete="off"
@@ -96,7 +90,7 @@ export function CodeField({
         <div className="code-field-bar">
           <div className="code-field-meta">
             {view.language && <span className="code-field-language">{view.language}</span>}
-            <span className="code-field-summary">{view.diagnosticSummary}</span>
+            <span id={`${id}-summary`} className="code-field-summary">{view.diagnosticSummary}</span>
           </div>
           <span className="code-field-cursor">{view.cursorText}</span>
         </div>
@@ -107,8 +101,7 @@ export function CodeField({
                 type="button"
                 className="code-field-diagnostic-button"
                 data-severity={diag.severity}
-                data-code-diagnostic-line={String(diag.line)}
-                data-code-diagnostic-column={String(diag.column)}
+                data-code-diagnostic={diag.index}
                 aria-label={diag.buttonLabel}
               >
                 <span className="code-field-diagnostic-badge">{diag.severityText}</span>
@@ -118,6 +111,7 @@ export function CodeField({
             </li>
           ))}
         </ul>
+        <p className="code-field-diagnostics-more" hidden={!view.moreDiagnostics}>{view.moreDiagnostics}</p>
       </div>
       <div className="code-field-helper">
         {field.description && <p id={`${id}-description`} className="code-field-description">{field.description}</p>}

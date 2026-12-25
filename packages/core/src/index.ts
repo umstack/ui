@@ -354,7 +354,7 @@ export type {
   CodeFieldDiagnostic,
   CodeFieldDiagnosticView,
   CodeFieldLabels,
-  CodeFieldLineView,
+  CodeFieldMarkerView,
   CodeFieldOptions,
   CodeFieldSeverity,
   CodeFieldView,

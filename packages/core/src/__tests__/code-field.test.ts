@@ -31,10 +31,18 @@ describe('code-field pure helpers', () => {
     })
     const indented = indentCodeSelection('a\nb', 0, 3, 2, false)
     expect(indented.value).toBe('  a\n  b')
+    // The line after the selection is not part of it.
+    expect(indentCodeSelection('a\nb', 0, 2, 2, false).value).toBe('  a\nb')
     const outdented = indentCodeSelection(indented.value, indented.selectionStart, indented.selectionEnd, 2, true)
     expect(outdented.value).toBe('a\nb')
   })
 })
+
+const press = (state: CodeFieldState, step: 1 | -1) => {
+  const found = state.nextDiagnostic(step)
+  if (found) state.jumpTo(found)
+  return found
+}
 
 describe('CodeFieldState', () => {
   it('ranks diagnostic severities per line, cycles with nextDiagnostic, and handles large files', () => {
@@ -49,17 +57,65 @@ describe('CodeFieldState', () => {
       ],
     })
     const view = state.view
-    expect(view.lines.length).toBe(200)
-    expect(view.lines[1]!.severity).toBe('error')
-    expect(view.lines[1]!.diagnosticCount).toBe(2)
-    expect(view.lines[4]!.severity).toBe('info')
+    expect(view.lineCount).toBe(200)
+    expect(view.lineNumbers.split('\n').at(-1)).toBe('200')
+    expect(view.markers).toEqual([
+      { line: 2, severity: 'error', sign: '×', count: 2 },
+      { line: 5, severity: 'info', sign: 'i', count: 1 },
+    ])
     expect(view.errorCount).toBe(1)
     expect(view.warningCount).toBe(1)
     expect(view.invalid).toBe(true)
 
-    expect(state.nextDiagnostic(1)?.line).toBe(2)
-    expect(state.nextDiagnostic(1)?.column).toBe(10)
-    expect(state.nextDiagnostic(1)?.line).toBe(5)
-    expect(state.nextDiagnostic(-1)?.column).toBe(10)
+    expect(press(state, 1)?.line).toBe(2)
+    expect(press(state, 1)?.column).toBe(10)
+    expect(press(state, 1)?.line).toBe(5)
+    expect(press(state, -1)?.column).toBe(10)
+  })
+  it('goes to the next problem after the caret, and never past the end of a shorter text', () => {
+    const state = new CodeFieldState('cf', {
+      defaultValue: 'a\nb\nc\nd',
+      diagnostics: [{ line: 4, message: 'Fourth' }, { line: 2, message: 'Second' }, { line: 90, message: 'Gone' }],
+    })
+    state.setCursor(4)
+    expect(press(state, 1)?.message).toBe('Fourth')
+    expect(state.view.markers.map(marker => marker.line)).toEqual([4, 2])
+    // Both problems end up at the same place, and still each gets its turn.
+    expect(press(state, 1)?.message).toBe('Gone')
+    expect(state.view.status).toBe('Moved to line 4, column 1. Gone')
+    state.setCursor(4)
+    expect(press(state, -1)?.message).toBe('Second')
+  })
+
+  it('announces the problems of a line once, when the caret comes to it', () => {
+    const state = new CodeFieldState('cf', {
+      defaultValue: 'один\nдва',
+      diagnostics: [{ line: 2, column: 1, message: 'Зайва кома' }],
+    })
+    state.setCursor(5)
+    expect(state.view.status).toContain('Зайва кома')
+    state.setCursor(0)
+    expect(state.view.status).toBe('')
+  })
+
+  it('keeps a text with 5,000 long lines and as many problems small enough to render on each key press', () => {
+    const line = 'x'.repeat(400)
+    const state = new CodeFieldState('cf', {
+      defaultValue: Array.from({ length: 5000 }, () => line).join('\n'),
+      diagnostics: Array.from({ length: 5000 }, (_, index) => ({ line: index + 1, message: 'Bad' })),
+    })
+    const { view } = state
+    expect(view.lineCount).toBe(5000)
+    expect(typeof view.lineNumbers).toBe('string')
+    expect(view.diagnostics).toHaveLength(100)
+    expect(view.moreDiagnostics).toContain('4900')
+    expect(view.errorCount).toBe(5000)
+  })
+
+  it('reads a value with Windows line ends as the textarea shows it, and shows an error message without blocking', () => {
+    const state = new CodeFieldState('cf', { value: 'a\r\nb', required: true, errorMessage: 'Server refused it' })
+    expect(state.value).toBe('a\nb')
+    expect(state.view.error).toBe('Server refused it')
+    expect(state.validationMessage).toBe('')
   })
 })
