@@ -187,6 +187,11 @@ import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
+import { UmQrCode } from './elements/um-qr-code.js'
+import { UmImageGallery } from './elements/um-image-gallery.js'
+import { UmImageCompare } from './elements/um-image-compare.js'
+import { UmAudioPlayer } from './elements/um-audio-player.js'
+import { UmVideoPlayer } from './elements/um-video-player.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -226,3 +231,8 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-qr-code', UmQrCode)
+customElements.define('um-image-gallery', UmImageGallery)
+customElements.define('um-image-compare', UmImageCompare)
+customElements.define('um-audio-player', UmAudioPlayer)
+customElements.define('um-video-player', UmVideoPlayer)

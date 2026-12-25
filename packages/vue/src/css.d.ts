@@ -81,3 +81,8 @@ declare module '@umstack/core/css/product-tour';
 declare module '@umstack/core/css/kanban';
 declare module '@umstack/core/css/chat-message';
 declare module '@umstack/core/css/file-viewer';
+declare module '@umstack/core/css/qr-code';
+declare module '@umstack/core/css/image-gallery';
+declare module '@umstack/core/css/image-compare';
+declare module '@umstack/core/css/audio-player';
+declare module '@umstack/core/css/video-player';
