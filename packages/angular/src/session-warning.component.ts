@@ -22,8 +22,7 @@ export type { SessionWarningOptions }
   selector: 'um-session-warning',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
-  template: `<div #rootEl [class]="class() ?? null" style="display: contents"></div>`,
+  template: `<div #rootEl [class]="class() ?? null" data-session-warning-root></div>`,
 })
 export class UmSessionWarning {
   readonly open = input.required<boolean>()

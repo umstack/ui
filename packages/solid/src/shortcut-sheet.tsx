@@ -24,5 +24,5 @@ export function ShortcutSheet(props: ShortcutSheetProps) {
     () => [props.groups, props.open, props.hotkey, props.searchable, props.label, props.searchPlaceholder, props.emptyContent, props.closeLabel, props.formatResults, props.locale, props.queue, props.disableAnimation],
     () => { untrack(() => controller?.sync()) },
   )
-  return <div ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={props.class} style={{ display: 'contents' }} />
+  return <div ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={props.class} data-shortcut-sheet-root="" />
 }

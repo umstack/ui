@@ -30,5 +30,5 @@ export function ShortcutSheet(props: ShortcutSheetProps) {
     return () => current.disconnect()
   }, [])
 
-  return <div ref={mergedRef} className={className} style={{ display: 'contents' }} />
+  return <div ref={mergedRef} className={className} data-shortcut-sheet-root="" />
 }

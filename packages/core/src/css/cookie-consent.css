@@ -1,5 +1,5 @@
 @layer components {
-  um-cookie-consent { display: contents; }
+  :is(um-cookie-consent, [data-cookie-consent-root]) { display: contents; }
 
   .cookie-consent {
     position: fixed;

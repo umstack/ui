@@ -21,7 +21,6 @@ export type { SelectionBarAction, SelectionBarOptions }
   selector: 'um-selection-bar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div #rootEl hidden [class]="cls('selection-bar', class())">
       <div class="selection-bar-slot"><ng-content /></div>

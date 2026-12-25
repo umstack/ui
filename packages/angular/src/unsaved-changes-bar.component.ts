@@ -21,7 +21,6 @@ export type { UnsavedChangesBarOptions }
   selector: 'um-unsaved-changes-bar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `<div #rootEl hidden [class]="cls('unsaved-changes-bar', class())"></div>`,
 })
 export class UmUnsavedChangesBar {

@@ -22,6 +22,6 @@ export function CookieConsent(handle: Handle<CookieConsentProps>) {
   return () => {
     const { class: className, mix } = handle.props
     handle.queueTask(() => controller?.sync())
-    return <div class={className} style="display: contents" mix={[bind, ...(Array.isArray(mix) ? mix : mix ? [mix] : [])]} />
+    return <div class={className} data-cookie-consent-root="" mix={[bind, ...(Array.isArray(mix) ? mix : mix ? [mix] : [])]} />
   }
 }

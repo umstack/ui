@@ -22,8 +22,7 @@ export type { CookieCategory, CookieConsentChoice, CookieConsentOptions }
   selector: 'um-cookie-consent',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
-  template: `<div #rootEl [class]="class() ?? null" style="display: contents"></div>`,
+  template: `<div #rootEl [class]="class() ?? null" data-cookie-consent-root></div>`,
 })
 export class UmCookieConsent {
   readonly open = input<boolean | undefined>(undefined)

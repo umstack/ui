@@ -29,5 +29,5 @@ export function CookieConsent(props: CookieConsentProps) {
     return () => current.disconnect()
   }, [])
 
-  return <div ref={mergedRef} className={className} style={{ display: 'contents' }} />
+  return <div ref={mergedRef} className={className} data-cookie-consent-root="" />
 }

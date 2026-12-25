@@ -23,5 +23,5 @@ export function CookieConsent(props: CookieConsentProps) {
     () => [props.open, props.modal, props.placement, props.title, props.description, props.policyHref, props.policyLabel, props.categories, props.value, props.acceptAllLabel, props.rejectAllLabel, props.customizeLabel, props.saveLabel, props.storageKey, props.queue, props.disableAnimation],
     () => { untrack(() => controller?.sync()) },
   )
-  return <div ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={props.class} style={{ display: 'contents' }} />
+  return <div ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={props.class} data-cookie-consent-root="" />
 }

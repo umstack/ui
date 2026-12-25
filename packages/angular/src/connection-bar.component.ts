@@ -21,7 +21,6 @@ export type { ConnectionBarOptions, ConnectionStatus }
   selector: 'um-connection-bar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `<div #rootEl hidden [class]="cls('connection-bar', class())"></div>`,
 })
 export class UmConnectionBar {

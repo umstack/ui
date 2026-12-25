@@ -151,6 +151,8 @@
   }
 
   .command-palette-back,
+  .command-palette-page { display: contents; }
+
   .command-palette-crumb {
     display: inline-flex;
     align-items: center;

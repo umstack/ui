@@ -29,4 +29,4 @@
   })
 </script>
 
-<div bind:this={root} class={className} style="display: contents"></div>
+<div bind:this={root} class={className} data-shortcut-sheet-root></div>

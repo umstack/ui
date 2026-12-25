@@ -29,5 +29,5 @@ export function SessionWarning(props: SessionWarningProps) {
     return () => current.disconnect()
   }, [])
 
-  return <div ref={mergedRef} className={className} style={{ display: 'contents' }} />
+  return <div ref={mergedRef} className={className} data-session-warning-root="" />
 }

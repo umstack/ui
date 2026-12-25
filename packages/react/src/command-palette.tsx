@@ -92,7 +92,7 @@ export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, clas
             {view.backLabel}
           </button>
           {view.pages.map((page, index) => (
-            <span key={page.value} style={{ display: 'contents' }}>
+            <span key={page.value} className="command-palette-page">
               <span aria-hidden="true">/</span>
               {index < view.pages.length - 1 ? (
                 <button type="button" className="command-palette-crumb" data-command-crumb={index + 1}>{page.title}</button>

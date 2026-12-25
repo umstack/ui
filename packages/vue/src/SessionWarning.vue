@@ -22,5 +22,5 @@ onBeforeUnmount(() => controller?.disconnect())
 </script>
 
 <template>
-  <div ref="root" style="display: contents" />
+  <div ref="root" data-session-warning-root />
 </template>

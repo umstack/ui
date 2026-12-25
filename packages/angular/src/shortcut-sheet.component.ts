@@ -23,8 +23,7 @@ export type { ShortcutGroup, ShortcutItem, ShortcutSheetOptions }
   selector: 'um-shortcut-sheet',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
-  template: `<div #rootEl [class]="class() ?? null" style="display: contents"></div>`,
+  template: `<div #rootEl [class]="class() ?? null" data-shortcut-sheet-root></div>`,
 })
 export class UmShortcutSheet {
   readonly groups = input<readonly ShortcutGroup[]>([])

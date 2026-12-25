@@ -1,5 +1,5 @@
 @layer components {
-  um-shortcut-sheet { display: contents; }
+  :is(um-shortcut-sheet, [data-shortcut-sheet-root]) { display: contents; }
 
   .shortcut-sheet-search {
     padding: 0 1.5rem 0.75rem;

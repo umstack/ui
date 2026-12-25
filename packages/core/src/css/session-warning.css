@@ -1,5 +1,5 @@
 @layer components {
-  um-session-warning { display: contents; }
+  :is(um-session-warning, [data-session-warning-root]) { display: contents; }
 
   .session-warning-body {
     display: flex;
