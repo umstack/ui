@@ -135,7 +135,11 @@ function bridge(id: string, firstLine: number, lineCount: number, limit: number,
   })
 }
 
-/** Builds the document of the preview frame: core styles, `@umstack/web` and the visitor's markup, with no network. */
+/**
+ * Builds the document of the preview frame: core styles, `@umstack/web` and the visitor's markup, with no network.
+ * The package is a module script, so it starts after the markup is read, as in an application. Elements that
+ * take over their children would find none if they were registered earlier.
+ */
 export function buildSandboxSrcdoc(options: SandboxDocumentOptions): string {
   const dark = options.theme === 'dark'
   const theme = dark ? 'dark' : 'light'
@@ -153,7 +157,8 @@ html, body { margin: 0; color-scheme: ${theme}; background: ${dark ? '#1a1917' :
 <script>${escapeInlineTag(`(${bridge.toString()})(${[
     options.sandboxId, firstLine, userCode.split('\n').length, LOOP_LIMIT_MS, LOOP_GUARD, MESSAGE_TYPE,
   ].map(value => JSON.stringify(value)).join(', ')})`, 'script')}</script>
-<script>${escapeInlineTag(options.runtimeJs, 'script')}</script>
+<script type="module">${escapeInlineTag(options.runtimeJs, 'script')}
+window.${RUNTIME_GLOBAL} = ${RUNTIME_GLOBAL}</script>
 </head>
 <body><div id="sandbox-root">
 `

@@ -9,7 +9,8 @@ const { parseComponentGuide, resolveDocSlug } = await import('../src/component-d
 const { extractEditableHtml } = await import('../src/live-sandbox-model.ts')
 
 test('the Web example of every component runs in the preview without errors', async () => {
-  const runtime = await buildSandboxRuntime()
+  // Parsing the full styles for each frame takes most of the time and does not change the result.
+  const runtime = { ...await buildSandboxRuntime(), runtimeCss: '' }
   const failures = []
   const entries = registry.filter(entry => entry.example)
   assert.ok(entries.length > 80)

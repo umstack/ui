@@ -71,6 +71,15 @@ test('visitor code with a closing script tag inside a string behaves as on any p
   assert.ok(messages.some(message => message.kind === 'ready'))
 })
 
+test('components find their content, because they start after the markup is read', async () => {
+  const { frame, problems } = await runFrame(
+    '<um-snippet>pnpm add @umstack/web</um-snippet>\n<um-stack><p>First</p><p>Second</p></um-stack>')
+  assert.deepEqual(problems, [])
+  assert.equal(frame.document.querySelector('.snippet-content').textContent, 'pnpm add @umstack/web')
+  assert.equal(frame.document.querySelectorAll('.layout-stack > p').length, 2)
+  frame.close()
+})
+
 test('an error names the line in the editor', async () => {
   const { problems } = await runFrame('<um-button>One</um-button>\n<script>\n  const ok = 1\n  missing()\n</script>')
   assert.equal(problems.length, 1)
