@@ -89,3 +89,7 @@ The files follow the [Design Tokens format, version 2025.10](https://www.designt
 limited to what [Figma's import page](https://help.figma.com/hc/en-us/articles/15343816063383-Modes-for-variables)
 lists. Renaming a CSS property also renames the Figma variable, which breaks the match on the next
 update.
+
+## Connect Figma components with code
+
+To show `@umstack/react` JSX examples directly inside Figma Dev Mode, see [code-connect.md](code-connect.md) and run `pnpm figma:connect --check`.
