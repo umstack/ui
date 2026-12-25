@@ -26,6 +26,8 @@
         "@arethetypeswrong/cli",
         // scripts/bench runs with the Vitest installed in packages/remix.
         "vitest",
+        // scripts/tests/support/render-server-components.mjs runs inside packages/react.
+        "react",
         // tsconfig.base.json names the JSX runtime; each package installs its own.
         "@remix-run/component"
       ]

@@ -40,6 +40,7 @@ pnpm check:published-types    # After a build: packs every package and checks th
 pnpm docs:components --check  # Verify generated docs/components/<slug>/AGENTS.md guides
 pnpm tokens:figma --check     # Verify docs/figma/ against the --um-* CSS
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
+pnpm build:examples           # After a build: installs and builds examples/ with their real frameworks (network, minutes)
 pnpm peers check              # Verify declared peer dependency ranges
 pnpm dev                      # Start playground dev server (port 3000)
 ```
