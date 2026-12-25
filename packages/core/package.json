@@ -95,6 +95,26 @@
       "types": "./dist/ripple.d.ts",
       "import": "./dist/ripple.js"
     },
+    "./i18n": {
+      "types": "./dist/i18n/index.d.ts",
+      "import": "./dist/i18n.js"
+    },
+    "./locales/en": {
+      "types": "./dist/locales/en.d.ts",
+      "import": "./dist/locales/en.js"
+    },
+    "./locales/uk": {
+      "types": "./dist/locales/uk.d.ts",
+      "import": "./dist/locales/uk.js"
+    },
+    "./locales/pl": {
+      "types": "./dist/locales/pl.d.ts",
+      "import": "./dist/locales/pl.js"
+    },
+    "./locales/de": {
+      "types": "./dist/locales/de.d.ts",
+      "import": "./dist/locales/de.js"
+    },
     "./css/checkbox-group": "./dist/checkbox-group.css",
     "./css/calendar": "./dist/calendar.css",
     "./css/date-input": "./dist/date-input.css",

@@ -112,6 +112,7 @@ export function cls(...parts: (string | false | null | undefined)[]): string {
 
 export { xIcon } from './icons.js'
 export { inlineArrowStep, isRtl } from './direction.js'
+export * from './i18n/index.js'
 export { triggerRipple, attachRipple } from './ripple.js'
 export type { RippleOptions } from './ripple.js'
 
