@@ -1,5 +1,6 @@
 import { observeElementSize } from './element-size.js'
 import { createMediaQuery, reducedMotionQuery } from './media-query.js'
+import { safeLink } from './safe-link.js'
 
 export type ChatMessageStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'streaming' | 'failed'
 
@@ -71,8 +72,6 @@ const statusIcons: Record<ChatMessageStatus, string | undefined> = {
   failed: 'M12 8v5M12 16.5v.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
 }
 
-const relativeBase = 'https://relative.invalid'
-
 export interface ChatMessageSourceView {
   title: string
   /** Undefined when the address is missing or unsafe. */
@@ -83,11 +82,8 @@ export interface ChatMessageSourceView {
 
 /** Sources often come from a model or a search index, so their addresses are not trusted. */
 function sourceView({ title, url }: ChatMessageSource): ChatMessageSourceView {
-  const address = url?.trim()
-  if (!address || !URL.canParse(address, relativeBase)) return { title, href: undefined, external: false }
-  const { protocol, origin } = new URL(address, relativeBase)
-  if (protocol !== 'https:' && protocol !== 'http:') return { title, href: undefined, external: false }
-  return { title, href: address, external: origin !== relativeBase }
+  const link = safeLink(url)
+  return { title, href: link?.href, external: link?.external ?? false }
 }
 
 export interface ChatMessageView {

@@ -35,7 +35,7 @@
       "ignoreBinaries": ["swiftc"]
     },
     "packages/core": {
-      // The type of every stylesheet in package.json `exports`. `rootDir` is ".", so knip cannot map it back from dist.
+      // Types of the stylesheet entries. Only `exports` in package.json names it.
       "entry": ["src/stylesheet.ts"]
     },
     "packages/cli": {

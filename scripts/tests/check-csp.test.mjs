@@ -35,6 +35,8 @@ test('never allows a string that becomes HTML, code or a <style> element', () =>
     ['solid/a.tsx', '<div innerHTML={html} />'],
     ['vue/A.vue', '<div v-html="content"></div>'],
     ['svelte/A.svelte', '<div>{@html content}</div>'],
+    ['vue/A.vue', '<div v-html="server?.htmlFromUser"></div>'],
+    ['svelte/A.svelte', '<div>{@html server.html + content}</div>'],
     ['angular/a.component.ts', '<div [innerHTML]="content"></div>'],
     ['angular/a.component.ts', '<iframe [srcdoc]="content"></iframe>'],
     ['angular/a.component.ts', '@Component({ selector: "a", styles: ":host { color: red }" })'],
@@ -80,6 +82,9 @@ test('ignores what a strict policy allows', () => {
     ['web/a.ts', '/* el.innerHTML = "<p>ignored</p>" */'],
     ['react/a.tsx', '// <div style="color:red">comment</div>'],
     ['vue/A.vue', '<!-- <div v-html="x"></div> -->'],
+    // Prepared and escaped by ViewController.server().
+    ['vue/A.vue', '<div v-html="server?.html"></div>'],
+    ['svelte/A.svelte', '<div>{@html server.html}</div>'],
   ]) assert.deepEqual(kinds(path, source), [], source)
 })
 

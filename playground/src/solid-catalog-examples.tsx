@@ -32,6 +32,13 @@ import { ImageGallery } from '@umstack/solid/image-gallery'
 import { ImageCompare } from '@umstack/solid/image-compare'
 import { AudioPlayer } from '@umstack/solid/audio-player'
 import { VideoPlayer } from '@umstack/solid/video-player'
+import { OrgChart } from '@umstack/solid/org-chart'
+import { FlowDiagram } from '@umstack/solid/flow-diagram'
+import { ComparisonTable } from '@umstack/solid/comparison-table'
+import { PivotTable } from '@umstack/solid/pivot-table'
+import { CommentThread } from '@umstack/solid/comment-thread'
+import { ActivityFeed } from '@umstack/solid/activity-feed'
+import { SeatMap } from '@umstack/solid/seat-map'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -60,11 +67,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/solid/hooks'
 import {
   accentSwatches,
@@ -106,11 +124,23 @@ import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
 import { naturalDateExample } from './natural-date-example'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
 import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+import {
+  activityFeedData,
+  addComment,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  removeComment,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -1202,6 +1232,91 @@ function MediaFieldDemo(props: { kind: 'image-cropper' | 'camera-capture' | 'voi
   )
 }
 
+function InteractionHooksDemo() {
+  const t = interactionHooksCopy()
+  const [lastEvent, setLastEvent] = createSignal(t.ready)
+  const [rootEl, setRootEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [rovingEl, setRovingEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [trapEl, setTrapEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [longPressEl, setLongPressEl] = createSignal<HTMLButtonElement | undefined>(undefined)
+  const [swipeEl, setSwipeEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [dragEl, setDragEl] = createSignal<HTMLButtonElement | undefined>(undefined)
+  const [presenceEl, setPresenceEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [trapActive, setTrapActive] = createSignal(false)
+  const [scrollLocked, setScrollLocked] = createSignal(false)
+  const [noticeOpen, setNoticeOpen] = createSignal(false)
+  const [place, setPlace] = createSignal({ x: 0, y: 0 })
+
+  const selection = useRowSelection({ keys: t.subjects, disabledKeys: [t.closedSubject] })
+  useRovingFocus(rovingEl)
+  useFocusTrap(trapEl, { active: trapActive, onEscape: () => setTrapActive(false) })
+  useScrollLock(scrollLocked)
+  const viewport = useVisualViewport()
+  const longPress = useLongPress(longPressEl, { onLongPress: () => setLastEvent(t.archived) })
+  useSwipe(swipeEl, { axis: 'horizontal', onSwipe: ({ direction }) => setLastEvent(t.swiped(t.directions[direction])) })
+  const drag = useDrag(dragEl, {
+    label: t.dragName,
+    labels: t.dragLabels,
+    onEnd: ({ delta }) => {
+      setPlace(({ x, y }) => ({ x: x + delta.x, y: y + delta.y }))
+      setLastEvent(t.dropped(delta))
+    },
+  })
+  const translate = () => {
+    const { x, y } = drag().dragging ? drag().delta : { x: 0, y: 0 }
+    return `${place().x + x}px ${place().y + y}px`
+  }
+  // The page around this demo takes files too, so this one listens on its own element.
+  const files = () => ({ target: rootEl(), disabled: !rootEl() })
+  const pageDrop = usePageDrop(() => ({ ...files(), accept: 'image/*,.pdf', onDrop: dropped => setLastEvent(t.filesDropped(dropped)) }))
+  usePasteImage(() => ({ ...files(), onPaste: pasted => setLastEvent(t.filesPasted(pasted)) }))
+  const presence = usePresence(noticeOpen, presenceEl)
+
+  return (
+    <div ref={setRootEl} style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '30rem', 'margin-block-start': '1rem', 'padding-block-start': '1rem', 'border-block-start': '1px solid var(--um-default-200,#e4e4e7)' }}>
+      <div role="group" aria-label={t.subjectsLabel} style={{ display: 'flex', gap: '0.375rem', 'flex-wrap': 'wrap', 'align-items': 'center' }}>
+        <button type="button" onClick={() => selection.toggleAll()}>{t.selectAll}</button>
+        <For each={t.subjects}>
+          {key => (
+            <button
+              type="button"
+              disabled={selection.isDisabled(key)}
+              aria-pressed={selection.isSelected(key) ? 'true' : 'false'}
+              onClick={event => selection.toggle(key, { shiftKey: event.shiftKey })}
+            >
+              {selection.isSelected(key) ? '✓ ' : ''}{key}
+            </button>
+          )}
+        </For>
+        <span>{t.selected(selection.selectedCount())}</span>
+      </div>
+      <div ref={setRovingEl} role="toolbar" aria-label={t.toolbar} style={{ display: 'flex', gap: '0.375rem' }}>
+        <button type="button">{t.bold}</button>
+        <button type="button" disabled>{t.italic}</button>
+        <button type="button">{t.code}</button>
+      </div>
+      <div ref={setTrapEl} style={{ ...frameStyle, display: 'flex', gap: '0.5rem', 'flex-wrap': 'wrap' }}>
+        <button type="button" onClick={() => setTrapActive(active => !active)}>{trapActive() ? t.trapOff : t.trapOn}</button>
+        <button type="button" onClick={() => setScrollLocked(locked => !locked)}>{scrollLocked() ? t.lockOff : t.lockOn}</button>
+        <button ref={setLongPressEl} type="button">{longPress.pressing() ? t.holding : t.hold}</button>
+        <button ref={setDragEl} type="button" style={{ translate: translate() }}>{t.dragCard}</button>
+      </div>
+      <div ref={setSwipeEl} style={frameStyle}>{t.swipe}</div>
+      <div style={frameStyle}>{pageDrop.dragging() ? t.filesOver : t.filesHint}</div>
+      <div style={{ display: 'flex', gap: '0.5rem', 'align-items': 'center', 'flex-wrap': 'wrap' }}>
+        <button type="button" onClick={() => setNoticeOpen(open => !open)}>{noticeOpen() ? t.noticeHide : t.noticeShow}</button>
+        {presence.present() && (
+          <div ref={setPresenceEl} data-state={presence.state()} style={{ ...tileStyle, animation: `var(--um-animation-appearance-${presence.state() === 'closing' ? 'out' : 'in'})` }}>
+            {t.notice}
+          </div>
+        )}
+      </div>
+      <span>{t.viewport(viewport().width, viewport().height)}</span>
+      <output aria-live="polite">{lastEvent()}</output>
+    </div>
+  )
+}
+
 function NaturalDateInputDemo() {
   const example = naturalDateExample()
   const [value, setValue] = createSignal(example.defaultValue)
@@ -1240,6 +1355,21 @@ function NaturalDateInputDemo() {
   )
 }
 
+function CommentExample() {
+  const locale = getLocale()
+  const { label, labels, comments: initial } = commentThreadData[locale]
+  const [comments, setComments] = createSignal(initial)
+  return (
+    <CommentThread
+      label={label}
+      labels={labels}
+      comments={comments()}
+      onReply={({ parentId, body }) => { setComments(list => addComment(list, parentId, body, locale)) }}
+      onDelete={id => { setComments(list => removeComment(list, id)) }}
+    />
+  )
+}
+
 function Example(props: { kind: CatalogKind }) {
   return (
     <Switch>
@@ -1267,7 +1397,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'checkbox-group'}><CheckboxGroupDemo /></Match>
       <Match when={props.kind === 'pagination'}><PaginationDemo /></Match>
       <Match when={props.kind === 'command-palette'}><CommandPaletteDemo /></Match>
-      <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
+      <Match when={props.kind === 'hooks'}><HooksDemo /><InteractionHooksDemo /></Match>
       <Match when={props.kind === 'carousel'}><CarouselDemo /></Match>
       <Match when={props.kind === 'diff-viewer'}><DiffViewerDemo /></Match>
       <Match when={props.kind === 'line-chart'}>
@@ -1316,6 +1446,13 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'image-compare'}><ImageCompareDemo /></Match>
       <Match when={props.kind === 'audio-player'}><AudioPlayerDemo /></Match>
       <Match when={props.kind === 'video-player'}><VideoPlayerDemo /></Match>
+      <Match when={props.kind === 'org-chart'}><OrgChart label={orgChartData[getLocale()].label} labels={orgChartData[getLocale()].labels} items={orgChartData[getLocale()].items} searchable /></Match>
+      <Match when={props.kind === 'flow-diagram'}><FlowDiagram label={flowDiagramData[getLocale()].label} labels={flowDiagramData[getLocale()].labels} nodes={flowDiagramData[getLocale()].nodes} edges={flowDiagramData[getLocale()].edges} defaultSelectedNodeId="legal" /></Match>
+      <Match when={props.kind === 'comparison-table'}><ComparisonTable label={comparisonTableData[getLocale()].label} labels={comparisonTableData[getLocale()].labels} columns={comparisonTableData[getLocale()].columns} rows={comparisonTableData[getLocale()].rows} collapsibleGroups /></Match>
+      <Match when={props.kind === 'pivot-table'}><PivotTable label={pivotTableData[getLocale()].label} labels={pivotTableData[getLocale()].labels} data={pivotTableData[getLocale()].data} rows={pivotTableData[getLocale()].rows} columns={pivotTableData[getLocale()].columns} valueField={pivotTableData[getLocale()].valueField} locale={pivotTableData[getLocale()].locale} /></Match>
+      <Match when={props.kind === 'comment-thread'}><CommentExample /></Match>
+      <Match when={props.kind === 'activity-feed'}><ActivityFeed label={activityFeedData[getLocale()].label} labels={activityFeedData[getLocale()].labels} items={activityFeedData[getLocale()].items} filterable typeLabels={activityFeedData[getLocale()].typeLabels} /></Match>
+      <Match when={props.kind === 'seat-map'}><SeatMap label={seatMapData[getLocale()].label} labels={seatMapData[getLocale()].labels} stageLabel={seatMapData[getLocale()].stageLabel} items={seatMapData[getLocale()].items} defaultSelectedIds={['a1']} /></Match>
     </Switch>
   )
 }

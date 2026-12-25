@@ -439,6 +439,34 @@
     "./nuxt": {
       "types": "./dist/nuxt.d.ts",
       "import": "./dist/nuxt.js"
+    },
+    "./org-chart": {
+      "types": "./dist/org-chart.d.ts",
+      "import": "./dist/org-chart.js"
+    },
+    "./flow-diagram": {
+      "types": "./dist/flow-diagram.d.ts",
+      "import": "./dist/flow-diagram.js"
+    },
+    "./comparison-table": {
+      "types": "./dist/comparison-table.d.ts",
+      "import": "./dist/comparison-table.js"
+    },
+    "./pivot-table": {
+      "types": "./dist/pivot-table.d.ts",
+      "import": "./dist/pivot-table.js"
+    },
+    "./comment-thread": {
+      "types": "./dist/comment-thread.d.ts",
+      "import": "./dist/comment-thread.js"
+    },
+    "./activity-feed": {
+      "types": "./dist/activity-feed.d.ts",
+      "import": "./dist/activity-feed.js"
+    },
+    "./seat-map": {
+      "types": "./dist/seat-map.d.ts",
+      "import": "./dist/seat-map.js"
     }
   },
   "files": [

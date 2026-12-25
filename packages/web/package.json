@@ -440,6 +440,34 @@
     "./video-player": {
       "types": "./dist/elements/um-video-player.d.ts",
       "import": "./dist/elements/um-video-player.js"
+    },
+    "./org-chart": {
+      "types": "./dist/elements/um-org-chart.d.ts",
+      "import": "./dist/elements/um-org-chart.js"
+    },
+    "./flow-diagram": {
+      "types": "./dist/elements/um-flow-diagram.d.ts",
+      "import": "./dist/elements/um-flow-diagram.js"
+    },
+    "./comparison-table": {
+      "types": "./dist/elements/um-comparison-table.d.ts",
+      "import": "./dist/elements/um-comparison-table.js"
+    },
+    "./pivot-table": {
+      "types": "./dist/elements/um-pivot-table.d.ts",
+      "import": "./dist/elements/um-pivot-table.js"
+    },
+    "./comment-thread": {
+      "types": "./dist/elements/um-comment-thread.d.ts",
+      "import": "./dist/elements/um-comment-thread.js"
+    },
+    "./activity-feed": {
+      "types": "./dist/elements/um-activity-feed.d.ts",
+      "import": "./dist/elements/um-activity-feed.js"
+    },
+    "./seat-map": {
+      "types": "./dist/elements/um-seat-map.d.ts",
+      "import": "./dist/elements/um-seat-map.js"
     }
   },
   "sideEffects": [

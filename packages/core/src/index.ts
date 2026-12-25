@@ -215,6 +215,35 @@ export { observeElementSize } from './element-size.js'
 export type { ElementSize } from './element-size.js'
 export { Announcer } from './announcer.js'
 export type { AnnouncementPoliteness } from './announcer.js'
+export { observeRovingFocus, rovingFocusNextIndex } from './roving-focus.js'
+export type { RovingFocusOptions, RovingFocusOrientation } from './roving-focus.js'
+export { trapFocus } from './focus-trap.js'
+export type { FocusTrapOptions } from './focus-trap.js'
+export { tabbableElements } from './tab-stops.js'
+export { initialDragState, observeDrag } from './drag.js'
+export type { DragAxis, DragLabels, DragMode, DragOptions, DragPoint, DragState } from './drag.js'
+export { PresenceController } from './presence.js'
+export type { PresenceControllerOptions, PresenceSnapshot, PresenceState } from './presence.js'
+export { RowSelection } from './row-selection.js'
+export type { RowSelectionOptions, RowSelectionSnapshot, SelectAllState } from './row-selection.js'
+export { isScrollLocked, lockScroll } from './scroll-lock.js'
+export type { ScrollLockOptions, ScrollLockStrategy } from './scroll-lock.js'
+export { getVisualViewportState, observeVisualViewport, SERVER_VISUAL_VIEWPORT } from './visual-viewport.js'
+export type { VisualViewportOptions, VisualViewportState } from './visual-viewport.js'
+export { observeLongPress } from './long-press.js'
+export type {
+  LongPressCancelEvent,
+  LongPressCancelReason,
+  LongPressEvent,
+  LongPressOptions,
+  LongPressSource,
+} from './long-press.js'
+export { observeSwipe } from './swipe.js'
+export type { SwipeAxis, SwipeDetail, SwipeDirection, SwipeMoveDetail, SwipeOptions } from './swipe.js'
+export { observePageDrop } from './page-drop.js'
+export type { PageDropOptions } from './page-drop.js'
+export { extractClipboardImages, observePasteImage } from './paste-image.js'
+export type { PasteImageOptions } from './paste-image.js'
 
 export {
   CarouselController,
@@ -779,3 +808,89 @@ export { AudioPlayerController, audioPlayerLabels, audioPlayerView, sortAudioMar
 export type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions, AudioPlayerView } from './audio-player.js'
 export { activeCaptionText, VideoPlayerController, videoPlayerLabels, videoPlayerView } from './video-player.js'
 export type { VideoCaptionTrack, VideoPlayerLabels, VideoPlayerOptions, VideoPlayerView } from './video-player.js'
+
+export type { ServerView } from './view-controller.js'
+export { OrgChartController, filterOrgChart, flattenVisibleOrgChart, indexOrgChart } from './org-chart.js'
+export type {
+  OrgChartEntry,
+  OrgChartIndex,
+  OrgChartLabels,
+  OrgChartNode,
+  OrgChartOptions,
+  OrgChartOrientation,
+  OrgChartSelectionMode,
+} from './org-chart.js'
+
+export { FlowDiagramController, layoutFlowDiagram } from './flow-diagram.js'
+export type {
+  FlowDiagramLabels,
+  FlowDiagramOptions,
+  FlowDiagramOrientation,
+  FlowEdge,
+  FlowEdgeView,
+  FlowLayout,
+  FlowNode,
+  FlowNodeKind,
+  FlowNodeStatus,
+  FlowStatusCounts,
+} from './flow-diagram.js'
+
+export { ComparisonTableController, buildComparisonModel, normalizeComparisonCell } from './comparison-table.js'
+export type {
+  ComparisonCellObject,
+  ComparisonCellStatus,
+  ComparisonCellValue,
+  ComparisonColumn,
+  ComparisonGroupView,
+  ComparisonModel,
+  ComparisonRow,
+  ComparisonRowView,
+  ComparisonTableLabels,
+  ComparisonTableOptions,
+  NormalizedComparisonCell,
+} from './comparison-table.js'
+
+export { PivotTableController, computePivot, computePivotWindow, flattenPivotRows } from './pivot-table.js'
+export type {
+  PivotAggregatorFn,
+  PivotAggregatorName,
+  PivotCellSelection,
+  PivotModel,
+  PivotRowNode,
+  PivotSort,
+  PivotSortDirection,
+  PivotTableLabels,
+  PivotTableOptions,
+  PivotWindow,
+} from './pivot-table.js'
+
+export { CommentThreadController, countComments } from './comment-thread.js'
+export type {
+  CommentCounts,
+  CommentItem,
+  CommentReplyEvent,
+  CommentResolveEvent,
+  CommentThreadLabels,
+  CommentThreadOptions,
+} from './comment-thread.js'
+
+export { ActivityFeedController, groupActivityEvents } from './activity-feed.js'
+export type {
+  ActivityEvent,
+  ActivityFeedLabels,
+  ActivityFeedOptions,
+  ActivityGroup,
+  ActivityGroupBy,
+} from './activity-feed.js'
+
+export { SeatMapController, findNearestSeat, indexSeatMap } from './seat-map.js'
+export type {
+  SeatMapIndex,
+  SeatMapItem,
+  SeatMapLabels,
+  SeatMapMode,
+  SeatMapOptions,
+  SeatMapSelectionMode,
+  SeatMapZone,
+  SeatStatus,
+} from './seat-map.js'

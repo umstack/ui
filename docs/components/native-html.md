@@ -1,6 +1,6 @@
 # Native HTML component audit
 
-Reviewed the public component families in `packages/{web,remix,react,vue,svelte,solid,angular}/src` on 2026-11-13. This is a semantic/implementation review, not a claim of complete interaction parity between adapters.
+Reviewed the public component families of all seven adapters on 2026-11-13. This is a semantic/implementation review, not a claim of complete interaction parity between adapters.
 
 ## Rule
 

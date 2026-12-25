@@ -22,14 +22,17 @@ const html = 'parses a string as HTML, which Trusted Types blocks; build DOM nod
 const code = 'runs a string as code, which script-src blocks'
 const styleElement = 'adds a <style> element, which style-src blocks without a nonce; use a package stylesheet or adoptedStyleSheets'
 
-/** Never allowed in library code. */
+/**
+ * Never allowed in library code. The one exception is `server.html`, the content that `ViewController.server()` in
+ * @umstack/core makes from a description of elements: `viewToHtml()` escapes every text and attribute in it.
+ */
 const unsafeRules = [
   [/\b(?:inner|outer)HTML\]?\s*\+?=(?!=)/g, html],
   [/\bdangerouslySetInnerHTML\s*=/g, html],
   [/\b(?:insertAdjacentHTML|createContextualFragment|setHTMLUnsafe|parseHTMLUnsafe|parseFromString)\s*\(/g, html],
   [/\bdocument\.write(?:ln)?\s*\(/g, html],
-  [/(?:^|[\s<])v-html\b/g, html],
-  [/\{@html\b/g, html],
+  [/(?:^|[\s<])v-html\b(?!="server\?\.html")/g, html],
+  [/\{@html\b(?! server\.html\})/g, html],
   [/\bsrcdoc\]?\s*=(?!=)|\bsetAttribute\s*\(\s*['"]srcdoc['"]/gi, html],
   [/(?<![.\w$])eval\s*\(/g, code],
   [/\bnew\s+Function\s*\(/g, code],

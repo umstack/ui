@@ -13,6 +13,15 @@ import {
   videoPlayerPreview,
 } from './media-viewers-previews'
 import {
+  activityFeedPreview,
+  commentThreadPreview,
+  comparisonTablePreview,
+  flowDiagramPreview,
+  orgChartPreview,
+  pivotTablePreview,
+  seatMapPreview,
+} from './diagrams-and-tables-previews'
+import {
   aspectRatioPreview,
   bannerPreview,
   carouselPreview,
@@ -33,6 +42,7 @@ import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-pr
 import { areaChartPreview, comboChartPreview, smallMultiplesPreview } from './charts-bars-previews'
 import { calendarHeatmapPreview, heatmapPreview, sparklinePreview } from './small-chart-previews'
 import { hooksPreview } from './hooks-preview'
+import { interactionHooksPreview } from './interaction-hooks-previews'
 import { featureHintPreview, productTourPreview } from './product-tour-previews'
 import { chatMessagePreview } from './chat-message-previews'
 import { buttonGroupPreview, buttonPreview, iconButtonPreview, togglePreview } from './action-previews'
@@ -220,7 +230,16 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'calendar-heatmap': withCatalogPreview(calendarHeatmapPreview, 'calendar-heatmap'),
   tag: tagPreview,
   counter: counterPreview,
-  hooks: withCatalogPreview(hooksPreview, 'hooks'),
+  hooks: withCatalogPreview((c) => {
+    const stopBase = hooksPreview(c)
+    const extra = document.createElement('div')
+    c.append(extra)
+    const stopInteraction = interactionHooksPreview(extra)
+    return () => {
+      stopInteraction()
+      stopBase()
+    }
+  }, 'hooks'),
   'browser-features': browserFeaturesPreview,
   carousel: withCatalogPreview(carouselPreview, 'carousel'),
   'product-tour': withCatalogPreview(productTourPreview, 'product-tour'),
@@ -261,6 +280,13 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'tanstack-form-recipe': tanstackFormRecipePreview,
   'angular-signal-forms-recipe': angularSignalFormsRecipePreview,
   'html-form-participation': htmlFormParticipationPreview,
+  'org-chart': withCatalogPreview(orgChartPreview, 'org-chart'),
+  'flow-diagram': withCatalogPreview(flowDiagramPreview, 'flow-diagram'),
+  'comparison-table': withCatalogPreview(comparisonTablePreview, 'comparison-table'),
+  'pivot-table': withCatalogPreview(pivotTablePreview, 'pivot-table'),
+  'comment-thread': withCatalogPreview(commentThreadPreview, 'comment-thread'),
+  'activity-feed': withCatalogPreview(activityFeedPreview, 'activity-feed'),
+  'seat-map': withCatalogPreview(seatMapPreview, 'seat-map'),
 }
 
 let activeCleanup: (() => void) | undefined
