@@ -23,7 +23,7 @@ import {
   ukLogLabels,
   ukMarkdownLabels,
 } from './code-and-text-example-data'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { section, showcase } from './showcase'
 
 const wide = 'display:block;inline-size:100%'
@@ -38,7 +38,7 @@ function mountRemixAsync(target: HTMLElement, kind: 'json-viewer' | 'log-viewer'
 }
 
 export function jsonViewerPreview(c: HTMLElement) {
-  const isUk = getLocale() === 'uk'
+  const isUk = getContentLocale() === 'uk'
   c.innerHTML = showcase(
     section(isUk ? 'Інтерактивне дерево JSON' : 'Collapsible JSON tree', `
       <um-json-viewer id="demo-json-main" label="${isUk ? 'Відповідь API' : 'API response'}" default-expand-depth="2" style="${wide}"></um-json-viewer>
@@ -74,7 +74,7 @@ export function jsonViewerPreview(c: HTMLElement) {
 }
 
 export function logViewerPreview(c: HTMLElement) {
-  const isUk = getLocale() === 'uk'
+  const isUk = getContentLocale() === 'uk'
   c.innerHTML = showcase(
     section(isUk ? 'Журнал із рівнями, пошуком та автопрокруткою' : 'Live log stream with levels, search, and follow-end', `
       <div style="display:grid;gap:0.75rem;inline-size:100%">
@@ -112,7 +112,7 @@ export function logViewerPreview(c: HTMLElement) {
 }
 
 export function codeBlockPreview(c: HTMLElement) {
-  const isUk = getLocale() === 'uk'
+  const isUk = getContentLocale() === 'uk'
   c.innerHTML = showcase(
     section(isUk ? 'Підсвітка, номери рядків і позначені рядки' : 'Highlighted code with line numbers and marked lines', `
       <um-code-block id="demo-code-ts" title="src/release-notes.ts" language="ts" marked-lines="4-5" style="${wide}"></um-code-block>
@@ -134,7 +134,7 @@ export function codeBlockPreview(c: HTMLElement) {
 }
 
 export function markdownViewerPreview(c: HTMLElement) {
-  const isUk = getLocale() === 'uk'
+  const isUk = getContentLocale() === 'uk'
   c.innerHTML = showcase(
     section(isUk ? 'Живий безпечний перегляд Markdown' : 'Live untrusted Markdown preview', `
       <div style="display:grid;gap:1rem;inline-size:100%">
@@ -158,7 +158,7 @@ export function markdownViewerPreview(c: HTMLElement) {
 }
 
 export function formulaViewerPreview(c: HTMLElement) {
-  const isUk = getLocale() === 'uk'
+  const isUk = getContentLocale() === 'uk'
   c.innerHTML = showcase(
     section(isUk ? 'Блочні формули (нативний MathML)' : 'Block equations (native MathML)', `
       <div style="display:grid;gap:0.75rem;inline-size:100%">
@@ -196,7 +196,7 @@ export function formulaViewerPreview(c: HTMLElement) {
 }
 
 export function expandableTextPreview(c: HTMLElement) {
-  const isUk = getLocale() === 'uk'
+  const isUk = getContentLocale() === 'uk'
   c.innerHTML = showcase(
     section(isUk ? 'Обмеження за рядками' : 'Line-clamped long text', `
       <div style="max-inline-size:36rem;inline-size:100%">

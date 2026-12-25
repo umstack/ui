@@ -9,10 +9,10 @@ import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmInput } from '@umstack/angular/input'
 import { UmSelect } from '@umstack/angular/select'
 import { keepWebElementsOut } from './angular-renderer'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 export async function mountAngularSignalFormsDemo(container: HTMLElement): Promise<() => void> {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   const app = await createApplication({
     providers: [provideZonelessChangeDetection()],
   })

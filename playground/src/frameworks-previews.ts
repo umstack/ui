@@ -1,5 +1,5 @@
 import { mount as mountSvelte, unmount as unmountSvelte } from 'svelte'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { clear, el } from './ui'
 
 function mountAsync(
@@ -8,7 +8,7 @@ function mountAsync(
 ): () => void {
   let disposed = false
   let cleanup: (() => void) | undefined
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   clear(container)
   const host = el('div', { style: 'width: 100%; max-width: 44rem;' })
   host.textContent = uk ? 'Завантаження живого прикладу…' : 'Loading live demo…'
@@ -65,7 +65,7 @@ export function sveltekitGuidePreview(container: HTMLElement): () => void {
     container.append(host)
     const instance = mountSvelte(SvelteFrameworksExample, {
       target: host,
-      props: { uk: getLocale() === 'uk' },
+      props: { uk: getContentLocale() === 'uk' },
     })
     return () => {
       void unmountSvelte(instance)
@@ -74,7 +74,7 @@ export function sveltekitGuidePreview(container: HTMLElement): () => void {
 }
 
 export function angularNgAddPreview(container: HTMLElement): () => void {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   clear(container)
 
   let project = 'web'
@@ -177,7 +177,7 @@ export function angularNgAddPreview(container: HTMLElement): () => void {
 }
 
 export function aspnetRazorGuidePreview(container: HTMLElement): () => void {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   clear(container)
 
   const wrapper = el('div', { style: 'width: 100%; max-width: 44rem;' })
@@ -272,7 +272,7 @@ export function aspnetRazorGuidePreview(container: HTMLElement): () => void {
 }
 
 export function astroGuidePreview(container: HTMLElement): () => void {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   clear(container)
 
   const wrapper = el('div', { style: 'display: grid; gap: 1rem; width: 100%; max-width: 44rem;' })
@@ -308,7 +308,7 @@ export function astroGuidePreview(container: HTMLElement): () => void {
 }
 
 export function cdnStandalonePreview(container: HTMLElement): () => void {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   clear(container)
 
   const wrapper = el('div', { style: 'display: grid; gap: 1rem; width: 100%; max-width: 44rem;' })
@@ -398,7 +398,7 @@ export function angularSignalFormsRecipePreview(container: HTMLElement): () => v
 }
 
 export function htmlFormParticipationPreview(container: HTMLElement): () => void {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   clear(container)
 
   const wrapper = el('div', { style: 'display: grid; gap: 1rem; width: 100%; max-width: 44rem;' })

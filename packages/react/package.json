@@ -494,6 +494,46 @@
     "./expandable-text": {
       "types": "./dist/expandable-text.d.ts",
       "import": "./dist/expandable-text.js"
+    },
+    "./event-calendar": {
+      "types": "./dist/event-calendar.d.ts",
+      "import": "./dist/event-calendar.js"
+    },
+    "./timetable": {
+      "types": "./dist/timetable.d.ts",
+      "import": "./dist/timetable.js"
+    },
+    "./agenda-list": {
+      "types": "./dist/agenda-list.d.ts",
+      "import": "./dist/agenda-list.js"
+    },
+    "./gantt-chart": {
+      "types": "./dist/gantt-chart.d.ts",
+      "import": "./dist/gantt-chart.js"
+    },
+    "./resource-planner": {
+      "types": "./dist/resource-planner.d.ts",
+      "import": "./dist/resource-planner.js"
+    },
+    "./month-picker": {
+      "types": "./dist/month-picker.d.ts",
+      "import": "./dist/month-picker.js"
+    },
+    "./week-picker": {
+      "types": "./dist/week-picker.d.ts",
+      "import": "./dist/week-picker.js"
+    },
+    "./duration-field": {
+      "types": "./dist/duration-field.d.ts",
+      "import": "./dist/duration-field.js"
+    },
+    "./working-hours": {
+      "types": "./dist/working-hours.d.ts",
+      "import": "./dist/working-hours.js"
+    },
+    "./repeat-rule": {
+      "types": "./dist/repeat-rule.d.ts",
+      "import": "./dist/repeat-rule.js"
     }
   },
   "files": [

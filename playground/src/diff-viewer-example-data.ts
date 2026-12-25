@@ -1,5 +1,5 @@
 import type { DiffViewerLabels } from '@umstack/core'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 const plurals = new Intl.PluralRules('uk')
 /** Picks the Ukrainian form after a number: 1 рядок, 2 рядки, 5 рядків. */
@@ -93,7 +93,7 @@ const ukrainian = {
 }
 
 /** Texts and labels in the language of the page. */
-export function diffExample(locale = getLocale()) {
+export function diffExample(locale = getContentLocale()) {
   return locale === 'uk' ? { ...ukrainian, lang: 'uk', labels: ukrainianDiffLabels } : { ...english, lang: 'en', labels: {} }
 }
 

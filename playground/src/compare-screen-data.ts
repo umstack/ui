@@ -1,5 +1,5 @@
 import type { SelectOption } from '@umstack/core'
-import { getLocale, type Locale } from './i18n'
+import { getContentLocale, type Locale } from './i18n'
 
 export interface CompareScreenCopy {
   readonly heading: string
@@ -18,7 +18,7 @@ export interface CompareScreenCopy {
   readonly errorTitle: string
 }
 
-export function getCompareScreenCopy(locale: Locale = getLocale()): CompareScreenCopy {
+export function getCompareScreenCopy(locale: Locale = getContentLocale()): CompareScreenCopy {
   if (locale === 'uk') {
     return {
       heading: 'Запис на курс',

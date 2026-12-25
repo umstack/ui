@@ -52,6 +52,26 @@ import {
   sampleLongTextEn,
   sampleMarkdownContent,
 } from './code-and-text-example-data'
+import { UmEventCalendar, moveScheduleEvent, type EventCalendarMoveEvent } from '@umstack/angular/event-calendar'
+import { UmTimetable, moveTimetableEntry, type TimetableMoveEvent } from '@umstack/angular/timetable'
+import { UmAgendaList, type AgendaListMoveEvent } from '@umstack/angular/agenda-list'
+import { UmGanttChart, updateGanttTask, type GanttTaskChangeEvent } from '@umstack/angular/gantt-chart'
+import { UmResourcePlanner, moveResourceAllocation, type ResourceAllocationMoveEvent } from '@umstack/angular/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
+import { UmMonthPicker } from '@umstack/angular/month-picker'
+import { UmWeekPicker } from '@umstack/angular/week-picker'
+import { UmDurationField } from '@umstack/angular/duration-field'
+import { UmWorkingHours } from '@umstack/angular/working-hours'
+import { UmRepeatRule } from '@umstack/angular/repeat-rule'
+import { dateFieldsExample } from './date-fields-example-data'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -644,20 +664,20 @@ Component({
   `,
 })(VideoPlayerHost)
 
-class OrgChartHost { readonly d = orgChartData[getLocale()] }
+class OrgChartHost { readonly d = orgChartData[getContentLocale()] }
 Component({ standalone: true, imports: [UmOrgChart], template: `<um-org-chart [label]="d.label" [labels]="d.labels" [items]="d.items" [searchable]="true" />` })(OrgChartHost)
 
-class FlowDiagramHost { readonly d = flowDiagramData[getLocale()] }
+class FlowDiagramHost { readonly d = flowDiagramData[getContentLocale()] }
 Component({ standalone: true, imports: [UmFlowDiagram], template: `<um-flow-diagram [label]="d.label" [labels]="d.labels" [nodes]="d.nodes" [edges]="d.edges" defaultSelectedNodeId="legal" />` })(FlowDiagramHost)
 
-class ComparisonTableHost { readonly d = comparisonTableData[getLocale()] }
+class ComparisonTableHost { readonly d = comparisonTableData[getContentLocale()] }
 Component({ standalone: true, imports: [UmComparisonTable], template: `<um-comparison-table [label]="d.label" [labels]="d.labels" [columns]="d.columns" [rows]="d.rows" [collapsibleGroups]="true" />` })(ComparisonTableHost)
 
-class PivotTableHost { readonly d = pivotTableData[getLocale()] }
+class PivotTableHost { readonly d = pivotTableData[getContentLocale()] }
 Component({ standalone: true, imports: [UmPivotTable], template: `<um-pivot-table [label]="d.label" [labels]="d.labels" [data]="d.data" [rows]="d.rows" [columns]="d.columns" [valueField]="d.valueField" [locale]="d.locale" />` })(PivotTableHost)
 
 class CommentThreadHost {
-  private readonly locale = getLocale()
+  private readonly locale = getContentLocale()
   readonly d = commentThreadData[this.locale]
   readonly comments = signal(this.d.comments)
   add(event: CommentReplyEvent) { this.comments.update(list => addComment(list, event.parentId, event.body, this.locale)) }
@@ -665,10 +685,10 @@ class CommentThreadHost {
 }
 Component({ standalone: true, imports: [UmCommentThread], template: `<um-comment-thread [label]="d.label" [labels]="d.labels" [comments]="comments()" [allowDelete]="true" (reply)="add($event)" (deleteComment)="remove($event)" />` })(CommentThreadHost)
 
-class ActivityFeedHost { readonly d = activityFeedData[getLocale()] }
+class ActivityFeedHost { readonly d = activityFeedData[getContentLocale()] }
 Component({ standalone: true, imports: [UmActivityFeed], template: `<um-activity-feed [label]="d.label" [labels]="d.labels" [items]="d.items" [filterable]="true" [typeLabels]="d.typeLabels" />` })(ActivityFeedHost)
 
-class SeatMapHost { readonly d = seatMapData[getLocale()] }
+class SeatMapHost { readonly d = seatMapData[getContentLocale()] }
 Component({ standalone: true, imports: [UmSeatMap], template: `<um-seat-map [label]="d.label" [labels]="d.labels" [stageLabel]="d.stageLabel" [items]="d.items" [defaultSelectedIds]="['a1']" />` })(SeatMapHost)
 
 class JsonViewerHost { readonly value = sampleJsonPayload }
@@ -688,6 +708,140 @@ Component({ standalone: true, imports: [UmFormulaViewer], template: `<um-formula
 
 class ExpandableTextHost { readonly text = sampleLongTextEn }
 Component({ standalone: true, imports: [UmExpandableText], template: `<um-expandable-text label="Angular syllabus" [text]="text" [maxChars]="140" />` })(ExpandableTextHost)
+
+class EventCalendarHost {
+  readonly locale = getContentLocale()
+  readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
+  readonly labels = eventCalendarLocaleLabels(this.locale)
+  readonly anchor = scheduleAnchorDate
+  readonly events = signal(sampleScheduleEvents(this.locale))
+  onMove(move: EventCalendarMoveEvent): void {
+    this.events.update(prev => moveScheduleEvent(prev, move.eventId, move))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmEventCalendar],
+  template: `
+    <um-event-calendar
+      label="Angular event calendar"
+      [events]="events()"
+      defaultView="week"
+      [defaultDate]="anchor"
+      [today]="anchor"
+      [locale]="lang"
+      timeZone="Europe/Kyiv"
+      [startHour]="8"
+      [endHour]="24"
+      [labels]="labels"
+      (eventMove)="onMove($event)"
+    />
+  `,
+})(EventCalendarHost)
+
+class TimetableHost {
+  readonly data = sampleTimetableData(getContentLocale())
+  readonly entries = signal(this.data.entries)
+  onMove(move: TimetableMoveEvent): void {
+    this.entries.update(prev => moveTimetableEntry(prev, move))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmTimetable],
+  template: `
+    <um-timetable
+      label="Angular timetable"
+      [days]="data.days"
+      [periods]="data.periods"
+      [entries]="entries()"
+      [labels]="data.labels"
+      (entryMove)="onMove($event)"
+    />
+  `,
+})(TimetableHost)
+
+class AgendaListHost {
+  readonly locale = getContentLocale()
+  readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
+  readonly labels = agendaLocaleLabels(this.locale)
+  readonly anchor = scheduleAnchorDate
+  readonly events = signal(sampleScheduleEvents(this.locale))
+  onMove(move: AgendaListMoveEvent): void {
+    this.events.update(prev => moveScheduleEvent(prev, move.eventId, move))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmAgendaList],
+  template: `
+    <um-agenda-list
+      label="Angular agenda list"
+      [events]="events()"
+      [today]="anchor"
+      [locale]="lang"
+      timeZone="Europe/Kyiv"
+      [allowMove]="true"
+      [labels]="labels"
+      (eventMove)="onMove($event)"
+    />
+  `,
+})(AgendaListHost)
+
+class GanttChartHost {
+  readonly locale = getContentLocale()
+  readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
+  readonly data = sampleGanttData(this.locale)
+  readonly tasks = signal(this.data.tasks)
+  onChange(change: GanttTaskChangeEvent): void {
+    this.tasks.update(prev => updateGanttTask(prev, change))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmGanttChart],
+  template: `
+    <um-gantt-chart
+      label="Angular Gantt chart"
+      [tasks]="tasks()"
+      today="2026-09-08"
+      [locale]="lang"
+      [labels]="data.labels"
+      (taskChange)="onChange($event)"
+    />
+  `,
+})(GanttChartHost)
+
+class ResourcePlannerHost {
+  readonly locale = getContentLocale()
+  readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
+  readonly data = samplePlannerData(this.locale)
+  readonly anchor = scheduleAnchorDate
+  readonly allocations = signal(this.data.allocations)
+  onMove(move: ResourceAllocationMoveEvent): void {
+    this.allocations.update(prev => moveResourceAllocation(prev, move))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmResourcePlanner],
+  template: `
+    <um-resource-planner
+      label="Angular resource planner"
+      [resources]="data.resources"
+      [allocations]="allocations()"
+      defaultView="day"
+      [defaultDate]="anchor"
+      [today]="anchor"
+      [locale]="lang"
+      timeZone="Europe/Kyiv"
+      [startHour]="8"
+      [endHour]="18"
+      [labels]="data.labels"
+      (allocationMove)="onMove($event)"
+    />
+  `,
+})(ResourcePlannerHost)
 
 class FloatingActionHost {
   readonly fabStageStyle = fabStageStyle
@@ -1865,6 +2019,83 @@ Component({
   `,
 })(VisuallyHiddenHost)
 
+class MonthPickerHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.month.defaultValue)
+}
+Component({
+  standalone: true,
+  imports: [UmMonthPicker],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <um-month-picker name="month" [label]="'Angular: ' + ex.month.label" [locale]="ex.locale" [labels]="ex.month.labels" [value]="value()" [min]="ex.month.min" [max]="ex.month.max" [clearable]="true" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Value: {{ value() || '—' }}</output>
+    </div>
+  `,
+})(MonthPickerHost)
+
+class WeekPickerHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.week.defaultValue)
+}
+Component({
+  standalone: true,
+  imports: [UmWeekPicker],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <um-week-picker name="week" [label]="'Angular: ' + ex.week.label" [locale]="ex.locale" [labels]="ex.week.labels" [value]="value()" [min]="ex.week.min" [max]="ex.week.max" [clearable]="true" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Week: {{ value() || '—' }}</output>
+    </div>
+  `,
+})(WeekPickerHost)
+
+class DurationFieldHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.duration.defaultValue)
+  readonly minutes = signal<number | null>(90)
+}
+Component({
+  standalone: true,
+  imports: [UmDurationField],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+      <um-duration-field name="duration" minutesName="minutes" [label]="'Angular: ' + ex.duration.label" [labels]="ex.duration.labels" [value]="value()" [step]="ex.duration.step" [clearable]="true" (valueChange)="value.set($event)" (minutesChange)="minutes.set($event)" />
+      <output aria-live="polite">ISO: {{ value() || '—' }} · min: {{ minutes() ?? '—' }}</output>
+    </div>
+  `,
+})(DurationFieldHost)
+
+class WorkingHoursHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.workingHours.defaultValue)
+  openDays() { return Object.values(this.value()).filter(day => !day.closed).length }
+}
+Component({
+  standalone: true,
+  imports: [UmWorkingHours],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:36rem">
+      <um-working-hours name="hours" [label]="'Angular: ' + ex.workingHours.label" [locale]="ex.locale" [labels]="ex.workingHours.labels" [value]="value()" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Open days: {{ openDays() }} / 7</output>
+    </div>
+  `,
+})(WorkingHoursHost)
+
+class RepeatRuleHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.repeatRule.defaultValue)
+}
+Component({
+  standalone: true,
+  imports: [UmRepeatRule],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:34rem">
+      <um-repeat-rule name="rrule" [label]="'Angular: ' + ex.repeatRule.label" [locale]="ex.locale" [startDate]="ex.repeatRule.startDate" [value]="value()" (valueChange)="value.set($event)" />
+      <output aria-live="polite">RRULE: {{ value() }}</output>
+    </div>
+  `,
+})(RepeatRuleHost)
+
 const hosts: Record<CatalogKind, Type<unknown>> = {
   icons: IconsHost,
   stack: StackHost,
@@ -1943,6 +2174,16 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'markdown-viewer': MarkdownViewerHost,
   'formula-viewer': FormulaViewerHost,
   'expandable-text': ExpandableTextHost,
+  'event-calendar': EventCalendarHost,
+  timetable: TimetableHost,
+  'agenda-list': AgendaListHost,
+  'gantt-chart': GanttChartHost,
+  'resource-planner': ResourcePlannerHost,
+  'month-picker': MonthPickerHost,
+  'week-picker': WeekPickerHost,
+  'duration-field': DurationFieldHost,
+  'working-hours': WorkingHoursHost,
+  'repeat-rule': RepeatRuleHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

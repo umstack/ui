@@ -121,3 +121,13 @@
 @import './markdown-viewer.css';
 @import './formula-viewer.css';
 @import './expandable-text.css';
+@import './event-calendar.css';
+@import './timetable.css';
+@import './agenda-list.css';
+@import './gantt-chart.css';
+@import './resource-planner.css';
+@import './month-picker.css';
+@import './week-picker.css';
+@import './duration-field.css';
+@import './working-hours.css';
+@import './repeat-rule.css';

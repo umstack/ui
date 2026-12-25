@@ -7,10 +7,10 @@ import { Checkbox } from '@umstack/vue/checkbox'
 import { Input } from '@umstack/vue/input'
 import { Select } from '@umstack/vue/select'
 import { umstackNuxtComponents, umstackNuxtComposables } from '@umstack/vue/nuxt'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 export function mountVueNuxtDemo(container: HTMLElement): () => void {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   const prefix = ref<'Um' | ''>('Um')
   const includeCss = ref(true)
   const includeComposables = ref(true)

@@ -6,8 +6,13 @@
   import '@umstack/core/css/calendar'
 
   let {
+    selectionMode,
     value,
     defaultValue,
+    values,
+    defaultValues,
+    maxSelected,
+    labels,
     focusedValue,
     defaultFocusedValue,
     locale,
@@ -28,6 +33,7 @@
     errorMessage,
     showMonthAndYearPickers,
     onValueChange,
+    onValuesChange,
     onFocusChange,
     class: className,
     onkeydown,
@@ -39,8 +45,13 @@
   const id = `${componentId}-calendar`
   function calendarOptions(): CalendarOptions {
     return {
+      selectionMode,
       value,
       defaultValue,
+      values,
+      defaultValues,
+      maxSelected,
+      labels,
       focusedValue,
       defaultFocusedValue,
       locale,
@@ -70,6 +81,8 @@
       month: calendarState.month,
       year: calendarState.year,
       monthsInYear: calendarState.monthsInYear,
+      multiple: calendarState.selectionMode === 'multiple',
+      status: calendarState.status,
       yearsInEra: calendarState.yearsInEra,
       previousDisabled: calendarState.previousDisabled,
       nextDisabled: calendarState.nextDisabled,
@@ -91,6 +104,14 @@
 
   function select(dayValue: string) {
     snapshot
+    if (calendarState.selectionMode === 'multiple') {
+      const next = calendarState.toggle(dayValue)
+      version++
+      if (next === undefined) return
+      onValuesChange?.(next)
+      if (root?.contains(document.activeElement)) focusActiveDay()
+      return
+    }
     const selected = calendarState.select(dayValue)
     if (selected === undefined) return
     version++
@@ -203,7 +224,7 @@
   {/if}
   <div class="calendar-months">
     {#each snapshot.months as month (month.value)}
-      <table class="calendar-grid" role="grid" aria-label={month.title} aria-readonly={readOnly || undefined}>
+      <table class="calendar-grid" role="grid" aria-label={month.title} aria-multiselectable={selectionMode === 'multiple' ? 'true' : undefined} aria-readonly={readOnly || undefined}>
         <thead>
           <tr>
             {#each month.weekdays as weekday, index (index)}
@@ -239,6 +260,9 @@
       </table>
     {/each}
   </div>
+  {#if snapshot.multiple}
+    <p class="calendar-status" role="status">{snapshot.status}</p>
+  {/if}
   {#if errorMessage || description}
     <p id={helperId} class="calendar-helper" data-invalid={errorMessage ? '' : undefined}>
       {errorMessage || description}

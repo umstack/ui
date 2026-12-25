@@ -32,6 +32,8 @@ export type CatalogKind =
   | 'qr-code' | 'image-gallery' | 'image-compare' | 'audio-player' | 'video-player'
   | 'org-chart' | 'flow-diagram' | 'comparison-table' | 'pivot-table' | 'comment-thread' | 'activity-feed' | 'seat-map'
   | 'json-viewer' | 'log-viewer' | 'code-block' | 'markdown-viewer' | 'formula-viewer' | 'expandable-text'
+  | 'event-calendar' | 'timetable' | 'agenda-list' | 'gantt-chart' | 'resource-planner'
+  | 'month-picker' | 'week-picker' | 'duration-field' | 'working-hours' | 'repeat-rule'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']

@@ -5,6 +5,8 @@ import {
   type ParsedFrameworkGuide,
 } from './component-docs'
 import type { FrameworkId } from './framework-preference'
+import { getContentLocale } from './i18n'
+import { screenFromSlug } from './ready-screens-names'
 
 const rawGuideLoaders = import.meta.glob<string>('../../docs/components/*/AGENTS.md', {
   query: '?raw',
@@ -22,10 +24,16 @@ export function getCachedComponentGuide(
   return cache.get(docSlug) ?? null
 }
 
+/** Whether `loadComponentGuide` has an example to load for this page. */
+export function hasComponentGuide(slug: string): boolean {
+  return resolveDocSlug(slug) !== null || screenFromSlug(slug) !== undefined
+}
+
 export async function loadComponentGuide(
   slug: string,
 ): Promise<Partial<Record<FrameworkId, ParsedFrameworkGuide>> | null> {
   if (slug === 'hooks') return getHooksGuide()
+  if (screenFromSlug(slug)) return (await import('./ready-screens-source')).loadScreenGuide(slug, getContentLocale())
   const docSlug = resolveDocSlug(slug)
   if (!docSlug) return null
 
