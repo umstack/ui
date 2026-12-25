@@ -337,3 +337,31 @@ export type {
   FileViewerTool,
   FileViewerView,
 } from './file-viewer.js'
+export {
+  alternateSearchText,
+  alternateSearchWords,
+  convertKeyboardLayout,
+  foldSearchText,
+  normalizeApostrophes,
+  searchMatches,
+} from './search-text.js'
+export type { KeyboardLayoutDirection, SearchMatchOptions } from './search-text.js'
+export { compareUkrainian, createUkrainianCollator, sortUkrainian } from './ukrainian-sort.js'
+export type { CompareUkrainianOptions } from './ukrainian-sort.js'
+export { createPluralizer, formatPlural, selectPluralForm } from './plural.js'
+export type { PluralCategory, PluralForms, PluralizeOptions } from './plural.js'
+export { amountInWords } from './amount-in-words.js'
+export type { AmountInWordsCurrency, AmountInWordsLocale, AmountInWordsOptions } from './amount-in-words.js'
+export { transliterateUkrainian } from './transliterate.js'
+export { pseudolocalize, pseudolocalizeMessages } from './pseudo-locale.js'
+export type { PseudoLocaleOptions } from './pseudo-locale.js'
+export { formatNaturalDate, parseNaturalDate } from './natural-date.js'
+export type { NaturalDateKind, NaturalDateMatch, ParseNaturalDateOptions } from './natural-date.js'
+export { connectNaturalDateInput, NaturalDateInputState, syncNaturalDateInput } from './natural-date-input.js'
+export type {
+  NaturalDateInputBinding,
+  NaturalDateInputLabels,
+  NaturalDateInputOptions,
+  NaturalDateInputView,
+  NaturalDatePendingView,
+} from './natural-date-input.js'

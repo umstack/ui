@@ -9,7 +9,7 @@ import {
   readPhoneEntry,
 } from './phone.js'
 import type { PhoneNumber } from './phone.js'
-import { foldSearchText } from './search-text.js'
+import { alternateSearchText, foldSearchText } from './search-text.js'
 import type { ValidationBehavior } from './types.js'
 
 /** Every string the component adds. Replace them to translate the control. */
@@ -145,28 +145,35 @@ const withoutExtension = (text: string) => text.replace(/(\d)[\s,.]*(?:[;#x]|ext
 
 /** Best matches first, then the order of the list. */
 function searchCountries(codes: readonly string[], query: string, locale: string): string[] {
-  const text = foldSearchText(query.trim(), locale)
+  const raw = query.trim()
+  const text = foldSearchText(raw, locale)
   if (!text) return [...codes]
   const names = countryNames(locale)
   const isCallingCode = /^\+?[\d\s]*$/.test(text)
   const digits = isCallingCode ? phoneDigits(text).replace('+', '') : ''
-  const words = text.split(/\s+/)
-  const rank = (code: string): number => {
-    if (isCallingCode) {
-      const callingCode = phoneCallingCode(code)!
-      if (!callingCode.startsWith(digits)) return -1
-      return callingCode === digits ? isMainPhoneCountry(code) ? 0 : 1 : 2
+  const run = (folded: string) => {
+    const words = folded.split(/\s+/)
+    const rank = (code: string): number => {
+      if (isCallingCode) {
+        const callingCode = phoneCallingCode(code)!
+        if (!callingCode.startsWith(digits)) return -1
+        return callingCode === digits ? isMainPhoneCountry(code) ? 0 : 1 : 2
+      }
+      if (code.toLowerCase() === folded || aliases[code] === folded) return 0
+      const matching = names.get(code)!.search.filter(name => words.every(word => name.includes(word)))
+      if (!matching.length) return -1
+      if (matching.some(name => name.startsWith(folded))) return 1
+      return matching.some(name => words.every(word => name.split(/[^\p{L}\p{N}]+/u).some(part => part.startsWith(word)))) ? 2 : 3
     }
-    if (code.toLowerCase() === text || aliases[code] === text) return 0
-    const matching = names.get(code)!.search.filter(name => words.every(word => name.includes(word)))
-    if (!matching.length) return -1
-    if (matching.some(name => name.startsWith(text))) return 1
-    return matching.some(name => words.every(word => name.split(/[^\p{L}\p{N}]+/u).some(part => part.startsWith(word)))) ? 2 : 3
+    return codes.map(code => ({ code, rank: rank(code) }))
+      .filter(match => match.rank >= 0)
+      .sort((a, b) => a.rank - b.rank)
+      .map(match => match.code)
   }
-  return codes.map(code => ({ code, rank: rank(code) }))
-    .filter(match => match.rank >= 0)
-    .sort((a, b) => a.rank - b.rank)
-    .map(match => match.code)
+  const direct = run(text)
+  if (direct.length || isCallingCode) return direct
+  const alternate = alternateSearchText(raw, locale)
+  return alternate ? run(alternate) : direct
 }
 
 export interface PhoneFieldEdit {

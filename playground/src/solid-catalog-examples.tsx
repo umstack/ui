@@ -24,6 +24,7 @@ import { MaskedInput } from '@umstack/solid/masked-input'
 import { SignaturePad } from '@umstack/solid/signature-pad'
 import { PhoneField } from '@umstack/solid/phone-field'
 import { MoneyField } from '@umstack/solid/money-field'
+import { NaturalDateInput } from '@umstack/solid/natural-date-input'
 import { DateInput } from '@umstack/solid/date-input'
 import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
@@ -78,7 +79,8 @@ import {
 import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
+import { naturalDateExample } from './natural-date-example'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
@@ -576,7 +578,7 @@ function SignaturePadDemo() {
 }
 
 function PhoneFieldDemo() {
-  const example = phoneExamples[getLocale()]
+  const example = phoneExamples[getContentLocale()]
   const [value, setValue] = createSignal('')
   const [country, setCountry] = createSignal<string | undefined>('UA')
   const [submitted, setSubmitted] = createSignal('')
@@ -1048,6 +1050,44 @@ function HooksDemo() {
   )
 }
 
+function NaturalDateInputDemo() {
+  const example = naturalDateExample()
+  const [value, setValue] = createSignal(example.defaultValue)
+  const [submitted, setSubmitted] = createSignal('')
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '26rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSubmitted(example.describeSubmission(event.currentTarget))
+      }}
+      onReset={() => {
+        setValue(example.defaultValue)
+        setSubmitted('')
+      }}
+    >
+      <NaturalDateInput
+        name="deadline"
+        label={`Solid: ${example.label}`}
+        placeholder={example.placeholder}
+        description={example.description}
+        locale={example.locale}
+        referenceDate={example.referenceDate}
+        labels={example.labels}
+        value={value()}
+        clearable
+        required
+        onValueChange={next => setValue(next)}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{example.submit}</button>
+        <button type="reset">{example.reset}</button>
+      </div>
+      <p role="status" style={{ margin: '0' }}>{submitted() || example.describe(value())}</p>
+    </form>
+  )
+}
+
 function Example(props: { kind: CatalogKind }) {
   return (
     <Switch>
@@ -1102,6 +1142,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
+      <Match when={props.kind === 'natural-date-input'}><NaturalDateInputDemo /></Match>
     </Switch>
   )
 }

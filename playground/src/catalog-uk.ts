@@ -736,7 +736,24 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Announce screen-reader status messages, relocating into open modal dialogs.": "Оголошує статусні повідомлення для читачів екрана, переміщуючи область у відкритий модальний діалог.",
   "Track CSS media queries and prefers-reduced-motion safely during SSR.": "Безпечно відстежує CSS медіазапити та prefers-reduced-motion під час SSR.",
   "Multiple checkbox selection with shared labels, validation, and native form support.": "Множинний вибір прапорців зі спільними назвами, перевіркою та підтримкою нативних форм.",
-  "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом."
+  "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом.",
+  "Date field that understands natural Ukrainian and English phrases like \"завтра\", \"вчора\", \"15 січня\", and \"tomorrow\", showing a visible interpretation before it is accepted.": "Поле дати, що розуміє українські та англійські фрази на кшталт «завтра», «вчора», «15 січня» та «tomorrow» і показує розпізнану дату перед підтвердженням.",
+  "Controlled or initial ISO calendar date (YYYY-MM-DD).": "Керована або початкова календарна дата у форматі ISO (YYYY-MM-DD).",
+  "BCP 47 locale tag used to format previews and resolve ambiguous slash dates.": "Тег локалі BCP 47 для форматування попереднього перегляду та розпізнавання дат через скісну риску.",
+  "Optional ISO date (YYYY-MM-DD) used as \"today\" for relative phrases.": "Необов’язкова дата ISO (YYYY-MM-DD), що використовується як «сьогодні» для відносних фраз.",
+  "Resolve yearless dates like \"15 січня\" to the next upcoming occurrence when already passed.": "Трактувати дати без року (наприклад, «15 січня») як найближчу майбутню дату, якщо день уже минув.",
+  "ISO date bounds and blocked dates that disable acceptance when violated.": "Межі дат ISO та недоступні дні, порушення яких блокує підтвердження.",
+  "Show a button that clears the draft and committed date.": "Показує кнопку очищення чернетки та підтвердженої дати.",
+  "Translated UI texts for the preview, Accept button, clear control, and validation messages.": "Перекладені тексти інтерфейсу для попереднього перегляду, кнопки «Прийняти», очищення та повідомлень перевірки.",
+  "Called with the canonical ISO date once the user accepts the interpreted date or clears the field.": "Викликається з канонічною датою ISO після підтвердження розпізнаної дати або очищення поля.",
+  "Pure Ukrainian and multilingual text utilities in @umstack/core: wrong-keyboard-layout and apostrophe search, Ukrainian sorting, Intl.PluralRules pluralization, contract amount in words, KMU No. 55 transliteration, and long-word pseudo-localization.": "Чисті українські та багатомовні текстові утиліти в @umstack/core: пошук у хибній розкладці й з апострофами, українське сортування, множина на основі Intl.PluralRules, сума прописом для договорів, транслітерація КМУ № 55 та псевдолокалізація з довгими словами.",
+  "Convert and match queries typed on the wrong English/Ukrainian keyboard layout in both directions.": "Конвертує та шукає запити, введені в хибній англійській або українській розкладці клавіатури в обох напрямках.",
+  "Treat apostrophes ’, ', and ʼ as one character in search and text normalization.": "Вважає апострофи ’, ' та ʼ одним символом під час пошуку та нормалізації тексту.",
+  "Sort Ukrainian names and lists in official alphabetical order with Ґ, Є, І, and Ї.": "Сортує українські імена та списки в офіційному алфавітному порядку з Ґ, Є, І та Ї.",
+  "Format locale-aware plural forms built on Intl.PluralRules (1 файл, 2 файли, 5 файлів).": "Форматує множину з урахуванням локалі на основі Intl.PluralRules (1 файл, 2 файли, 5 файлів).",
+  "Format monetary amounts in Ukrainian or English words for contracts (UAH, USD, EUR) while refusing precision loss.": "Записує грошові суми українською або англійською прописом для договорів (UAH, USD, EUR) та відхиляє значення із втратою точності.",
+  "Official Ukrainian-to-Latin spelling of names under Cabinet of Ministers Resolution No. 55 of 27 January 2010.": "Офіційна транслітерація українських імен латиницею за постановою Кабінету Міністрів № 55 від 27 січня 2010 року.",
+  "Generate very long accented pseudo-locale strings to expose broken layouts while preserving placeholders.": "Генерує дуже довгі рядки псевдолокалі з діакритикою для виявлення зламаної верстки зі збереженням підстановок."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */

@@ -50,6 +50,8 @@ Read [references/styling.md](references/styling.md) for themes, cascade layers, 
 - Provide real labels for inputs and accessible names for icon controls. Keep disabled, loading, keyboard, and focus behavior supplied by the component.
 - For phone numbers use `PhoneField` instead of a masked `Input`: it submits one `+…` value. It checks only the number of digits, so pass `validate` for a stricter check and verify the number on the server.
 - Use `MoneyField` for amounts of money. Its value is an exact decimal string: store and send that string, or convert it with `toMinorUnits` from `@umstack/core`. Do not call `parseFloat` on it to calculate.
+- Use `NaturalDateInput` when users enter natural Ukrainian or English date phrases (`"завтра"`, `"вчора"`, `"15 січня"`, `"tomorrow"`). It previews the interpreted date before the user accepts it with Enter or the Accept button, and submits a canonical ISO `YYYY-MM-DD` value.
+- Reuse `@umstack/core` language subpaths when needed (`@umstack/core/search-text`, `@umstack/core/ukrainian-sort`, `@umstack/core/plural`, `@umstack/core/amount-in-words`, `@umstack/core/transliterate`, `@umstack/core/pseudo-locale`, `@umstack/core/natural-date`) so unused tables do not enter the bundle.
 - Wire controlled values to the component's actual callback or event and update the host state. Use default values only when the component should own its state.
 - `TreeSelect` with several choices submits the highest fully ticked items: a ticked faculty arrives as the faculty, not as its groups. Expand it on the server, or set `independentSelection`.
 - Inspect actual dialog and collection APIs before choosing open state, selection, item keys, or event payloads. Avoid translating another library's prop names by analogy.

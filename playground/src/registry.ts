@@ -2140,6 +2140,60 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // useDebouncedValue, useHotkey, useInteractOutside, useElementSize, useAnnouncer,
 // useMediaQuery, useReducedMotion; Angular uses inject* names).`,
   },
+  {
+    name: 'NaturalDateInput',
+    slug: 'natural-date-input',
+    category: 'Forms',
+    description: 'Date field that understands natural Ukrainian and English phrases like "завтра", "вчора", "15 січня", and "tomorrow", showing a visible interpretation before it is accepted.',
+    status: 'stable',
+    props: [
+      { name: 'value / defaultValue', type: 'string', description: 'Controlled or initial ISO calendar date (YYYY-MM-DD).' },
+      { name: 'locale', type: 'string', description: 'BCP 47 locale tag used to format previews and resolve ambiguous slash dates.' },
+      { name: 'referenceDate', type: 'string', description: 'Optional ISO date (YYYY-MM-DD) used as "today" for relative phrases.' },
+      { name: 'preferFuture', type: 'boolean', default: 'false', description: 'Resolve yearless dates like "15 січня" to the next upcoming occurrence when already passed.' },
+      { name: 'min / max / unavailableDates', type: 'string / string[]', description: 'ISO date bounds and blocked dates that disable acceptance when violated.' },
+      { name: 'clearable', type: 'boolean', default: 'false', description: 'Show a button that clears the draft and committed date.' },
+      { name: 'labels', type: 'Partial<NaturalDateInputLabels>', description: 'Translated UI texts for the preview, Accept button, clear control, and validation messages.' },
+      { name: 'onValueChange / um-value-change', type: '(value: string) => void / CustomEvent', description: 'Called with the canonical ISO date once the user accepts the interpreted date or clears the field.' },
+    ],
+    example: `<um-natural-date-input
+  label="Deadline"
+  name="deadline"
+  locale="uk-UA"
+  placeholder="завтра, 15 січня…"
+  clearable
+  required
+></um-natural-date-input>`,
+  },
+  {
+    name: 'Language Helpers',
+    slug: 'languages',
+    category: 'Hooks',
+    description: 'Pure Ukrainian and multilingual text utilities in @umstack/core: wrong-keyboard-layout and apostrophe search, Ukrainian sorting, Intl.PluralRules pluralization, contract amount in words, KMU No. 55 transliteration, and long-word pseudo-localization.',
+    status: 'stable',
+    props: [
+      { name: 'convertKeyboardLayout / searchMatches', type: '(text, direction?) => string', description: 'Convert and match queries typed on the wrong English/Ukrainian keyboard layout in both directions.' },
+      { name: 'normalizeApostrophes / foldSearchText', type: '(value, replacement?) => string', description: 'Treat apostrophes ’, \', and ʼ as one character in search and text normalization.' },
+      { name: 'compareUkrainian / sortUkrainian', type: '(items, getText?, options?) => T[]', description: 'Sort Ukrainian names and lists in official alphabetical order with Ґ, Є, І, and Ї.' },
+      { name: 'formatPlural / selectPluralForm', type: '(count, forms, options?) => string', description: 'Format locale-aware plural forms built on Intl.PluralRules (1 файл, 2 файли, 5 файлів).' },
+      { name: 'amountInWords', type: '(amount, options?) => string', description: 'Format monetary amounts in Ukrainian or English words for contracts (UAH, USD, EUR) while refusing precision loss.' },
+      { name: 'transliterateUkrainian', type: '(text: string) => string', description: 'Official Ukrainian-to-Latin spelling of names under Cabinet of Ministers Resolution No. 55 of 27 January 2010.' },
+      { name: 'pseudolocalize / pseudolocalizeMessages', type: '(text, options?) => string', description: 'Generate very long accented pseudo-locale strings to expose broken layouts while preserving placeholders.' },
+    ],
+    example: `import { convertKeyboardLayout, foldSearchText } from '@umstack/core/search-text'
+import { sortUkrainian } from '@umstack/core/ukrainian-sort'
+import { formatPlural } from '@umstack/core/plural'
+import { amountInWords } from '@umstack/core/amount-in-words'
+import { transliterateUkrainian } from '@umstack/core/transliterate'
+import { pseudolocalize } from '@umstack/core/pseudo-locale'
+
+convertKeyboardLayout('ghbdsn') // "привіт"
+sortUkrainian(['Ярослав', 'Ґалаґан', 'Євген', 'Іван', 'Їжакевич'])
+formatPlural(2, { one: 'файл', few: 'файли', many: 'файлів', other: 'файла' }, { locale: 'uk' })
+amountInWords('1234.56', { locale: 'uk', currency: 'UAH' })
+transliterateUkrainian('Згорани') // "Zghorany"
+pseudolocalize('Save {count} changes')`,
+  },
 ]
 
 export function getBySlug(slug: string): ComponentEntry | undefined {
