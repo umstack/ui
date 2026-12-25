@@ -104,13 +104,21 @@ export interface CatalogPickerConfig<TOptions extends CatalogPickerOptions = Cat
   liveText?: (item: CatalogPickerItem, options: TOptions, now: number) => string | undefined
 }
 
+/** Reuses a slow-to-create formatter. The number is limited: on a server, stored values and locales can be anything. */
+export function cachedFormat<T>(cache: Map<string, T>, key: string, create: () => T): T {
+  let value = cache.get(key)
+  if (value === undefined) {
+    if (cache.size >= 1000) cache.clear()
+    cache.set(key, value = create())
+  }
+  return value
+}
+
 const nameFormats = new Map<string, Intl.DisplayNames>()
 
 /** Localized name of a code from the browser's own data, or `undefined` when it has none. */
 export function catalogName(type: 'region' | 'language' | 'currency', code: string, locale: string): string | undefined {
-  const key = `${type}|${locale}`
-  let format = nameFormats.get(key)
-  if (!format) nameFormats.set(key, format = new Intl.DisplayNames([locale, 'en'], { type, fallback: 'none' }))
+  const format = cachedFormat(nameFormats, `${type}|${locale}`, () => new Intl.DisplayNames([locale, 'en'], { type, fallback: 'none' }))
   try {
     return format.of(code)
   } catch {
@@ -123,12 +131,7 @@ const collators = new Map<string, (a: string, b: string) => number>()
 
 /** Alphabetical order of a language. */
 export function catalogOrder(locale: string): (a: string, b: string) => number {
-  let compare = collators.get(locale)
-  if (!compare) {
-    compare = /^uk\b/i.test(locale) ? createUkrainianCollator() : new Intl.Collator([locale, 'en']).compare
-    collators.set(locale, compare)
-  }
-  return compare
+  return cachedFormat(collators, locale, () => /^uk\b/i.test(locale) ? createUkrainianCollator() : new Intl.Collator([locale, 'en']).compare)
 }
 
 interface FoldedItem {

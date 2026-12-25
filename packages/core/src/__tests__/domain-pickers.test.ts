@@ -25,6 +25,7 @@ import {
   normalizeTimeZone,
   supportedTimeZones,
 } from '../time-zone-picker.js'
+import { cachedFormat } from '../catalog-picker.js'
 import { ukrainianTimeZoneCities } from '../time-zone-cities-uk.js'
 
 describe('country-picker core', () => {
@@ -277,5 +278,15 @@ describe('picker lists', () => {
       expect([displayText, customValidity, empty]).toEqual([value, '', false])
     }
     expect(createCountryPickerState('a', { defaultValue: 'Narnia' }).value).toBe('Narnia')
+    // Names that every object has are not zones either.
+    expect(createTimeZonePickerState('c', { defaultValue: 'constructor' }).view.displayText).toBe('constructor')
+  })
+
+  it('keeps a limited number of formatters, because stored values and locales can be anything', () => {
+    const cache = new Map<string, object>()
+    for (let index = 0; index < 5000; index += 1) cachedFormat(cache, `zone ${index}`, () => ({}))
+    expect(cache.size).toBeLessThanOrEqual(1000)
+    const last = cachedFormat(cache, 'zone 4999', () => ({}))
+    expect(cachedFormat(cache, 'zone 4999', () => ({}))).toBe(last)
   })
 })

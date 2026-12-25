@@ -1,5 +1,6 @@
 import {
   CatalogPickerState,
+  cachedFormat,
   catalogOrder,
   connectCatalogPicker,
   orderPreferredItems,
@@ -20,7 +21,7 @@ const fallbackTimeZoneData = 'UTC Pacific/Honolulu America/Anchorage America/Los
 /**
  * Old names and the names that replaced them. Browsers still list many old ones, and older browsers know only them.
  */
-const renamedZones: Readonly<Record<string, string>> = {
+const renamedZones = /* @__PURE__ */ new Map(Object.entries({
   'Africa/Asmera': 'Africa/Asmara',
   'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
   'America/Catamarca': 'America/Argentina/Catamarca',
@@ -45,9 +46,9 @@ const renamedZones: Readonly<Record<string, string>> = {
   'Pacific/Enderbury': 'Pacific/Kanton',
   'Pacific/Ponape': 'Pacific/Pohnpei',
   'Pacific/Truk': 'Pacific/Chuuk',
-}
+}))
 /** Names that only ever stood for the same clock. */
-const sameZones: Readonly<Record<string, string>> = {
+const sameZones = /* @__PURE__ */ new Map(Object.entries({
   'Europe/Uzhgorod': 'Europe/Kyiv',
   'Europe/Zaporozhye': 'Europe/Kyiv',
   'Etc/UTC': 'UTC',
@@ -57,7 +58,7 @@ const sameZones: Readonly<Record<string, string>> = {
   GMT: 'UTC',
   UCT: 'UTC',
   Zulu: 'UTC',
-}
+}))
 
 export type TimeZonePickerLabels = CatalogPickerLabels
 export type TimeZonePickerItem = CatalogPickerItem
@@ -117,7 +118,7 @@ export function supportedTimeZones(): readonly string[] {
 /** Replaces an old IANA name such as `Europe/Kiev` with the current one, `Europe/Kyiv`. */
 export function normalizeTimeZone(zone: string): string {
   const name = zone.trim()
-  return renamedZones[name] ?? sameZones[name] ?? name
+  return renamedZones.get(name) ?? sameZones.get(name) ?? name
 }
 
 /** Formats signed offset minutes into canonical `UTC+02:00` / `UTC-05:00` / `UTC+00:00`. */
@@ -129,19 +130,13 @@ export function formatUtcOffset(offsetMinutes: number): string {
   return `UTC${sign}${hours}:${minutes}`
 }
 
-const cached = <T>(cache: Map<string, T>, key: string, create: () => T): T => {
-  let value = cache.get(key)
-  if (value === undefined) cache.set(key, value = create())
-  return value
-}
-
 /** One formatter for each zone gives both its wall clock and its name. Creating one is slow, using it is not. */
 const zoneFormats = new Map<string, Intl.DateTimeFormat | null>()
 const timeFormats = new Map<string, Intl.DateTimeFormat>()
 
 function zoneFormat(id: string, locale: string): Intl.DateTimeFormat | null {
-  return cached(zoneFormats, `${locale}|${id}`, () => {
-    const oldName = Object.keys(renamedZones).find(name => renamedZones[name] === id)
+  return cachedFormat(zoneFormats, `${locale}|${id}`, () => {
+    const oldName = [...renamedZones].find(([, name]) => name === id)?.[0]
     for (const timeZone of oldName ? [id, oldName] : [id]) {
       try {
         return new Intl.DateTimeFormat(locale, {
@@ -174,7 +169,7 @@ function readZone(id: string, locale: string, now: number): { offset: number; na
 }
 
 function wallTime(offset: number, now: number, { locale = 'en', hour12 }: Pick<TimeZonePickerOptions, 'locale' | 'hour12'>): string {
-  return cached(timeFormats, `${locale}|${hour12}`, () => new Intl.DateTimeFormat(locale, {
+  return cachedFormat(timeFormats, `${locale}|${hour12}`, () => new Intl.DateTimeFormat(locale, {
     timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12,
   })).format(now + offset * 60_000)
 }
@@ -223,7 +218,7 @@ function timeZoneItem(info: TimeZoneInfo, { showOffset = true, showCurrentTime =
       id.split('/').at(-1)!.replaceAll('_', ' '),
       city,
       ...offsetKeywords(offset),
-      ...Object.keys(renamedZones).filter(name => renamedZones[name] === id).map(name => name.split('/').at(-1)!.replaceAll('_', ' ')),
+      ...[...renamedZones].filter(([, name]) => name === id).map(([name]) => name.split('/').at(-1)!.replaceAll('_', ' ')),
       ...(id === 'Europe/Kyiv' ? ['Київ', 'Україна', 'Ukraine'] : []),
     ],
   }
