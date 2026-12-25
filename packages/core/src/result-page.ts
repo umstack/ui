@@ -13,8 +13,10 @@ export interface ResultPageOptions {
   headingLevel?: ResultHeadingLevel
   size?: 'default' | 'compact'
   variant?: 'plain' | 'card'
+  /** Announces the whole result when it changes on a page that stays open. */
   live?: boolean
-  disableAnimation?: boolean
+  /** Moves the focus to the heading when the result replaces the page or the form that had it. */
+  focusTitle?: boolean
 }
 
 export interface ErrorPagePreset {
@@ -42,8 +44,11 @@ export interface ErrorPageOptions {
   headingLevel?: ResultHeadingLevel
   size?: 'default' | 'compact'
   variant?: 'plain' | 'card'
-  disableAnimation?: boolean
   labels?: ErrorPageLabels
+  /** Moves the focus to the heading when the error replaces the page that had it. */
+  focusTitle?: boolean
+  /** Called when the browser reports that the connection is back. Only for `code="offline"`. */
+  onReconnect?: () => void
 }
 
 export interface ResultPageView {
@@ -178,4 +183,21 @@ export function resolveErrorPage(options: ErrorPageOptions = {}): ResultPageView
     iconPaths: errorIconPaths[code],
     role: undefined,
   }
+}
+
+/**
+ * Focuses the heading once and reports a restored connection. The browser only knows about the network, not about
+ * your server, so `onReconnect` should repeat the request rather than assume that it works. Returns the cleanup function.
+ */
+export function connectResultPage(
+  root: HTMLElement,
+  getOptions: () => Pick<ErrorPageOptions, 'code' | 'focusTitle' | 'onReconnect'>,
+): () => void {
+  if (getOptions().focusTitle) root.querySelector<HTMLElement>('.result-page-title')?.focus()
+  const onOnline = () => {
+    const { code, onReconnect } = getOptions()
+    if (code === 'offline') onReconnect?.()
+  }
+  window.addEventListener('online', onOnline)
+  return () => window.removeEventListener('online', onOnline)
 }

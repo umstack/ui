@@ -1,7 +1,9 @@
 import '@umstack/core/css/result-page'
+import { ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import {
   cls,
+  connectResultPage,
   resolveErrorPage,
   resolveResultPage,
   type ErrorPageOptions,
@@ -40,8 +42,9 @@ export interface ErrorPageProps extends ErrorPageOptions {
 
 function renderShell(
   idPrefix: string,
+  bind: MixValue<HTMLElement>,
   view: ResultPageView,
-  props: { id?: string; disableAnimation?: boolean; icon?: RemixNode; actions?: RemixNode; children?: RemixNode; class?: string; mix?: MixValue<HTMLElement> },
+  props: { id?: string; focusTitle?: boolean; icon?: RemixNode; actions?: RemixNode; children?: RemixNode; class?: string; mix?: MixValue<HTMLElement> },
 ) {
   const Heading = `h${view.headingLevel}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
   const titleId = `${idPrefix}-title`
@@ -56,11 +59,10 @@ function renderShell(
       data-tone={view.tone}
       data-size={view.size}
       data-variant={view.variant}
-      data-disable-animation={props.disableAnimation ? '' : undefined}
       role={view.role}
       aria-labelledby={titleId}
       aria-describedby={view.description ? descId : undefined}
-      mix={props.mix}
+      mix={[bind, props.mix]}
     >
       <div class="result-page-icon" aria-hidden="true">
         {props.icon ?? (
@@ -71,7 +73,7 @@ function renderShell(
       </div>
       {view.code && <span class="result-page-code">{view.code}</span>}
       <div class="result-page-body">
-        <Heading id={titleId} class="result-page-title">{view.title}</Heading>
+        <Heading id={titleId} class="result-page-title" tabIndex={props.focusTitle ? -1 : undefined}>{view.title}</Heading>
         {view.description && <p id={descId} class="result-page-description">{view.description}</p>}
         {view.details && <p class="result-page-details">{view.details}</p>}
       </div>
@@ -85,12 +87,19 @@ function renderShell(
   )
 }
 
+const bindPage = (getOptions: Parameters<typeof connectResultPage>[1]) =>
+  ref((node: HTMLElement, signal: AbortSignal) => {
+    signal.addEventListener('abort', connectResultPage(node, getOptions), { once: true })
+  })
+
 export function ResultPage(handle: Handle<ResultPageProps>) {
   const prefix = `${handle.id}-result-page`
-  return () => renderShell(prefix, resolveResultPage(handle.props), handle.props)
+  const bind = bindPage(() => ({ focusTitle: handle.props.focusTitle }))
+  return () => renderShell(prefix, bind, resolveResultPage(handle.props), handle.props)
 }
 
 export function ErrorPage(handle: Handle<ErrorPageProps>) {
   const prefix = `${handle.id}-error-page`
-  return () => renderShell(prefix, resolveErrorPage(handle.props), handle.props)
+  const bind = bindPage(() => handle.props)
+  return () => renderShell(prefix, bind, resolveErrorPage(handle.props), handle.props)
 }

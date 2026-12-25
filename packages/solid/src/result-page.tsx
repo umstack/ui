@@ -1,7 +1,8 @@
 import '@umstack/core/css/result-page'
-import { createMemo, createUniqueId, For, omit, untrack } from 'solid-js'
+import { children, createMemo, createUniqueId, For, omit, onSettled, untrack } from 'solid-js'
 import { dynamic, type JSX } from '@solidjs/web'
 import {
+  connectResultPage,
   resolveErrorPage,
   resolveResultPage,
   type ErrorPageOptions,
@@ -40,7 +41,7 @@ export interface ErrorPageProps
 
 function ResultPageShell(props: {
   view: () => ResultPageView
-  disableAnimation?: boolean
+  connection: Pick<ErrorPageOptions, 'code' | 'focusTitle' | 'onReconnect'>
   icon?: JSX.Element
   actions?: JSX.Element
   children?: JSX.Element
@@ -50,24 +51,28 @@ function ResultPageShell(props: {
 }) {
   const id = createUniqueId()
   const Heading = dynamic(() => `h${props.view().headingLevel}` as const)
-  const hasActions = () => props.actions != null || props.children != null
+  const icon = children(() => props.icon)
+  const actions = children(() => [props.actions, props.children])
+  const hasActions = () => actions.toArray().some(node => node != null && node !== '' && typeof node !== 'boolean')
+  let root!: HTMLElement
+
+  onSettled(() => connectResultPage(root, () => untrack(() => props.connection)))
 
   return (
     <section
       {...props.rest}
-      ref={node => { untrack(() => props.ref?.(node)) }}
+      ref={node => { root = node; untrack(() => props.ref?.(node)) }}
       class={['result-page', props.class]}
       data-status={props.view().status}
       data-tone={props.view().tone}
       data-size={props.view().size}
       data-variant={props.view().variant}
-      data-disable-animation={props.disableAnimation ? '' : undefined}
       role={props.view().role}
       aria-labelledby={`${id}-title`}
       aria-describedby={props.view().description ? `${id}-description` : undefined}
     >
       <div class="result-page-icon" aria-hidden="true">
-        {props.icon ?? (
+        {icon() ?? (
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <For each={props.view().iconPaths}>{d => <path d={d} />}</For>
           </svg>
@@ -75,17 +80,14 @@ function ResultPageShell(props: {
       </div>
       {props.view().code && <span class="result-page-code">{props.view().code}</span>}
       <div class="result-page-body">
-        <Heading id={`${id}-title`} class="result-page-title">{props.view().title}</Heading>
+        <Heading id={`${id}-title`} class="result-page-title" tabindex={props.connection.focusTitle ? -1 : undefined}>{props.view().title}</Heading>
         {props.view().description && (
           <p id={`${id}-description`} class="result-page-description">{props.view().description}</p>
         )}
         {props.view().details && <p class="result-page-details">{props.view().details}</p>}
       </div>
       {hasActions() && (
-        <div class="result-page-actions">
-          {props.actions}
-          {props.children}
-        </div>
+        <div class="result-page-actions">{actions()}</div>
       )}
     </section>
   )
@@ -95,13 +97,13 @@ export function ResultPage(props: ResultPageProps) {
   const rest = omit(
     props,
     'status', 'title', 'description', 'code', 'details', 'headingLevel', 'size', 'variant',
-    'live', 'disableAnimation', 'icon', 'actions', 'children', 'class', 'ref',
+    'live', 'focusTitle', 'icon', 'actions', 'children', 'class', 'ref',
   )
   const view = createMemo(() => resolveResultPage(props))
   return (
     <ResultPageShell
       view={view}
-      disableAnimation={props.disableAnimation}
+      connection={{ focusTitle: props.focusTitle }}
       icon={props.icon}
       actions={props.actions}
       class={props.class}
@@ -117,13 +119,13 @@ export function ErrorPage(props: ErrorPageProps) {
   const rest = omit(
     props,
     'code', 'title', 'description', 'details', 'referenceId', 'headingLevel', 'size', 'variant',
-    'disableAnimation', 'labels', 'icon', 'actions', 'children', 'class', 'ref',
+    'labels', 'focusTitle', 'onReconnect', 'icon', 'actions', 'children', 'class', 'ref',
   )
   const view = createMemo(() => resolveErrorPage(props))
   return (
     <ResultPageShell
       view={view}
-      disableAnimation={props.disableAnimation}
+      connection={props}
       icon={props.icon}
       actions={props.actions}
       class={props.class}

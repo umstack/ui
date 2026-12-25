@@ -147,6 +147,8 @@
     margin-block-start: 0.25rem;
   }
 
+  /* A condition inside the actions may render nothing. */
+  .result-page-actions:empty,
   .result-page [hidden] {
     display: none;
   }

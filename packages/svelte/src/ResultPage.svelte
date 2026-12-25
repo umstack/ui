@@ -1,26 +1,30 @@
 <script lang="ts">
-  import { resolveResultPage } from '@umstack/core'
+  import { onMount } from 'svelte'
+  import { connectResultPage, resolveResultPage } from '@umstack/core'
   import type { ResultPageProps } from './result-page.js'
   import '@umstack/core/css/result-page'
 
   let {
     status, title, description, code, details, headingLevel, size, variant, live,
-    disableAnimation, icon, actions, children, class: className, ...rest
+    focusTitle, icon, actions, children, class: className, ...rest
   }: ResultPageProps = $props()
 
   const id = $props.id()
-  const view = $derived(resolveResultPage({ status, title, description, code, details, headingLevel, size, variant, live, disableAnimation }))
+  const view = $derived(resolveResultPage({ status, title, description, code, details, headingLevel, size, variant, live }))
   const headingTag = $derived(`h${view.headingLevel}`)
+
+  let root: HTMLElement
+  onMount(() => connectResultPage(root, () => ({ focusTitle })))
 </script>
 
 <section
   {...rest}
+  bind:this={root}
   class={['result-page', className]}
   data-status={view.status}
   data-tone={view.tone}
   data-size={view.size}
   data-variant={view.variant}
-  data-disable-animation={disableAnimation ? '' : undefined}
   role={view.role}
   aria-labelledby={`${id}-title`}
   aria-describedby={view.description ? `${id}-description` : undefined}
@@ -36,7 +40,7 @@
   </div>
   {#if view.code}<span class="result-page-code">{view.code}</span>{/if}
   <div class="result-page-body">
-    <svelte:element this={headingTag} id={`${id}-title`} class="result-page-title">{view.title}</svelte:element>
+    <svelte:element this={headingTag} id={`${id}-title`} class="result-page-title" tabindex={focusTitle ? -1 : undefined}>{view.title}</svelte:element>
     {#if view.description}<p id={`${id}-description`} class="result-page-description">{view.description}</p>{/if}
     {#if view.details}<p class="result-page-details">{view.details}</p>{/if}
   </div>

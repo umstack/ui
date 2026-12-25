@@ -1,13 +1,16 @@
 import '@umstack/core/css/result-page'
 import {
+  connectResultPage,
   resolveErrorPage,
   resolveResultPage,
   type ErrorPageCode,
   type ErrorPageLabels,
+  type ErrorPageOptions,
   type ResultHeadingLevel,
   type ResultPageView,
   type ResultStatus,
 } from '@umstack/core'
+import { setAttr } from './dom.js'
 
 let resultPageId = 0
 
@@ -35,8 +38,12 @@ abstract class UmResultBase extends HTMLElement {
   private actionsEl = document.createElement('div')
   private observer: MutationObserver | undefined
   private idPrefix = ''
+  private stop: (() => void) | undefined
 
   protected abstract resolveView(): ResultPageView
+  protected pageEvents(): Pick<ErrorPageOptions, 'code' | 'onReconnect'> { return {} }
+
+  private get focusTitle() { return this.hasAttribute('focus-title') && this.getAttribute('focus-title') !== 'false' }
 
   connectedCallback() {
     if (!this.root) {
@@ -62,10 +69,17 @@ abstract class UmResultBase extends HTMLElement {
     this.observer = new MutationObserver(() => this.patch())
     this.observer.observe(this, { childList: true, attributes: true, attributeFilter: ['slot'] })
     this.patch()
+    this.stop?.()
+    this.stop = connectResultPage(this.root, () => ({
+      ...this.pageEvents(),
+      focusTitle: this.focusTitle,
+    }))
   }
 
   disconnectedCallback() {
     this.observer?.disconnect()
+    this.stop?.()
+    this.stop = undefined
   }
 
   attributeChangedCallback() {
@@ -114,8 +128,7 @@ abstract class UmResultBase extends HTMLElement {
     root.dataset.tone = view.tone
     root.dataset.size = view.size
     root.dataset.variant = view.variant
-    if (this.hasAttribute('disable-animation')) root.dataset.disableAnimation = ''
-    else delete root.dataset.disableAnimation
+    setAttr(this.titleEl, 'tabindex', this.focusTitle ? '-1' : null)
 
     root.setAttribute('aria-labelledby', this.titleEl.id)
     if (view.description) root.setAttribute('aria-describedby', this.descEl.id)
@@ -128,7 +141,7 @@ abstract class UmResultBase extends HTMLElement {
 export class UmResultPage extends UmResultBase {
   static observedAttributes = [
     'status', 'title', 'description', 'code', 'details',
-    'heading-level', 'size', 'variant', 'live', 'disable-animation',
+    'heading-level', 'size', 'variant', 'live', 'focus-title',
   ]
 
   protected resolveView(): ResultPageView {
@@ -143,7 +156,6 @@ export class UmResultPage extends UmResultBase {
       size: this.getAttribute('size') === 'compact' ? 'compact' : 'default',
       variant: this.getAttribute('variant') === 'card' ? 'card' : 'plain',
       live: this.hasAttribute('live') && this.getAttribute('live') !== 'false',
-      disableAnimation: this.hasAttribute('disable-animation'),
     })
   }
 }
@@ -151,13 +163,28 @@ export class UmResultPage extends UmResultBase {
 export class UmErrorPage extends UmResultBase {
   static observedAttributes = [
     'code', 'title', 'description', 'details', 'reference-id',
-    'heading-level', 'size', 'variant', 'disable-animation',
+    'heading-level', 'size', 'variant', 'focus-title',
   ]
 
   private _labels: ErrorPageLabels | undefined
+  private _onReconnect: (() => void) | undefined
+
+  /** The browser reports that the connection is back. Only for `code="offline"`; also sent as `um-reconnect`. */
+  get onReconnect(): (() => void) | undefined { return this._onReconnect }
+  set onReconnect(fn: (() => void) | undefined) { this._onReconnect = fn }
 
   get labels(): ErrorPageLabels | undefined { return this._labels }
   set labels(next: ErrorPageLabels | undefined) { this._labels = next; if (this.isConnected && this.root) this.patch() }
+
+  protected override pageEvents() {
+    return {
+      code: (this.getAttribute('code') as ErrorPageCode | null) ?? undefined,
+      onReconnect: () => {
+        this._onReconnect?.()
+        this.dispatchEvent(new CustomEvent('um-reconnect', { bubbles: true, composed: true }))
+      },
+    }
+  }
 
   protected resolveView(): ResultPageView {
     const headingRaw = Number(this.getAttribute('heading-level'))
@@ -170,7 +197,6 @@ export class UmErrorPage extends UmResultBase {
       headingLevel: (headingRaw >= 1 && headingRaw <= 6 ? headingRaw : undefined) as ResultHeadingLevel | undefined,
       size: this.getAttribute('size') === 'compact' ? 'compact' : 'default',
       variant: this.getAttribute('variant') === 'card' ? 'card' : 'plain',
-      disableAnimation: this.hasAttribute('disable-animation'),
       labels: this._labels,
     })
   }
