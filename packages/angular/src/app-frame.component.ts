@@ -26,6 +26,7 @@ export type { AppFrameLabels, AppFrameOptions }
     <div
       #rootEl
       [class]="cls('app-frame', class())"
+      [attr.role]="label() ? 'group' : null"
       [attr.aria-label]="label() ?? null"
       [attr.data-sidebar-collapsed]="resolvedCollapsed() ? 'true' : null"
       [attr.data-mobile-open]="resolvedMobileOpen() ? 'true' : null"

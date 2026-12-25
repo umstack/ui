@@ -35,6 +35,7 @@ appFrameContract('Web', async initial => {
     else el.removeAttribute('sidebar-collapsed')
     if (props.mobileMenuOpen !== undefined) el.setAttribute('mobile-menu-open', String(props.mobileMenuOpen))
     else el.removeAttribute('mobile-menu-open')
+    if (props.defaultMobileMenuOpen) el.setAttribute('default-mobile-menu-open', '')
     if (props.labels) el.labels = props.labels
   }
   apply(state)

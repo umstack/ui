@@ -75,6 +75,7 @@ export function AppFrame(handle: Handle<AppFrameProps>) {
     return (
       <div
         class={cls('app-frame', props.class)}
+        role={props.label ? 'group' : undefined}
         aria-label={props.label}
         data-sidebar-collapsed={collapsed ? 'true' : undefined}
         data-mobile-open={mobileOpen ? 'true' : undefined}

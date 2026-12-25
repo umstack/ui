@@ -76,9 +76,8 @@ export function AppFrame({
     }
   }, [])
 
-  useEffect(() => {
-    controllerRef.current?.sync()
-  }, [resolvedMobileOpen, resolvedCollapsed])
+  // On every render: the side menu may have new links.
+  useEffect(() => { controllerRef.current?.sync() })
 
   const toggleSidebar = () => {
     const next = !resolvedCollapsed
@@ -98,6 +97,7 @@ export function AppFrame({
       {...rest}
       ref={mergedRef}
       className={cls('app-frame', className)}
+      role={rest.role ?? (label ? 'group' : undefined)}
       aria-label={label}
       data-sidebar-collapsed={resolvedCollapsed ? 'true' : undefined}
       data-mobile-open={resolvedMobileOpen ? 'true' : undefined}

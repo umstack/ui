@@ -73,6 +73,7 @@ onUnmounted(() => {
   <div
     ref="rootRef"
     class="app-frame"
+    :role="label ? 'group' : undefined"
     :aria-label="label"
     :data-sidebar-collapsed="resolvedCollapsed ? 'true' : undefined"
     :data-mobile-open="resolvedMobileOpen ? 'true' : undefined"

@@ -93,6 +93,7 @@ export class UmAppFrame extends HTMLElement {
     this._observer = new MutationObserver(() => {
       this._adoptSlots()
       this._patch()
+      this._controller?.sync()
     })
     this._observer.observe(this, { childList: true })
     this._controller?.disconnect()
@@ -166,6 +167,7 @@ export class UmAppFrame extends HTMLElement {
     backdrop.type = 'button'
     backdrop.className = 'app-frame-backdrop'
     backdrop.tabIndex = -1
+    backdrop.addEventListener('click', () => this._setMobileOpen(false))
 
     const sidebar = document.createElement('aside')
     sidebar.className = 'app-frame-sidebar'
@@ -244,8 +246,13 @@ export class UmAppFrame extends HTMLElement {
 
     const root = this._root!
     const label = this.getAttribute('label')
-    if (label) root.setAttribute('aria-label', label)
-    else root.removeAttribute('aria-label')
+    if (label) {
+      root.setAttribute('role', 'group')
+      root.setAttribute('aria-label', label)
+    } else {
+      root.removeAttribute('role')
+      root.removeAttribute('aria-label')
+    }
 
     if (collapsed) root.dataset.sidebarCollapsed = 'true'
     else delete root.dataset.sidebarCollapsed

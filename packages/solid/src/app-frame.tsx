@@ -76,6 +76,7 @@ export function AppFrame(props: AppFrameProps) {
       {...rest}
       ref={el => { rootEl = el }}
       class={cls('app-frame', props.class)}
+      role={props.role ?? (props.label ? 'group' : undefined)}
       aria-label={props.label}
       data-sidebar-collapsed={resolvedCollapsed() ? 'true' : undefined}
       data-mobile-open={resolvedMobileOpen() ? 'true' : undefined}

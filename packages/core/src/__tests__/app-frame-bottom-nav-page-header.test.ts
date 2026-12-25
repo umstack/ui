@@ -14,6 +14,7 @@ import {
 
 afterEach(() => {
   document.body.replaceChildren()
+  vi.unstubAllGlobals()
 })
 
 describe('safeNavigationHref', () => {
@@ -33,6 +34,7 @@ describe('safeNavigationHref', () => {
 
 describe('AppFrameController', () => {
   it('moves focus into mobile menu, closes on Escape or link click, and restores focus to toggle', () => {
+    vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }))
     const root = document.createElement('div')
     root.className = 'app-frame'
     root.innerHTML = `

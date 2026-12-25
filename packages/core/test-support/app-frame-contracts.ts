@@ -31,10 +31,15 @@ export function appFrameContract(
     await view?.destroy()
     view = undefined
     document.body.replaceChildren()
+    vi.unstubAllGlobals()
   })
+
+  /** jsdom has a wide window, where the menu is an ordinary column. */
+  const usePhone = () => vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }))
 
   describe(`AppFrame (${adapter})`, () => {
     it('renders landmarks, skip link, desktop sidebar folding, and mobile drawer open/Escape close', async () => {
+      usePhone()
       const onSidebarCollapsedChange = vi.fn()
       const onMobileMenuOpenChange = vi.fn()
       view = await mount({
@@ -77,6 +82,25 @@ export function appFrameContract(
       expect(onMobileMenuOpenChange).toHaveBeenLastCalledWith(false)
       expect(root.dataset.mobileOpen).toBeUndefined()
       expect(document.activeElement).toBe(menuBtn)
+    })
+
+    it('names the frame, keeps the page behind the phone menu unreachable, and closes it once', async () => {
+      usePhone()
+      const onMobileMenuOpenChange = vi.fn()
+      view = await mount({ label: 'University portal', defaultMobileMenuOpen: true, onMobileMenuOpenChange })
+      await view.flush()
+      const root = view.container.querySelector<HTMLElement>('.app-frame')!
+      const main = root.querySelector<HTMLElement>('main')!
+      // A name needs a role to be announced.
+      expect(root.getAttribute('role')).toBe('group')
+      expect(main.hasAttribute('inert')).toBe(true)
+      expect(document.activeElement).toBe(root.querySelector('.app-frame-drawer-close'))
+
+      root.querySelector<HTMLButtonElement>('.app-frame-backdrop')!.click()
+      await view.flush()
+      expect(onMobileMenuOpenChange.mock.calls).toEqual([[false]])
+      expect(main.hasAttribute('inert')).toBe(false)
+      expect(document.activeElement).toBe(root.querySelector('.app-frame-menu-toggle'))
     })
 
     it('respects controlled sidebarCollapsed and mobileMenuOpen when owner rejects changes', async () => {

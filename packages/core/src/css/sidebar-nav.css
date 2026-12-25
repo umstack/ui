@@ -134,6 +134,16 @@
       white-space: nowrap;
       border: 0;
     }
+
+    /* Without an icon the start of the name is all there is to recognise the link by. */
+    & .nav-link:not(:has(.nav-link-icon:not([hidden]), .nav-link-start:not([hidden]))) .nav-link-label {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      margin: 0;
+      clip-path: none;
+      font-size: var(--um-font-size-tiny);
+    }
   }
 
   @media (pointer: coarse) {

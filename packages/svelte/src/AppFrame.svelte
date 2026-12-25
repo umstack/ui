@@ -70,6 +70,7 @@
   {...rest}
   bind:this={rootEl}
   class={cls('app-frame', className as string | undefined)}
+  role={rest.role ?? (label ? 'group' : undefined)}
   aria-label={label}
   data-sidebar-collapsed={resolvedCollapsed ? 'true' : undefined}
   data-mobile-open={resolvedMobileOpen ? 'true' : undefined}

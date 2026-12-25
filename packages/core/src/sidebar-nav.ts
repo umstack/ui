@@ -16,25 +16,22 @@ export function sidebarNavToggleLabel(collapsed: boolean, labels?: SidebarNavCol
 }
 
 /**
- * Mirrors each nav link's text onto a native `title` while the sidebar is folded to icons,
+ * Mirrors the text of each link and group onto a native `title` while the sidebar is folded to icons,
  * leaving author-supplied titles untouched and restoring on expand.
  */
 export function syncSidebarNavTitles(nav: HTMLElement | null | undefined, collapsed: boolean): void {
   if (!nav) return
-  for (const link of nav.querySelectorAll<HTMLElement>('.nav-link')) {
-    if (collapsed) {
-      if (!link.hasAttribute('title')) {
-        const label = link.querySelector<HTMLElement>('.nav-link-label')?.textContent?.trim()
-          || link.textContent?.trim()
-          || ''
-        if (label) {
-          link.setAttribute('title', label)
-          link.dataset.sidebarAutoTitle = 'true'
-        }
+  for (const item of nav.querySelectorAll<HTMLElement>('.nav-link, .sidebar-nav-title')) {
+    const automatic = item.dataset.sidebarAutoTitle === 'true'
+    if (collapsed && (automatic || !item.hasAttribute('title'))) {
+      const label = (item.querySelector('.nav-link-label') ?? item).textContent?.trim()
+      if (label) {
+        item.setAttribute('title', label)
+        item.dataset.sidebarAutoTitle = 'true'
       }
-    } else if (link.dataset.sidebarAutoTitle === 'true') {
-      link.removeAttribute('title')
-      delete link.dataset.sidebarAutoTitle
+    } else if (!collapsed && automatic) {
+      item.removeAttribute('title')
+      delete item.dataset.sidebarAutoTitle
     }
   }
 }
