@@ -76,3 +76,16 @@ describe('plural', () => {
     expect(formatPlural(1234, { one: 'file', other: 'files' }, { locale: 'en-US' })).toBe('1,234 files')
   })
 })
+
+describe('plural form of the number that is shown', () => {
+  it('chooses the form after rounding and for forced decimals', () => {
+    expect(formatPlural(1.4, ukFiles, { locale: 'uk', numberFormatOptions: { maximumFractionDigits: 0 } })).toBe('1 файл')
+    expect(formatPlural(4.6, ukFiles, { locale: 'uk', numberFormatOptions: { maximumFractionDigits: 0 } })).toBe('5 файлів')
+    expect(formatPlural(1, ukFiles, { locale: 'uk', numberFormatOptions: { minimumFractionDigits: 1 } })).toBe('1,0 файла')
+    expect(formatPlural(1, { one: 'file', other: 'files' }, { locale: 'en', numberFormatOptions: { minimumFractionDigits: 1 } })).toBe('1.0 files')
+  })
+
+  it('counts every decimal place when the number is not formatted', () => {
+    expect(formatPlural(1.0001, ukFiles, { locale: 'uk', formatNumber: false })).toBe('1.0001 файла')
+  })
+})

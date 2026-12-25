@@ -20,10 +20,17 @@ export interface PluralizeOptions {
 }
 
 const maxCacheEntries = 64
+/** `Intl.PluralRules` rounds to three decimal places unless told otherwise. */
+const unrounded: Intl.NumberFormatOptions = { maximumFractionDigits: 20 }
 const pluralRulesCache = new Map<string, Intl.PluralRules>()
 const numberFormatCache = new Map<string, Intl.NumberFormat>()
 
-function getPluralRules(locale: string | undefined, type: Intl.PluralRuleType): Intl.PluralRules {
+function getPluralRules(
+  locale: string | undefined,
+  type: Intl.PluralRuleType,
+  digits?: Intl.NumberFormatOptions,
+): Intl.PluralRules {
+  if (digits) return new Intl.PluralRules(locale, { ...digits, type })
   const key = `${locale ?? ''}|${type}`
   let rules = pluralRulesCache.get(key)
   if (!rules) {
@@ -59,13 +66,17 @@ export function selectPluralForm(
   locale?: string,
   type: Intl.PluralRuleType = 'cardinal',
 ): string {
+  return chooseForm(count, forms, getPluralRules(locale, type))
+}
+
+function chooseForm(count: number, forms: PluralForms, rules: Intl.PluralRules): string {
   if (count === 0 && forms.zero !== undefined) return forms.zero
-  const category = getPluralRules(locale, type).select(count)
-  return forms[category] ?? forms.other
+  return forms[rules.select(count)] ?? forms.other
 }
 
 /**
  * Formats a count with its locale-correct plural form built on `Intl.PluralRules`.
+ * The form belongs to the number as it is shown, so `1.4` rounded to `1` reads `1 файл`.
  *
  * Examples:
  * - `formatPlural(1, { one: 'файл', few: 'файли', many: 'файлів', other: 'файла' }, { locale: 'uk' })` → `'1 файл'`
@@ -74,12 +85,13 @@ export function selectPluralForm(
  */
 export function formatPlural(count: number, forms: PluralForms, options: PluralizeOptions = {}): string {
   const { locale, type = 'cardinal', formatNumber = true, numberFormatOptions } = options
-  const template = selectPluralForm(count, forms, locale, type)
+  const digits = formatNumber ? numberFormatOptions : unrounded
+  const template = chooseForm(count, forms, getPluralRules(locale, type, digits))
   const formattedCount = formatNumber
     ? getNumberFormat(locale, numberFormatOptions).format(count)
     : String(count)
   if (template.includes('{count}')) {
-    return template.replaceAll('{count}', formattedCount)
+    return template.replaceAll('{count}', () => formattedCount)
   }
   if (count === 0 && forms.zero !== undefined) {
     return template
