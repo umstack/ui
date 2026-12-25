@@ -122,7 +122,14 @@
     "./css/product-tour": "./dist/product-tour.css",
     "./css/kanban": "./dist/kanban.css",
     "./css/chat-message": "./dist/chat-message.css",
-    "./css/file-viewer": "./dist/file-viewer.css"
+    "./css/file-viewer": "./dist/file-viewer.css",
+    "./css/mention-field": "./dist/mention-field.css",
+    "./css/filter-builder": "./dist/filter-builder.css",
+    "./css/country-picker": "./dist/country-picker.css",
+    "./css/language-picker": "./dist/language-picker.css",
+    "./css/time-zone-picker": "./dist/time-zone-picker.css",
+    "./css/currency-picker": "./dist/currency-picker.css",
+    "./css/emoji-picker": "./dist/emoji-picker.css"
   },
   "sideEffects": [
     "*.css"

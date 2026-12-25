@@ -52,6 +52,11 @@ the Web Components and framework adapters.
   controller that owns scroll position, unseen count, and announcements.
 - `src/file-viewer.ts`: FileViewer loading, safe object URLs, stage content, and
   render model. Treat file bytes, names, and types as untrusted.
+- `src/filter-model.ts` and `src/filter-builder.ts`: shared immutable AND/OR filter AST,
+  validation, JSON serialization, evaluation, and FilterBuilder DOM controller.
+- `src/catalog-picker.ts`, `src/country-picker.ts`, `src/language-picker.ts`,
+  `src/time-zone-picker.ts`, `src/currency-picker.ts`, `src/mention-field.ts`, and
+  `src/emoji-picker.ts`: shared searchable picker state/wiring and domain pickers.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

@@ -302,3 +302,165 @@ export type {
   FileViewerTool,
   FileViewerView,
 } from './file-viewer.js'
+
+export {
+  addFilterGroup,
+  addFilterRule,
+  cloneFilterNode,
+  countFilterRules,
+  createFilterGroup,
+  createFilterRule,
+  defaultOperatorsForFieldType,
+  evaluateFilterGroup,
+  formatFilterSummary,
+  operatorValueCount,
+  operatorsForField,
+  parseFilterGroup,
+  removeFilterNode,
+  serializeFilterGroup,
+  updateFilterCombinator,
+  updateFilterRule,
+  validateFilterGroup,
+} from './filter-model.js'
+export type {
+  FilterCombinator,
+  FilterFieldDefinition,
+  FilterFieldOption,
+  FilterFieldType,
+  FilterGroup,
+  FilterNode,
+  FilterOperator,
+  FilterRule,
+  FilterRulePatch,
+  FilterSummaryLabels,
+  FilterValidationIssue,
+} from './filter-model.js'
+export { FilterBuilderController, FilterBuilderState } from './filter-builder.js'
+export type {
+  FilterBuilderBinding,
+  FilterBuilderLabels,
+  FilterBuilderOptions,
+  FilterBuilderView,
+} from './filter-builder.js'
+export {
+  CatalogPickerState,
+  connectCatalogPicker,
+  filterCatalogItems,
+  orderPreferredItems,
+  syncCatalogPicker,
+} from './catalog-picker.js'
+export type {
+  CatalogPickerBinding,
+  CatalogPickerConfig,
+  CatalogPickerEntry,
+  CatalogPickerItem,
+  CatalogPickerLabels,
+  CatalogPickerOptions,
+  CatalogPickerView,
+} from './catalog-picker.js'
+export {
+  connectCountryPicker,
+  countryCodes,
+  countryFlag,
+  countryPickerConfig,
+  createCountryPickerState,
+  listCountries,
+  syncCountryPicker,
+} from './country-picker.js'
+export type {
+  CountryPickerBinding,
+  CountryPickerItem,
+  CountryPickerLabels,
+  CountryPickerOptions,
+  CountryPickerView,
+} from './country-picker.js'
+export {
+  connectLanguagePicker,
+  createLanguagePickerState,
+  languageCodes,
+  languagePickerConfig,
+  listLanguages,
+  normalizeLanguageTag,
+  syncLanguagePicker,
+} from './language-picker.js'
+export type {
+  LanguagePickerBinding,
+  LanguagePickerItem,
+  LanguagePickerLabels,
+  LanguagePickerOptions,
+  LanguagePickerView,
+} from './language-picker.js'
+export {
+  connectTimeZonePicker,
+  createTimeZonePickerState,
+  describeTimeZone,
+  formatUtcOffset,
+  listTimeZones,
+  normalizeTimeZone,
+  supportedTimeZones,
+  syncTimeZonePicker,
+  timeZonePickerConfig,
+} from './time-zone-picker.js'
+export type {
+  TimeZoneInfo,
+  TimeZonePickerBinding,
+  TimeZonePickerItem,
+  TimeZonePickerLabels,
+  TimeZonePickerOptions,
+  TimeZonePickerView,
+} from './time-zone-picker.js'
+export {
+  connectCurrencyPicker,
+  createCurrencyPickerState,
+  currencyCodes,
+  currencyPickerConfig,
+  currencySymbol,
+  listCurrencies,
+  syncCurrencyPicker,
+} from './currency-picker.js'
+export type {
+  CurrencyPickerBinding,
+  CurrencyPickerItem,
+  CurrencyPickerLabels,
+  CurrencyPickerOptions,
+  CurrencyPickerView,
+} from './currency-picker.js'
+export {
+  connectMentionField,
+  extractMentions,
+  filterMentionItems,
+  findActiveMention,
+  insertMention,
+  MentionFieldState,
+  mentionToken,
+  syncMentionField,
+} from './mention-field.js'
+export type {
+  ActiveMention,
+  MentionEntry,
+  MentionFieldBinding,
+  MentionFieldLabels,
+  MentionFieldOptions,
+  MentionFieldView,
+  MentionItem,
+  MentionMatch,
+} from './mention-field.js'
+export {
+  applySkinTone,
+  defaultEmojiCatalog,
+  EmojiPickerController,
+  EmojiPickerState,
+  emojiSkinTones,
+  searchEmojis,
+  stripSkinTone,
+} from './emoji-picker.js'
+export type {
+  EmojiCategoryId,
+  EmojiItem,
+  EmojiPickerBinding,
+  EmojiPickerLabels,
+  EmojiPickerOptions,
+  EmojiPickerView,
+  EmojiSkinTone,
+  RenderedEmoji,
+} from './emoji-picker.js'
