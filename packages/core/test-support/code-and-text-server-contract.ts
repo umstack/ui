@@ -5,6 +5,7 @@ import type { FormulaViewerOptions } from '../src/formula-viewer.js'
 import type { JsonViewerOptions } from '../src/json-viewer.js'
 import type { LogViewerOptions } from '../src/log-viewer.js'
 import type { MarkdownViewerOptions } from '../src/markdown-viewer.js'
+import { renderWithoutBrowser } from './server-render.js'
 
 export interface CodeAndTextProps {
   'json-viewer': JsonViewerOptions
@@ -112,7 +113,7 @@ export function codeAndTextServerContract(adapter: string, harness: CodeAndTextS
       const complaints = [vi.spyOn(console, 'error'), vi.spyOn(console, 'warn')]
       const { props, text, use } = cases[kind]
       const container = document.createElement('div')
-      container.innerHTML = await harness.renderToString(kind, props)
+      container.innerHTML = await renderWithoutBrowser(() => harness.renderToString(kind, props))
       document.body.append(container)
       const root = container.querySelector<HTMLElement>(`.${kind}`)!
       for (const part of text) expect(root.textContent).toContain(part)

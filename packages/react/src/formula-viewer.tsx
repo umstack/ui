@@ -1,5 +1,5 @@
 import type { HTMLAttributes, Ref } from 'react'
-import { cls, FormulaViewerController, formulaViewerView } from '@umstack/core'
+import { cls, FormulaViewerController } from '@umstack/core'
 import type { FormulaViewerOptions } from '@umstack/core'
 import { useView } from './use-view.js'
 import '@umstack/core/css/formula-viewer'
@@ -15,7 +15,7 @@ export function FormulaViewer(props: FormulaViewerProps) {
     formula, display, label: _label, showCopyButton, showSourceToggle, maxLength, onCopy, labels,
     className, ref, ...rest
   } = props
-  const view = useView(props, ref, formulaViewerView, FormulaViewerController)
+  const view = useView(props, ref, FormulaViewerController)
 
   return <span {...rest} {...view} className={cls('formula-viewer', className)} />
 }

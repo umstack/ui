@@ -1,5 +1,5 @@
 import type { HTMLAttributes, Ref } from 'react'
-import { cls, JsonViewerController, jsonViewerView } from '@umstack/core'
+import { cls, JsonViewerController } from '@umstack/core'
 import type { JsonViewerOptions } from '@umstack/core'
 import { useView } from './use-view.js'
 import '@umstack/core/css/json-viewer'
@@ -16,7 +16,7 @@ export function JsonViewer(props: JsonViewerProps) {
     onExpandedPathsChange, searchable, copyable, rootName, sortKeys, maxNodes, onCopy, labels,
     className, ref, ...rest
   } = props
-  const view = useView(props, ref, jsonViewerView, JsonViewerController)
+  const view = useView(props, ref, JsonViewerController)
 
   return <section aria-label={label} {...rest} {...view} className={cls('json-viewer', className)} />
 }

@@ -6,6 +6,7 @@ import { flowDiagramSampleEdges, flowDiagramSampleNodes } from './flow-diagram-c
 import { orgChartSample } from './org-chart-contract.js'
 import { pivotSampleData } from './pivot-table-contract.js'
 import { seatMapSample } from './seat-map-contract.js'
+import { renderWithoutBrowser } from './server-render.js'
 
 /** Props for one page with all seven components. */
 export const serverPage = {
@@ -25,17 +26,9 @@ export interface ServerViewHarness {
   hydrate: (container: HTMLElement) => Promise<{ destroy: () => void | Promise<void> }>
 }
 
-/** Browser globals are missing on a server, so nothing may read them while it renders. */
 async function renderOnServer(render: ServerViewHarness['render']): Promise<HTMLElement> {
   const container = document.createElement('div')
-  let html: string
-  try {
-    for (const name of ['document', 'window', 'HTMLElement', 'Element', 'Node']) vi.stubGlobal(name, undefined)
-    html = await render()
-  } finally {
-    vi.unstubAllGlobals()
-  }
-  container.innerHTML = html
+  container.innerHTML = await renderWithoutBrowser(render)
   return container
 }
 
