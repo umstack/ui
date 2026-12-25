@@ -4,6 +4,7 @@
   import { KeyValue, KeyValueItem } from '@umstack/svelte/key-value'
   import { Banner } from '@umstack/svelte/banner'
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
+  import { DiffViewer, type DiffViewerView } from '@umstack/svelte/diff-viewer'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeSelect } from '@umstack/svelte/tree-select'
@@ -67,6 +68,7 @@
   import { transferListExample } from './transfer-list-example'
   import { getLocale } from './i18n'
   import { moneyExample } from './money-example'
+  import { diffExample } from './diff-viewer-example-data'
 
   let { kind }: { kind: CatalogKind } = $props()
 
@@ -85,6 +87,8 @@
   let bannerKey = $state(0)
   let fabCount = $state(0)
   let slideIndex = $state(0)
+  let diffView: DiffViewerView = $state('split')
+  const diff = diffExample()
   let activeNav = $state('Courses')
   let calendarValue = $state(calendarRange.defaultValue)
   let accent = $state(defaultAccent)
@@ -320,6 +324,18 @@
       {/each}
     </Carousel>
     <output>First visible course: {courses[slideIndex]}</output>
+  </div>
+{:else if kind === 'diff-viewer'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%">
+    <DiffViewer
+      label={`Svelte: ${diff.name}`}
+      oldText={diff.oldText}
+      newText={diff.newText}
+      labels={diff.labels}
+      view={diffView}
+      onViewChange={(next) => { diffView = next }}
+    />
+    <output>view: {diffView}</output>
   </div>
 {:else if kind === 'floating-action'}
   <div style="display:grid;gap:0.75rem">

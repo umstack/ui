@@ -25,6 +25,7 @@ import { UmPhoneField } from '@umstack/angular/phone-field'
 import { UmMoneyField } from '@umstack/angular/money-field'
 import { UmCopyButton } from '@umstack/angular/copy-button'
 import { UmDateInput } from '@umstack/angular/date-input'
+import { UmDiffViewer, type DiffViewerView } from '@umstack/angular/diff-viewer'
 import { UmFloatingAction } from '@umstack/angular/floating-action'
 import {
   injectAnnouncer,
@@ -81,6 +82,7 @@ import { transferListExample } from './transfer-list-example'
 import { getLocale } from './i18n'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
+import { diffExample } from './diff-viewer-example-data'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -375,6 +377,28 @@ Component({
     </div>
   `,
 })(ChatMessageHost)
+
+class DiffViewerHost {
+  readonly diff = diffExample()
+  readonly view = signal<DiffViewerView>('split')
+}
+Component({
+  standalone: true,
+  imports: [UmDiffViewer],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%">
+      <um-diff-viewer
+        [label]="'Angular: ' + diff.name"
+        [oldText]="diff.oldText"
+        [newText]="diff.newText"
+        [labels]="diff.labels"
+        [view]="view()"
+        (viewChange)="view.set($event)"
+      />
+      <output>view: {{ view() }}</output>
+    </div>
+  `,
+})(DiffViewerHost)
 
 class FloatingActionHost {
   readonly fabStageStyle = fabStageStyle
@@ -1146,6 +1170,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'command-palette': CommandPaletteHost,
   hooks: HooksHost,
   carousel: CarouselHost,
+  'diff-viewer': DiffViewerHost,
   'line-chart': UmLineChart,
   'bar-chart': UmBarChart,
   'donut-chart': UmDonutChart,

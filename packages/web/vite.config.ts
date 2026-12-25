@@ -26,6 +26,7 @@ export default defineConfig({
         'elements/um-tree-view': resolve(import.meta.dirname, 'src/elements/um-tree-view.ts'),
         'elements/um-transfer-list': resolve(import.meta.dirname, 'src/elements/um-transfer-list.ts'),
         'elements/um-carousel': resolve(import.meta.dirname, 'src/elements/um-carousel.ts'),
+        'elements/um-diff-viewer': resolve(import.meta.dirname, 'src/elements/um-diff-viewer.ts'),
         'elements/um-chart': resolve(import.meta.dirname, 'src/elements/um-chart.ts'),
         'elements/um-product-tour': resolve(import.meta.dirname, 'src/elements/um-product-tour.ts'),
         'elements/um-kanban': resolve(import.meta.dirname, 'src/elements/um-kanban.ts'),

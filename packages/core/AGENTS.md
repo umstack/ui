@@ -33,6 +33,8 @@ the Web Components and framework adapters.
   formatting, and the MoneyField state and DOM wiring. Amounts never become numbers.
 - `src/field-lifecycle.ts`: focus-out, reset, and `novalidate` handling shared by
   ColorPicker and MoneyField.
+- `src/text-diff.ts` and `src/diff-viewer.ts`: text comparison in steps, and the
+  DiffViewer rows and controller that fill every adapter's element.
 - `src/chart.ts` (geometry, text, and table of a chart as plain data) and
   `src/chart-controller.ts` (pointer, keyboard, and size). `src/heatmap.ts` and
   `src/sparkline.ts` build on the same helpers. Adapters only render them.

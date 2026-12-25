@@ -488,6 +488,12 @@
       "loads": [
         "css/chat-message"
       ]
+    },
+    "diff-viewer": {
+      "size": 7176,
+      "loads": [
+        "css/diff-viewer"
+      ]
     }
   },
   "@umstack/core": {
@@ -742,6 +748,9 @@
     },
     "css/chat-message": {
       "size": 1263
+    },
+    "css/diff-viewer": {
+      "size": 1422
     }
   },
   "@umstack/react": {
@@ -1229,6 +1238,12 @@
       "size": 3908,
       "loads": [
         "css/chat-message"
+      ]
+    },
+    "diff-viewer": {
+      "size": 6813,
+      "loads": [
+        "css/diff-viewer"
       ]
     }
   },
@@ -1721,6 +1736,12 @@
       "loads": [
         "css/chat-message"
       ]
+    },
+    "diff-viewer": {
+      "size": 6669,
+      "loads": [
+        "css/diff-viewer"
+      ]
     }
   },
   "@umstack/solid": {
@@ -2206,6 +2227,12 @@
       "loads": [
         "css/chat-message"
       ]
+    },
+    "diff-viewer": {
+      "size": 6759,
+      "loads": [
+        "css/diff-viewer"
+      ]
     }
   },
   "@umstack/svelte": {
@@ -2689,6 +2716,12 @@
       "size": 4522,
       "loads": [
         "css/chat-message"
+      ]
+    },
+    "diff-viewer": {
+      "size": 6850,
+      "loads": [
+        "css/diff-viewer"
       ]
     }
   },
@@ -3177,6 +3210,12 @@
       "size": 4188,
       "loads": [
         "css/chat-message"
+      ]
+    },
+    "diff-viewer": {
+      "size": 6780,
+      "loads": [
+        "css/diff-viewer"
       ]
     }
   },
@@ -3673,6 +3712,12 @@
       "size": 4498,
       "loads": [
         "css/chat-message"
+      ]
+    },
+    "diff-viewer": {
+      "size": 7140,
+      "loads": [
+        "css/diff-viewer"
       ]
     }
   }

@@ -1,0 +1,181 @@
+@layer components {
+  .diff-viewer {
+    /* Consumers may set these on their own class. */
+    --diff-viewer-max-block-size: 32rem;
+    --diff-viewer-font-family: inherit;
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    overflow: clip;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-medium);
+    background: var(--um-content1);
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-small);
+    line-height: var(--um-line-height-small);
+
+    & [hidden] { display: none; }
+  }
+
+  .diff-viewer-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem 0.75rem;
+    border-block-end: 1px solid var(--um-divider);
+  }
+  .diff-viewer-summary { flex: 1 1 12rem; min-inline-size: 0; margin: 0; overflow-wrap: anywhere; }
+  .diff-viewer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+  .diff-viewer-views { display: flex; margin-inline-end: 0.5rem; padding: 0.125rem; border-radius: var(--um-radius-small); background: var(--um-default-100); }
+
+  :is(.diff-viewer-view, .diff-viewer-previous, .diff-viewer-next, .diff-viewer-part, .diff-viewer-fold) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2rem;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid transparent;
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover:not([aria-disabled="true"]) { background: var(--um-default-200); }
+    &[aria-disabled="true"] { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+  }
+  .diff-viewer-view[aria-pressed="true"] { border-color: var(--um-default-500); background: var(--um-content1); }
+  :is(.diff-viewer-previous, .diff-viewer-next) {
+    inline-size: 2rem;
+    padding: 0;
+    background: var(--um-default-100);
+
+    & svg { inline-size: 1.25rem; block-size: 1.25rem; }
+  }
+
+  .diff-viewer-region {
+    max-block-size: var(--diff-viewer-max-block-size);
+    overflow: auto;
+    /* A focused button must not hide behind the heading. */
+    scroll-padding-block-start: 2.75rem;
+  }
+  /* The frame clips an outer ring. This has to win over the shared ring in any stylesheet order. */
+  .diff-viewer :is(.diff-viewer-region, .diff-viewer-fold):focus-visible { outline-offset: -2px; }
+  .diff-viewer-message { margin: 0; padding: 1.5rem 0.75rem; text-align: center; }
+
+  .diff-viewer-table {
+    inline-size: 100%;
+    border-spacing: 0;
+    border-collapse: separate;
+    table-layout: fixed;
+
+    &[data-view="split"] { min-inline-size: 36rem; }
+    & thead th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      padding: 0.375rem 0.5rem;
+      background: var(--um-default-100);
+      font-weight: 600;
+      text-align: start;
+    }
+    & thead .diff-viewer-number { inline-size: 3.5rem; }
+    & td { padding-block: 0.125rem; vertical-align: top; }
+  }
+  .diff-viewer-legend { margin-inline-end: 1rem; white-space: nowrap; }
+
+  td.diff-viewer-number {
+    padding-inline: 0.25rem 0.5rem;
+    color: var(--um-default-600);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    user-select: none;
+  }
+  .diff-viewer-text { overflow-wrap: anywhere; }
+  td.diff-viewer-text {
+    position: relative;
+    padding-inline: 1.5rem 0.5rem;
+    font-family: var(--diff-viewer-font-family);
+    white-space: pre-wrap;
+    /* Each line keeps its own direction, whatever the page uses. */
+    unicode-bidi: plaintext;
+
+    /* An empty line keeps its height. */
+    &::after { content: "\200b"; }
+    &[data-side="old"] { background: var(--um-danger-50); }
+    &[data-side="new"] { background: var(--um-success-50); }
+    & > .diff-viewer-sign { position: absolute; inset-inline-start: 0.5rem; }
+  }
+  .diff-viewer-gap { background: repeating-linear-gradient(calc(135deg * var(--um-inline-sign)), var(--um-default-100) 0 2px, transparent 2px 8px); }
+  .diff-viewer-sign { display: inline-block; inline-size: 1rem; font-weight: 700; user-select: none; }
+
+  /* The line through and under the words carries the meaning without color. */
+  .diff-viewer-word {
+    border-radius: 2px;
+    text-decoration-thickness: 2px;
+
+    &:is(del) { background: var(--um-danger-200); text-decoration-line: line-through; text-decoration-thickness: 1px; }
+    &:is(ins) { background: var(--um-success-200); text-decoration-line: underline; text-underline-offset: 2px; }
+  }
+
+  .diff-viewer-table tr[data-current] > td:first-child { box-shadow: inset 4px 0 var(--um-primary); }
+  .diff-viewer-table tr[data-current]:dir(rtl) > td:first-child { box-shadow: inset -4px 0 var(--um-primary); }
+  .diff-viewer-table tr[data-current] > td.diff-viewer-number { color: var(--um-foreground); font-weight: 700; }
+
+  .diff-viewer-fold-cell { padding-inline: 0.25rem; background: var(--um-default-50); }
+  .diff-viewer-fold {
+    inline-size: 100%;
+    gap: 0.5rem;
+
+    &::before {
+      content: "";
+      inline-size: 0.375rem;
+      block-size: 0.375rem;
+      border-block-end: 2px solid currentColor;
+      border-inline-end: 2px solid currentColor;
+      transform: translateY(-25%) rotate(45deg);
+    }
+    &:dir(rtl)::before { transform: translateY(-25%) rotate(-45deg); }
+    &[aria-expanded="true"]::before { transform: translateY(25%) rotate(-135deg); }
+    &[aria-expanded="true"]:dir(rtl)::before { transform: translateY(25%) rotate(135deg); }
+  }
+
+  .diff-viewer-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-block-start: 1px solid var(--um-divider);
+  }
+
+  :is(.diff-viewer-hint, .diff-viewer-status) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  @media (pointer: coarse) {
+    :is(.diff-viewer-view, .diff-viewer-part, .diff-viewer-fold) { min-block-size: 2.75rem; }
+    :is(.diff-viewer-previous, .diff-viewer-next) { inline-size: 2.75rem; min-block-size: 2.75rem; }
+  }
+  /* High-contrast modes drop backgrounds and shadows. */
+  @media (forced-colors: active) {
+    :is(.diff-viewer-view, .diff-viewer-previous, .diff-viewer-next, .diff-viewer-part, .diff-viewer-fold) { border-color: ButtonText; }
+    .diff-viewer-view[aria-pressed="true"]:is(:hover, :not(:hover)) { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+    .diff-viewer-table tr[data-current] > td:first-child { border-inline-start: 4px solid Highlight; }
+  }
+  @media print {
+    .diff-viewer-region { max-block-size: none; overflow: visible; }
+    .diff-viewer-actions { display: none; }
+  }
+}

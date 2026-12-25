@@ -129,6 +129,7 @@ export type { TreeItem, TreeRow, TreeItemRenderer } from './elements/um-tree-vie
 export { UmTransferList } from './elements/um-transfer-list.js'
 export type { TransferListItem, TransferListLabels } from './elements/um-transfer-list.js'
 export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
+export { UmDiffViewer } from './elements/um-diff-viewer.js'
 export { UmLineChart, UmBarChart, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
 export type {
   BarChartOptions,
@@ -174,6 +175,10 @@ export type {
   ChatMessageOptions,
   ChatMessageSource,
   ChatMessageStatus,
+  DiffViewerLabels,
+  DiffViewerOptions,
+  DiffViewerResult,
+  DiffViewerView,
 } from '@umstack/core'
 export { UmProductTour, UmFeatureHint } from './elements/um-product-tour.js'
 export type { ProductTourOptions, FeatureHintOptions, TourStep, TourTarget, TourEndDetails, TourEndReason } from '@umstack/core'

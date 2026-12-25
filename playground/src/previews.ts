@@ -63,6 +63,7 @@ import {
 import { listPreview, menuPreview, treeViewPreview } from './collection-previews'
 import { treeSelectPreview } from './tree-select-previews'
 import { kanbanPreview } from './kanban-previews'
+import { diffViewerPreview } from './diff-viewer-previews'
 import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, spinnerPreview, toastPreview } from './feedback-previews'
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
@@ -164,6 +165,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'product-tour': withCatalogPreview(productTourPreview, 'product-tour'),
   'feature-hint': withCatalogPreview(featureHintPreview, 'feature-hint'),
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
+  'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
 }
 
 let activeCleanup: (() => void) | undefined

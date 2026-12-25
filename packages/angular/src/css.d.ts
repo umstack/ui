@@ -74,6 +74,7 @@ declare module '@umstack/core/css/tree-select';
 declare module '@umstack/core/css/tree-view';
 declare module '@umstack/core/css/transfer-list';
 declare module '@umstack/core/css/carousel';
+declare module '@umstack/core/css/diff-viewer';
 declare module '@umstack/core/css/chart';
 declare module '@umstack/core/css/product-tour';
 declare module '@umstack/core/css/kanban';

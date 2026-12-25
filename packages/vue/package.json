@@ -332,6 +332,10 @@
       "types": "./dist/chat-message.d.ts",
       "import": "./dist/chat-message.js"
     },
+    "./diff-viewer": {
+      "types": "./dist/diff-viewer.d.ts",
+      "import": "./dist/diff-viewer.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

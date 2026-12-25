@@ -346,6 +346,10 @@
     "./chat-message": {
       "types": "./dist/elements/um-chat-message.d.ts",
       "import": "./dist/elements/um-chat-message.js"
+    },
+    "./diff-viewer": {
+      "types": "./dist/elements/um-diff-viewer.d.ts",
+      "import": "./dist/elements/um-diff-viewer.js"
     }
   },
   "sideEffects": [

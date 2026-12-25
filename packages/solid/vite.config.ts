@@ -86,6 +86,7 @@ export default defineConfig({
         'tree-view': resolve(import.meta.dirname, 'src/tree-view.tsx'),
         'transfer-list': resolve(import.meta.dirname, 'src/transfer-list.tsx'),
         carousel: resolve(import.meta.dirname, 'src/carousel.tsx'),
+        'diff-viewer': resolve(import.meta.dirname, 'src/diff-viewer.tsx'),
         chart: resolve(import.meta.dirname, 'src/chart.tsx'),
         'product-tour': resolve(import.meta.dirname, 'src/product-tour.tsx'),
         kanban: resolve(import.meta.dirname, 'src/kanban.tsx'),

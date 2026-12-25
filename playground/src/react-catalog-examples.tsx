@@ -8,6 +8,7 @@ import { Banner } from '@umstack/react/banner'
 import { Carousel, CarouselSlide } from '@umstack/react/carousel'
 import { ChatMessage, ChatMessageList } from '@umstack/react/chat-message'
 import { CopyButton } from '@umstack/react/copy-button'
+import { DiffViewer, type DiffViewerView } from '@umstack/react/diff-viewer'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -72,6 +73,7 @@ import { getLocale } from './i18n'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import type { ChatExampleState } from './chat-example'
+import { diffExample } from './diff-viewer-example-data'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -328,6 +330,18 @@ function ChatMessageDemo() {
         <button type="submit" className="chat-example-button" disabled={state.busy}>{text.send}</button>
         <button type="button" className="chat-example-button" onClick={() => chat.receive()}>{text.receive}</button>
       </form>
+    </div>
+  )
+}
+
+function DiffViewerDemo() {
+  const { name, oldText, newText, labels } = diffExample()
+  const [view, setView] = useState<DiffViewerView>('split')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <DiffViewer label={`React: ${name}`} oldText={oldText} newText={newText} labels={labels} view={view} onViewChange={setView} />
+      <output>view: {view}</output>
     </div>
   )
 }
@@ -1009,6 +1023,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'kanban': return <KanbanDemo />
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
+    case 'diff-viewer': return <DiffViewerDemo />
     case 'line-chart': return <LineChart {...enrollment} />
     case 'bar-chart': return <BarChart {...revenue} />
     case 'donut-chart': return <DonutChart {...workload} />

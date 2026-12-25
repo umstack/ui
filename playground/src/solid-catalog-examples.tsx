@@ -8,6 +8,7 @@ import { Banner } from '@umstack/solid/banner'
 import { Carousel, CarouselSlide } from '@umstack/solid/carousel'
 import { ChatMessage, ChatMessageList } from '@umstack/solid/chat-message'
 import { CopyButton } from '@umstack/solid/copy-button'
+import { DiffViewer, type DiffViewerView } from '@umstack/solid/diff-viewer'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -71,6 +72,7 @@ import { transferListExample } from './transfer-list-example'
 import { getLocale } from './i18n'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
+import { diffExample } from './diff-viewer-example-data'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -324,6 +326,18 @@ function ChatMessageDemo() {
         <button type="submit" class="chat-example-button" disabled={state().busy}>{text.send}</button>
         <button type="button" class="chat-example-button" onClick={() => chat.receive()}>{text.receive}</button>
       </form>
+    </div>
+  )
+}
+
+function DiffViewerDemo() {
+  const { name, oldText, newText, labels } = diffExample()
+  const [view, setView] = createSignal<DiffViewerView>('split')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
+      <DiffViewer label={`Solid: ${name}`} oldText={oldText} newText={newText} labels={labels} view={view()} onViewChange={next => setView(next)} />
+      <output>view: {view()}</output>
     </div>
   )
 }
@@ -999,6 +1013,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'command-palette'}><CommandPaletteDemo /></Match>
       <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
       <Match when={props.kind === 'carousel'}><CarouselDemo /></Match>
+      <Match when={props.kind === 'diff-viewer'}><DiffViewerDemo /></Match>
       <Match when={props.kind === 'line-chart'}><LineChart {...enrollment} /></Match>
       <Match when={props.kind === 'bar-chart'}><BarChart {...revenue} /></Match>
       <Match when={props.kind === 'donut-chart'}><DonutChart {...workload} /></Match>
