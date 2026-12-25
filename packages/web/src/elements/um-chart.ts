@@ -1,19 +1,42 @@
-import { ChartController, barChartView, calendarHeatmapView, donutChartView, heatmapView, initialChartState, lineChartView, sparklineView } from '@umstack/core'
+import {
+  ChartController,
+  areaChartView,
+  barChartView,
+  calendarHeatmapView,
+  comboChartView,
+  donutChartView,
+  heatmapView,
+  initialChartState,
+  lineChartView,
+  smallMultiplesView,
+  sparklineView,
+} from '@umstack/core'
 import type {
+  AreaChartOptions,
+  BarChartLayout,
+  BarChartOptions,
   CalendarHeatmapItem,
   CalendarHeatmapOptions,
+  ChartAxis,
   ChartColor,
+  ChartComparison,
   ChartKey,
   ChartLabels,
   ChartMark,
+  ChartMarkedRange,
   ChartOptions,
   ChartPoint,
   ChartSeries,
   ChartState,
   ChartTable,
+  ChartTargetLine,
   ChartValue,
   ChartView,
+  ComboChartOptions,
+  ComboChartSeries,
   DonutChartItem,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
 } from '@umstack/core'
 import { setAttr } from './dom.js'
 import '@umstack/core/css/chart'
@@ -38,29 +61,83 @@ const markPaths = (marks: ChartMark[]) => marks.map(({ kind, color, d, fill: pai
 const keySymbol = (marks: ChartMark[]) =>
   svg('svg', { class: 'chart-key', viewBox: '0 0 16 16', 'aria-hidden': 'true' }, ...markPaths(marks))
 
+/** Read an attribute holding a JSON value; anything malformed returns undefined. */
+function parseJson(raw: string | null): unknown {
+  if (raw === null) return undefined
+  try {
+    return JSON.parse(raw)
+  } catch { return undefined }
+}
+
 /** Read an attribute holding a JSON array; anything malformed is no data. */
 function parseArray(raw: string | null): unknown[] {
-  if (raw === null) return []
-  try {
-    const value: unknown = JSON.parse(raw)
-    return Array.isArray(value) ? value : []
-  } catch { return [] }
+  const value = parseJson(raw)
+  return Array.isArray(value) ? value : []
 }
 const parseRecords = (raw: string | null) =>
   parseArray(raw).filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
+const toRecords = (list: unknown): Record<string, unknown>[] =>
+  Array.isArray(list) ? list.filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null) : []
 /** Every entry keeps its place, so that a number such as a year does not shift the names after it. */
 const parseCategories = (raw: string | null) => parseArray(raw).map(item => String(item ?? ''))
 
 const color = (value: unknown) => value as ChartSeries['color']
-const parseSeries = (raw: string | null): ChartSeries[] => parseRecords(raw).map(item => ({
+const toSeries = (items: Record<string, unknown>[]): ComboChartSeries[] => items.map(item => ({
   name: String(item.name ?? ''),
-  values: Array.isArray(item.values) ? item.values : [],
+  values: Array.isArray(item.values) ? item.values as ChartValue[] : [],
   color: color(item.color),
+  ...(item.type === 'line' || item.type === 'bar' ? { type: item.type } : {}),
+  ...(item.axis === 'primary' || item.axis === 'secondary' ? { axis: item.axis } : {}),
 }))
+const parseSeries = (raw: string | null): ComboChartSeries[] => toSeries(parseRecords(raw))
 const parseItems = (raw: string | null): DonutChartItem[] => parseRecords(raw).map(item => ({
   label: String(item.label ?? ''),
   value: typeof item.value === 'number' ? item.value : null,
   color: color(item.color),
+}))
+/** `Number(null)` is 0, which would draw a line that nobody asked for. */
+const toNumber = (value: unknown) => (typeof value === 'number' ? value : NaN)
+const toTargets = (items: Record<string, unknown>[]): ChartTargetLine[] => items.map(item => ({
+  label: String(item.label ?? ''),
+  value: toNumber(item.value),
+  axis: item.axis === 'secondary' ? 'secondary' : 'primary' as ChartAxis,
+  color: color(item.color),
+}))
+const parseTargets = (raw: string | null): ChartTargetLine[] | undefined => {
+  if (raw === null) return undefined
+  return toTargets(parseRecords(raw))
+}
+const toRanges = (items: Record<string, unknown>[]): ChartMarkedRange[] => items.map(item => ({
+  label: String(item.label ?? ''),
+  from: toNumber(item.from),
+  to: toNumber(item.to),
+  axis: item.axis === 'secondary' ? 'secondary' : 'primary' as ChartAxis,
+  color: color(item.color),
+}))
+const parseRanges = (raw: string | null): ChartMarkedRange[] | undefined => {
+  if (raw === null) return undefined
+  return toRanges(parseRecords(raw))
+}
+const toComparison = (raw: unknown): ChartComparison | undefined => {
+  if (typeof raw !== 'object' || raw === null) return undefined
+  const record = raw as Record<string, unknown>
+  const series = toSeries(toRecords(record.series))
+  if (!series.length) return undefined
+  return {
+    label: typeof record.label === 'string' ? record.label : undefined,
+    series,
+    categories: Array.isArray(record.categories) ? record.categories.map(item => String(item ?? '')) : undefined,
+  }
+}
+const parseComparison = (raw: string | null): ChartComparison | undefined => toComparison(parseJson(raw))
+const parsePanels = (raw: string | null): SmallMultiplesPanel[] => parseRecords(raw).map(item => ({
+  key: typeof item.key === 'string' ? item.key : undefined,
+  label: String(item.label ?? ''),
+  description: typeof item.description === 'string' ? item.description : undefined,
+  series: toSeries(toRecords(item.series)),
+  targets: item.targets !== undefined ? toTargets(toRecords(item.targets)) : undefined,
+  ranges: item.ranges !== undefined ? toRanges(toRecords(item.ranges)) : undefined,
+  comparison: toComparison(item.comparison),
 }))
 
 const parseValues = (raw: string | null) => parseArray(raw) as ChartValue[]
@@ -102,19 +179,20 @@ class DataTable {
   }
 }
 
-/**
- * Shared element: static structure is redrawn when options or size change, while the range input
- * and the table disclosure stay in place so focus and the open state survive.
- */
-abstract class UmChartBase extends HTMLElement {
-  private readonly chartId = `wc-${++nextChartId}`
+function buildLegend(items: ChartKey[]): HTMLElement {
+  return html('ul', { class: 'chart-legend', role: 'list' }, ...items.map(({ label, value, marks }) =>
+    html('li', { class: 'chart-legend-item' }, keySymbol(marks), html('span', { class: 'chart-legend-label' }, label),
+      ...(value === undefined ? [] : [' ', html('span', { class: 'chart-legend-value' }, value)]))))
+}
+
+/** Manages one rendered `.chart` figure and its `ChartController`. Reused by single charts and `UmSmallMultiples`. */
+class ChartFigure {
+  readonly root: HTMLElement
+  private readonly chartId: string
   private state: ChartState = initialChartState
   private controller: ChartController | undefined
   private view: ChartView | undefined
-  private root: HTMLElement | undefined
-  private customLabels: Partial<ChartLabels> | undefined
-  private customFormat: ((value: number) => string) | undefined
-  private queued = false
+  private createFn: (id: string, width?: number) => ChartView
 
   private readonly caption = html('figcaption', { class: 'chart-caption' })
   private readonly plot = html('div', { class: 'chart-plot', dir: 'ltr' })
@@ -129,21 +207,15 @@ abstract class UmChartBase extends HTMLElement {
   private readonly data = new DataTable()
   private legend: HTMLElement | undefined
 
-  protected abstract createView(id: string, width?: number): ChartView
+  constructor(create: (id: string, width?: number) => ChartView) {
+    this.chartId = `wc-${++nextChartId}`
+    this.createFn = create
+    this.image.append(this.behind, this.drawing, this.above, this.axis)
+    this.plot.append(this.image, this.cursor)
+    this.root = html('figure', { class: 'chart' }, this.caption, this.plot)
+  }
 
-  /** Overrides for the strings a chart adds on its own. */
-  get labels() { return this.customLabels }
-  set labels(value: Partial<ChartLabels> | undefined) { this.customLabels = value; this.invalidate() }
-  get formatValue() { return this.customFormat }
-  set formatValue(value: ((value: number) => string) | undefined) { this.customFormat = value; this.invalidate() }
-
-  connectedCallback() {
-    if (!this.root) {
-      this.image.append(this.behind, this.drawing, this.above, this.axis)
-      this.plot.append(this.image, this.cursor)
-      this.root = html('figure', { class: 'chart' }, this.caption, this.plot)
-      this.append(this.root)
-    }
+  connect() {
     this.draw()
     this.controller = new ChartController(this.root, () => this.view!, state => {
       const resized = state.width !== this.state.width
@@ -153,45 +225,25 @@ abstract class UmChartBase extends HTMLElement {
     })
   }
 
-  disconnectedCallback() {
+  disconnect() {
     this.controller?.dispose()
     this.controller = undefined
-    // A reconnected chart starts with a new controller and measurement.
     this.state = initialChartState
   }
 
-  attributeChangedCallback() { this.invalidate() }
-
-  /** Redraw once after a group of attribute and property changes. */
-  protected invalidate() {
-    if (this.queued || !this.controller) return
-    this.queued = true
-    queueMicrotask(() => {
-      this.queued = false
-      if (this.controller) this.draw()
-    })
+  /** Show another view. A figure that left the page starts anew here, as it does in a new element. */
+  update(create: (id: string, width?: number) => ChartView) {
+    this.createFn = create
+    if (this.controller) this.draw()
+    else this.connect()
   }
 
-  protected baseOptions(): ChartOptions {
-    return {
-      label: this.getAttribute('label') ?? '',
-      description: this.getAttribute('description') ?? undefined,
-      hideLabel: this.hasAttribute('hide-label'),
-      locale: this.getAttribute('locale') ?? undefined,
-      labels: this.customLabels,
-      formatValue: this.customFormat,
-    }
-  }
-
-  protected numberAttribute(name: string) { return numberFrom(this, name) }
-
-  private draw() {
-    const root = this.root!
-    const view = this.createView(this.chartId, this.state.width)
+  draw() {
+    const view = this.createFn(this.chartId, this.state.width)
     this.view = view
-    root.dataset.type = view.type
-    setAttr(root, 'aria-labelledby', view.titleId)
-    setAttr(root, 'aria-describedby', view.description ? view.descriptionId : null)
+    this.root.dataset.type = view.type
+    setAttr(this.root, 'aria-labelledby', view.titleId)
+    setAttr(this.root, 'aria-describedby', view.description ? view.descriptionId : null)
 
     setAttr(this.caption, 'data-hidden', view.hideLabel ? '' : null)
     this.caption.replaceChildren(
@@ -209,8 +261,8 @@ abstract class UmChartBase extends HTMLElement {
       ...view.grid.map(({ d, baseline }) => svg('path', { class: 'chart-grid', 'data-baseline': baseline ? '' : undefined, d })),
       ...markPaths(view.marks),
     )
-    this.axis.replaceChildren(...view.axis.map(({ x, y, text, anchor }) => {
-      const label = svg('text', { class: 'chart-axis', x, y, 'text-anchor': anchor })
+    this.axis.replaceChildren(...view.axis.map(({ x, y, text, anchor, role }) => {
+      const label = svg('text', { class: 'chart-axis', x, y, 'text-anchor': anchor, 'data-role': role })
       label.textContent = text
       return label
     }))
@@ -219,22 +271,16 @@ abstract class UmChartBase extends HTMLElement {
     setAttr(this.cursor, 'tabindex', view.count > 0 ? null : '-1')
     setAttr(this.cursor, 'aria-label', view.exploreLabel)
 
-    this.drawLegend(view.legend)
-    this.data.draw(root, view.tableLabel, view.table)
+    this.legend?.remove()
+    this.legend = undefined
+    if (view.legend.length) {
+      this.legend = buildLegend(view.legend)
+      this.plot.after(this.legend)
+    }
+    this.data.draw(this.root, view.tableLabel, view.table)
     this.showPoint()
   }
 
-  private drawLegend(items: ChartKey[]) {
-    this.legend?.remove()
-    this.legend = undefined
-    if (!items.length) return
-    this.legend = html('ul', { class: 'chart-legend', role: 'list' }, ...items.map(({ label, value, marks }) =>
-      html('li', { class: 'chart-legend-item' }, keySymbol(marks), html('span', { class: 'chart-legend-label' }, label),
-        ...(value === undefined ? [] : [' ', html('span', { class: 'chart-legend-value' }, value)]))))
-    this.plot.after(this.legend)
-  }
-
-  /** Update what depends on the explored point only. */
   private showPoint() {
     const view = this.view!
     const point = view.point(this.state.index)
@@ -268,22 +314,105 @@ abstract class UmChartBase extends HTMLElement {
   }
 }
 
+/**
+ * Shared element: static structure is redrawn when options or size change, while the range input
+ * and the table disclosure stay in place so focus and the open state survive.
+ */
+abstract class UmChartBase extends HTMLElement {
+  private figure: ChartFigure | undefined
+  private customLabels: Partial<ChartLabels> | undefined
+  private customFormat: ((value: number) => string) | undefined
+  private connected = false
+  private queued = false
+
+  protected abstract createView(id: string, width?: number): ChartView
+
+  /** Overrides for the strings a chart adds on its own. */
+  get labels() { return this.customLabels }
+  set labels(value: Partial<ChartLabels> | undefined) { this.customLabels = value; this.invalidate() }
+  get formatValue() { return this.customFormat }
+  set formatValue(value: ((value: number) => string) | undefined) { this.customFormat = value; this.invalidate() }
+
+  connectedCallback() {
+    if (!this.figure) {
+      this.figure = new ChartFigure((id, width) => this.createView(id, width))
+      this.append(this.figure.root)
+    }
+    this.connected = true
+    this.figure.connect()
+  }
+
+  disconnectedCallback() {
+    this.connected = false
+    this.figure?.disconnect()
+  }
+
+  attributeChangedCallback() { this.invalidate() }
+
+  /** Redraw once after a group of attribute and property changes. */
+  protected invalidate() {
+    if (this.queued || !this.connected) return
+    this.queued = true
+    queueMicrotask(() => {
+      this.queued = false
+      if (this.connected) this.figure?.draw()
+    })
+  }
+
+  protected baseOptions(): ChartOptions {
+    return {
+      label: this.getAttribute('label') ?? '',
+      description: this.getAttribute('description') ?? undefined,
+      hideLabel: this.hasAttribute('hide-label'),
+      locale: this.getAttribute('locale') ?? undefined,
+      labels: this.customLabels,
+      formatValue: this.customFormat,
+    }
+  }
+
+  protected numberAttribute(name: string) { return numberFrom(this, name) }
+}
+
 const baseAttributes = ['label', 'description', 'hide-label', 'locale']
+const cartesianAttributes = [
+  ...baseAttributes, 'categories', 'series', 'height', 'zero-baseline',
+  'min', 'max', 'targets', 'ranges', 'comparison', 'hide-legend',
+]
 
 abstract class UmCartesianChart extends UmChartBase {
-  static observedAttributes = [...baseAttributes, 'categories', 'series', 'height', 'zero-baseline']
+  static observedAttributes = [...cartesianAttributes, 'layout', 'stacked']
 
   private categoryList: readonly string[] | undefined
-  private seriesList: readonly ChartSeries[] | undefined
+  private seriesList: readonly ComboChartSeries[] | undefined
+  private targetList: readonly ChartTargetLine[] | undefined
+  private rangeList: readonly ChartMarkedRange[] | undefined
+  private comparisonValue: ChartComparison | undefined
 
   /** Properties take precedence over the JSON attributes; `undefined` returns to the attribute. */
   get categories(): readonly string[] { return this.categoryList ?? parseCategories(this.getAttribute('categories')) }
   set categories(value: readonly string[] | undefined) { this.categoryList = value; this.invalidate() }
-  get series(): readonly ChartSeries[] { return this.seriesList ?? parseSeries(this.getAttribute('series')) }
-  set series(value: readonly ChartSeries[] | undefined) { this.seriesList = value; this.invalidate() }
+  get series(): readonly ComboChartSeries[] { return this.seriesList ?? parseSeries(this.getAttribute('series')) }
+  set series(value: readonly ComboChartSeries[] | undefined) { this.seriesList = value; this.invalidate() }
+  get targets(): readonly ChartTargetLine[] | undefined { return this.targetList ?? parseTargets(this.getAttribute('targets')) }
+  set targets(value: readonly ChartTargetLine[] | undefined) { this.targetList = value; this.invalidate() }
+  get ranges(): readonly ChartMarkedRange[] | undefined { return this.rangeList ?? parseRanges(this.getAttribute('ranges')) }
+  set ranges(value: readonly ChartMarkedRange[] | undefined) { this.rangeList = value; this.invalidate() }
+  get comparison(): ChartComparison | undefined { return this.comparisonValue ?? parseComparison(this.getAttribute('comparison')) }
+  set comparison(value: ChartComparison | undefined) { this.comparisonValue = value; this.invalidate() }
 
   protected cartesianOptions() {
-    return { ...this.baseOptions(), categories: this.categories, series: this.series, height: this.numberAttribute('height') }
+    return {
+      ...this.baseOptions(),
+      categories: this.categories,
+      series: this.series,
+      height: this.numberAttribute('height'),
+      min: this.numberAttribute('min'),
+      max: this.numberAttribute('max'),
+      targets: this.targets,
+      ranges: this.ranges,
+      comparison: this.comparison,
+      hideLegend: this.hasAttribute('hide-legend'),
+    }
   }
 }
 
@@ -294,9 +423,200 @@ export class UmLineChart extends UmCartesianChart {
   }
 }
 
-/** Grouped columns that compare series per category. */
+/** Grouped, stacked, or 100%-stacked columns that compare series per category. */
 export class UmBarChart extends UmCartesianChart {
-  protected override createView(id: string, width?: number) { return barChartView(this.cartesianOptions(), id, width) }
+  protected override createView(id: string, width?: number) {
+    const raw = this.getAttribute('layout')
+    const layout: BarChartLayout | undefined = raw === 'stacked' || raw === 'percent' || raw === 'grouped' ? raw : undefined
+    return barChartView({ ...this.cartesianOptions(), layout } as BarChartOptions, id, width)
+  }
+}
+
+/** Single or stacked areas over ordered categories. */
+export class UmAreaChart extends UmCartesianChart {
+  protected override createView(id: string, width?: number) {
+    return areaChartView({
+      ...this.cartesianOptions(),
+      stacked: this.hasAttribute('stacked'),
+      zeroBaseline: this.getAttribute('zero-baseline') !== 'false',
+    } as AreaChartOptions, id, width)
+  }
+}
+
+/** Bars and lines in one chart, with one axis by default and an optional clearly labelled second axis. */
+export class UmComboChart extends UmCartesianChart {
+  static override observedAttributes = [
+    ...cartesianAttributes,
+    'bar-layout', 'primary-axis-label', 'secondary-axis-label',
+    'secondary-zero-baseline', 'secondary-min', 'secondary-max',
+  ]
+
+  private customSecondaryFormat: ((value: number) => string) | undefined
+
+  get formatSecondaryValue() { return this.customSecondaryFormat }
+  set formatSecondaryValue(value: ((value: number) => string) | undefined) { this.customSecondaryFormat = value; this.invalidate() }
+
+  protected override createView(id: string, width?: number) {
+    const barLayout = this.getAttribute('bar-layout') === 'stacked' ? 'stacked' : 'grouped'
+    return comboChartView({
+      ...this.cartesianOptions(),
+      barLayout,
+      zeroBaseline: this.getAttribute('zero-baseline') !== 'false',
+      secondaryZeroBaseline: this.getAttribute('secondary-zero-baseline') !== 'false',
+      primaryAxisLabel: this.getAttribute('primary-axis-label') ?? undefined,
+      secondaryAxisLabel: this.getAttribute('secondary-axis-label') ?? undefined,
+      formatSecondaryValue: this.customSecondaryFormat,
+      secondaryMin: this.numberAttribute('secondary-min'),
+      secondaryMax: this.numberAttribute('secondary-max'),
+    } as ComboChartOptions, id, width)
+  }
+}
+
+/** Several small charts sharing one value scale. */
+export class UmSmallMultiples extends HTMLElement {
+  static observedAttributes = [
+    ...baseAttributes, 'type', 'categories', 'panels', 'layout', 'stacked',
+    'zero-baseline', 'height', 'min-panel-width', 'min', 'max', 'targets', 'ranges',
+  ]
+
+  private readonly groupId = `wc-multi-${++nextChartId}`
+  private categoryList: readonly string[] | undefined
+  private panelList: readonly SmallMultiplesPanel[] | undefined
+  private targetList: readonly ChartTargetLine[] | undefined
+  private rangeList: readonly ChartMarkedRange[] | undefined
+  private customLabels: Partial<ChartLabels> | undefined
+  private customFormat: ((value: number) => string) | undefined
+  private connected = false
+  private queued = false
+
+  private readonly section = html('section', { class: 'chart-multiples' })
+  private readonly header = html('div', { class: 'chart-caption' })
+  private readonly grid = html('div', { class: 'chart-multiples-grid' })
+  private defs: SVGSVGElement | undefined
+  private legend: HTMLElement | undefined
+  private emptyEl: HTMLElement | undefined
+  private readonly mounted = new Map<string, ChartFigure>()
+
+  get categories(): readonly string[] { return this.categoryList ?? parseCategories(this.getAttribute('categories')) }
+  set categories(value: readonly string[] | undefined) { this.categoryList = value; this.invalidate() }
+  get panels(): readonly SmallMultiplesPanel[] { return this.panelList ?? parsePanels(this.getAttribute('panels')) }
+  set panels(value: readonly SmallMultiplesPanel[] | undefined) { this.panelList = value; this.invalidate() }
+  get targets(): readonly ChartTargetLine[] | undefined { return this.targetList ?? parseTargets(this.getAttribute('targets')) }
+  set targets(value: readonly ChartTargetLine[] | undefined) { this.targetList = value; this.invalidate() }
+  get ranges(): readonly ChartMarkedRange[] | undefined { return this.rangeList ?? parseRanges(this.getAttribute('ranges')) }
+  set ranges(value: readonly ChartMarkedRange[] | undefined) { this.rangeList = value; this.invalidate() }
+  get labels() { return this.customLabels }
+  set labels(value: Partial<ChartLabels> | undefined) { this.customLabels = value; this.invalidate() }
+  get formatValue() { return this.customFormat }
+  set formatValue(value: ((value: number) => string) | undefined) { this.customFormat = value; this.invalidate() }
+
+  connectedCallback() {
+    if (this.section.parentNode !== this) {
+      this.section.append(this.header, this.grid)
+      this.append(this.section)
+    }
+    this.connected = true
+    this.draw()
+  }
+
+  disconnectedCallback() {
+    this.connected = false
+    for (const panel of this.mounted.values()) panel.disconnect()
+  }
+
+  attributeChangedCallback() { this.invalidate() }
+
+  private invalidate() {
+    if (this.queued || !this.connected) return
+    this.queued = true
+    queueMicrotask(() => {
+      this.queued = false
+      if (this.connected) this.draw()
+    })
+  }
+
+  private draw() {
+    const rawType = this.getAttribute('type')
+    const rawLayout = this.getAttribute('layout')
+    const options: SmallMultiplesOptions = {
+      label: this.getAttribute('label') ?? '',
+      description: this.getAttribute('description') ?? undefined,
+      hideLabel: this.hasAttribute('hide-label'),
+      locale: this.getAttribute('locale') ?? undefined,
+      labels: this.customLabels,
+      formatValue: this.customFormat,
+      type: rawType === 'bar' || rawType === 'area' ? rawType : 'line',
+      categories: this.categories,
+      panels: this.panels,
+      layout: rawLayout === 'stacked' || rawLayout === 'percent' || rawLayout === 'grouped' ? rawLayout : undefined,
+      stacked: this.hasAttribute('stacked'),
+      zeroBaseline: this.getAttribute('zero-baseline') !== 'false',
+      height: numberFrom(this, 'height'),
+      minPanelWidth: numberFrom(this, 'min-panel-width'),
+      min: numberFrom(this, 'min'),
+      max: numberFrom(this, 'max'),
+      targets: this.targets,
+      ranges: this.ranges,
+    }
+    const view = smallMultiplesView(options, this.groupId)
+
+    setAttr(this.section, 'aria-labelledby', view.titleId)
+    setAttr(this.section, 'aria-describedby', view.description ? view.descriptionId : null)
+    setAttr(this.header, 'data-hidden', view.hideLabel ? '' : null)
+    this.header.replaceChildren(
+      html('span', { class: 'chart-title', id: view.titleId }, view.label),
+      ...(view.description ? [html('span', { class: 'chart-description', id: view.descriptionId }, view.description)] : []),
+    )
+
+    this.defs?.remove()
+    this.defs = undefined
+    if (view.patterns.length) {
+      this.defs = svg('svg', { class: 'chart-defs', 'aria-hidden': 'true' },
+        svg('defs', {}, ...view.patterns.map(({ id, size, d }) =>
+          svg('pattern', { id, width: size, height: size, patternUnits: 'userSpaceOnUse' }, svg('path', { class: 'chart-texture', d })))))
+      this.header.after(this.defs)
+    }
+
+    this.legend?.remove()
+    this.legend = undefined
+    if (view.legend.length) {
+      this.legend = buildLegend(view.legend)
+      ;(this.defs ?? this.header).after(this.legend)
+    }
+
+    this.emptyEl?.remove()
+    this.emptyEl = undefined
+    if (view.empty) {
+      for (const panel of this.mounted.values()) { panel.disconnect(); panel.root.remove() }
+      this.mounted.clear()
+      this.grid.remove()
+      this.emptyEl = html('p', { class: 'chart-multiples-empty' }, view.empty)
+      this.section.append(this.emptyEl)
+      return
+    }
+
+    this.grid.style.setProperty('--chart-panel-min', `${view.minPanelWidth}px`)
+    if (this.grid.parentNode !== this.section) this.section.append(this.grid)
+
+    const nextKeys = new Set(view.panels.map(panel => panel.key))
+    for (const [key, figure] of this.mounted) {
+      if (!nextKeys.has(key)) {
+        figure.disconnect()
+        figure.root.remove()
+        this.mounted.delete(key)
+      }
+    }
+
+    // Moving a chart in the page drops its focus, so only a panel in another place is inserted again.
+    let place = this.grid.firstElementChild
+    for (const panel of view.panels) {
+      const figure = this.mounted.get(panel.key) ?? new ChartFigure(panel.create)
+      this.mounted.set(panel.key, figure)
+      if (figure.root === place) place = place.nextElementSibling
+      else this.grid.insertBefore(figure.root, place)
+      figure.update(panel.create)
+    }
+  }
 }
 
 /** Shares of a total. */
