@@ -33,8 +33,8 @@ describe('brand theme generator and contrast audit', () => {
       expect(theme.audit.passes, `brand ${brand} failures: ${JSON.stringify(theme.audit.failures)}`).toBe(true)
       expect(theme.audit.failures).toEqual([])
       expect(theme.audit.minRatio, `brand ${brand}`).toBeGreaterThanOrEqual(4.5)
-      expect(theme.audit.light.length).toBe(auditedContrastPairs.length)
-      expect(theme.audit.dark.length).toBe(auditedContrastPairs.length)
+      expect(theme.audit.light.length).toBe(auditedContrastPairs().length)
+      expect(theme.audit.dark.length).toBe(auditedContrastPairs().length)
       // Light and dark define identical token key sets
       expect(Object.keys(theme.light).sort()).toEqual(Object.keys(theme.dark).sort())
     }

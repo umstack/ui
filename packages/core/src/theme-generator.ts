@@ -304,36 +304,41 @@ const colorFamilies = ['primary', 'secondary', 'success', 'warning', 'danger'] a
 /** `tint` lies over the background with this opacity, as in the flat variants. */
 export type AuditedContrastPair = readonly [foreground: string, background: string, tint?: readonly [token: string, opacity: number]]
 
-/** The complete set of text-on-background token pairs, and the focus ring on every surface, audited in every theme. */
-export const auditedContrastPairs: readonly AuditedContrastPair[] = [
-  ['foreground', 'background'],
-  ['content1-foreground', 'content1'],
-  ['content2-foreground', 'content2'],
-  ['content3-foreground', 'content3'],
-  ['content4-foreground', 'content4'],
-  ['default-foreground', 'default'],
-  ['danger-solid-foreground', 'danger-solid'],
-  ...['background', 'content1', 'content2', 'content3', 'content4'].map(surface => ['focus', surface] as const),
-  ...pageTokens.flatMap((surface): AuditedContrastPair[] => [
-    ['foreground-600', surface],
-    ['default-500', surface],
-    ['default-600', surface],
-    ['default-700', surface, ['default', 0.4]],
-  ]),
-  ...colorFamilies.flatMap((family): AuditedContrastPair[] => {
-    const label = `${family}-${family === 'success' || family === 'warning' ? 800 : 700}`
-    const flatLabel = family === 'danger' ? label : `${family}-800`
-    return [
-      [`${family}-foreground`, family],
-      [label, 'default-100'],
-      ...pageTokens.flatMap((surface): AuditedContrastPair[] => [
-        [family, surface],
-        [label, surface],
-        [flatLabel, surface, [family, 0.2]],
-      ]),
-    ]
-  }),
-]
+/**
+ * The complete set of text-on-background token pairs, and the focus ring on every surface, audited in
+ * every theme. A function, so an app that makes no theme does not ship the list.
+ */
+export function auditedContrastPairs(): readonly AuditedContrastPair[] {
+  return [
+    ['foreground', 'background'],
+    ['content1-foreground', 'content1'],
+    ['content2-foreground', 'content2'],
+    ['content3-foreground', 'content3'],
+    ['content4-foreground', 'content4'],
+    ['default-foreground', 'default'],
+    ['danger-solid-foreground', 'danger-solid'],
+    ...['background', 'content1', 'content2', 'content3', 'content4'].map(surface => ['focus', surface] as const),
+    ...pageTokens.flatMap((surface): AuditedContrastPair[] => [
+      ['foreground-600', surface],
+      ['default-500', surface],
+      ['default-600', surface],
+      ['default-700', surface, ['default', 0.4]],
+    ]),
+    ...colorFamilies.flatMap((family): AuditedContrastPair[] => {
+      const label = `${family}-${family === 'success' || family === 'warning' ? 800 : 700}`
+      const flatLabel = family === 'danger' ? label : `${family}-800`
+      return [
+        [`${family}-foreground`, family],
+        [label, 'default-100'],
+        ...pageTokens.flatMap((surface): AuditedContrastPair[] => [
+          [family, surface],
+          [label, surface],
+          [flatLabel, surface, [family, 0.2]],
+        ]),
+      ]
+    }),
+  ]
+}
 
 function resolveTokenColor(
   tokens: Readonly<Record<string, string>>,
@@ -360,11 +365,12 @@ export function auditThemeContrast(
 ): ThemeContrastAudit {
   const results: Record<'light' | 'dark', ContrastPairResult[]> = { light: [], dark: [] }
   const failures: ContrastPairResult[] = []
+  const pairs = auditedContrastPairs()
   let minRatio = Number.POSITIVE_INFINITY
 
   for (const scheme of ['light', 'dark'] as const) {
     const map = tokens[scheme]
-    for (const [foregroundToken, surfaceToken, tint] of auditedContrastPairs) {
+    for (const [foregroundToken, surfaceToken, tint] of pairs) {
       if (![foregroundToken, surfaceToken, tint?.[0] ?? surfaceToken].every(name => Object.hasOwn(map, name))) continue
       const foreground = resolveTokenColor(map, foregroundToken)
       const surface = resolveTokenColor(map, surfaceToken)
