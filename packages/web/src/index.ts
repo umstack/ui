@@ -150,6 +150,8 @@ export { UmKanban, moveKanbanCard } from './elements/um-kanban.js'
 export type { KanbanCardRenderer } from './elements/um-kanban.js'
 export type { KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove, KanbanMoveEvent } from '@umstack/core'
 export { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
+export { UmFileViewer } from './elements/um-file-viewer.js'
+export type { FileViewerError, FileViewerFile, FileViewerLabels, FileViewerRenderer, FileViewerSource } from './elements/um-file-viewer.js'
 export type {
   LayoutAlign,
   LayoutJustify,

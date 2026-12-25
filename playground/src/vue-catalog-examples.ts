@@ -7,6 +7,7 @@ import { Carousel, CarouselSlide } from '@umstack/vue/carousel'
 import { ChatMessage, ChatMessageList } from '@umstack/vue/chat-message'
 import { CopyButton } from '@umstack/vue/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/vue/diff-viewer'
+import { FileViewer } from '@umstack/vue/file-viewer'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -71,6 +72,7 @@ import { getLocale } from './i18n'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
+import { createSampleFiles } from './file-viewer-samples'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -244,6 +246,8 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const fabCount = ref(0)
   const slideIndex = ref(0)
   const diffView = ref<DiffViewerView>('split')
+  const fileIndex = ref(0)
+  const sampleFiles = kind === 'file-viewer' ? createSampleFiles() : []
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
@@ -486,6 +490,18 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             'onUpdate:view': (next: DiffViewerView) => { diffView.value = next },
           }),
           h('output', `view: ${diffView.value}`),
+        ])
+      }
+
+      if (kind === 'file-viewer') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
+          h(FileViewer, {
+            label: 'Vue course attachments',
+            files: sampleFiles,
+            index: fileIndex.value,
+            'onUpdate:index': (next: number) => { fileIndex.value = next },
+          }),
+          h('output', `Showing file ${fileIndex.value + 1}`),
         ])
       }
 

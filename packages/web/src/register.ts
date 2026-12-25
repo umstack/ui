@@ -184,6 +184,7 @@ import { UmLineChart, UmBarChart, UmDonutChart, UmHeatmap, UmCalendarHeatmap, Um
 import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
+import { UmFileViewer } from './elements/um-file-viewer.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -222,3 +223,4 @@ customElements.define('um-calendar-heatmap', UmCalendarHeatmap)
 customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
+customElements.define('um-file-viewer', UmFileViewer)

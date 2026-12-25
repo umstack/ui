@@ -279,3 +279,20 @@ export type {
   ChatMessageStatus,
   ChatMessageView,
 } from './chat-message.js'
+export { FileViewerController, fileViewerDownloadIcon, fileViewerKind } from './file-viewer.js'
+export type {
+  FileViewerAction,
+  FileViewerBinding,
+  FileViewerCleanup,
+  FileViewerError,
+  FileViewerFile,
+  FileViewerKind,
+  FileViewerLabels,
+  FileViewerOptions,
+  FileViewerRenderer,
+  FileViewerRendererFile,
+  FileViewerSource,
+  FileViewerStatus,
+  FileViewerTool,
+  FileViewerView,
+} from './file-viewer.js'

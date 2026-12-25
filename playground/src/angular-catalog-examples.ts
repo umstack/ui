@@ -15,6 +15,7 @@ import { UmCalendar } from '@umstack/angular/calendar'
 import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
 import { UmBarChart, UmCalendarHeatmap, UmDonutChart, UmHeatmap, UmLineChart, UmSparkline } from '@umstack/angular/chart'
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
+import { UmFileViewer } from '@umstack/angular/file-viewer'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -83,6 +84,7 @@ import { getLocale } from './i18n'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
+import { createSampleFiles } from './file-viewer-samples'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -399,6 +401,21 @@ Component({
     </div>
   `,
 })(DiffViewerHost)
+
+class FileViewerHost {
+  readonly files = createSampleFiles()
+  readonly index = signal(0)
+}
+Component({
+  standalone: true,
+  imports: [UmFileViewer],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%">
+      <um-file-viewer label="Angular course attachments" [files]="files" [index]="index()" (indexChange)="index.set($event)" />
+      <output>Showing file {{ index() + 1 }}</output>
+    </div>
+  `,
+})(FileViewerHost)
 
 class FloatingActionHost {
   readonly fabStageStyle = fabStageStyle
@@ -1180,6 +1197,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   heatmap: UmHeatmap,
   'calendar-heatmap': UmCalendarHeatmap,
   'chat-message': ChatMessageHost,
+  'file-viewer': FileViewerHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

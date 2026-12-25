@@ -70,6 +70,7 @@ application descriptions remain attached.
 | Chat | ChatMessageList, ChatMessage | List name, stable message keys, a `streaming` status that is removed when the answer is complete, and translated labels; see [Chat message](chat-message.md) |
 | Carousel | Carousel, CarouselSlide | Region name without the word "carousel", slide names, focus in off-screen slides, and a visible pause button for rotation; see [Carousel](carousel.md) |
 | DiffViewer | DiffViewer | Region and table name, signs and hidden words around changes, focus on fold and change buttons, and announced positions; see [Diff Viewer](diff-viewer.md) |
+| File viewer | FileViewer | Region and file names, image `alt`, focus on the pressed button at either end, focusable scroll area, and announced moves, failures, and downloads; see [FileViewer](file-viewer.md) |
 | Collections | Table, Listbox, Menu, Dropdown, TreeView and compound parts | Native table structure or collection roles, headers, names, disabled items |
 | Overlays | Modal, Drawer, AlertDialog, CommandPalette, ProductTour, FeatureHint, Popover, Tooltip and compound parts | Trigger relationships, titles, descriptions, existing focus restoration and dismissal |
 | Feedback | Alert, Toast, ToastRegion, Spinner, Progress, ProgressCircle, EmptyState, Stat | Meaningful status text; avoid repeated or redundant announcements |

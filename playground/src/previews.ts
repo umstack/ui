@@ -4,6 +4,7 @@ import { withDialogFrameworkPreview } from './framework-dialogs'
 import '@umstack/web'
 import { workflowPreview } from './workflow-example'
 import { copyButtonPreview, emptyStatePreview, navLinkPreview, searchInputPreview, statPreview, stepperPreview } from './umsystem-examples'
+import { fileViewerPreview } from './file-viewer-previews'
 import {
   aspectRatioPreview,
   bannerPreview,
@@ -166,6 +167,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'feature-hint': withCatalogPreview(featureHintPreview, 'feature-hint'),
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
+  'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
 }
 
 let activeCleanup: (() => void) | undefined

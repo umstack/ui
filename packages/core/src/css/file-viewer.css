@@ -1,0 +1,192 @@
+@layer components {
+  um-file-viewer { display: block; }
+
+  .file-viewer {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-large);
+    background: var(--um-content1);
+    color: var(--um-content1-foreground);
+    font-size: var(--um-font-size-small);
+
+    & [hidden] { display: none; }
+    & p { margin: 0; }
+  }
+
+  /* ── Header ──────────────────────────────── */
+
+  .file-viewer-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-block-end: 1px solid var(--um-divider);
+  }
+  .file-viewer-title {
+    display: grid;
+    flex: 1 1 10rem;
+    min-inline-size: 0;
+  }
+  .file-viewer-name { font-weight: 500; overflow-wrap: anywhere; }
+  .file-viewer-meta {
+    color: var(--um-foreground-600);
+    font-size: var(--um-font-size-tiny);
+    font-variant-numeric: tabular-nums;
+
+    &:empty { display: none; }
+  }
+  .file-viewer-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem;
+    max-inline-size: 100%;
+  }
+
+  .file-viewer-tool, .file-viewer-retry {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: 2.25rem;
+    block-size: 2.25rem;
+    margin: 0;
+    padding: 0 0.375rem;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--um-transition-duration) var(--um-transition-easing);
+
+    &:hover:not([aria-disabled="true"]) { background: var(--um-default-200); }
+    &[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+    & svg { inline-size: 1.25rem; block-size: 1.25rem; }
+  }
+  /* Room for "800%", so the buttons do not move while zooming. */
+  .file-viewer-tool[data-file-action="zoom-reset"] { min-inline-size: 3.75rem; }
+  .file-viewer-tool:is([data-file-action="previous"], [data-file-action="next"]):dir(rtl) svg { transform: scaleX(-1); }
+
+  /* ── Stage ───────────────────────────────── */
+
+  .file-viewer-body {
+    position: relative;
+    block-size: var(--file-viewer-block-size, 32rem);
+    min-block-size: 12rem;
+    background: var(--um-default-50);
+  }
+  .file-viewer-stage {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: auto;
+
+    /* The rounded frame would cut off an outer ring. */
+    &:focus-visible { outline-offset: -2px; }
+    &[data-kind="image"] { display: grid; place-content: safe center; }
+    &[data-movable] { cursor: grab; }
+    &[data-dragging] { cursor: grabbing; user-select: none; }
+  }
+
+  .file-viewer-canvas { position: relative; }
+  .file-viewer-image {
+    position: absolute;
+    inset-block-start: 50%;
+    left: 50%;
+    max-inline-size: none;
+    max-block-size: none;
+  }
+  .file-viewer-pdf {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+  }
+  .file-viewer-custom { min-block-size: 100%; }
+  .file-viewer-text {
+    box-sizing: border-box;
+    min-block-size: 100%;
+    margin: 0;
+    padding: 1rem;
+    color: var(--um-foreground);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--um-font-size-small);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+  }
+
+  /* ── Messages ────────────────────────────── */
+
+  .file-viewer-message {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 1.5rem;
+    overflow: auto;
+    /* Covers content that is still being drawn. The stage underneath stays focusable. */
+    background: var(--um-default-50);
+    text-align: center;
+    color: var(--um-foreground-600);
+
+    & > p { max-inline-size: 28rem; }
+  }
+  .file-viewer[data-status="loading"] .file-viewer-message::before {
+    content: "";
+    box-sizing: border-box;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border: 3px solid var(--um-primary);
+    border-block-start-color: transparent;
+    border-radius: 50%;
+    animation: var(--um-animation-spinner-linear);
+  }
+  .file-viewer[data-status="error"] .file-viewer-message { color: var(--um-danger-700); }
+  .file-viewer-retry {
+    padding-inline: 1rem;
+    background: var(--um-default-100);
+    color: var(--um-foreground);
+  }
+
+  .file-viewer-notice {
+    padding: 0.5rem 0.75rem;
+    border-block-start: 1px solid var(--um-divider);
+    color: var(--um-foreground-600);
+    font-size: var(--um-font-size-tiny);
+  }
+  .file-viewer .file-viewer-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .file-viewer-tool, .file-viewer-retry { min-inline-size: 2.75rem; block-size: 2.75rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .file-viewer-tool, .file-viewer-retry { transition: none; }
+  }
+  @media (forced-colors: active) {
+    .file-viewer-tool, .file-viewer-retry { border: 1px solid ButtonText; }
+  }
+}

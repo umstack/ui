@@ -350,6 +350,10 @@
     "./diff-viewer": {
       "types": "./dist/elements/um-diff-viewer.d.ts",
       "import": "./dist/elements/um-diff-viewer.js"
+    },
+    "./file-viewer": {
+      "types": "./dist/elements/um-file-viewer.d.ts",
+      "import": "./dist/elements/um-file-viewer.js"
     }
   },
   "sideEffects": [

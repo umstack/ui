@@ -396,4 +396,14 @@ export const examples = [
     notes: 'oldText and newText are plain strings; separate lines with a newline character. Text is never parsed as HTML. Changed lines carry a sign and hidden words for screen readers, and changed words are struck through or underlined, so color is never the only signal. Unchanged lines beyond context (3) fold behind a button. Omit view to let the viewer choose: one column below 640 pixels, side by side above. Each text may have up to 1,000,000 characters; above maxLength nothing is compared, a message explains the limit, and onCompare reports status "too-long". Texts are compared in short steps and at most 300 rows are in the page at a time. Translate every string through labels; its count functions handle plural forms. Set textLang when the texts are in another language than the labels. Set --diff-viewer-max-block-size and --diff-viewer-font-family to change the height and font.',
     markup: `<DiffViewer label="Changes in the course rules" oldText="Lectures start at 9:00 in room 214." newText="Lectures start at 9:30 in room 214."></DiffViewer>`,
   },
+  {
+    components: ['file-viewer'],
+    notes: 'Pass URLs, File objects, or { src, name, type, alt, encoding } in files. Keep the same File objects between renders, because a new one loads again. URLs other than images are requested with fetch, so another origin must allow it; use fetchFile to add an authorization header. The browser shows PDF files; use renderers to plug in a PDF engine or another format. HTML and other markup is always shown as text. Give images an alt text. Set the height with --file-viewer-block-size, and translate every name through labels.',
+    markup: `<FileViewer label="Attachments"
+  files={['/files/course-plan.pdf', { src: '/files/campus-map.png', alt: 'Campus map' }]}></FileViewer>`,
+    variants: {
+      web: `<FileViewer label="Attachments"
+  files='["/files/course-plan.pdf", {"src":"/files/campus-map.png","alt":"Campus map"}]'></FileViewer>`,
+    },
+  },
 ]

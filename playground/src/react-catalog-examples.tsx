@@ -9,6 +9,7 @@ import { Carousel, CarouselSlide } from '@umstack/react/carousel'
 import { ChatMessage, ChatMessageList } from '@umstack/react/chat-message'
 import { CopyButton } from '@umstack/react/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/react/diff-viewer'
+import { FileViewer } from '@umstack/react/file-viewer'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -74,6 +75,7 @@ import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import type { ChatExampleState } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
+import { createSampleFiles } from './file-viewer-samples'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -342,6 +344,18 @@ function DiffViewerDemo() {
     <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
       <DiffViewer label={`React: ${name}`} oldText={oldText} newText={newText} labels={labels} view={view} onViewChange={setView} />
       <output>view: {view}</output>
+    </div>
+  )
+}
+
+function FileViewerDemo() {
+  const [files] = useState(createSampleFiles)
+  const [index, setIndex] = useState(0)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <FileViewer label="React course attachments" files={files} index={index} onIndexChange={setIndex} />
+      <output>Showing file {index + 1}</output>
     </div>
   )
 }
@@ -1033,6 +1047,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'heatmap': return <Heatmap {...roomLoad} />
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
     case 'chat-message': return <ChatMessageDemo />
+    case 'file-viewer': return <FileViewerDemo />
   }
 }
 

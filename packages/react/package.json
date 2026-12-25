@@ -335,6 +335,10 @@
       "types": "./dist/diff-viewer.d.ts",
       "import": "./dist/diff-viewer.js"
     },
+    "./file-viewer": {
+      "types": "./dist/file-viewer.d.ts",
+      "import": "./dist/file-viewer.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

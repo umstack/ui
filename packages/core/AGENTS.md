@@ -47,6 +47,8 @@ the Web Components and framework adapters.
   focus, and end events.
 - `src/chat-message.ts`: message view model with safe source links, and the message list
   controller that owns scroll position, unseen count, and announcements.
+- `src/file-viewer.ts`: FileViewer loading, safe object URLs, stage content, and
+  render model. Treat file bytes, names, and types as untrusted.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

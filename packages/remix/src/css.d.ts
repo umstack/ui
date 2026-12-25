@@ -79,3 +79,4 @@ declare module '@umstack/core/css/chart' {}
 declare module '@umstack/core/css/product-tour' {}
 declare module '@umstack/core/css/kanban' {}
 declare module '@umstack/core/css/chat-message' {}
+declare module '@umstack/core/css/file-viewer' {}

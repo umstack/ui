@@ -494,6 +494,12 @@
       "loads": [
         "css/diff-viewer"
       ]
+    },
+    "file-viewer": {
+      "size": 7135,
+      "loads": [
+        "css/file-viewer"
+      ]
     }
   },
   "@umstack/core": {
@@ -751,6 +757,9 @@
     },
     "css/diff-viewer": {
       "size": 1422
+    },
+    "css/file-viewer": {
+      "size": 1159
     }
   },
   "@umstack/react": {
@@ -1244,6 +1253,12 @@
       "size": 6813,
       "loads": [
         "css/diff-viewer"
+      ]
+    },
+    "file-viewer": {
+      "size": 6493,
+      "loads": [
+        "css/file-viewer"
       ]
     }
   },
@@ -1742,6 +1757,12 @@
       "loads": [
         "css/diff-viewer"
       ]
+    },
+    "file-viewer": {
+      "size": 6336,
+      "loads": [
+        "css/file-viewer"
+      ]
     }
   },
   "@umstack/solid": {
@@ -2233,6 +2254,12 @@
       "loads": [
         "css/diff-viewer"
       ]
+    },
+    "file-viewer": {
+      "size": 6870,
+      "loads": [
+        "css/file-viewer"
+      ]
     }
   },
   "@umstack/svelte": {
@@ -2722,6 +2749,12 @@
       "size": 6850,
       "loads": [
         "css/diff-viewer"
+      ]
+    },
+    "file-viewer": {
+      "size": 6880,
+      "loads": [
+        "css/file-viewer"
       ]
     }
   },
@@ -3216,6 +3249,12 @@
       "size": 6780,
       "loads": [
         "css/diff-viewer"
+      ]
+    },
+    "file-viewer": {
+      "size": 6678,
+      "loads": [
+        "css/file-viewer"
       ]
     }
   },
@@ -3718,6 +3757,12 @@
       "size": 7140,
       "loads": [
         "css/diff-viewer"
+      ]
+    },
+    "file-viewer": {
+      "size": 7174,
+      "loads": [
+        "css/file-viewer"
       ]
     }
   }

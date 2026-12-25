@@ -88,6 +88,7 @@ Names present only in Umstack relative to that local reference:
 - `kanban` (exported by all seven adapters; [contract](components/kanban.md))
 - `chat-message` (exported by all seven adapters, not part of HeroUI; [contract](components/chat-message.md))
 - `diff-viewer` (exported by all seven adapters; [contract](components/diff-viewer.md))
+- `file-viewer` (exported by all seven adapters; [contract](components/file-viewer.md)); HeroUI has no counterpart
 - `progress-circle`
 - `signature-pad`
 - `textarea`

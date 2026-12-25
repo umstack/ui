@@ -5,6 +5,7 @@
   import { Banner } from '@umstack/svelte/banner'
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
   import { DiffViewer, type DiffViewerView } from '@umstack/svelte/diff-viewer'
+  import { FileViewer } from '@umstack/svelte/file-viewer'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeSelect } from '@umstack/svelte/tree-select'
@@ -69,6 +70,7 @@
   import { getLocale } from './i18n'
   import { moneyExample } from './money-example'
   import { diffExample } from './diff-viewer-example-data'
+  import { createSampleFiles } from './file-viewer-samples'
 
   let { kind }: { kind: CatalogKind } = $props()
 
@@ -89,6 +91,8 @@
   let slideIndex = $state(0)
   let diffView: DiffViewerView = $state('split')
   const diff = diffExample()
+  let fileIndex = $state(0)
+  const sampleFiles = createSampleFiles()
   let activeNav = $state('Courses')
   let calendarValue = $state(calendarRange.defaultValue)
   let accent = $state(defaultAccent)
@@ -336,6 +340,11 @@
       onViewChange={(next) => { diffView = next }}
     />
     <output>view: {diffView}</output>
+  </div>
+{:else if kind === 'file-viewer'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%">
+    <FileViewer label="Svelte course attachments" files={sampleFiles} index={fileIndex} onIndexChange={(next) => { fileIndex = next }} />
+    <output>Showing file {fileIndex + 1}</output>
   </div>
 {:else if kind === 'floating-action'}
   <div style="display:grid;gap:0.75rem">

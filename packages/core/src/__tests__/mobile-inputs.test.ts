@@ -24,7 +24,7 @@ const coarse = (name: string) => {
 }
 
 describe('mobile form and picker CSS contracts', () => {
-  it.each(['button', 'toggle-button', 'input', 'textarea', 'number-input', 'money-field', 'search-input', 'input-otp', 'select', 'autocomplete', 'calendar', 'date-input', 'date-picker', 'color-picker', 'signature-pad', 'phone-field', 'checkbox', 'radio', 'switch', 'slider', 'upload', 'transfer-list', 'tree-select'])(
+  it.each(['button', 'toggle-button', 'input', 'textarea', 'number-input', 'money-field', 'search-input', 'input-otp', 'select', 'autocomplete', 'calendar', 'date-input', 'date-picker', 'color-picker', 'signature-pad', 'phone-field', 'checkbox', 'radio', 'switch', 'slider', 'upload', 'transfer-list', 'tree-select', 'file-viewer'])(
     '%s keeps its touch rules in the component layer', name => {
       expect(coarse(name)).toContain('2.75rem')
     },

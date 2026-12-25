@@ -9,6 +9,7 @@ import { Carousel, CarouselSlide } from '@umstack/solid/carousel'
 import { ChatMessage, ChatMessageList } from '@umstack/solid/chat-message'
 import { CopyButton } from '@umstack/solid/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/solid/diff-viewer'
+import { FileViewer } from '@umstack/solid/file-viewer'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -73,6 +74,7 @@ import { getLocale } from './i18n'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
+import { createSampleFiles } from './file-viewer-samples'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -338,6 +340,18 @@ function DiffViewerDemo() {
     <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
       <DiffViewer label={`Solid: ${name}`} oldText={oldText} newText={newText} labels={labels} view={view()} onViewChange={next => setView(next)} />
       <output>view: {view()}</output>
+    </div>
+  )
+}
+
+function FileViewerDemo() {
+  const files = createSampleFiles()
+  const [index, setIndex] = createSignal(0)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
+      <FileViewer label="Solid course attachments" files={files} index={index()} onIndexChange={next => setIndex(next)} />
+      <output>Showing file {index() + 1}</output>
     </div>
   )
 }
@@ -1023,6 +1037,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'heatmap'}><Heatmap {...roomLoad} /></Match>
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
+      <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
     </Switch>
   )
 }

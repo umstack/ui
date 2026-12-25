@@ -1391,6 +1391,31 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // <um-calendar-heatmap label="Library visits" year="2026" first-day-of-week="mon"
 //   items='[{"date":"2026-01-12","value":84},{"date":"2026-01-13","value":0}]'></um-calendar-heatmap>`,
   },
+  {
+    name: 'FileViewer',
+    slug: 'file-viewer',
+    category: 'Data Display',
+    description: 'Shows a PDF, an image, or plain text from a URL or a File, with zoom, rotation, download, and moving between files.',
+    status: 'stable',
+    props: [
+      { name: 'files', type: '(string | File | Blob | FileViewerFile)[]', description: 'Property for File objects, or a JSON attribute with URLs. An object adds name, type, alt and encoding.' },
+      { name: 'src / name / type / alt / encoding', type: 'string', description: 'One file by URL, as attributes. Web only; framework adapters use files.' },
+      { name: 'index', type: 'number', default: '0', description: 'Current file, counted from 0. Framework adapters: controlled index, or defaultIndex.' },
+      { name: 'label', type: 'string', default: "'File viewer'", description: 'Accessible name of the region.' },
+      { name: 'hide-download', type: 'boolean', default: 'false', description: 'Remove the download link. Framework adapters: hideDownload.' },
+      { name: 'max-text-size', type: 'number', default: '1048576', description: 'Bytes of a text file to show. A longer file is cut and says so. Framework adapters: maxTextSize.' },
+      { name: 'fetchFile', type: '(url, { signal }) => Promise<Response>', description: 'Property only. Requests URLs your way, for example with an authorization header.' },
+      { name: 'renderers', type: 'FileViewerRenderer[]', description: 'Property only. Replaces the built-in display for matching files, for example with a PDF engine.' },
+      { name: 'labels', type: 'Partial<FileViewerLabels>', description: 'Property only. Translations for button names, messages and announcements.' },
+      { name: 'um-index-change', type: 'CustomEvent<{ index: number }>', description: 'The file the reader moved to. Framework adapters: onIndexChange; Vue also supports v-model:index and Angular [(index)].' },
+      { name: 'um-file-error', type: 'CustomEvent<FileViewerError>', description: 'Why a file could not be shown: blocked, network, http, damaged or renderer. Framework adapters: onFileError.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-file-viewer label="Attachments" files='["/files/plan.pdf", "/files/map.png"]'></um-file-viewer>
+// Files from an input or a drop:
+// document.querySelector('um-file-viewer').files = [...input.files]`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {
