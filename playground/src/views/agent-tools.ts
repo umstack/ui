@@ -10,6 +10,7 @@ import {
 import { copyTextToClipboard } from '../clipboard'
 import { getLocale, translateDescription } from '../i18n'
 import { getBySlug } from '../registry'
+import { docsPageTitle } from '../docs-pages'
 import { clear, el } from '../ui'
 import { agentToolsText as t } from './agent-tools-messages'
 import { SAMPLE_SNIPPETS } from './agent-tools-samples'
@@ -361,7 +362,7 @@ pnpm eval:screens /tmp/umstack-eval-with-mcp --json`
       el('a', { href: '#props-manifest', className: 'getting-started-link' }, t('openManifest')),
     ),
     el('p', { className: 'home__eyebrow' }, t('eyebrow')),
-    el('h1', null, t('title')),
+    el('h1', null, docsPageTitle('agent-tools')),
     el('p', { className: 'agent-tools__intro' }, t('intro')),
   )
 

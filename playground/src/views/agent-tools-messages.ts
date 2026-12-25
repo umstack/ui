@@ -1,7 +1,6 @@
 import { getLocale } from '../i18n'
 
 const en = {
-  title: 'Agent tools',
   eyebrow: 'UMSTACK / AI & MCP TOOLS',
   back: 'Back to catalog',
   openManifest: 'Open props manifest',
@@ -49,7 +48,6 @@ const en = {
 type Key = keyof typeof en
 
 const uk: Record<Key, string> = {
-  title: 'Інструменти для агентів',
   eyebrow: 'UMSTACK / ІНСТРУМЕНТИ ШІ ТА MCP',
   back: 'Повернутися до каталогу',
   openManifest: 'Відкрити список властивостей',
@@ -92,10 +90,6 @@ const uk: Record<Key, string> = {
   evalColRules: 'Ключові правила',
   copy: 'Копіювати',
   copied: 'Скопійовано',
-}
-
-export function agentToolsLabel(): string {
-  return getLocale() === 'uk' ? uk.title : en.title
 }
 
 export function agentToolsText(key: Key, params: Record<string, string | number> = {}): string {

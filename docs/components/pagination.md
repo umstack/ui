@@ -111,4 +111,6 @@ Content slots/snippets and Remix/Solid render callbacks customize the inside of 
 
 When a changed page window removes the focused button, the adapters move focus to the current page. Compact navigation retains a usable control when a boundary disables the focused button. Programmatic updates do not take focus from outside the component. Modified keyboard shortcuts are left to the browser; a consumer keydown handler can cancel navigation with `preventDefault()`.
 
+## Reference and verification boundary
+
 The shared page/count model is in `@umstack/core`. Every adapter uses its control descriptors and keyboard targets. Web custom content, variants, and cursor animation remain parity work. Local HeroUI references: `packages/components/pagination/src/{pagination,use-pagination}.tsx`, its component tests, and controlled/custom-items examples.

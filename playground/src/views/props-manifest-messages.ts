@@ -1,7 +1,6 @@
 import { getLocale } from '../i18n'
 
 const en = {
-  title: 'Props manifest',
   eyebrow: 'UMSTACK / MACHINE-READABLE API',
   back: 'Back to catalog',
   openTools: 'Open agent tools',
@@ -46,7 +45,6 @@ const en = {
 type Key = keyof typeof en
 
 const uk: Record<Key, string> = {
-  title: 'Список властивостей',
   eyebrow: 'UMSTACK / МАШИНОЧИТНИЙ API',
   back: 'Повернутися до каталогу',
   openTools: 'Відкрити інструменти для агентів',
@@ -86,10 +84,6 @@ const uk: Record<Key, string> = {
   sharedTypesLead: 'Рядкові типи-об’єднання, що використовуються адаптерами та перевіряються інструментом check_code.',
   colTypeName: 'Назва типу',
   colTypeValues: 'Значення',
-}
-
-export function propsManifestLabel(): string {
-  return getLocale() === 'uk' ? uk.title : en.title
 }
 
 export function propsManifestText(key: Key, params: Record<string, string | number> = {}): string {

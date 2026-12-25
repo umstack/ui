@@ -5,6 +5,13 @@ export type ShellRoute =
   | { kind: 'agent-tools' }
   | { kind: 'props-manifest' }
   | { kind: 'developer-tools'; section?: string }
+  | { kind: 'which-component' }
+  | { kind: 'real-apps' }
+  | { kind: 'changelog'; slug?: string }
+  | { kind: 'migration'; source?: 'heroui' | 'react-aria' }
+  | { kind: 'guides' }
+  | { kind: 'guide'; id: string; section?: string }
+  | { kind: 'frameworks-compare' }
   | { kind: 'component'; slug: string; section?: string }
   | { kind: 'not-found'; slug: string }
 
@@ -17,6 +24,13 @@ export interface RouteTitleLabels {
   developerTools?: string
   notFound: string
   componentName?: string
+  whichComponent?: string
+  realApps?: string
+  changelog?: string
+  migration?: string
+  guides?: string
+  guideTitle?: string
+  frameworksCompare?: string
 }
 
 function decodeSlug(raw: string): string {
@@ -54,10 +68,42 @@ export function parseRoute(hash: string, hasComponent: (slug: string) => boolean
       ? { kind: 'developer-tools', section: devToolsMatch[1].toLowerCase() }
       : { kind: 'developer-tools' }
   }
+  if (lower === 'which-component') {
+    return { kind: 'which-component' }
+  }
+  if (lower === 'real-apps') {
+    return { kind: 'real-apps' }
+  }
+  if (lower === 'frameworks-compare') {
+    return { kind: 'frameworks-compare' }
+  }
+  if (lower === 'guides') {
+    return { kind: 'guides' }
+  }
+
+  const [name = '', ...rest] = trimmed.split('/')
+  const nameLower = name.toLowerCase()
+
+  if (nameLower === 'changelog') {
+    const slug = rest.join('/').trim()
+    return slug ? { kind: 'changelog', slug } : { kind: 'changelog' }
+  }
+
+  if (nameLower === 'migration') {
+    const sourceRaw = rest[0]?.toLowerCase()
+    const source = sourceRaw === 'heroui' || sourceRaw === 'react-aria' ? sourceRaw : undefined
+    return source ? { kind: 'migration', source } : { kind: 'migration' }
+  }
+
+  if (nameLower === 'guide') {
+    const id = rest[0]?.trim()
+    if (!id) return { kind: 'guides' }
+    const section = rest.slice(1).join('/').trim()
+    return section ? { kind: 'guide', id, section } : { kind: 'guide', id }
+  }
 
   // `#button/section-props` opens a section of the button page.
-  const [name = '', ...rest] = trimmed.split('/')
-  const slug = [name, name.toLowerCase()].find(hasComponent)
+  const slug = [name, nameLower].find(hasComponent)
   if (slug) {
     const section = rest.join('/')
     return section ? { kind: 'component', slug, section } : { kind: 'component', slug }
@@ -80,6 +126,20 @@ export function formatDocumentTitle(route: ShellRoute, labels: RouteTitleLabels)
       return `${labels.propsManifest} — ${labels.appTitle}`
     case 'developer-tools':
       return `${labels.developerTools ?? 'Developer tools'} — ${labels.appTitle}`
+    case 'which-component':
+      return `${labels.whichComponent ?? 'Which component do I need?'} — ${labels.appTitle}`
+    case 'real-apps':
+      return `${labels.realApps ?? 'In real apps'} — ${labels.appTitle}`
+    case 'changelog':
+      return `${labels.changelog ?? 'Changes by component'} — ${labels.appTitle}`
+    case 'migration':
+      return `${labels.migration ?? 'Migration guide'} — ${labels.appTitle}`
+    case 'guides':
+      return `${labels.guides ?? 'Guides'} — ${labels.appTitle}`
+    case 'guide':
+      return `${labels.guideTitle ?? route.id} — ${labels.appTitle}`
+    case 'frameworks-compare':
+      return `${labels.frameworksCompare ?? 'Seven frameworks'} — ${labels.appTitle}`
     case 'component':
       return `${labels.componentName ?? route.slug} — ${labels.appTitle}`
     case 'not-found':

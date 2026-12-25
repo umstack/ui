@@ -8,6 +8,7 @@ import {
 } from '../../../packages/mcp/src/tools.js'
 import { copyTextToClipboard } from '../clipboard'
 import { categoryLabel } from '../i18n'
+import { docsPageTitle } from '../docs-pages'
 import { clear, el } from '../ui'
 import { propsManifestText as t } from './props-manifest-messages'
 import './props-manifest.css'
@@ -269,7 +270,7 @@ export function renderPropsManifest(container: HTMLElement): () => void {
         el('a', { href: '#agent-tools', className: 'getting-started-link' }, t('openTools')),
       ),
       el('p', { className: 'home__eyebrow' }, t('eyebrow')),
-      el('h1', null, t('title')),
+      el('h1', null, docsPageTitle('props-manifest')),
       el('p', { className: 'props-manifest__lead' }, t('intro')),
       el('div', { className: 'props-manifest__actions' }, copyAllBtn, downloadBtn),
     ),

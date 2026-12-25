@@ -1,13 +1,13 @@
 import { categories, registry } from '../registry'
-import { gettingStartedLabel } from './getting-started'
-import { developerToolsLabel } from './developer-tools'
-import { themeBuilderLabel } from './theme-builder-messages'
-import { agentToolsLabel } from './agent-tools-messages'
-import { propsManifestLabel } from './props-manifest-messages'
+import { docsPageTitle, type DocsPageRoute } from '../docs-pages'
 import { hasPreview } from '../previews'
 import { categoryLabel, componentCount, t, translateDescription } from '../i18n'
 import { el, clear, statusBadge } from '../ui'
 import './home.css'
+
+const pageLinks: readonly DocsPageRoute[] = [
+  'getting-started', 'which-component', 'frameworks-compare', 'migration', 'changelog', 'real-apps', 'guides', 'developer-tools', 'agent-tools', 'props-manifest', 'theme-builder',
+]
 
 export interface HomeOptions {
   onOpenSearch?: () => void
@@ -52,11 +52,7 @@ export function renderHome(container: HTMLElement, options: HomeOptions = {}) {
     el('p', { className: 'home__intro' }, t('home.intro')),
     actions,
     el('div', { className: 'home__links' },
-      el('a', { className: 'getting-started-link', href: '#getting-started' }, gettingStartedLabel()),
-      el('a', { className: 'getting-started-link', href: '#theme-builder' }, themeBuilderLabel()),
-      el('a', { className: 'getting-started-link', href: '#agent-tools' }, agentToolsLabel()),
-      el('a', { className: 'getting-started-link', href: '#props-manifest' }, propsManifestLabel()),
-      el('a', { className: 'getting-started-link', href: '#developer-tools' }, developerToolsLabel()),
+      ...pageLinks.map(route => el('a', { className: 'getting-started-link', href: `#${route}` }, docsPageTitle(route))),
     ),
   )
 

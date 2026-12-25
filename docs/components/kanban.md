@@ -84,4 +84,6 @@ Left and Right swap in right-to-left text. Leaving the handle also cancels. The 
 
 Moving columns, moving several cards at once, dragging between boards, collapsing columns, and virtualization.
 
+## Verification boundary
+
 `packages/core/test-support/kanban-contract.ts` runs against every adapter in jsdom with a stubbed layout. It does not prove real dragging, scrolling, touch, or screen-reader output.

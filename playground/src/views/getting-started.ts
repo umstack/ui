@@ -1,9 +1,8 @@
+import { docsPageTitle } from '../docs-pages'
 import { clear, el } from '../ui'
 import { frameworkSupport } from '../framework-support'
 import { developerToolsLabel } from './developer-tools'
 import { themeBuilderLabel } from './theme-builder-messages'
-import { agentToolsLabel } from './agent-tools-messages'
-import { propsManifestLabel } from './props-manifest-messages'
 import './getting-started.css'
 
 const en = {
@@ -94,10 +93,6 @@ function messages() {
   return document.documentElement.lang.startsWith('uk') ? uk : en
 }
 
-export function gettingStartedLabel(): string {
-  return messages().title
-}
-
 function paragraph(text: string): HTMLElement {
   return el('p', null, text)
 }
@@ -154,8 +149,8 @@ document.documentElement.dataset.theme = 'dark'
       code(JSON.stringify({ mcpServers: { umstack: { command: 'node', args: ['/absolute/path/to/umstack/packages/mcp/dist/index.js'] } } }, null, 2)),
       paragraph(t.tools),
       el('div', { className: 'home__links' },
-        el('a', { href: '#agent-tools', className: 'getting-started-link' }, agentToolsLabel()),
-        el('a', { href: '#props-manifest', className: 'getting-started-link' }, propsManifestLabel()),
+        el('a', { href: '#agent-tools', className: 'getting-started-link' }, docsPageTitle('agent-tools')),
+        el('a', { href: '#props-manifest', className: 'getting-started-link' }, docsPageTitle('props-manifest')),
       ),
       details(t.skills, paragraph(t.skillsBody), paragraph(t.skillSource),
         el('h3', null, 'Codex'), code('mkdir -p .agents/skills\ncp -R /absolute/path/to/umstack/skills/umstack-components .agents/skills/\ncp -R /absolute/path/to/umstack/skills/umstack-remix .agents/skills/'),
