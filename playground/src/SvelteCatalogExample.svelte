@@ -10,6 +10,7 @@
   import { NavLink } from '@umstack/svelte/nav-link'
   import { Calendar } from '@umstack/svelte/calendar'
   import { ColorPicker } from '@umstack/svelte/color-picker'
+  import { MoneyField } from '@umstack/svelte/money-field'
   import { DateInput } from '@umstack/svelte/date-input'
   import { MultiAutocomplete } from '@umstack/svelte/multi-autocomplete'
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
@@ -41,6 +42,7 @@
     milestones,
     type CatalogKind,
   } from './catalog-example-data'
+  import { moneyExample } from './money-example'
 
   let { kind }: { kind: CatalogKind } = $props()
 
@@ -62,6 +64,9 @@
   let activeNav = $state('Courses')
   let calendarValue = $state(calendarRange.defaultValue)
   let accent = $state(defaultAccent)
+  const money = moneyExample()
+  let price = $state(money.defaultPrice)
+  let priceCurrency = $state(money.defaultCurrency)
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
   let selectedFiles = $state(['week-1'])
@@ -359,6 +364,39 @@
     </form>
     <output aria-live="polite">{result || `Value: ${accent}`}</output>
   </div>
+{:else if kind === 'money-field'}
+  <form
+    style="display:grid;gap:0.75rem;max-inline-size:22rem"
+    onsubmit={(event) => {
+      event.preventDefault()
+      result = money.describeSubmission(event.currentTarget)
+    }}
+    onreset={() => {
+      price = money.defaultPrice
+      priceCurrency = money.defaultCurrency
+      result = ''
+    }}
+  >
+    <MoneyField
+      name="price"
+      currencyName="currency"
+      label={`Svelte: ${money.price}`}
+      description={money.priceHelp}
+      locale={money.locale}
+      labels={money.labels}
+      currencies={money.currencies}
+      value={price}
+      currency={priceCurrency}
+      required
+      onValueChange={(next) => { price = next }}
+      onCurrencyChange={(next) => { priceCurrency = next }}
+    />
+    <div style="display:flex;gap:0.5rem">
+      <button type="submit">{money.submit}</button>
+      <button type="reset">{money.reset}</button>
+    </div>
+    <output aria-live="polite">{result || money.describe(price, priceCurrency)}</output>
+  </form>
 {:else if kind === 'date-input'}
   <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
     <form

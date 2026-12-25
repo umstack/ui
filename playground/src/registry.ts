@@ -506,6 +506,35 @@ form.addEventListener('submit', event => {
 //   swatches='[{"value":"#006fee","label":"Blue"}]'></um-color-picker>`,
   },
   {
+    name: 'MoneyField', slug: 'money-field', category: 'Forms', status: 'stable',
+    description: 'Exact amount with a fixed or selectable currency, written the way the reader\'s language writes it.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'Exact decimal string with a dot, such as 1234.50. Extra decimal places are reported, never rounded. Adapters: value / defaultValue.' },
+      { name: 'currency / default-currency', type: 'string', description: 'ISO 4217 code of the amount. It sets the symbol and the number of decimal places.' },
+      { name: 'currencies', type: 'string', description: 'Codes to choose from, separated by spaces, such as UAH USD EUR. Adapters: a string array.' },
+      { name: 'locale', type: 'string', description: 'Language of the separators, symbol position, and digits. Defaults to the reader\'s language.' },
+      { name: 'min / max / step', type: 'string', description: 'Exact limits and step in the current currency. A typed amount outside the limits is reported, not changed.' },
+      { name: 'allow-negative', type: 'boolean', description: 'Accept amounts below zero. A negative min does too. Adapters: allowNegative.' },
+      { name: 'name / currency-name', type: 'string', description: 'Form fields that receive the decimal string and the currency code. Adapters: name / currencyName.' },
+      { name: 'label / description / error-message', type: 'string', description: 'Accessible field name, help, and application error. Remix: errorMessage.' },
+      { name: 'required / disabled / readonly / hide-stepper', type: 'boolean', description: 'Native validation, editing rules, and the step buttons.' },
+      { name: 'variant / color / size / radius / label-placement', type: 'string', description: 'The same appearance options as NumberInput.' },
+      { name: 'labels', type: 'Partial<MoneyFieldLabels>', description: 'Translations for the built-in names and messages. Web: a property, not an attribute.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Each new amount, or an empty string while the text is not a readable amount. Adapters: onValueChange.' },
+      { name: 'um-currency-change', type: 'CustomEvent<{ currency: string }>', description: 'A currency chosen in the list or named in pasted text. Adapters: onCurrencyChange.' },
+    ],
+    example: `import '@umstack/web'
+import { toMinorUnits } from '@umstack/core'
+
+// <um-money-field label="Course price" name="price" currency-name="currency"
+//   currencies="UAH USD EUR" default-value="1234.50" locale="uk-UA" required></um-money-field>
+
+document.querySelector('um-money-field').addEventListener('um-value-change', event => {
+  // '1234.50' in UAH is 123450n. Never use parseFloat to add amounts.
+  console.log(toMinorUnits(event.detail.value, event.currentTarget.currency))
+})`,
+  },
+  {
     name: 'DateInput', slug: 'date-input', category: 'Forms', status: 'stable',
     description: 'Segmented date and time entry with native form validation and localized fields.',
     props: [

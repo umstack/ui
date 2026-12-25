@@ -9,6 +9,17 @@ export type {
   ColorPickerView,
   ColorSwatch,
 } from './color-picker.js'
+export { compareDecimals, currencyDigits, formatMoney, fromMinorUnits, normalizeMoney, parseMoney, toMinorUnits } from './money.js'
+export type { ParsedMoney, ParseMoneyOptions } from './money.js'
+export { connectMoneyField, MoneyFieldState, syncMoneyField } from './money-field.js'
+export type {
+  MoneyFieldBinding,
+  MoneyFieldChange,
+  MoneyFieldCurrencyOption,
+  MoneyFieldLabels,
+  MoneyFieldOptions,
+  MoneyFieldView,
+} from './money-field.js'
 export { NativeSelectController } from './native-select.js'
 export type { NativeSelectOptions } from './native-select.js'
 export { progressPercent } from './progress.js'

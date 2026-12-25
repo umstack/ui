@@ -12,6 +12,7 @@ import { TreeView } from '@umstack/solid/tree-view'
 import { NavLink } from '@umstack/solid/nav-link'
 import { Calendar } from '@umstack/solid/calendar'
 import { ColorPicker } from '@umstack/solid/color-picker'
+import { MoneyField } from '@umstack/solid/money-field'
 import { DateInput } from '@umstack/solid/date-input'
 import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
@@ -43,6 +44,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { moneyExample } from './money-example'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -386,6 +388,48 @@ function ColorPickerDemo() {
   )
 }
 
+function MoneyFieldDemo() {
+  const example = moneyExample()
+  const [value, setValue] = createSignal(example.defaultPrice)
+  const [currency, setCurrency] = createSignal(example.defaultCurrency)
+  const [submitted, setSubmitted] = createSignal('')
+
+  return (
+    <form
+      style={{ display: 'flex', 'flex-direction': 'column', gap: '0.75rem', 'max-inline-size': '22rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSubmitted(example.describeSubmission(event.currentTarget))
+      }}
+      onReset={() => {
+        setValue(example.defaultPrice)
+        setCurrency(example.defaultCurrency)
+        setSubmitted('')
+      }}
+    >
+      <MoneyField
+        name="price"
+        currencyName="currency"
+        label={`Solid: ${example.price}`}
+        description={example.priceHelp}
+        locale={example.locale}
+        labels={example.labels}
+        currencies={example.currencies}
+        value={value()}
+        currency={currency()}
+        required
+        onValueChange={setValue}
+        onCurrencyChange={setCurrency}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{example.submit}</button>
+        <button type="reset">{example.reset}</button>
+      </div>
+      <output aria-live="polite">{submitted() || example.describe(value(), currency())}</output>
+    </form>
+  )
+}
+
 function DateInputDemo() {
   const [value, setValue] = createSignal(calendarRange.defaultValue)
   const [submitted, setSubmitted] = createSignal('Not submitted yet')
@@ -653,6 +697,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'sidebar-nav'}><SidebarNavDemo /></Match>
       <Match when={props.kind === 'calendar'}><CalendarDemo /></Match>
       <Match when={props.kind === 'color-picker'}><ColorPickerDemo /></Match>
+      <Match when={props.kind === 'money-field'}><MoneyFieldDemo /></Match>
       <Match when={props.kind === 'date-input'}><DateInputDemo /></Match>
       <Match when={props.kind === 'tree-view'}><TreeViewDemo /></Match>
       <Match when={props.kind === 'multi-autocomplete'}><MultiAutocompleteDemo /></Match>

@@ -243,6 +243,10 @@
       "types": "./dist/color-picker.d.ts",
       "import": "./dist/color-picker.js"
     },
+    "./money-field": {
+      "types": "./dist/money-field.d.ts",
+      "import": "./dist/money-field.js"
+    },
     "./date-input": {
       "types": "./dist/date-input.d.ts",
       "import": "./dist/date-input.js"

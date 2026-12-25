@@ -243,6 +243,8 @@ export type { CalendarProps } from './calendar.js'
 
 export { ColorPicker } from './color-picker.js'
 export type { ColorPickerProps, ColorPickerLabels, ColorSwatch } from './color-picker.js'
+export { MoneyField } from './money-field.js'
+export type { MoneyFieldProps, MoneyFieldLabels } from './money-field.js'
 export { DateInput } from './date-input.js'
 export type { DateInputProps } from './date-input.js'
 

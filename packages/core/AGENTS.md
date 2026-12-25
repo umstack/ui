@@ -20,6 +20,10 @@ the Web Components and framework adapters.
   controller, and the Ukrainian-aware text folding it matches with.
 - `src/color.ts` and `src/color-picker.ts`: color parsing, and the ColorPicker
   state, render model, and DOM wiring that every adapter binds.
+- `src/money.ts` and `src/money-field.ts`: exact decimal amounts, money parsing and
+  formatting, and the MoneyField state and DOM wiring. Amounts never become numbers.
+- `src/field-lifecycle.ts`: focus-out, reset, and `novalidate` handling shared by
+  ColorPicker and MoneyField.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

@@ -17,6 +17,7 @@ import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
 import { UmColorPicker } from '@umstack/angular/color-picker'
+import { UmMoneyField } from '@umstack/angular/money-field'
 import { UmDateInput } from '@umstack/angular/date-input'
 import { UmFloatingAction } from '@umstack/angular/floating-action'
 import {
@@ -52,6 +53,7 @@ import {
   inviteCode,
   milestones,
 } from './catalog-example-data'
+import { moneyExample } from './money-example'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -447,6 +449,55 @@ Component({
   `,
 })(ColorPickerHost)
 
+class MoneyFieldHost {
+  readonly example = moneyExample()
+  readonly value = signal(this.example.defaultPrice)
+  readonly currency = signal(this.example.defaultCurrency)
+  readonly submitted = signal('')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    this.submitted.set(this.example.describeSubmission(event.target as HTMLFormElement))
+  }
+
+  onReset(): void {
+    this.value.set(this.example.defaultPrice)
+    this.currency.set(this.example.defaultCurrency)
+    this.submitted.set('')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmMoneyField],
+  template: `
+    <form
+      style="display:flex;flex-direction:column;gap:0.75rem;max-inline-size:22rem"
+      (submit)="onSubmit($event)"
+      (reset)="onReset()"
+    >
+      <um-money-field
+        name="price"
+        currencyName="currency"
+        [label]="'Angular: ' + example.price"
+        [description]="example.priceHelp"
+        [locale]="example.locale"
+        [labels]="example.labels"
+        [currencies]="example.currencies"
+        [required]="true"
+        [value]="value()"
+        [currency]="currency()"
+        (valueChange)="value.set($event)"
+        (currencyChange)="currency.set($event)"
+      />
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button type="submit">{{ example.submit }}</button>
+        <button type="reset">{{ example.reset }}</button>
+      </div>
+      <output aria-live="polite">{{ submitted() || example.describe(value(), currency()) }}</output>
+    </form>
+  `,
+})(MoneyFieldHost)
+
 class DateInputHost {
   readonly range = calendarRange
   readonly value = signal(calendarRange.defaultValue)
@@ -756,6 +807,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'sidebar-nav': SidebarNavHost,
   calendar: CalendarHost,
   'color-picker': ColorPickerHost,
+  'money-field': MoneyFieldHost,
   'date-input': DateInputHost,
   'multi-autocomplete': MultiAutocompleteHost,
   'tree-view': TreeViewHost,

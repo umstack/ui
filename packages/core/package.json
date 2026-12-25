@@ -66,6 +66,7 @@
     "./css/snippet": "./dist/snippet.css",
     "./css/user": "./dist/user.css",
     "./css/breadcrumbs": "./dist/breadcrumbs.css",
+    "./css/money-field": "./dist/money-field.css",
     "./css/number-input": "./dist/number-input.css",
     "./css/accordion": "./dist/accordion.css",
     "./css/tabs": "./dist/tabs.css",
