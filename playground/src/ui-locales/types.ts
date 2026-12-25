@@ -17,6 +17,9 @@ export interface PlaygroundUiMessages {
   readonly 'app.title': string
   readonly 'nav.components': string
   readonly 'nav.localization': string
+  readonly 'nav.gettingStarted': string
+  readonly 'nav.themeBuilder': string
+  readonly 'nav.developerTools': string
   readonly 'nav.search': string
   readonly 'nav.searchPlaceholder': string
   readonly 'nav.noResults': string

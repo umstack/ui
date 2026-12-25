@@ -1,4 +1,4 @@
-import { CopyController } from '@umstack/core'
+import { CopyController, createSvgIcon } from '@umstack/core'
 import '@umstack/core/css/button'
 import '@umstack/core/css/copy-button'
 import { getElementI18n, observeElementI18n } from './um-locale.js'
@@ -70,7 +70,37 @@ export class UmCopyButton extends HTMLElement {
     const icons = document.createElement('span')
     icons.className = 'copy-button-icons'
     icons.setAttribute('aria-hidden', 'true')
-    icons.innerHTML = `<svg class="copy-button-icon copy-button-copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="copy-button-icon copy-button-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg><svg class="copy-button-icon copy-button-error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5m0 3v.01"/></svg><span class="copy-button-icon copy-button-pending-icon btn-spinner"></span>`
+    const pendingIcon = document.createElement('span')
+    pendingIcon.className = 'copy-button-icon copy-button-pending-icon btn-spinner'
+    icons.append(
+      createSvgIcon({
+        className: 'copy-button-icon copy-button-copy-icon',
+        viewBox: '0 0 24 24',
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        children: [
+          { tag: 'rect', attrs: { x: '9', y: '9', width: '13', height: '13', rx: '2' } },
+          { tag: 'path', attrs: { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' } },
+        ],
+      }),
+      createSvgIcon({
+        className: 'copy-button-icon copy-button-check-icon',
+        viewBox: '0 0 24 24',
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        children: [{ tag: 'path', attrs: { d: 'm5 12 4 4L19 6' } }],
+      }),
+      createSvgIcon({
+        className: 'copy-button-icon copy-button-error-icon',
+        viewBox: '0 0 24 24',
+        strokeLinecap: 'round',
+        children: [
+          { tag: 'circle', attrs: { cx: '12', cy: '12', r: '10' } },
+          { tag: 'path', attrs: { d: 'M12 8v5m0 3v.01' } },
+        ],
+      }),
+      pendingIcon,
+    )
     const label = document.createElement('span')
     label.className = 'copy-button-label'
     button.append(icons, label)

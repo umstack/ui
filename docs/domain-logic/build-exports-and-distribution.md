@@ -41,6 +41,7 @@
 | `@umstack/cli` | `vite build && tsc --emitDeclarationOnly` (`packages/cli/package.json:14`) | `tsc --noEmit` | `tsc` |
 | `@umstack/mcp` | `vite build && tsc --emitDeclarationOnly && node --experimental-strip-types scripts/generate-catalog.ts` (`packages/mcp/package.json:24`) | `tsc -p tsconfig.check.json --noEmit` | `tsc` + consumer `NodeNext` check in `test` |
 | `@umstack/oxlint-plugin` | `vite build && tsc --emitDeclarationOnly` (`packages/oxlint-plugin/package.json`) | `tsc --emitDeclarationOnly && tsc -p tsconfig.check.json` | `tsc` |
+| `@umstack/icons` | `vite build && tsc -p tsconfig.build.json --emitDeclarationOnly` (`packages/icons/package.json`) | `tsc --noEmit` | `tsc` |
 | `playground` | `pnpm typecheck && vite build` (`playground/package.json:7`) | `tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings` | None (app bundle) |
 
 ## Export, Guide & Release Verification Gates
@@ -127,6 +128,12 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
 - Depends on adapter contracts: dialog title parts, close callbacks, `Button`'s default type and Remix
   construction-time `setup`. Change the matching rule when one of them changes
   ([2026-12-24-oxlint-plugin.md](../decisions/2026-12-24-oxlint-plugin.md)).
+
+### `@umstack/icons` (`packages/icons/`)
+- 34 icon definitions as plain data and one entry per framework. No package depends on it except the
+  playground; core keeps its own `src/icons.ts`.
+- Some shapes come from Feather (MIT) and Lucide (ISC). `LICENSES.md` ships with the package and holds
+  both notices ([2026-12-25-themes.md](../decisions/2026-12-25-themes.md)).
 
 ### `playground` (`playground/`)
 - Private Vite 8 multi-framework demo & EN/UK documentation site (`pnpm dev`, port `3000`;

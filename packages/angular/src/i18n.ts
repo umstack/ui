@@ -1,3 +1,4 @@
+import '@umstack/core/css/locale'
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -100,7 +101,6 @@ export function provideUmI18n(config: ReactiveInput<I18nConfig>): Provider {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    style: 'display: contents',
     'data-um-locale': '',
     '[attr.lang]': 'context().locale',
     '[attr.dir]': 'context().direction',

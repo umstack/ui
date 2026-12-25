@@ -1,4 +1,5 @@
 import '@umstack/core/css/dropdown'
+import { resolveToggleEventSource } from '@umstack/core'
 import { ControlledDismiss, OverlayTrigger, hidePopup, showPopup } from './um-popover.js'
 import { getElementI18n, observeElementI18n } from './um-locale.js'
 
@@ -15,7 +16,8 @@ export class UmDropdown extends HTMLElement {
 
   private _menuEl: HTMLElement | null = null
   private _trigger: OverlayTrigger | null = null
-  private _dismiss = new ControlledDismiss(this, () => this._emit(false))
+  private _lastSource: Element | null = null
+  private _dismiss = new ControlledDismiss(this, () => this._emit(false, this._lastSource ?? this._trigger?.invoker ?? null))
   private _stopI18n: (() => void) | undefined
   private _id: string
   private _triggerId: string
@@ -26,6 +28,9 @@ export class UmDropdown extends HTMLElement {
     this._id = `um-dropdown-${count}`
     this._triggerId = `um-dropdown-trigger-${count}`
   }
+
+  /** The button that opened this dropdown, while it is open. `null` when code opened it. */
+  get lastInvoker(): Element | null { return this._lastSource }
 
   connectedCallback() {
     if (!this._menuEl) this._build()
@@ -50,9 +55,9 @@ export class UmDropdown extends HTMLElement {
 
   private get _controlled() { return this.hasAttribute('open') }
 
-  private _emit(open: boolean) {
+  private _emit(open: boolean, source: Element | null = null) {
     this.dispatchEvent(new CustomEvent('um-open-change', {
-      detail: { open },
+      detail: { open, source },
       bubbles: true,
       composed: true,
     }))
@@ -68,11 +73,13 @@ export class UmDropdown extends HTMLElement {
     items[(index + items.length) % items.length]!.focus()
   }
 
-  /** Closes the menu (or asks the controller to) and returns focus to the trigger. */
+  /** Closes the menu (or asks the controller to) and returns focus to the invoking trigger. */
   private _close(restoreFocus: boolean) {
-    if (this._controlled) this._emit(false)
+    const opener = this._lastSource
+    const returnTarget = opener instanceof HTMLElement && opener.isConnected ? opener : this._trigger!.invoker
+    if (this._controlled) this._emit(false, returnTarget)
     else hidePopup(this._menuEl!)
-    if (restoreFocus) this._trigger!.invoker?.focus()
+    if (restoreFocus) returnTarget?.focus()
   }
 
   /**
@@ -98,10 +105,15 @@ export class UmDropdown extends HTMLElement {
     menu.append(...content.filter((n) => !isWhitespace(n)))
     menu.addEventListener('toggle', (e) => {
       const nextOpen = (e as ToggleEvent).newState === 'open'
+      // Closing also reports the opener, whichever button or key closed it.
+      const source = nextOpen
+        ? resolveToggleEventSource(e, this._trigger?.invoker, { popupId: menu.id }).source
+        : this._lastSource
+      this._lastSource = nextOpen ? source : null
       this._trigger?.sync()
       this._dismiss.update(nextOpen && this._controlled)
       if (nextOpen) this._focusItem(0)
-      this._emit(nextOpen)
+      this._emit(nextOpen, source)
     })
     menu.addEventListener('click', (e) => {
       const item = (e.target as Element | null)?.closest?.('.dropdown-item')
@@ -134,14 +146,14 @@ export class UmDropdown extends HTMLElement {
       popup: menu,
       hasPopup: () => 'menu',
       controlled: () => this._controlled,
-      requestToggle: () => this._emit(!this.hasAttribute('open')),
+      requestToggle: () => this._emit(!this.hasAttribute('open'), this._trigger?.invoker ?? null),
       fallbackId: this._triggerId,
     })
     this._trigger.wrapper.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
       e.preventDefault()
       if (menu.matches(':popover-open')) this._focusItem(e.key === 'ArrowDown' ? 0 : -1)
-      else if (this._controlled) this._emit(true)
+      else if (this._controlled) this._emit(true, this._trigger?.invoker ?? null)
       else showPopup(menu, this._trigger!.invoker)
     })
     this.replaceChildren(this._trigger.wrapper, menu)

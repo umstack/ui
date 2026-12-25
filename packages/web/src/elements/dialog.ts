@@ -5,13 +5,15 @@ import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let nextDialog = 0
 export class UmDialogBase extends HTMLElement {
-  static observedAttributes = ['open', 'size', 'radius', 'placement', 'shadow', 'backdrop', 'scroll-behavior', 'dismissable', 'keyboard-dismiss', 'no-dismiss', 'no-keyboard-dismiss', 'hide-close-button', 'disable-animation', 'aria-label', 'aria-labelledby', 'aria-describedby', 'initial-focus']
+  static observedAttributes = ['open', 'dialog-id', 'size', 'radius', 'placement', 'shadow', 'backdrop', 'scroll-behavior', 'dismissable', 'keyboard-dismiss', 'no-dismiss', 'no-keyboard-dismiss', 'hide-close-button', 'disable-animation', 'aria-label', 'aria-labelledby', 'aria-describedby', 'initial-focus']
   protected get kind(): 'modal' | 'drawer' | 'alert-dialog' { return 'modal' }
   private dialogId = `um-dialog-${++nextDialog}`
   private dialog: HTMLDialogElement | undefined
   private closeButton: HTMLButtonElement | undefined
   private controller: DialogController | undefined
   private events: AbortController | undefined
+  /** Id of the inner `<dialog>`, the target of `commandfor` buttons. Set it with `dialog-id`. */
+  get dialogElementId() { return this.getAttribute('dialog-id') || this.dialogId }
   get headingId() { return `${this.dialogId}-heading` }
   get headerId() { return this.headingId }
   get bodyId() { return `${this.dialogId}-body` }
@@ -43,6 +45,7 @@ export class UmDialogBase extends HTMLElement {
   attributeChangedCallback(_name: string, old: string | null, value: string | null) { if (old !== value && this.isConnected && this.dialog) this.patch() }
   private build() {
     this.dialog = document.createElement('dialog')
+    this.dialog.id = this.dialogElementId
     this.dialog.className = this.kind
     this.dialog.setAttribute('role', this.kind === 'alert-dialog' ? 'alertdialog' : 'dialog')
     if (this.kind !== 'alert-dialog') {
@@ -63,6 +66,8 @@ export class UmDialogBase extends HTMLElement {
   }
   private patch() {
     const dialog = this.dialog!
+    const targetId = this.dialogElementId
+    if (dialog.id !== targetId) dialog.id = targetId
     const alert = this.kind === 'alert-dialog'
     const dismissable = !this.hasAttribute('no-dismiss') && (alert ? this.hasAttribute('dismissable') : true)
     const keyboardDismissDisabled = this.hasAttribute('no-keyboard-dismiss') || (alert ? !this.hasAttribute('keyboard-dismiss') : this.kind === 'drawer' && !dismissable)
@@ -85,6 +90,10 @@ export class UmDialogBase extends HTMLElement {
       headingSelector: alert ? '.alert-dialog-heading' : `.${this.kind}-header`, bodySelector: `.${this.kind}-body`,
       label: this.getAttribute('aria-label') ?? undefined, labelledBy: this.getAttribute('aria-labelledby') ?? undefined,
       describedBy: this.getAttribute('aria-describedby') ?? undefined, initialFocus: this.getAttribute('initial-focus') ?? undefined,
+      onRequestOpen: (source) => {
+        const accepted = this.dispatchEvent(new CustomEvent('um-open-change', { detail: { open: true, source }, bubbles: true, composed: true, cancelable: true }))
+        if (accepted) this.open = true
+      },
       onRequestClose: (reason, returnValue) => {
         const accepted = this.dispatchEvent(new CustomEvent('um-open-change', { detail: { open: false, reason, returnValue }, bubbles: true, composed: true, cancelable: true }))
         if (accepted) this.open = false

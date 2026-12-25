@@ -46,7 +46,7 @@ export type { PaginationControl, PaginationControlValue, PaginationItem, Paginat
       [attr.data-size]="size() ?? null"
       [attr.data-color]="color() ?? null"
       [attr.data-radius]="radius() ?? null"
-      [attr.style]="style() ?? null"
+      [style]="style() ?? null"
       [attr.dir]="dir() ?? null"
       (keydown)="onKeydown($event)"
       (focusin)="onFocusIn($event)"

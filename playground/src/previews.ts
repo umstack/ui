@@ -6,6 +6,13 @@ import { workflowPreview } from './workflow-example'
 import { copyButtonPreview, emptyStatePreview, navLinkPreview, searchInputPreview, statPreview, stepperPreview } from './umsystem-examples'
 import { fileViewerPreview } from './file-viewer-previews'
 import {
+  audioPlayerPreview,
+  imageComparePreview,
+  imageGalleryPreview,
+  qrCodePreview,
+  videoPlayerPreview,
+} from './media-viewers-previews'
+import {
   aspectRatioPreview,
   bannerPreview,
   carouselPreview,
@@ -72,6 +79,27 @@ import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, pagina
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
 import { languagesPreview, naturalDateInputPreview } from './languages-previews'
+import { browserFeaturesPreview } from './browser-features-previews'
+import {
+  chartColorblindPreview,
+  densityPreview,
+  emailStylesPreview,
+  iconsPreview,
+  motionTokensPreview,
+  nativeTokensPreview,
+} from './themes-previews'
+import {
+  autoHideHeaderPreview,
+  containerVisibilityPreview,
+  headingPreview,
+  masonryPreview,
+  overflowListPreview,
+  snapRowPreview,
+  splitTabsPreview,
+  stickySectionPreview,
+  textPreview,
+  visuallyHiddenPreview,
+} from './layout-group-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -169,6 +197,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   tag: tagPreview,
   counter: counterPreview,
   hooks: withCatalogPreview(hooksPreview, 'hooks'),
+  'browser-features': browserFeaturesPreview,
   carousel: withCatalogPreview(carouselPreview, 'carousel'),
   'product-tour': withCatalogPreview(productTourPreview, 'product-tour'),
   'feature-hint': withCatalogPreview(featureHintPreview, 'feature-hint'),
@@ -177,6 +206,27 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
   'natural-date-input': withCatalogPreview(naturalDateInputPreview, 'natural-date-input'),
   languages: languagesPreview,
+  density: densityPreview,
+  'motion-tokens': motionTokensPreview,
+  'chart-colorblind': chartColorblindPreview,
+  icons: withCatalogPreview(iconsPreview, 'icons'),
+  'native-tokens': nativeTokensPreview,
+  'email-styles': emailStylesPreview,
+  'overflow-list': withCatalogPreview(overflowListPreview, 'overflow-list'),
+  'container-visibility': withCatalogPreview(containerVisibilityPreview, 'container-visibility'),
+  'sticky-section': withCatalogPreview(stickySectionPreview, 'sticky-section'),
+  masonry: withCatalogPreview(masonryPreview, 'masonry'),
+  'split-tabs': withCatalogPreview(splitTabsPreview, 'split-tabs'),
+  'snap-row': withCatalogPreview(snapRowPreview, 'snap-row'),
+  'auto-hide-header': withCatalogPreview(autoHideHeaderPreview, 'auto-hide-header'),
+  text: withCatalogPreview(textPreview, 'text'),
+  heading: withCatalogPreview(headingPreview, 'heading'),
+  'visually-hidden': withCatalogPreview(visuallyHiddenPreview, 'visually-hidden'),
+  'qr-code': withCatalogPreview(qrCodePreview, 'qr-code'),
+  'image-gallery': withCatalogPreview(imageGalleryPreview, 'image-gallery'),
+  'image-compare': withCatalogPreview(imageComparePreview, 'image-compare'),
+  'audio-player': withCatalogPreview(audioPlayerPreview, 'audio-player'),
+  'video-player': withCatalogPreview(videoPlayerPreview, 'video-player'),
 }
 
 let activeCleanup: (() => void) | undefined

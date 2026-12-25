@@ -5,10 +5,16 @@ import {
   componentCount,
   getLoadedCategoryMap,
   getLoadedDescriptionMap,
+  getLocale,
   t,
   translateDescription,
 } from '../i18n'
-import { buildSearchIndex, searchComponents } from '../shell-search'
+import { buildSearchIndex, searchComponents, type SearchableComponent } from '../shell-search'
+import {
+  developerToolSearchCategory,
+  developerToolSearchEntries,
+  developerToolUkDescriptions,
+} from './developer-tools-data'
 
 export interface SearchPaletteOptions {
   hotkey: string
@@ -25,7 +31,9 @@ export interface SearchPaletteHandle {
 
 /** Site search on `um-command-palette`. The shell search ranks results across English and the active language. */
 export function createSearchPalette(options: SearchPaletteOptions): SearchPaletteHandle {
-  let index = buildSearchIndex(registry, getLoadedDescriptionMap(), getLoadedCategoryMap())
+  const searchEntries: SearchableComponent[] = [...registry, ...developerToolSearchEntries]
+  let descriptions: Readonly<Record<string, string>> = {}
+  let index = buildSearchIndex(searchEntries)
   const palette = document.createElement('um-command-palette') as UmCommandPalette
   let query = ''
 
@@ -33,8 +41,10 @@ export function createSearchPalette(options: SearchPaletteOptions): SearchPalett
     const trimmed = query.trim()
     palette.setAttribute('empty-content', `${t('search.emptyTitle', { query: trimmed })}. ${t('search.emptyHint')}`)
     palette.items = searchComponents(index, query).map(({ entry }): CommandItem => {
-      const category = categoryLabel(entry.category)
-      const description = translateDescription(entry.description)
+      const category = entry.category === developerToolSearchCategory.en
+        ? t('nav.developerTools')
+        : categoryLabel(entry.category)
+      const description = descriptions[entry.description] ?? translateDescription(entry.description)
       // Headings would regroup ranked results, so a search names the category in each row instead.
       return trimmed
         ? { value: entry.slug, label: entry.name, description: `${category} · ${description}` }
@@ -43,7 +53,12 @@ export function createSearchPalette(options: SearchPaletteOptions): SearchPalett
   }
 
   function updateLocale() {
-    index = buildSearchIndex(registry, getLoadedDescriptionMap(), getLoadedCategoryMap())
+    // The developer tools have Ukrainian texts only; the other languages show the English ones.
+    descriptions = { ...getLoadedDescriptionMap(), ...(getLocale() === 'uk' ? developerToolUkDescriptions : {}) }
+    index = buildSearchIndex(searchEntries, descriptions, {
+      ...getLoadedCategoryMap(),
+      [developerToolSearchCategory.en]: t('nav.developerTools'),
+    })
     palette.setAttribute('label', t('search.dialogTitle'))
     palette.setAttribute('placeholder', t('search.placeholder'))
     palette.setAttribute('close-label', t('search.close'))

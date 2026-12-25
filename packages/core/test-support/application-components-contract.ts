@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CopyButtonOptions } from '../src/application-components.js'
+import type { EmptyStateIllustrationName } from '../src/empty-state-illustrations.js'
 import type { SearchInputConfiguration } from '../src/search-input.js'
 import type { StepperOptions } from '../src/stepper.js'
 
@@ -8,6 +9,7 @@ export interface ApplicationOptions {
   copy?: Partial<CopyButtonOptions>
   stepper?: StepperOptions
   disabledLink?: boolean
+  emptyIllustration?: EmptyStateIllustrationName
 }
 export interface ApplicationHarness {
   container: HTMLElement
@@ -62,6 +64,23 @@ export function applicationComponentsContract(
       await app!.update({ disabledLink: false })
       expect(link.getAttribute('href')).toBe('/courses')
       expect(link.getAttribute('aria-current')).toBe('page')
+    })
+
+    it('renders and updates theme-colored empty state illustrations decoratively', async () => {
+      await start({ emptyIllustration: 'no-results' })
+      const box = app!.container.querySelector<HTMLElement>('.empty-state-illustration')!
+      expect(box).toBeTruthy()
+      expect(box.getAttribute('aria-hidden')).toBe('true')
+      expect(box.dataset.illustration).toBe('no-results')
+      const svg = box.querySelector('svg')!
+      expect(svg).toBeTruthy()
+      expect(svg.innerHTML).toContain('var(--um-')
+
+      await app!.update({ emptyIllustration: 'offline' })
+      expect(app!.container.querySelector<HTMLElement>('.empty-state-illustration')?.dataset.illustration).toBe('offline')
+
+      await app!.update({ emptyIllustration: undefined })
+      expect(app!.container.querySelector('.empty-state-illustration')).toBeNull()
     })
     it('debounces current search callbacks and retains the input and native form value', async () => {
       vi.useFakeTimers()

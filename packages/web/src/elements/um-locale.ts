@@ -1,3 +1,4 @@
+import '@umstack/core/css/locale'
 import {
   createFilter,
   createI18nContext,
@@ -131,7 +132,6 @@ export class UmLocale extends HTMLElement {
   }
 
   connectedCallback() {
-    if (!this.style.display) this.style.display = 'contents'
     this._attachParent()
     this._recompute()
   }

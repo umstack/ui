@@ -366,6 +366,62 @@
     "./natural-date-input": {
       "types": "./dist/elements/um-natural-date-input.d.ts",
       "import": "./dist/elements/um-natural-date-input.js"
+    },
+    "./overflow-list": {
+      "types": "./dist/elements/um-overflow-list.d.ts",
+      "import": "./dist/elements/um-overflow-list.js"
+    },
+    "./container-visibility": {
+      "types": "./dist/elements/um-container-visibility.d.ts",
+      "import": "./dist/elements/um-container-visibility.js"
+    },
+    "./sticky-section": {
+      "types": "./dist/elements/um-sticky-section.d.ts",
+      "import": "./dist/elements/um-sticky-section.js"
+    },
+    "./masonry": {
+      "types": "./dist/elements/um-masonry.d.ts",
+      "import": "./dist/elements/um-masonry.js"
+    },
+    "./split-tabs": {
+      "types": "./dist/elements/um-split-tabs.d.ts",
+      "import": "./dist/elements/um-split-tabs.js"
+    },
+    "./snap-row": {
+      "types": "./dist/elements/um-snap-row.d.ts",
+      "import": "./dist/elements/um-snap-row.js"
+    },
+    "./auto-hide-header": {
+      "types": "./dist/elements/um-auto-hide-header.d.ts",
+      "import": "./dist/elements/um-auto-hide-header.js"
+    },
+    "./typography": {
+      "types": "./dist/elements/um-typography.d.ts",
+      "import": "./dist/elements/um-typography.js"
+    },
+    "./visually-hidden": {
+      "types": "./dist/elements/um-visually-hidden.d.ts",
+      "import": "./dist/elements/um-visually-hidden.js"
+    },
+    "./qr-code": {
+      "types": "./dist/elements/um-qr-code.d.ts",
+      "import": "./dist/elements/um-qr-code.js"
+    },
+    "./image-gallery": {
+      "types": "./dist/elements/um-image-gallery.d.ts",
+      "import": "./dist/elements/um-image-gallery.js"
+    },
+    "./image-compare": {
+      "types": "./dist/elements/um-image-compare.d.ts",
+      "import": "./dist/elements/um-image-compare.js"
+    },
+    "./audio-player": {
+      "types": "./dist/elements/um-audio-player.d.ts",
+      "import": "./dist/elements/um-audio-player.js"
+    },
+    "./video-player": {
+      "types": "./dist/elements/um-video-player.d.ts",
+      "import": "./dist/elements/um-video-player.js"
     }
   },
   "sideEffects": [

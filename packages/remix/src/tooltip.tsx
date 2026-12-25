@@ -163,7 +163,7 @@ export function Tooltip(handle: Handle<TooltipProps & { setup?: TooltipSetup }>)
       <>
         <span
           class="tooltip-trigger"
-          style={`anchor-name: ${anchorName}`}
+          style={{ 'anchor-name': anchorName }}
           {...(!isDisabled && { 'aria-describedby': id })}
           {...(isDisabled && { 'data-disabled': '' })}
           mix={[
@@ -206,7 +206,7 @@ export function Tooltip(handle: Handle<TooltipProps & { setup?: TooltipSetup }>)
           data-radius={radius}
           data-placement={placement}
           data-side={side}
-          style={`position-anchor: ${anchorName}; --tooltip-offset: ${offset}px`}
+          style={{ 'position-anchor': anchorName, '--tooltip-offset': `${offset}px` }}
           {...(!isDisabled ? { role: 'tooltip' } : { 'aria-hidden': 'true' })}
           {...(isDisabled && { 'data-disabled': '' })}
           {...(showArrow && { 'data-show-arrow': '' })}

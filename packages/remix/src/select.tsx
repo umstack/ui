@@ -12,6 +12,8 @@ export interface SelectSetup {
   radius?: Radius
   labelPlacement?: LabelPlacement
   clearable?: boolean
+  /** Style the native list of options in browsers with `appearance: base-select`. Others keep the system list. */
+  styledPicker?: boolean
 }
 
 export interface SelectProps extends AccessibilityProps {
@@ -33,7 +35,7 @@ export interface SelectProps extends AccessibilityProps {
 export function Select(handle: Handle<SelectProps & { setup?: SelectSetup }>) {
   const setup = handle.props.setup ?? {}
 
-  const { variant, color, size, radius, labelPlacement = 'outside', clearable = false } = setup
+  const { variant, color, size, radius, labelPlacement = 'outside', clearable = false, styledPicker = false } = setup
   const i18n = useI18n(handle)
   let current: SelectProps = {}
   let controller: NativeSelectController
@@ -59,7 +61,8 @@ export function Select(handle: Handle<SelectProps & { setup?: SelectSetup }>) {
       <div class={cls('select-wrapper', props.class)} data-variant={variant} data-color={color}
         data-size={size} data-radius={radius} data-label-placement={labelPlacement}
         data-disabled={disabled ? 'true' : undefined} data-required={required ? 'true' : undefined}
-        data-invalid={errorMessage ? 'true' : undefined} data-has-value={value ? 'true' : undefined}>
+        data-invalid={errorMessage ? 'true' : undefined} data-has-value={value ? 'true' : undefined}
+        data-styled-picker={styledPicker ? 'true' : undefined}>
         {labelPlacement !== 'inside' && labelNode}
         <div class="select-main-wrapper">
           <div class="select-field-wrapper">

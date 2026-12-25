@@ -21,6 +21,14 @@ import { Table, TableHeader, TableColumn } from '../src/table.js'
 beforeEach(() => { (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true })
 afterEach(() => document.body.replaceChildren())
 
+it('marks the styled list of options only on request', async () => {
+  const container = document.createElement('div'); document.body.append(container)
+  const root = createRoot(container)
+  await act(() => root.render(<><Select label="System" /><Select label="Styled" styledPicker /></>))
+  expect([...container.querySelectorAll<HTMLElement>('.select-wrapper')].map(node => node.dataset.styledPicker)).toEqual([undefined, 'true'])
+  await act(() => root.unmount())
+})
+
 it.each([NumberInput, Textarea, Slider, Select, Input])('labels the native field and keeps author descriptions', async Component => {
   const container = document.createElement('div'); document.body.append(container)
   const root = createRoot(container)

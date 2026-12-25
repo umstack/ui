@@ -4,6 +4,8 @@ import type { Attachment } from 'svelte/attachments'
 
 export interface DialogProps {
   dir?: 'ltr' | 'rtl' | 'auto'
+  /** Id of the `<dialog>`, for buttons with `commandfor`. */
+  id?: string
   'aria-label'?: string
   'aria-labelledby'?: string
   'aria-describedby'?: string

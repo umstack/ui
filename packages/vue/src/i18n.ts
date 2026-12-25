@@ -1,3 +1,4 @@
+import '@umstack/core/css/locale'
 import {
   computed,
   defineComponent,
@@ -106,7 +107,7 @@ export const I18nProvider = defineComponent({
       if (props.wrapper === false) return slots.default?.()
       return h(
         'div',
-        { 'data-um-locale': '', lang: ctx.value.locale, dir: ctx.value.direction, style: { display: 'contents' } },
+        { 'data-um-locale': '', lang: ctx.value.locale, dir: ctx.value.direction },
         slots.default?.(),
       )
     }

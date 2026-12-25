@@ -1,6 +1,6 @@
 import '@umstack/core/css/number-input'
 import '@umstack/core/css/money-field'
-import { accessibilityAttributes, connectMoneyField, MoneyFieldState, syncMoneyField } from '@umstack/core'
+import { accessibilityAttributes, connectMoneyField, createSvgIcon, MoneyFieldState, syncMoneyField } from '@umstack/core'
 import type { MoneyFieldLabels, MoneyFieldOptions, MoneyFieldView, ValidationBehavior } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
 import { getElementI18n, observeElementI18n } from './um-locale.js'
@@ -17,7 +17,14 @@ function stepButton(step: '1' | '-1', path: string) {
   const button = element('button', 'number-input-stepper')
   button.type = 'button'
   button.dataset.moneyStep = step
-  button.innerHTML = `<svg class="number-input-stepper-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
+  button.append(createSvgIcon({
+    className: 'number-input-stepper-icon',
+    viewBox: '0 0 24 24',
+    strokeWidth: '2.25',
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    children: [{ tag: 'path', attrs: { d: path } }],
+  }))
   return button
 }
 

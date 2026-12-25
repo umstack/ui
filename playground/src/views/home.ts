@@ -1,5 +1,6 @@
 import { categories, registry } from '../registry'
 import { gettingStartedLabel } from './getting-started'
+import { developerToolsLabel } from './developer-tools'
 import { themeBuilderLabel } from './theme-builder-messages'
 import { hasPreview } from '../previews'
 import { categoryLabel, componentCount, hasTranslatedDescriptions, t, translateDescription } from '../i18n'
@@ -52,6 +53,7 @@ export function renderHome(container: HTMLElement, options: HomeOptions = {}) {
       el('a', { className: 'getting-started-link', href: '#getting-started' }, gettingStartedLabel()),
       el('a', { className: 'getting-started-link', href: '#theme-builder' }, themeBuilderLabel()),
       el('a', { className: 'getting-started-link', href: '#localization' }, t('nav.localization')),
+      el('a', { className: 'getting-started-link', href: '#developer-tools' }, developerToolsLabel()),
     ),
   )
 

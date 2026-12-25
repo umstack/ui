@@ -22,6 +22,8 @@
     disabled?: boolean
     required?: boolean
     clearable?: boolean
+    /** Style the native list of options in browsers with `appearance: base-select`. Others keep the system list. */
+    styledPicker?: boolean
     onSelectionChange?: (value: string, label: string) => void
   }
 
@@ -45,6 +47,7 @@
     disabled = false,
     required = false,
     clearable = false,
+    styledPicker = false,
     onSelectionChange,
   }: Props = $props()
 
@@ -72,7 +75,7 @@
 <div class="select-wrapper" data-variant={variant} data-color={color} data-size={size} data-radius={radius}
   data-label-placement={labelPlacement} data-disabled={disabled ? 'true' : undefined}
   data-required={required ? 'true' : undefined} data-invalid={errorMessage ? 'true' : undefined}
-  data-has-value={resolvedValue ? 'true' : undefined}>
+  data-has-value={resolvedValue ? 'true' : undefined} data-styled-picker={styledPicker ? 'true' : undefined}>
   {#if label && labelPlacement !== 'inside'}<label for={id} class="select-label">{label}</label>{/if}
   <div class="select-main-wrapper"><div class="select-field-wrapper">
     {#if label && labelPlacement === 'inside'}<label for={id} class="select-label">{label}</label>{/if}

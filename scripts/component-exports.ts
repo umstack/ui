@@ -2,9 +2,11 @@ import { readFile } from 'node:fs/promises'
 import { dirname, extname, resolve } from 'node:path'
 
 export function componentSlug(name: string) {
-  return name.replace(/^Um(?=[A-Z])/, '')
+  const slug = name.replace(/^Um(?=[A-Z])/, '')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+  // The framework providers and `<um-locale>` are one component with one guide.
+  return slug === 'i18n-provider' ? 'locale' : slug
 }
 
 export async function resolveComponentModule(importer: string, specifier: string) {
@@ -46,10 +48,11 @@ export async function readComponentExports(barrel: string): Promise<ComponentExp
       const item = declaration.trim()
       if (item.startsWith('type ')) continue
       const exportName = item.split(/\s+as\s+/).at(-1)!
-      if (/^[A-Z]\w*$/.test(exportName)) results.push({ exportName, file })
+      if (/^[A-Z]\w*[a-z]\w*$/.test(exportName)) results.push({ exportName, file })
     }
   }
-  for (const match of source.matchAll(/^export\s+(?:class|function|const)\s+([A-Z]\w*)/gm)) {
+  // A name in capitals only, such as I18N_CONTEXT, is a token and not a component.
+  for (const match of source.matchAll(/^export\s+(?:class|function|const)\s+([A-Z]\w*[a-z]\w*)/gm)) {
     const exportName = match[1]
     if (exportName) results.push({ exportName, file: barrel })
   }

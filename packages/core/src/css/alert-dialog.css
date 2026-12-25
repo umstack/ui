@@ -43,10 +43,10 @@
     opacity: 0;
     scale: 1.03;
     transition:
-      opacity 300ms ease,
-      scale 300ms ease,
-      display 300ms allow-discrete,
-      overlay 300ms allow-discrete;
+      opacity var(--um-motion-slow) ease,
+      scale var(--um-motion-slow) ease,
+      display var(--um-motion-slow) allow-discrete,
+      overlay var(--um-motion-slow) allow-discrete;
 
     &[open] {
       opacity: 1;
@@ -117,9 +117,9 @@
   .alert-dialog::backdrop {
     opacity: 0;
     transition:
-      opacity 300ms ease,
-      display 300ms allow-discrete,
-      overlay 300ms allow-discrete;
+      opacity var(--um-motion-slow) ease,
+      display var(--um-motion-slow) allow-discrete,
+      overlay var(--um-motion-slow) allow-discrete;
   }
 
   .alert-dialog[open]::backdrop {
@@ -138,10 +138,10 @@
     background: color-mix(in oklch, var(--um-overlay) 30%, transparent);
     backdrop-filter: blur(12px) saturate(1.5);
     transition:
-      opacity 300ms ease,
-      backdrop-filter 300ms ease,
-      display 300ms allow-discrete,
-      overlay 300ms allow-discrete;
+      opacity var(--um-motion-slow) ease,
+      backdrop-filter var(--um-motion-slow) ease,
+      display var(--um-motion-slow) allow-discrete,
+      overlay var(--um-motion-slow) allow-discrete;
   }
 
   .alert-dialog[data-backdrop="transparent"]::backdrop {

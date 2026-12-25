@@ -1,0 +1,5 @@
+/* The wrapper of a language provider carries only `lang` and `dir`, so it must not change the layout around it. */
+@layer components {
+  um-locale,
+  [data-um-locale] { display: contents; }
+}

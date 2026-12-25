@@ -21,6 +21,8 @@ export interface SelectProps extends AccessibilityProps {
   disabled?: boolean
   required?: boolean
   clearable?: boolean
+  /** Style the native list of options in browsers with `appearance: base-select`. Others keep the system list. */
+  styledPicker?: boolean
   className?: string
   ref?: Ref<HTMLElement>
   onSelectionChange?: (value: string, label: string) => void
@@ -46,14 +48,15 @@ export function Select(props: SelectProps) {
   const id = useId()
   const helperId = `${id}-helper`
   const { label, name, placeholder, description, errorMessage, disabled, required, options = [],
-    variant, color, size, radius, clearable, labelPlacement = 'outside', ref, className } = props
+    variant, color, size, radius, clearable, styledPicker, labelPlacement = 'outside', ref, className } = props
   const value = controller.value
   const labelNode = label ? <label htmlFor={id} className="select-label">{label}</label> : null
   return (
     <div ref={ref as Ref<HTMLDivElement>} className={cls('select-wrapper', className)} data-variant={variant} data-color={color}
       data-size={size} data-radius={radius} data-label-placement={labelPlacement}
       data-disabled={disabled ? 'true' : undefined} data-required={required ? 'true' : undefined}
-      data-invalid={errorMessage ? 'true' : undefined} data-has-value={value ? 'true' : undefined}>
+      data-invalid={errorMessage ? 'true' : undefined} data-has-value={value ? 'true' : undefined}
+      data-styled-picker={styledPicker ? 'true' : undefined}>
       {labelPlacement !== 'inside' && labelNode}
       <div className="select-main-wrapper">
         <div className="select-field-wrapper">

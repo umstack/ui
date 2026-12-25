@@ -22,7 +22,14 @@ const DOC_SLUG_ALIASES: Record<string, string | null> = {
   radio: 'radio-group',
   hooks: null,
   languages: null,
+  'browser-features': null,
   'umsystem-workflow': null,
+  density: null,
+  'motion-tokens': null,
+  'chart-colorblind': null,
+  icons: null,
+  'native-tokens': null,
+  'email-styles': null,
 }
 
 const SUBPATH_ALIASES: Record<string, string | null> = {
@@ -40,7 +47,14 @@ const SUBPATH_ALIASES: Record<string, string | null> = {
   container: './layout',
   'aspect-ratio': './layout',
   languages: null,
+  'browser-features': null,
   'umsystem-workflow': null,
+  density: null,
+  'motion-tokens': null,
+  'chart-colorblind': null,
+  icons: null,
+  'native-tokens': null,
+  'email-styles': null,
 }
 
 const HEADING_TO_FRAMEWORK: Record<string, FrameworkId> = {

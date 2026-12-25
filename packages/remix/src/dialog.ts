@@ -36,6 +36,11 @@ export function createDialogBinding(handle: Pick<Handle, 'id' | 'update' | 'queu
     label: current['aria-label'], labelledBy: current['aria-labelledby'], describedBy: current['aria-describedby'],
     headingSelector: kind === 'alert-dialog' ? '.alert-dialog-heading' : `.${kind}-header`, bodySelector: `.${kind}-body`,
     initialFocus: current.initialFocus, restoreFocus: current.restoreFocus,
+    onRequestOpen: () => {
+      if (current.open === undefined) internalOpen = true
+      current.onOpenChange?.(true, { reason: 'action', returnValue: '' })
+      handle.update()
+    },
     onRequestClose: (reason, returnValue) => {
       const details = { reason, returnValue }
       if (current.onBeforeClose?.(details) !== false) {

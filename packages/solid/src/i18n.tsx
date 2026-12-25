@@ -1,3 +1,4 @@
+import '@umstack/core/css/locale'
 import {
   createContext,
   createMemo,
@@ -93,7 +94,7 @@ export function I18nProvider(props: I18nProviderProps) {
         when={props.wrapper !== false}
         fallback={props.children}
       >
-        <div data-um-locale="" lang={value().locale} dir={value().direction} style={{ display: 'contents' }}>
+        <div data-um-locale="" lang={value().locale} dir={value().direction}>
           {props.children}
         </div>
       </Show>

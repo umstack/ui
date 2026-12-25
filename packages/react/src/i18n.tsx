@@ -1,3 +1,4 @@
+import '@umstack/core/css/locale'
 import {
   createContext,
   useContext,
@@ -88,7 +89,7 @@ export function I18nProvider({
   const content = wrapper === false
     ? children
     : (
-        <div data-um-locale="" lang={value.locale} dir={value.direction} style={{ display: 'contents' }}>
+        <div data-um-locale="" lang={value.locale} dir={value.direction}>
           {children}
         </div>
       )

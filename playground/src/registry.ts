@@ -29,6 +29,7 @@ export const categories = [
 const dialogLifecycleProps: PropEntry[] = [
   { name: 'open / defaultOpen', type: 'boolean', description: 'Visibility state. React and Remix support defaultOpen for uncontrolled initialization. Web uses the open attribute.' },
   { name: 'onOpenChange / um-open-change', type: '(open, details) => void / CustomEvent', description: 'Close request with reason and returnValue. Controlled owners choose whether to close.' },
+  { name: 'id / dialogId / dialog-id', type: 'string', description: 'Id of the native dialog for buttons with commandfor and command="show-modal". Angular: dialogId. Web: dialog-id.' },
   { name: 'onClose / um-close', type: '(details) => void / CustomEvent', description: 'Reports completed closure in Web, Remix, React Modal and React AlertDialog. React Drawer uses onAfterClose. Vue emits the native close event.' },
   { name: 'onBeforeClose', type: '(details) => boolean | void', description: 'Return false to reject a React or Remix request. Web requests support preventDefault().' },
   { name: 'initialFocus / initial-focus', type: 'string | (() => HTMLElement) / string', description: 'An initial focus target inside the dialog.' },
@@ -302,6 +303,7 @@ form.addEventListener('submit', event => {
       { name: 'label', type: 'string', description: 'Input label text.' },
       { name: 'aria-label / aria-labelledby', type: 'string', description: 'Accessible name or IDs of external labels for the native select.' },
       { name: 'aria-describedby', type: 'string', description: 'IDs of external instructions to read alongside the select helper or error.' },
+      { name: 'styledPicker / styled-picker', type: 'boolean', default: 'false', description: 'Style the native list of options in browsers with appearance: base-select. Others keep the system list.' },
     ],
     example: `<span id="delivery-label">Course delivery mode</span>
 <p id="delivery-help">Used for the course schedule.</p>
@@ -1514,6 +1516,116 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // Files from an input or a drop:
 // document.querySelector('um-file-viewer').files = [...input.files]`,
   },
+  {
+    name: 'QrCode',
+    slug: 'qr-code',
+    category: 'Data Display',
+    description: 'Standards-compliant SVG QR code generator with error correction levels, UTF-8 support, and optional SVG download.',
+    status: 'stable',
+    props: [
+      { name: 'value', type: 'string', description: 'Text, URL, or UTF-8 payload encoded in the QR code.' },
+      { name: 'level', type: "'L' | 'M' | 'Q' | 'H'", default: "'M'", description: 'Error correction level (7%, 15%, 25%, or 30%).' },
+      { name: 'size', type: 'number', default: '192', description: 'Rendered square size in pixels (minimum 64).' },
+      { name: 'quiet-zone', type: 'number', default: '4', description: 'Light margin around the code, in modules. Scanners need 4. Framework adapters: quietZone.' },
+      { name: 'label', type: 'string', description: 'Accessible name of the picture. Say what the code opens; without it the value is read.' },
+      { name: 'caption', type: 'string', description: 'Optional visible caption displayed below the QR code.' },
+      { name: 'show-download', type: 'boolean', default: 'false', description: 'Shows a native button to download the QR code as an SVG file. Framework adapters: showDownload.' },
+      { name: 'download-name', type: 'string', default: "'qr-code.svg'", description: 'File name of the downloaded SVG. Framework adapters: downloadName.' },
+      { name: 'labels', type: 'Partial<QrCodeLabels>', description: 'Localized strings for empty/too-long states and download announcements.' },
+      { name: 'um-download', type: 'CustomEvent<{ svg: string }>', description: 'Dispatched with the SVG text when the file is downloaded. Framework adapters: onDownload.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-qr-code value="https://umstack.dev/courses/algebra" level="M" caption="Course invite" show-download></um-qr-code>`,
+  },
+  {
+    name: 'ImageGallery',
+    slug: 'image-gallery',
+    category: 'Data Display',
+    description: 'Responsive thumbnail grid with a native modal dialog full-screen viewer, keyboard and RTL navigation, swipe, and zoom.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'ImageGalleryItem[]', description: 'Array of images with src, optional fullSrc (loaded only when opened), alt, and optional caption.' },
+      { name: 'label', type: 'string', default: "'Image gallery'", description: 'Accessible name of the gallery region.' },
+      { name: 'columns', type: 'number', description: 'Optional fixed column count; omit for responsive auto-fill.' },
+      { name: 'index / default-index', type: 'number', default: '0', description: 'Controlled or initial active image index. Framework adapters: index / defaultIndex.' },
+      { name: 'open / default-open', type: 'boolean', default: 'false', description: 'Controlled or initial full-screen viewer state. Framework adapters: open / defaultOpen.' },
+      { name: 'loop / zoomable', type: 'boolean', default: 'true / true', description: 'Wrap navigation at gallery ends and allow 1x–3x lightbox zoom.' },
+      { name: 'labels', type: 'Partial<ImageGalleryLabels>', description: 'Localized labels for buttons, counter, zoom, and status announcements.' },
+      { name: 'um-index-change / um-open-change', type: 'CustomEvent', description: 'Dispatched on slide or lightbox changes. Framework adapters: onIndexChange / onOpenChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-image-gallery label="Campus photos" items='[{"src":"/media/campus-hall.svg","alt":"Main hall"}]'></um-image-gallery>`,
+  },
+  {
+    name: 'ImageCompare',
+    slug: 'image-compare',
+    category: 'Data Display',
+    description: 'Before-and-after picture comparison slider built on a native range input with pointer drag, RTL support, and form reset.',
+    status: 'stable',
+    props: [
+      { name: 'before-src / before-alt', type: 'string', description: 'Before image URL and accessible alternative text. Framework adapters: beforeSrc / beforeAlt.' },
+      { name: 'after-src / after-alt', type: 'string', description: 'After image URL and accessible alternative text. Framework adapters: afterSrc / afterAlt.' },
+      { name: 'before-label / after-label', type: 'string', default: "'Before' / 'After'", description: 'Corner badge labels; pass empty string to hide. Framework adapters: beforeLabel / afterLabel.' },
+      { name: 'position / default-position', type: 'number', default: '50', description: 'Controlled or initial split percentage (0–100). Framework adapters: position / defaultPosition.' },
+      { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'", description: 'Split direction.' },
+      { name: 'step / name / disabled / readonly', type: 'number | string | boolean', description: 'Keyboard step, native form field name, and interaction guards.' },
+      { name: 'label / labels', type: 'string / Partial<ImageCompareLabels>', description: 'Accessible name of the slider and localized texts, with the spoken position.' },
+      { name: 'um-position-change', type: 'CustomEvent<{ position: number }>', description: 'Dispatched when the split moves. Framework adapters: onPositionChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-image-compare before-src="/media/room-before.svg" before-alt="Before" after-src="/media/room-after.svg" after-alt="After"></um-image-compare>`,
+  },
+  {
+    name: 'AudioPlayer',
+    slug: 'audio-player',
+    category: 'Data Display',
+    description: 'Native audio player with playback speed selector, skip buttons, keyboard shortcuts, and clickable chapter time marks.',
+    status: 'stable',
+    props: [
+      { name: 'src', type: 'string', description: 'Safe audio file URL.' },
+      { name: 'title / subtitle', type: 'string', description: 'Optional track title and secondary metadata.' },
+      { name: 'label', type: 'string', description: 'Accessible name of the player. Defaults to the title.' },
+      { name: 'markers', type: 'AudioMarker[]', description: 'Timestamped chapter markers ({ time, label }) shown on the timeline and as quick-jump buttons.' },
+      { name: 'playback-rate / playback-rates', type: 'number / number[]', default: '1 / [0.5..2]', description: 'Controlled playback speed and selectable multipliers. Framework adapters: playbackRate / playbackRates.' },
+      { name: 'default-playback-rate', type: 'number', default: '1', description: 'Initial playback speed. Framework adapters: defaultPlaybackRate.' },
+      { name: 'duration / skip-seconds', type: 'number', default: '0 / 10', description: 'Optional known duration before metadata loads and skip button step.' },
+      { name: 'current-time', type: 'number', description: 'Controlled time in seconds. Pass back the value of the time event unchanged. Framework adapters: currentTime.' },
+      { name: 'muted / default-muted / loop / preload', type: 'boolean / boolean / boolean / string', description: 'Controlled or initial muted state, repeat, and how much loads before playback. Framework adapters: defaultMuted.' },
+      { name: 'um-play-change / um-time-change / um-muted-change / um-error', type: 'CustomEvent', description: 'Dispatched when playback starts or stops, time moves, sound is muted, or the file cannot play. Framework adapters: onPlayChange / onTimeChange / onMutedChange / onError (Angular: mediaError).' },
+      { name: 'labels', type: 'Partial<AudioPlayerLabels>', description: 'Localized strings for controls, time marks, and announcements.' },
+      { name: 'um-marker-select / um-playback-rate-change', type: 'CustomEvent', description: 'Dispatched when jumping to a marker or changing playback speed.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-audio-player src="/media/demo-lecture.wav" title="Lecture 1" markers='[{"time":0,"label":"Intro"},{"time":3,"label":"Basis"}]'></um-audio-player>`,
+  },
+  {
+    name: 'VideoPlayer',
+    slug: 'video-player',
+    category: 'Data Display',
+    description: 'Native video player with WebVTT captions, a language switcher, an optional transcript, speed, full screen, and picture in picture.',
+    status: 'stable',
+    props: [
+      { name: 'src / poster', type: 'string', description: 'Safe video URL and optional poster image URL.' },
+      { name: 'title / label', type: 'string', description: 'Accessible name of the player; label wins over title.' },
+      { name: 'tracks', type: 'VideoCaptionTrack[]', description: 'Caption tracks ({ srcLang, label, src, vtt, cues, default }). The browser draws a track that has only src; vtt or cues also give a transcript.' },
+      { name: 'captions-enabled / active-track', type: 'boolean / string', description: 'Controlled captions toggle and active track srcLang. Framework adapters: captionsEnabled / activeTrack.' },
+      { name: 'default-captions-enabled / default-active-track', type: 'boolean / string', default: 'true', description: 'Initial captions. Without a track: the default one, then the page language, then the first. Framework adapters: defaultCaptionsEnabled / defaultActiveTrack.' },
+      { name: 'crossorigin', type: "'anonymous' | 'use-credentials'", description: 'Needed to load caption files from another origin. Framework adapters: crossOrigin.' },
+      { name: 'show-transcript', type: 'boolean', default: 'false', description: 'Shows the text of the video in a list that jumps to a line. Needs vtt or cues in the track. Framework adapters: showTranscript.' },
+      { name: 'playback-rate / playback-rates', type: 'number / number[]', default: '1 / [0.5..2]', description: 'Playback speed control.' },
+      { name: 'duration / muted / default-muted / loop / preload', type: 'number / boolean / boolean / boolean / string', description: 'Known length before the file loads, controlled or initial muted state, repeat, and how much loads before playback. Framework adapters: defaultMuted.' },
+      { name: 'um-play-change / um-time-change / um-muted-change / um-error', type: 'CustomEvent', description: 'Dispatched when playback starts or stops, time moves, sound is muted, or the file cannot play. Framework adapters: onPlayChange / onTimeChange / onMutedChange / onError (Angular: mediaError).' },
+      { name: 'labels', type: 'Partial<VideoPlayerLabels>', description: 'Localized control names, caption announcements, and error text.' },
+      { name: 'um-captions-change / um-fullscreen-change', type: 'CustomEvent', description: 'Dispatched on caption toggle/track change or fullscreen state change.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-video-player src="/media/demo-video.mp4" poster="/media/video-poster.svg" tracks='[{"src":"/media/demo-en.vtt","srcLang":"en","label":"English","default":true}]'></um-video-player>`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {
@@ -1657,6 +1769,7 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
       { name: 'variant', type: "'framed' | 'unframed'", default: "'framed'", description: 'Dashed card frame or an open empty content area.' },
       { name: 'heading-level', type: '1 | 2 | 3 | 4 | 5 | 6', default: '3', description: 'Semantic heading level. Remix: headingLevel.' },
       { name: 'shadow', type: 'Shadow', description: 'Frame shadow.' },
+      { name: 'illustration', type: "'empty-box' | 'no-results' | 'no-data' | 'no-messages' | 'offline' | 'error' | 'no-access' | 'empty-folder'", description: 'Built-in theme-colored SVG illustration rendered when no custom icon slot is provided.' },
       { name: 'disable-animation', type: 'boolean', default: 'false', description: 'Disable the entry animation. Reduced motion preferences are also respected. Remix: disableAnimation.' },
       { name: 'slot="icon" / "title" / "description" / "action"', type: 'content', description: 'Decorative icon, rich text, and interactive next action. Text slots override attributes. Remix: icon / title / description / action.' },
     ],
@@ -2193,6 +2306,359 @@ formatPlural(2, { one: 'файл', few: 'файли', many: 'файлів', othe
 amountInWords('1234.56', { locale: 'uk', currency: 'UAH' })
 transliterateUkrainian('Згорани') // "Zghorany"
 pseudolocalize('Save {count} changes')`,
+  },
+  {
+    name: 'Browser Features',
+    slug: 'browser-features',
+    category: 'Hooks',
+    description: 'New browser features used by the library, with a live check of your browser and a fallback for each one.',
+    status: 'beta',
+    props: [
+      { name: '@scope', type: '@scope (.card) to (:scope .card, …)', default: 'Card, Accordion', description: 'A card or accordion inside another one keeps its own radius and spacing.' },
+      { name: 'syncContainerStyleFallback()', type: '--um-variant / --um-color', default: 'Chip, Badge', description: 'Set the variant and color of every chip and badge on their container. The function covers browsers without style queries.' },
+      { name: 'SearchHighlightController', type: '(root, options) => { update(query), clear(), dispose() }', default: "highlightName: 'um-search'", description: 'Highlight search words without extra elements. Ukrainian apostrophes and ґ match their variants. Older browsers get <mark> elements.' },
+      { name: 'connectCommandInvokerFallback()', type: 'commandfor + command', default: 'Modal, Drawer, AlertDialog', description: 'Open and close a dialog from a button without a script. The function covers browsers without command buttons.' },
+      { name: ':open', type: ':is(:open, [open])', default: 'Accordion, Modal', description: 'Style open elements by their native state.' },
+      { name: 'PopoverSourceTracker', type: 'ToggleEvent.source', default: 'Popover, Dropdown (Web)', description: 'Find out which of several buttons opened a shared popover, and return focus to it.' },
+      { name: 'createSvgIcon / createTrustedHtmlPolicy / AdoptedStyleManager', type: 'Strict CSP, Trusted Types', description: 'Build icons and add styles without inline HTML or CSS. Read docs/strict-csp.md for what works under a strict policy.' },
+      { name: 'supportsScopedElementRegistries()', type: 'new CustomElementRegistry()', default: 'Trial only', description: 'A trial with two versions of one element on a page. The Web Components package does not support this yet.' },
+      { name: 'styledPicker / styled-picker', type: 'boolean', default: 'false', description: 'Style the native list of options in browsers with appearance: base-select. Others keep the system list.' },
+      { name: 'runViewTransition()', type: '(update, { direction }) => Promise', default: "direction: 'forward'", description: 'Animate a page change differently for forward and back. It respects reduced motion.' },
+    ],
+    example: `import {
+  SearchHighlightController,
+  connectCommandInvokerFallback,
+  detectBrowserFeatures,
+  runViewTransition,
+} from '@umstack/core'
+
+const support = detectBrowserFeatures()
+console.log(support)
+
+const highlight = new SearchHighlightController(document.querySelector('#content')!)
+highlight.update('design system')
+
+const invoker = connectCommandInvokerFallback(document)
+await runViewTransition(() => { /* update view */ }, { direction: 'forward' })
+
+highlight.dispose()
+invoker.dispose()`,
+  },
+
+  // ── Themes & Design Tokens ───────────────────────────────
+  {
+    name: 'Density',
+    slug: 'density',
+    category: 'Layout',
+    description: 'Compact and comfortable spacing scales set on any parent container without changing the default look.',
+    status: 'stable',
+    props: [
+      { name: 'data-density', type: "'compact' | 'default' | 'comfortable'", default: "'default'", description: 'Density attribute applied to any ancestor element, supporting nested overrides.' },
+      { name: 'applyDensity / readDensity', type: '(target, density) => boolean / (target) => Density', description: 'Core helpers to set or read the active density scale from the nearest scoped ancestor.' },
+    ],
+    example: `import '@umstack/core/css/density'
+import { applyDensity } from '@umstack/core'
+
+applyDensity(document.querySelector('#workspace'), 'compact')`,
+  },
+  {
+    name: 'Motion Tokens',
+    slug: 'motion-tokens',
+    category: 'Layout',
+    description: 'Named motion speeds and easing curves defined in one place and shared across component stylesheets.',
+    status: 'stable',
+    props: [
+      { name: '--um-motion-*', type: "'instant' | 'fast' | 'normal' | 'moderate' | 'slow' | 'slower'", default: '100ms–500ms', description: 'Named duration tokens in theme.css used by component transitions and animations.' },
+      { name: '--um-motion-ease-*', type: "'standard' | 'enter' | 'exit' | 'spring' | 'linear'", description: 'Named easing curves paired with motion durations via motionTransition().' },
+    ],
+    example: `import { motionDurations, motionEasings, motionTransition } from '@umstack/core'
+
+const css = motionTransition(['opacity', 'transform'], 'slow', 'enter')`,
+  },
+  {
+    name: 'Chart Colour-Blind Palette',
+    slug: 'chart-colorblind',
+    category: 'Data Display',
+    description: 'Colour-vision-safe chart palette verified automatically under simulated protanopia, deuteranopia, and tritanopia while keeping markers and textures.',
+    status: 'stable',
+    props: [
+      { name: 'data-chart-palette', type: "'colorblind' | 'cvd'", description: 'Activates --um-chart-cvd-1..8 on a chart or any ancestor container.' },
+      { name: 'auditChartPalette / simulateColorVision', type: '(palette, surfaces, options?) => ChartPaletteAudit', description: 'Automated color-vision deficiency simulator and contrast/separation audit helpers.' },
+    ],
+    example: `import { auditChartPalette, cvdSafeChartPalettes } from '@umstack/core'
+
+const report = auditChartPalette(cvdSafeChartPalettes.light, ['#ffffff'])
+// <div data-chart-palette="colorblind"><um-bar-chart ...></um-bar-chart></div>`,
+  },
+  {
+    name: 'Icons (@umstack/icons)',
+    slug: 'icons',
+    category: 'Data Display',
+    description: 'Curated, tree-shakeable 24x24 icon package usable across all seven frameworks with recorded icon licenses.',
+    status: 'stable',
+    props: [
+      { name: 'icon', type: 'IconDefinition', description: 'Tree-shakeable icon object imported by name from @umstack/icons.' },
+      { name: 'size / strokeWidth', type: 'number | string / number', default: "'1em' / 2", description: 'Icon dimensions and stroke width.' },
+      { name: 'label', type: 'string', description: 'Accessible icon name; omit for decorative aria-hidden icons.' },
+      { name: 'mirrorRtl', type: 'boolean', default: 'true', description: 'Mirrors directional icons automatically in right-to-left layouts.' },
+    ],
+    example: `import { iconCheck } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/react'
+
+<UmIcon icon={iconCheck} size={20} />`,
+  },
+  {
+    name: 'Native Tokens (Swift & Kotlin)',
+    slug: 'native-tokens',
+    category: 'Layout',
+    description: 'Automated Swift (SwiftUI) and Kotlin (Jetpack Compose) token exports generated from core CSS with a --check verification mode.',
+    status: 'stable',
+    props: [
+      { name: 'pnpm tokens:native', type: 'CLI script', description: 'Generates docs/native/UmstackTokens.swift, UmstackTokens.kt, and not-exported.md from theme.css.' },
+      { name: 'pnpm tokens:native --check', type: 'CLI check', description: 'Fails CI when generated Swift or Kotlin files drift from core CSS tokens.' },
+    ],
+    example: `import '@umstack/core/css/theme'
+// Run from workspace root:
+// pnpm tokens:native
+// pnpm tokens:native --check`,
+  },
+  {
+    name: 'Email Styles',
+    slug: 'email-styles',
+    category: 'Feedback',
+    description: 'Inline-only HTML email styles derived from the same umstack design tokens without CSS variables.',
+    status: 'stable',
+    props: [
+      { name: 'resolveEmailTheme', type: '(options?) => EmailTheme', description: 'Resolves light, dark, or brand tokens into flat hex colors and px units.' },
+      { name: 'createEmailStyles / renderEmailHtml', type: '(theme?) => EmailStyleKit / (content, theme?) => string', description: 'Produces email-client-safe inline style maps and table-based HTML without CSS variables.' },
+    ],
+    example: `import { generateThemeFromBrand, renderEmailHtml } from '@umstack/core'
+
+const brand = generateThemeFromBrand('#0f766e')
+const html = renderEmailHtml({ title: 'Welcome', heading: 'Hello', paragraphs: ['Ready.'] }, { tokens: brand.light })`,
+  },
+
+  // ── Extended Layout & Typography (610-618) ──────────────
+  {
+    name: 'OverflowList',
+    slug: 'overflow-list',
+    category: 'Layout',
+    description: 'Horizontal list that shows what fits and collapses remaining items into a "+N" button with an accessible keyboard menu.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'readonly OverflowListItem[]', default: '[]', description: 'Items with key, label, optional href, disabled, and badge.' },
+      { name: 'label', type: 'string', default: "'Items'", description: 'Accessible name for the list.' },
+      { name: 'gap', type: 'number | string', default: "'0.5rem'", description: 'Gap between items.' },
+      { name: 'minVisible', type: 'number', default: '0', description: 'Minimum items kept visible in the row.' },
+      { name: 'maxVisible', type: 'number', default: '—', description: 'Maximum items shown before collapsing the rest.' },
+      { name: 'collapseFrom', type: "'end' | 'start'", default: "'end'", description: 'Which end collapses into the overflow menu.' },
+      { name: 'labels', type: 'Partial<OverflowListLabels>', default: '—', description: 'Localised labels. Texts with a count take "{count}" or a function for plural forms.' },
+      { name: 'onSelect', type: '(key: string, item: OverflowListItem) => void', default: '—', description: 'Called when a visible or overflow menu item is activated.' },
+    ],
+    example: `import { OverflowList } from '@umstack/react/overflow-list'
+
+<OverflowList
+  label="Course topics"
+  items={[
+    { key: 'algorithms', label: 'Algorithms' },
+    { key: 'a11y', label: 'Accessibility' },
+    { key: 'tokens', label: 'Design tokens' },
+    { key: 'testing', label: 'Testing' },
+  ]}
+/>`,
+  },
+  {
+    name: 'ContainerVisibility',
+    slug: 'container-visibility',
+    category: 'Layout',
+    description: 'Shows or hides content by container inline size using CSS container queries so hidden content also leaves the accessibility tree.',
+    status: 'stable',
+    props: [
+      { name: 'above', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", default: '—', description: 'Named minimum container width preset (inclusive).' },
+      { name: 'below', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", default: '—', description: 'Named maximum container width preset (exclusive).' },
+      { name: 'minWidth', type: 'number', default: '—', description: 'Custom minimum container width in pixels (inclusive).' },
+      { name: 'maxWidth', type: 'number', default: '—', description: 'Custom maximum container width in pixels (exclusive).' },
+      { name: 'mode', type: "'show' | 'hide'", default: "'show'", description: 'Show or hide when the container width matches the range.' },
+      { name: 'defaultVisible', type: 'boolean', default: 'true', description: 'Initial visibility during server rendering for custom pixel thresholds.' },
+    ],
+    example: `import { ContainerVisibility } from '@umstack/react/container-visibility'
+
+<ContainerVisibility above="sm">
+  <p>Full details when container is at least 480px wide.</p>
+</ContainerVisibility>
+<ContainerVisibility below="sm">
+  <p>Compact summary below 480px.</p>
+</ContainerVisibility>`,
+  },
+  {
+    name: 'StickySection',
+    slug: 'sticky-section',
+    category: 'Layout',
+    description: 'Section with sticky header and footer bars whose scroll padding and focus guard keep focused controls uncovered.',
+    status: 'stable',
+    props: [
+      { name: 'label', type: 'string', default: '—', description: 'Accessible name for the section landmark.' },
+      { name: 'maxHeight', type: 'number | string', default: '—', description: 'Makes the section scroll inside itself. Without it the bars stick to the page.' },
+      { name: 'scrollMargin', type: 'number | string', default: "'0.5rem'", description: 'Extra clearance around focused elements.' },
+      { name: 'headerOffset', type: 'number | string', default: "'0px'", description: 'Top sticky offset for the header.' },
+      { name: 'footerOffset', type: 'number | string', default: "'0px'", description: 'Bottom sticky offset for the footer.' },
+      { name: 'bordered', type: 'boolean', default: 'false', description: 'Draw a border around the section container.' },
+    ],
+    example: `import { StickySection } from '@umstack/react/sticky-section'
+
+<StickySection label="Checkpoints" maxHeight={260} bordered header={<strong>Syllabus</strong>} footer={<span>Saved</span>}>
+  <button type="button">Edit week 1</button>
+</StickySection>`,
+  },
+  {
+    name: 'Masonry',
+    slug: 'masonry',
+    category: 'Layout',
+    description: 'Uneven-height card wall built on CSS Grid row spanning so visual reading order and Tab order always match DOM order.',
+    status: 'stable',
+    props: [
+      { name: 'columns', type: 'number', default: '3', description: 'Fixed column count (ignored when minItemWidth is set).' },
+      { name: 'minItemWidth', type: 'number | string', default: '—', description: 'Minimum card width for responsive auto-fit columns.' },
+      { name: 'gap', type: 'number | string', default: "'1rem'", description: 'Gap between cards.' },
+      { name: 'rowUnit', type: 'number', default: '1', description: 'Grid row granularity in pixels for uneven spans.' },
+    ],
+    example: `import { Masonry } from '@umstack/react/masonry'
+
+<Masonry minItemWidth={200} gap={14}>
+  <article>Short note</article>
+  <article>Longer card with multiple paragraphs</article>
+  <article>Third card kept in Tab order</article>
+</Masonry>`,
+  },
+  {
+    name: 'SplitTabs',
+    slug: 'split-tabs',
+    category: 'Layout',
+    description: 'Two-column layout that turns into WAI-ARIA tabs on narrow containers while keeping both sides mounted with their state intact.',
+    status: 'stable',
+    props: [
+      { name: 'startLabel', type: 'string', default: '—', description: 'Label for the start column and first tab.' },
+      { name: 'endLabel', type: 'string', default: '—', description: 'Label for the end column and second tab.' },
+      { name: 'label', type: 'string', default: "'Panels'", description: 'Accessible name for the tablist.' },
+      { name: 'breakpoint', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl' | number", default: "'md'", description: 'Container width below which columns become tabs.' },
+      { name: 'ratio', type: 'string', default: "'1fr 1fr'", description: 'CSS grid template columns in split mode.' },
+      { name: 'gap', type: 'number | string', default: "'1rem'", description: 'Gap between the two columns.' },
+      { name: 'activeSide', type: "'start' | 'end'", default: '—', description: 'Controlled active tab when stacked.' },
+      { name: 'defaultActiveSide', type: "'start' | 'end'", default: "'start'", description: 'Initial active tab when uncontrolled.' },
+      { name: 'onActiveSideChange', type: "(side: 'start' | 'end') => void", default: '—', description: 'Called when switching tabs.' },
+    ],
+    example: `import { SplitTabs } from '@umstack/react/split-tabs'
+
+<SplitTabs
+  startLabel="Notes"
+  endLabel="Checklist"
+  breakpoint="md"
+  start={<textarea defaultValue="Draft" />}
+  end={<input defaultValue="Ready" />}
+/>`,
+  },
+  {
+    name: 'SnapRow',
+    slug: 'snap-row',
+    category: 'Layout',
+    description: 'Horizontal scroll-snap card strip that stops at each card, supports RTL-aware keyboard navigation, and shows the active position.',
+    status: 'stable',
+    props: [
+      { name: 'label', type: 'string', default: "'Card row'", description: 'Accessible name for the scrollable row region.' },
+      { name: 'itemWidth', type: 'number | string', default: '—', description: 'Fixed inline size for each card.' },
+      { name: 'gap', type: 'number | string', default: "'1rem'", description: 'Gap between cards.' },
+      { name: 'snapAlign', type: "'start' | 'center' | 'end'", default: "'start'", description: 'Scroll-snap alignment per card.' },
+      { name: 'index', type: 'number', default: '—', description: 'Controlled active card index (0-based).' },
+      { name: 'defaultIndex', type: 'number', default: '0', description: 'Initial active card index when uncontrolled.' },
+      { name: 'hideControls', type: 'boolean', default: 'false', description: 'Hide the previous and next buttons.' },
+      { name: 'onIndexChange', type: '(index: number) => void', default: '—', description: 'Called when a button, key, swipe, or removed card changes the active card.' },
+    ],
+    example: `import { SnapRow } from '@umstack/react/snap-row'
+
+<SnapRow label="Featured modules" itemWidth={240} gap={12}>
+  <article>Linear Algebra</article>
+  <article>Algorithms</article>
+  <article>Accessibility</article>
+</SnapRow>`,
+  },
+  {
+    name: 'AutoHideHeader',
+    slug: 'auto-hide-header',
+    category: 'Layout',
+    description: 'Sticky header that hides on scroll down, comes back on scroll up or keyboard focus, and stays visible with reduced motion.',
+    status: 'stable',
+    props: [
+      { name: 'threshold', type: 'number', default: '48', description: 'Scroll distance from top (px) before the header can hide.' },
+      { name: 'delta', type: 'number', default: '8', description: 'Minimum directional scroll distance (px) before toggling.' },
+      { name: 'scrollTarget', type: "'window' | 'nearest' | HTMLElement", default: "'window'", description: 'Scroll container to observe.' },
+      { name: 'disabled', type: 'boolean', default: 'false', description: 'Keep the header always visible.' },
+      { name: 'bordered', type: 'boolean', default: 'false', description: 'Render a bottom hairline border.' },
+      { name: 'blurred', type: 'boolean', default: 'false', description: 'Apply translucent backdrop blur.' },
+      { name: 'onHiddenChange', type: '(hidden: boolean) => void', default: '—', description: 'Called when hidden state changes.' },
+    ],
+    example: `import { AutoHideHeader } from '@umstack/react/auto-hide-header'
+
+<AutoHideHeader scrollTarget="nearest" threshold={40} bordered blurred>
+  <strong>Course Reader</strong>
+</AutoHideHeader>`,
+  },
+  {
+    name: 'Text',
+    slug: 'text',
+    category: 'Layout',
+    description: 'Body and inline typography component sharing one unified size scale with Heading, plus logical alignment, tones, truncation, and clamping.',
+    status: 'stable',
+    props: [
+      { name: 'as', type: "'p' | 'span' | 'div' | 'label' | 'strong' | 'em' | 'small'", default: "'p'", description: 'Semantic HTML element rendered.' },
+      { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl'", default: "'md'", description: 'Visual size on the shared typography scale.' },
+      { name: 'weight', type: "'regular' | 'medium' | 'semibold' | 'bold'", default: "'regular'", description: 'Font weight.' },
+      { name: 'tone', type: "'default' | 'muted' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger'", default: "'default'", description: 'Semantic text colour tone.' },
+      { name: 'align', type: "'start' | 'center' | 'end'", default: "'start'", description: 'Logical inline text alignment.' },
+      { name: 'truncate', type: 'boolean', default: 'false', description: 'Single-line ellipsis truncation.' },
+      { name: 'clamp', type: 'number', default: '—', description: 'Multi-line clamp count.' },
+      { name: 'wrap', type: "'normal' | 'balance' | 'pretty' | 'nowrap'", default: "'normal'", description: 'CSS text wrapping mode.' },
+    ],
+    example: `import { Text } from '@umstack/react/typography'
+
+<Text size="lg" weight="semibold">Course overview</Text>
+<Text size="sm" tone="muted" clamp={2}>Shared scale with Heading.</Text>`,
+  },
+  {
+    name: 'Heading',
+    slug: 'heading',
+    category: 'Layout',
+    description: 'Semantic heading (h1-h6) whose outline level is decoupled from its visual size on the shared typography scale.',
+    status: 'stable',
+    props: [
+      { name: 'level', type: '1 | 2 | 3 | 4 | 5 | 6', default: '2', description: 'Semantic HTML heading tag (h1-h6), independent from visual size.' },
+      { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl'", default: 'by level', description: 'Visual size overriding the default for the heading level.' },
+      { name: 'weight', type: "'regular' | 'medium' | 'semibold' | 'bold'", default: "'bold'", description: 'Font weight.' },
+      { name: 'tone', type: "'default' | 'muted' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger'", default: "'default'", description: 'Semantic text colour tone.' },
+      { name: 'align', type: "'start' | 'center' | 'end'", default: "'start'", description: 'Logical inline text alignment.' },
+      { name: 'truncate', type: 'boolean', default: 'false', description: 'Single-line ellipsis truncation.' },
+      { name: 'clamp', type: 'number', default: '—', description: 'Multi-line clamp count.' },
+      { name: 'wrap', type: "'normal' | 'balance' | 'pretty' | 'nowrap'", default: "'balance'", description: 'CSS text wrapping mode.' },
+    ],
+    example: `import { Heading } from '@umstack/react/typography'
+
+<Heading level={3} size="3xl">Visual display heading as h3</Heading>
+<Heading level={1} size="lg">Compact page title as h1</Heading>`,
+  },
+  {
+    name: 'VisuallyHidden',
+    slug: 'visually-hidden',
+    category: 'Layout',
+    description: 'Hides content visually while keeping it available to screen readers, with an optional focusable mode that reveals on focus (such as skip links).',
+    status: 'stable',
+    props: [
+      { name: 'focusable', type: 'boolean', default: 'false', description: 'Reveal visibly on :focus, :focus-visible, or :focus-within.' },
+      { name: 'as', type: "'span' | 'div'", default: "'span'", description: 'Underlying HTML element.' },
+    ],
+    example: `import { VisuallyHidden } from '@umstack/react/visually-hidden'
+
+<VisuallyHidden focusable>
+  <a href="#main">Skip to main content</a>
+</VisuallyHidden>`,
   },
 ]
 

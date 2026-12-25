@@ -1,4 +1,5 @@
 import type { I18nContextValue } from './i18n/context.js'
+import type { EmptyStateIllustrationName } from './empty-state-illustrations.js'
 import type {
   ButtonVariant,
   KbdKey,
@@ -12,6 +13,7 @@ export interface EmptyStateOptions {
   variant?: 'framed' | 'unframed'
   headingLevel?: 1 | 2 | 3 | 4 | 5 | 6
   shadow?: Shadow
+  illustration?: EmptyStateIllustrationName
   disableAnimation?: boolean
 }
 export type StatTone = SemanticColor | 'blue' | 'green' | 'purple'

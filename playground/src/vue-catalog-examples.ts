@@ -1,6 +1,17 @@
 import { defineComponent, h, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/vue/layout'
+import { OverflowList } from '@umstack/vue/overflow-list'
+import { ContainerVisibility } from '@umstack/vue/container-visibility'
+import { StickySection } from '@umstack/vue/sticky-section'
+import { Masonry } from '@umstack/vue/masonry'
+import { SplitTabs } from '@umstack/vue/split-tabs'
+import { SnapRow } from '@umstack/vue/snap-row'
+import { AutoHideHeader } from '@umstack/vue/auto-hide-header'
+import { Heading, Text } from '@umstack/vue/typography'
+import { VisuallyHidden } from '@umstack/vue/visually-hidden'
 import { Timeline, TimelineItem } from '@umstack/vue/timeline'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/vue'
 import { KeyValue, KeyValueItem } from '@umstack/vue/key-value'
 import { Banner } from '@umstack/vue/banner'
 import { Carousel, CarouselSlide } from '@umstack/vue/carousel'
@@ -8,6 +19,11 @@ import { ChatMessage, ChatMessageList } from '@umstack/vue/chat-message'
 import { CopyButton } from '@umstack/vue/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/vue/diff-viewer'
 import { FileViewer } from '@umstack/vue/file-viewer'
+import { QrCode } from '@umstack/vue/qr-code'
+import { ImageGallery } from '@umstack/vue/image-gallery'
+import { ImageCompare } from '@umstack/vue/image-compare'
+import { AudioPlayer } from '@umstack/vue/audio-player'
+import { VideoPlayer } from '@umstack/vue/video-player'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -69,6 +85,9 @@ import {
   workload,
   applications,
   libraryVisits,
+  masonryNotes,
+  overflowTopics,
+  snapCourseCards,
   roomLoad,
   type CatalogKind,
   exportHint,
@@ -84,6 +103,7 @@ import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
 import { createDemoApp } from './vue-i18n'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -253,12 +273,20 @@ const ChatMessageDemo = defineComponent({
 export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const result = ref('')
   const bannerDismissed = ref(false)
+  const iconSize = ref(20)
   const bannerKey = ref(0)
   const fabCount = ref(0)
   const slideIndex = ref(0)
   const diffView = ref<DiffViewerView>('split')
   const fileIndex = ref(0)
   const sampleFiles = kind === 'file-viewer' ? createSampleFiles() : []
+  const qrDownloads = ref(0)
+  const galleryIndex = ref(0)
+  const galleryOpen = ref(false)
+  const comparePos = ref(50)
+  const audioRate = ref(1)
+  const audioMarker = ref('Introduction')
+  const videoCaption = ref('English')
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
@@ -379,6 +407,16 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
               ),
           ),
           h('output', { 'aria-live': 'polite' }, 'Rendered 16/9, 4/3, and 1/1 aspect ratios'),
+        ])
+      }
+
+      if (kind === 'icons') {
+        const size = iconSize.value
+        return h('div', { style: 'display:flex;flex-wrap:wrap;gap:1rem;align-items:center' }, [
+          h('span', [h(UmIcon, { icon: iconCheck, size }), ' Saved']),
+          h(UmIcon, { icon: iconInfo, size, label: 'Vue information' }),
+          h('span', { dir: 'rtl' }, [h(UmIcon, { icon: iconChevronRight, size })]),
+          h('button', { type: 'button', onClick: () => { iconSize.value = size === 20 ? 32 : 20 } }, 'Change icon size'),
         ])
       }
 
@@ -524,6 +562,78 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             'onUpdate:index': (next: number) => { fileIndex.value = next },
           }),
           h('output', `Showing file ${fileIndex.value + 1}`),
+        ])
+      }
+
+      if (kind === 'qr-code') {
+        return h('div', { style: 'display:grid;gap:0.75rem;justify-items:start' }, [
+          h(QrCode, {
+            value: qrSampleUrl,
+            label: 'Vue course QR',
+            caption: 'Course invite link',
+            showDownload: true,
+            onDownload: () => { qrDownloads.value++ },
+          }),
+          h('output', `Downloads triggered: ${qrDownloads.value}`),
+        ])
+      }
+
+      if (kind === 'image-gallery') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
+          h(ImageGallery, {
+            label: 'Vue campus photos',
+            items: campusGalleryItems,
+            index: galleryIndex.value,
+            open: galleryOpen.value,
+            'onUpdate:index': (next: number) => { galleryIndex.value = next },
+            'onUpdate:open': (next: boolean) => { galleryOpen.value = next },
+          }),
+          h('output', `Active image: ${galleryIndex.value + 1} (${galleryOpen.value ? 'open' : 'closed'})`),
+        ])
+      }
+
+      if (kind === 'image-compare') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem' }, [
+          h(ImageCompare, {
+            ...compareDemo,
+            label: 'Vue room comparison',
+            position: comparePos.value,
+            'onUpdate:position': (next: number) => { comparePos.value = next },
+          }),
+          h('output', `Split position: ${comparePos.value}%`),
+        ])
+      }
+
+      if (kind === 'audio-player') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:38rem' }, [
+          h(AudioPlayer, {
+            src: '/media/demo-lecture.wav',
+            title: 'Vue: Linear Algebra — Audio Notes',
+            subtitle: 'Prof. Olena Koval',
+            duration: 9,
+            playbackRate: audioRate.value,
+            markers: lectureMarkers,
+            'onUpdate:playbackRate': (next: number) => { audioRate.value = next },
+            onMarkerSelect: (marker: { label: string }) => { audioMarker.value = marker.label },
+          }),
+          h('output', `Speed: ${audioRate.value}× · Section: ${audioMarker.value}`),
+        ])
+      }
+
+      if (kind === 'video-player') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:40rem' }, [
+          h(VideoPlayer, {
+            src: '/media/demo-video.mp4',
+            poster: '/media/video-poster.svg',
+            title: 'Vue: Linear Algebra — Week 1',
+            duration: 9,
+            tracks: videoCaptionTracks,
+            showTranscript: true,
+            onCaptionsChange: (enabled: boolean, track: { label: string } | null) => {
+              videoCaption.value = enabled && track ? track.label : 'Off'
+            },
+          }),
+          h('output', `Captions: ${videoCaption.value}`),
         ])
       }
 
@@ -1107,6 +1217,117 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             },
           }),
           h('output', { 'aria-live': 'polite' }, result.value || `Page ${page.value} of 12`),
+        ])
+      }
+
+      if (kind === 'overflow-list') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h(OverflowList, {
+            label: 'Vue course topics',
+            items: overflowTopics,
+            onSelect: (_key: string, item: { label: string }) => { result.value = `Selected: ${item.label}` },
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Selected: None'),
+        ])
+      }
+
+      if (kind === 'container-visibility') {
+        return h('div', { style: 'padding:0.75rem;border:1px dashed var(--um-default-300);border-radius:8px' }, [
+          h(ContainerVisibility, { above: 'sm' }, { default: () => h('div', 'Vue shown at >= 480px') }),
+          h(ContainerVisibility, { below: 'sm' }, { default: () => h('div', 'Vue compact below 480px') }),
+        ])
+      }
+
+      if (kind === 'sticky-section') {
+        return h(StickySection, { label: 'Vue checkpoints', maxHeight: 220, bordered: true }, {
+          header: () => h('strong', 'Vue Sticky Header'),
+          default: () => Array.from({ length: 8 }, (_, i) => h('div', { style: 'padding-block:0.5rem;display:flex;justify-content:space-between' }, [
+            h('span', `Module ${i + 1}`),
+            h('button', { type: 'button' }, `Inspect ${i + 1}`),
+          ])),
+          footer: () => h('span', 'Sticky Footer'),
+        })
+      }
+
+      if (kind === 'masonry') {
+        return h(Masonry, { minItemWidth: 180, gap: 12 }, {
+          default: () => masonryNotes.slice(0, 4).map((note, idx) => h('article', {
+            style: 'padding:0.75rem;border:1px solid var(--um-divider);border-radius:8px',
+          }, [h('strong', `${idx + 1}. ${note.title}`), h('p', { style: 'margin:0.25rem 0 0;font-size:0.875rem' }, note.body)])),
+        })
+      }
+
+      if (kind === 'split-tabs') {
+        return h('div', { style: 'display:grid;gap:0.5rem;max-inline-size:420px' }, [
+          h(SplitTabs, {
+            startLabel: 'Notes',
+            endLabel: 'Checklist',
+            label: 'Vue split workspace',
+            breakpoint: 'md',
+            onActiveSideChange: (side: string) => { result.value = `Active side: ${side}` },
+          }, {
+            start: () => h('input', { 'aria-label': 'Vue note', value: 'Draft note', style: 'inline-size:100%' }),
+            end: () => h('input', { 'aria-label': 'Vue status', value: 'Ready', style: 'inline-size:100%' }),
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Active side: start'),
+        ])
+      }
+
+      if (kind === 'snap-row') {
+        return h('div', { style: 'display:grid;gap:0.5rem' }, [
+          h(SnapRow, {
+            label: 'Vue course strip',
+            itemWidth: 200,
+            gap: 12,
+            onIndexChange: (next: number) => { result.value = `Active card: ${next + 1}` },
+          }, {
+            default: () => snapCourseCards.map(card => h('article', {
+              style: 'padding:0.75rem;border:1px solid var(--um-divider);border-radius:8px',
+            }, [h('strong', card.title), h('div', { style: 'font-size:0.8125rem' }, card.subtitle)])),
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Active card: 1'),
+        ])
+      }
+
+      if (kind === 'auto-hide-header') {
+        return h('div', { style: 'display:grid;gap:0.5rem' }, [
+          h('div', { style: 'block-size:200px;overflow-y:auto;border:1px solid var(--um-divider);border-radius:8px' }, [
+            h(AutoHideHeader, {
+              scrollTarget: 'nearest',
+              threshold: 40,
+              delta: 8,
+              bordered: true,
+              onHiddenChange: (hidden: boolean) => { result.value = `Header: ${hidden ? 'hidden' : 'visible'}` },
+            }, {
+              default: () => h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, [
+                h('strong', 'Vue Reader'),
+                h('button', { type: 'button' }, 'Outline'),
+              ]),
+            }),
+            h('div', { style: 'padding:0.75rem' }, Array.from({ length: 10 }, (_, i) => h('p', `Paragraph ${i + 1}: scroll down to hide header.`))),
+          ]),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Header: visible'),
+        ])
+      }
+
+      if (kind === 'text') {
+        return h('div', { style: 'display:grid;gap:0.375rem' }, [
+          h(Text, { size: 'lg', weight: 'semibold' }, { default: () => 'Vue Text (lg, semibold)' }),
+          h(Text, { size: 'sm', tone: 'muted' }, { default: () => 'Secondary metadata on the same scale.' }),
+        ])
+      }
+
+      if (kind === 'heading') {
+        return h('div', { style: 'display:grid;gap:0.375rem' }, [
+          h(Heading, { level: 3, size: '2xl' }, { default: () => 'Semantic h3 rendered at 2xl' }),
+          h(Heading, { level: 1, size: 'md', tone: 'muted' }, { default: () => 'Semantic h1 rendered compact' }),
+        ])
+      }
+
+      if (kind === 'visually-hidden') {
+        return h('div', { style: 'display:flex;gap:0.75rem;align-items:center' }, [
+          h(VisuallyHidden, { focusable: true }, { default: () => h('a', { href: '#vue-skip' }, 'Skip to Vue demo') }),
+          h('button', { type: 'button' }, [h('span', { 'aria-hidden': 'true' }, '\u2605'), h(VisuallyHidden, {}, { default: () => 'Bookmark item' })]),
         ])
       }
 

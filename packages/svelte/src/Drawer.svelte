@@ -15,9 +15,10 @@
     onClose?: (details: DialogCloseDetails) => void
   }
 
-  const id = $props.id()
+  const bindingId = $props.id()
   let {
     dir,
+    id,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
     'aria-describedby': ariaDescribedby,
@@ -35,7 +36,7 @@
   }: Props = $props()
 
   const i18n = useI18n()
-  const bindDialog = attachDialog(id, 'drawer', () => ({
+  const bindDialog = attachDialog(bindingId, 'drawer', () => ({
     open,
     initialFocus,
     restoreFocus,
@@ -44,6 +45,10 @@
     describedBy: ariaDescribedby,
     dismissable: !noDismiss,
     keyboardDismissDisabled: noDismiss,
+    onRequestOpen: () => {
+      open = true
+      onOpenChange?.(true, { reason: 'action', returnValue: '' })
+    },
     onRequestClose: (reason, returnValue) => {
       open = false
       onOpenChange?.(false, { reason, returnValue })
@@ -57,6 +62,7 @@
 <dialog
   {@attach bindDialog}
   dir={dir ?? (i18n.hasProvider ? i18n.direction : undefined)}
+  {id}
   aria-label={ariaLabel}
   aria-labelledby={ariaLabelledby}
   aria-describedby={ariaDescribedby}

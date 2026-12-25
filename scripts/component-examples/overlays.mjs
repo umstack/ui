@@ -19,11 +19,12 @@ function dialogExample({ component, components, title, body, footer, notes, aler
 </div>`
   const firstFocus = 'initialFocus="#dialog-cancel"'
   const explicitDismissal = alert ? ' noDismiss noKeyboardDismiss' : ''
+  const reactExplicitDismissal = alert ? ' dismissable={false} keyboardDismissDisabled' : ''
 
   return {
     components,
     notes,
-    markup: example('onClick={() => setOpen(true)}', `open={open} onOpenChange={setOpen} ${firstFocus}${explicitDismissal}`),
+    markup: example('onClick={() => setOpen(true)}', `open={open} onOpenChange={setOpen} ${firstFocus}${reactExplicitDismissal}`),
     variants: {
       web: example('id="dialog-open"', 'id="dialog-example" initial-focus="#dialog-cancel"'),
       remix: example("mix={[on('click', () => { open = true; handle.update() })]}", `open={open} onOpenChange={setOpen} ${firstFocus}`),

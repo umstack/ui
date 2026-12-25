@@ -1,3 +1,4 @@
+import '@umstack/core/css/locale'
 import type { Handle, RemixNode } from '@remix-run/component'
 import {
   createFilter,
@@ -142,7 +143,7 @@ export function I18nProvider(handle: Handle<I18nProviderProps, I18nStore>) {
     }
     if (props.wrapper === false) return props.children ?? null
     return (
-      <div data-um-locale="" lang={next.locale} dir={next.direction} style={{ display: 'contents' }}>
+      <div data-um-locale="" lang={next.locale} dir={next.direction}>
         {props.children}
       </div>
     )

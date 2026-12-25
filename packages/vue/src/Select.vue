@@ -26,6 +26,8 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   required?: boolean
   clearable?: boolean
+  /** Style the native list of options in browsers with `appearance: base-select`. Others keep the system list. */
+  styledPicker?: boolean
 }>(), {
   labelPlacement: 'outside',
   options: () => [],
@@ -64,7 +66,7 @@ onUnmounted(() => dispose())
   <div class="select-wrapper" :data-variant="variant" :data-color="color" :data-size="size" :data-radius="radius"
     :data-label-placement="labelPlacement" :data-disabled="disabled ? 'true' : undefined"
     :data-required="required ? 'true' : undefined" :data-invalid="errorMessage ? 'true' : undefined"
-    :data-has-value="resolvedValue ? 'true' : undefined">
+    :data-has-value="resolvedValue ? 'true' : undefined" :data-styled-picker="styledPicker ? 'true' : undefined">
     <label v-if="label && labelPlacement !== 'inside'" :for="id" class="select-label">{{ label }}</label>
     <div class="select-main-wrapper"><div class="select-field-wrapper">
       <label v-if="label && labelPlacement === 'inside'" :for="id" class="select-label">{{ label }}</label>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '@umstack/core/css/locale'
   import type { Snippet } from 'svelte'
   import { createI18nContext } from '@umstack/core'
   import type { I18nConfig } from '@umstack/core'
@@ -17,7 +18,7 @@
 </script>
 
 {#if wrapper !== false}
-  <div data-um-locale="" lang={ctx.locale} dir={ctx.direction} style="display: contents">
+  <div data-um-locale="" lang={ctx.locale} dir={ctx.direction}>
     {@render children?.()}
   </div>
 {:else}

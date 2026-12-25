@@ -117,4 +117,28 @@ describe('UmEmptyState', () => {
     expect(root.getAttribute('aria-labelledby')).toBeNull()
     expect(first.querySelector('h3')!.hidden).toBe(true)
   })
+
+  it('renders theme-colored illustrations and gives custom icon slots precedence', async () => {
+    const element = mount({ title: 'Nothing found', illustration: 'no-results' })
+    const ill = element.querySelector<HTMLElement>('.empty-state-illustration')!
+    expect(ill.hidden).toBe(false)
+    expect(ill.getAttribute('aria-hidden')).toBe('true')
+    expect(ill.dataset.illustration).toBe('no-results')
+    expect(ill.querySelector('svg')!.innerHTML).toContain('var(--um-')
+
+    element.setAttribute('illustration', 'error')
+    expect(ill.dataset.illustration).toBe('error')
+
+    const customIcon = document.createElement('span')
+    customIcon.slot = 'icon'
+    customIcon.textContent = '!'
+    element.append(customIcon)
+    await settled()
+    expect(ill.hidden).toBe(true)
+    expect(element.querySelector<HTMLElement>('.empty-state-icon')!.hidden).toBe(false)
+
+    customIcon.remove()
+    await settled()
+    expect(ill.hidden).toBe(false)
+  })
 })
