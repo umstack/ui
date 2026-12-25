@@ -1,5 +1,5 @@
 import { mergeAriaIds } from './a11y.js'
-import { foldSearchText } from './search-text.js'
+import { alternateSearchText, foldSearchText } from './search-text.js'
 import { TreeController, TreeState } from './tree.js'
 import type { TreeItem, TreeNode, TreeOptions, TreeRow } from './tree.js'
 import type { SelectionMode, ValidationBehavior } from './types.js'
@@ -296,10 +296,37 @@ export class TreeSelectState {
     this.query = query.trim()
     const words = foldSearchText(this.query).split(/\s+/).filter(Boolean)
     this.sync(this.options)
-    this.tree.setFilter(words.length ? ({ label, textValue }) => {
-      const text = foldSearchText(`${label} ${textValue ?? ''}`)
-      return words.every(word => text.includes(word))
-    } : undefined)
+    if (!this.query) {
+      this.tree.setFilter(undefined)
+    } else {
+      if (words.length) {
+        this.tree.setFilter(({ label, textValue }) => {
+          const text = foldSearchText(`${label} ${textValue ?? ''}`)
+          return words.every(word => text.includes(word))
+        })
+      }
+      if (!words.length || this.tree.matchedKeys.length === 0) {
+        const rawWords = this.query.split(/\s+/).filter(Boolean)
+        let changed = false
+        const variants = rawWords.map(raw => {
+          const folded = foldSearchText(raw)
+          const alt = alternateSearchText(raw)
+          if (alt) {
+            changed = true
+            return folded ? [folded, alt] : [alt]
+          }
+          return folded ? [folded] : []
+        }).filter(group => group.length > 0)
+        if (changed && variants.length) {
+          this.tree.setFilter(({ label, textValue }) => {
+            const text = foldSearchText(`${label} ${textValue ?? ''}`)
+            return variants.every(group => group.some(word => text.includes(word)))
+          })
+        } else if (!words.length) {
+          this.tree.setFilter(undefined)
+        }
+      }
+    }
     // The tree itself announces that nothing is left.
     const count = this.tree.matchedKeys.length
     this.searchStatus = count ? this.labels.matches(count) : ''

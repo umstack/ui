@@ -1,7 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { Announcer } from './announcer.js'
 import { CollectionTypeahead } from './collection.js'
-import { foldSearchText } from './search-text.js'
+import { alternateSearchText, foldSearchText } from './search-text.js'
 import type { ValidationBehavior } from './types.js'
 
 export interface TransferListItem {
@@ -433,8 +433,17 @@ export class TransferListState {
   }
 
   private shown(side: TransferListSide, items = this.onSide(side)): TransferListItem[] {
-    const query = this.options.searchable === false ? '' : foldSearchText(this.queries[side].trim())
-    return query ? items.filter(item => foldSearchText(`${item.label}\n${item.description ?? ''}`).includes(query)) : items
+    if (this.options.searchable === false) return items
+    const raw = this.queries[side].trim()
+    if (!raw) return items
+    const query = foldSearchText(raw)
+    const direct = query
+      ? items.filter(item => foldSearchText(`${item.label}\n${item.description ?? ''}`).includes(query))
+      : []
+    if (direct.length) return direct
+    const alternate = alternateSearchText(raw)
+    if (!alternate) return query ? direct : items
+    return items.filter(item => foldSearchText(`${item.label}\n${item.description ?? ''}`).includes(alternate))
   }
 
   private selectable(value: string) {

@@ -1,5 +1,5 @@
 import { CollectionState } from './collection.js'
-import { foldSearchText } from './search-text.js'
+import { alternateSearchText, foldSearchText, searchMatches } from './search-text.js'
 import type { AutocompleteItem, SelectionMode, ValidationBehavior } from './types.js'
 
 export interface AutocompleteOptions {
@@ -52,7 +52,7 @@ function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
 }
 
 export function autocompleteContains(text: string, query: string, locale?: string) {
-  return foldSearchText(text, locale).includes(foldSearchText(query, locale))
+  return searchMatches(text, query, { locale })
 }
 
 /** Selection is keyed; input text and the active suggestion have independent state. */
@@ -115,7 +115,13 @@ export class AutocompleteState {
     const { filter, locale } = this.options
     if (filter) return this.currentItems.filter(item => filter.call(this.options, item.textValue ?? item.label, query))
     const normalizedQuery = foldSearchText(query, locale)
-    return this.currentItems.filter(item => foldSearchText(item.textValue ?? item.label, locale).includes(normalizedQuery))
+    const direct = normalizedQuery
+      ? this.currentItems.filter(item => foldSearchText(item.textValue ?? item.label, locale).includes(normalizedQuery))
+      : []
+    if (direct.length) return direct
+    const alternate = alternateSearchText(query, locale)
+    if (!alternate) return normalizedQuery ? direct : this.currentItems
+    return this.currentItems.filter(item => foldSearchText(item.textValue ?? item.label, locale).includes(alternate))
   }
   get filteredItems() {
     const filtered = this.getFiltered()

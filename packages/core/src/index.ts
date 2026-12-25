@@ -302,7 +302,14 @@ export type {
   FileViewerTool,
   FileViewerView,
 } from './file-viewer.js'
-export { foldSearchText, normalizeApostrophes } from './search-text.js'
+export {
+  alternateSearchText,
+  convertKeyboardLayout,
+  foldSearchText,
+  normalizeApostrophes,
+  searchMatches,
+} from './search-text.js'
+export type { KeyboardLayoutDirection, SearchMatchOptions } from './search-text.js'
 export { compareUkrainian, createUkrainianCollator, sortUkrainian } from './ukrainian-sort.js'
 export type { CompareUkrainianOptions } from './ukrainian-sort.js'
 export { createPluralizer, formatPlural, selectPluralForm } from './plural.js'
