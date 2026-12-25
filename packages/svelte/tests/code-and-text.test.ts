@@ -48,6 +48,8 @@ beforeAll(async () => {
   server = await createServer({
     root, configFile: resolve(root, 'vitest.config.ts'), logLevel: 'error', appType: 'custom',
     server: { middlewareMode: true, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
+    // Test files run at the same time, and a shared folder would be rewritten under another server.
+    cacheDir: resolve(import.meta.dirname, '../node_modules/.vite/server-code-and-text'),
     resolve: { conditions: [] },
   })
   const { render } = await server.ssrLoadModule('svelte/server')
