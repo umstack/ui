@@ -365,16 +365,97 @@ function dispatchedEvents(context, code) {
   return unique(events)
 }
 
-/** Attributes read from the element without being observed, such as an option used once while building. */
-function readAttributes({ ts }, chain) {
+/** Every string that an expression can hold, following variables, `for…of` loops, templates and parameters to their callers. */
+function possibleStrings(context, node, code, seen = new Set()) {
+  const { ts, checker } = context
+  const all = nodes => nodes.flatMap(child => possibleStrings(context, child, code, seen))
+  if (ts.isStringLiteralLike(node)) return [node.text]
+  if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)) return all([node.expression])
+  if (ts.isConditionalExpression(node)) return all([node.whenTrue, node.whenFalse])
+  if (ts.isTemplateExpression(node)) {
+    return node.templateSpans.reduce((texts, span) => {
+      const parts = all([span.expression])
+      return texts.flatMap(text => parts.map(part => text + part + span.literal.text))
+    }, [node.head.text])
+  }
+  const type = checker.getTypeAtLocation(node)
+  const types = type.isUnion() ? type.types : [type]
+  if (types.every(t => t.isStringLiteral())) return types.map(t => t.value)
+
+  const declaration = ts.isIdentifier(node) ? resolveValue(context, node) : undefined
+  if (declaration && seen.has(declaration)) return []
+  if (declaration) seen.add(declaration)
+  if (declaration && ts.isParameter(declaration) && ts.isFunctionLike(declaration.parent)) {
+    const index = declaration.parent.parameters.indexOf(declaration)
+    const callers = []
+    for (const root of code) {
+      walk(ts, root, call => {
+        if (ts.isCallExpression(call) && checker.getResolvedSignature(call)?.getDeclaration() === declaration.parent && call.arguments[index]) {
+          callers.push(call.arguments[index])
+        }
+      })
+    }
+    if (callers.length > 0) return all(unique(callers))
+  }
+  // `for (const name of names)` and `for (const [name, other] of pairs)`.
+  const [binding, position] = declaration && ts.isBindingElement(declaration)
+    ? [declaration.parent.parent, declaration.parent.elements.indexOf(declaration)]
+    : [declaration, undefined]
+  if (binding && ts.isVariableDeclaration(binding)) {
+    const loop = binding.parent.parent
+    if (ts.isForOfStatement(loop)) {
+      const [, method] = ts.isCallExpression(loop.expression) ? /^Object\.(entries|keys)$/.exec(loop.expression.expression.getText()) ?? [] : []
+      if (method === 'keys' || (method === 'entries' && position === 0)) return objectKeys(context, loop.expression.arguments[0])
+      return all(listElements(context, loop.expression).map(item => position === undefined ? item : listElements(context, item)[position]))
+    }
+    if (position === undefined && binding.initializer) return all([binding.initializer])
+  }
+  throw new Error(`The attribute name "${node.getText()}" cannot be read from the source.`)
+}
+
+function listElements(context, node) {
+  const { ts } = context
+  if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) return listElements(context, node.expression)
+  if (ts.isArrayLiteralExpression(node)) return node.elements.flatMap(item => ts.isSpreadElement(item) ? listElements(context, item.expression) : [item])
+  const value = ts.isIdentifier(node) || ts.isPropertyAccessExpression(node) ? resolveValue(context, node) : undefined
+  if (value?.initializer) return listElements(context, value.initializer)
+  throw new Error(`"${node.getText()}" is not a list that can be read from the source.`)
+}
+
+function objectKeys(context, node) {
+  const { ts } = context
+  if (ts.isConditionalExpression(node)) return [node.whenTrue, node.whenFalse].flatMap(branch => objectKeys(context, branch))
+  if (ts.isObjectLiteralExpression(node) && node.properties.every(p => p.name && !ts.isComputedPropertyName(p.name))) return node.properties.map(p => p.name.text)
+  const value = ts.isIdentifier(node) ? resolveValue(context, node) : undefined
+  if (value?.initializer) return objectKeys(context, value.initializer)
+  throw new Error(`The keys of "${node.getText()}" cannot be read from the source.`)
+}
+
+/** Attributes read from the element without being observed, such as a starting value used once while building. */
+function readAttributes(context, chain, code) {
+  const { ts, checker } = context
   const names = []
+  const isRead = node => ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
+    && ['getAttribute', 'hasAttribute'].includes(node.expression.name.text) && node.arguments[0]
   for (const declaration of chain) {
     walk(ts, declaration, node => {
-      if (ts.isCallExpression(node) && /^this\.(?:get|has)Attribute$/.test(node.expression.getText())
-        && node.arguments[0] && ts.isStringLiteral(node.arguments[0])) names.push(node.arguments[0].text)
+      if (!ts.isCallExpression(node)) return
+      if (isRead(node) && node.expression.expression.kind === ts.SyntaxKind.ThisKeyword) {
+        names.push(...possibleStrings(context, node.arguments[0], code))
+      }
+      // `read(this, 'name')`: a shared function that reads the attribute from its parameter.
+      const helper = node.arguments.some(argument => argument.kind === ts.SyntaxKind.ThisKeyword)
+        ? checker.getResolvedSignature(node)?.getDeclaration() : undefined
+      if (!helper?.body || !isWebSource(context, helper)) return
+      const parameterIndex = expression => ts.isIdentifier(expression) ? helper.parameters.indexOf(resolveValue(context, expression)) : -1
+      walk(ts, helper.body, read => {
+        if (!isRead(read) || node.arguments[parameterIndex(read.expression.expression)]?.kind !== ts.SyntaxKind.ThisKeyword) return
+        const [name] = read.arguments
+        names.push(...possibleStrings(context, node.arguments[parameterIndex(name)] ?? name, code))
+      })
     })
   }
-  return names.filter(name => !/^(?:id|class|style|slot|role|tabindex|data-.*)$/.test(name))
+  return unique(names).filter(name => !/^(?:id|class|style|slot|role|tabindex|data-.*)$/.test(name))
 }
 
 function slotNames(context, code) {
@@ -418,7 +499,7 @@ export function extractWeb(context, { path, exportName, tagName }) {
   if (observed && !ts.isPropertyDeclaration(observed)) throw new Error('observedAttributes must be a static field.')
   const attributes = new Set([
     ...observed?.initializer ? attributeNames(context, observed.initializer) : [],
-    ...readAttributes(context, chain),
+    ...readAttributes(context, chain, code),
   ])
 
   const props = []

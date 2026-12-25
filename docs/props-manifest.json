@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "0.1.0",
-  "stats": {"componentCount":137,"frameworkCount":7,"propCount":9494,"sharedTypeCount":67},
+  "stats": {"componentCount":137,"frameworkCount":7,"propCount":9498,"sharedTypeCount":67},
   "frameworks": {
     "web": {"packageName":"@umstack/web","version":"0.1.0"},
     "remix": {"packageName":"@umstack/remix","version":"0.1.0"},
@@ -3274,6 +3274,7 @@
             {"name":"aria-labelledby","type":"string","required":false},
             {"name":"autoplay","type":"boolean","required":false},
             {"name":"autoplay-interval","type":"number","required":false},
+            {"name":"default-index","type":"number","required":false},
             {"name":"disable-animation","type":"boolean","required":false},
             {"name":"hide-controls","type":"boolean","required":false},
             {"name":"hide-indicators","type":"boolean","required":false},
@@ -5679,6 +5680,7 @@
           "props": [
             {"name":"aria-labelledby","type":"string","required":false},
             {"name":"context","type":"number","required":false},
+            {"name":"default-view","type":"DiffViewerView","required":false,"values":["split","unified"]},
             {"name":"hide-view-switch","type":"boolean","required":false},
             {"name":"label","type":"string","required":false},
             {"name":"labels","type":"Partial<DiffViewerLabels>","required":false,"property":true},
@@ -17935,6 +17937,8 @@
             {"name":"aria-describedby","type":"string","required":false},
             {"name":"aria-label","type":"string","required":false},
             {"name":"aria-labelledby","type":"string","required":false},
+            {"name":"default-expanded-keys","type":"string","required":false},
+            {"name":"default-selected-keys","type":"string","required":false},
             {"name":"disabled","type":"boolean","required":false},
             {"name":"disabled-keys","type":"string","required":false},
             {"name":"disabledKeys","type":"Iterable<string>","required":false,"property":true},

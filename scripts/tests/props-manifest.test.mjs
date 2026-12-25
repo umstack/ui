@@ -113,6 +113,25 @@ test('reads inherited Web Component attributes and events sent through a helper 
   assert.deepEqual(info('money-field', 'web').events, ['um-currency-change', 'um-value-change'])
 })
 
+test('finds Web attributes that the element reads through its own methods, loops and shared functions', async () => {
+  const sample = await extract('web', 'reads.ts', `
+    const read = (element: Element, name: string) => element.getAttribute(name)
+    export class Sample extends HTMLElement {
+      private initial(name: string) { return this.getAttribute(name) ?? this.getAttribute(\`default-\${name}\`) }
+      connectedCallback() {
+        this.initial('view')
+        read(this, 'min-rows')
+        for (const [source, target] of [['caption', 'title']] as const) this.setAttribute(target, this.getAttribute(source) ?? '')
+        for (const [name] of Object.entries({ placement: 'top' })) this.hasAttribute(name)
+      }
+    }
+  `, 'Sample', 'um-sample')
+  assert.deepEqual(sample.props.map(p => p.name), ['caption', 'default-view', 'min-rows', 'placement', 'view'])
+  assert.ok(names('tree-view', 'web').includes('default-expanded-keys'))
+  assert.deepEqual(prop('diff-viewer', 'web', 'default-view').values, ['split', 'unified'])
+  assert.ok(names('listbox', 'web').includes('default-selected-keys'))
+})
+
 // An empty or partial list would tell an agent that valid props do not exist.
 for (const [reason, framework, file, source, expected] of [
   ['a type that does not exist', 'react', 'missing.tsx', 'export function Sample(props: MissingProps) { void props; return null }', /MissingProps/],
@@ -124,6 +143,7 @@ for (const [reason, framework, file, source, expected] of [
   ['untyped Svelte props', 'svelte', 'Untyped.svelte', '<script lang="ts">let { title } = $props()</script>{title}', /no type/],
   ['an unregistered element', 'web', 'unregistered.ts', 'export class Sample extends HTMLElement {}', /not registered/],
   ['attributes computed at run time', 'web', 'computed.ts', 'const names = () => ["a"]\nexport class Sample extends HTMLElement { static observedAttributes = [...names()] }', /not a list of strings/, 'um-sample'],
+  ['an attribute name that is only known at run time', 'web', 'unknown.ts', 'export class Sample extends HTMLElement { connectedCallback() { this.getAttribute(document.title) } }', /cannot be read/, 'um-sample'],
 ]) {
   test(`fails for ${reason} instead of writing an incomplete list`, async () => {
     const tag = framework === 'web' && !file.startsWith('unregistered') ? 'um-sample' : undefined
