@@ -3,14 +3,49 @@ import {
   Announcer,
   CopyController,
   Debouncer,
+  PresenceController,
+  RowSelection,
+  SERVER_VISUAL_VIEWPORT,
   bindHotkey,
   createStoredPreference,
+  initialDragState,
+  lockScroll,
+  observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeLongPress,
+  observePageDrop,
+  observePasteImage,
+  observeRovingFocus,
+  observeSwipe,
+  observeVisualViewport,
   parseStoredPreference,
   serializeStoredPreference,
+  trapFocus,
 } from '@umstack/core'
-import type { AnnouncementPoliteness, CopyState, ElementSize, StoredPreferenceOptions } from '@umstack/core'
+import type {
+  AnnouncementPoliteness,
+  CopyState,
+  DragOptions,
+  DragState,
+  ElementSize,
+  FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
+  RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
+  StoredPreferenceOptions,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
+} from '@umstack/core'
 
 export { useMediaQuery, useReducedMotion } from './media-query.js'
 export type { StoredPreferenceOptions }
@@ -274,4 +309,326 @@ export function useStoredPreference<T>(
   }, [store])
 
   return [value, setValue] as const
+}
+
+export type ElementOrRef<T extends Element = HTMLElement> = RefObject<T | null> | T | null | undefined
+
+/**
+ * Bind behavior to the element behind a ref or value. A ref has no change event, so the element is compared after
+ * every render: one that mounts later, or is replaced, gets the behavior, and one that goes away is cleaned up.
+ */
+function useTargetEffect(
+  target: ElementOrRef<HTMLElement>,
+  bind: (element: HTMLElement) => () => void,
+  active = true,
+): void {
+  const boundRef = useRef<{ element: HTMLElement; stop: () => void } | undefined>(undefined)
+
+  useEffect(() => {
+    const element = !active || !target ? undefined : 'current' in target ? target.current : target
+    if (boundRef.current?.element === (element ?? undefined)) return
+    boundRef.current?.stop()
+    boundRef.current = element ? { element, stop: bind(element) } : undefined
+  })
+
+  useEffect(() => () => {
+    boundRef.current?.stop()
+    boundRef.current = undefined
+  }, [])
+}
+
+/** Roving tabindex inside a container (one Tab stop, arrow keys, RTL, disabled items). */
+export function useRovingFocus(
+  target: ElementOrRef<HTMLElement>,
+  options?: RovingFocusOptions,
+): void {
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  useTargetEffect(target, element => observeRovingFocus(element, () => optionsRef.current ?? {}))
+}
+
+export interface UseFocusTrapOptions extends FocusTrapOptions {
+  /** Whether the trap is currently active. Defaults to `true`. */
+  active?: boolean
+}
+
+/** Trap Tab focus inside a non-modal container and restore focus when deactivated. */
+export function useFocusTrap(
+  target: ElementOrRef<HTMLElement>,
+  options?: UseFocusTrapOptions,
+): void {
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  useTargetEffect(target, element => trapFocus(element, () => optionsRef.current ?? {}), options?.active ?? true)
+}
+
+/** Mouse, touch, and keyboard dragging with live-region announcements. */
+export function useDrag(
+  target: ElementOrRef<HTMLElement>,
+  options?: DragOptions,
+): DragState {
+  const [state, setState] = useState<DragState>(initialDragState)
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  useTargetEffect(target, element => observeDrag(element, () => ({
+    ...optionsRef.current,
+    onStateChange: next => {
+      setState(next)
+      optionsRef.current?.onStateChange?.(next)
+    },
+  })))
+
+  return state
+}
+
+export interface UsePresenceOptions {
+  onExitComplete?: () => void
+}
+
+export interface PresenceResult<T extends Element = HTMLElement> extends PresenceSnapshot {
+  ref: (node: T | null) => void
+}
+
+/** Keep an element mounted until its closing CSS animation or transition ends. */
+export function usePresence<T extends Element = HTMLElement>(
+  open: boolean,
+  options?: UsePresenceOptions,
+): PresenceResult<T> {
+  const [snapshot, setSnapshot] = useState<PresenceSnapshot>(() => ({
+    present: Boolean(open),
+    state: open ? 'open' : 'closed',
+  }))
+  const onExitCompleteRef = useRef(options?.onExitComplete)
+  const nodeRef = useRef<Element | null>(null)
+  const controllerRef = useRef<PresenceController | undefined>(undefined)
+
+  useEffect(() => {
+    onExitCompleteRef.current = options?.onExitComplete
+  })
+
+  useEffect(() => {
+    const controller = new PresenceController({
+      open: Boolean(open),
+      onChange: setSnapshot,
+      onExitComplete: () => onExitCompleteRef.current?.(),
+    })
+    controller.setElement(nodeRef.current)
+    controllerRef.current = controller
+    return () => {
+      controller.dispose()
+      controllerRef.current = undefined
+    }
+  }, [])
+
+  useEffect(() => {
+    controllerRef.current?.setOpen(Boolean(open))
+  }, [open])
+
+  const ref = useCallback((node: T | null) => {
+    nodeRef.current = node
+    controllerRef.current?.setElement(node)
+  }, [])
+
+  if (open) {
+    return { present: true, state: 'open' as PresenceState, ref }
+  }
+  return { present: snapshot.present, state: snapshot.state, ref }
+}
+
+export interface RowSelectionResult<K extends string | number = string> extends RowSelectionSnapshot<K> {
+  isSelected: (key: K) => boolean
+  isDisabled: (key: K) => boolean
+  toggle: (key: K, options?: { shiftKey?: boolean }) => K[]
+  selectRange: (from: K, to: K) => K[]
+  toggleAll: () => K[]
+  selectAll: () => K[]
+  clear: () => K[]
+  setSelectedKeys: (keys: Iterable<K>) => K[]
+}
+
+/** Multi-row selection with Shift ranges, select-all/indeterminate state, and changing data. */
+export function useRowSelection<K extends string | number = string>(
+  options: RowSelectionOptions<K>,
+): RowSelectionResult<K> {
+  const selectionRef = useRef<RowSelection<K> | undefined>(undefined)
+  if (!selectionRef.current) {
+    selectionRef.current = new RowSelection(options)
+  } else {
+    selectionRef.current.sync(options)
+  }
+  const selection = selectionRef.current
+  const [, setVersion] = useState(0)
+
+  useEffect(() => selection.subscribe(() => setVersion(v => v + 1)), [selection])
+
+  const snapshot = selection.snapshot
+  return {
+    ...snapshot,
+    // New functions on every render: a caller (or the React Compiler) that memoizes on them must see a new selection.
+    isSelected: key => snapshot.selectedSet.has(key),
+    isDisabled: key => selection.isDisabled(key),
+    toggle: useCallback((key: K, opts?: { shiftKey?: boolean }) => selection.toggle(key, opts), [selection]),
+    selectRange: useCallback((from: K, to: K) => selection.selectRange(from, to), [selection]),
+    toggleAll: useCallback(() => selection.toggleAll(), [selection]),
+    selectAll: useCallback(() => selection.selectAll(), [selection]),
+    clear: useCallback(() => selection.clear(), [selection]),
+    setSelectedKeys: useCallback((keys: Iterable<K>) => selection.setSelectedKeys(keys), [selection]),
+  }
+}
+
+/** Lock page scroll without layout jump, reference-counted across concurrent locks and safe on iOS Safari. */
+export function useScrollLock(locked: boolean, options?: ScrollLockOptions): void {
+  const strategy = options?.strategy
+  const reserveScrollbarGap = options?.reserveScrollbarGap
+  const doc = options?.document
+
+  useEffect(() => {
+    if (!locked) return
+    return lockScroll({ strategy, reserveScrollbarGap, document: doc })
+  }, [locked, strategy, reserveScrollbarGap, doc])
+}
+
+/** Track `window.visualViewport` dimensions and on-screen keyboard inset safely across SSR and hydration. */
+export function useVisualViewport(options?: VisualViewportOptions): VisualViewportState {
+  const [state, setState] = useState<VisualViewportState>(SERVER_VISUAL_VIEWPORT)
+  const threshold = options?.keyboardThreshold
+
+  useEffect(() => observeVisualViewport(setState, { keyboardThreshold: threshold }), [threshold])
+
+  return state
+}
+
+export interface LongPressResult {
+  pressing: boolean
+}
+
+/** Detect sustained pointer or keyboard hold with move cancellation and click suppression. */
+export function useLongPress(
+  target: ElementOrRef<HTMLElement>,
+  options?: LongPressOptions,
+): LongPressResult {
+  const [pressing, setPressing] = useState(false)
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  useTargetEffect(target, element => observeLongPress(element, () => ({
+    ...optionsRef.current,
+    onPressingChange: next => {
+      setPressing(next)
+      optionsRef.current?.onPressingChange?.(next)
+    },
+  })))
+
+  return { pressing }
+}
+
+export interface SwipeResult {
+  swiping: boolean
+  direction: SwipeDirection | null
+}
+
+/** Detect swipe direction using passive listeners without breaking native scroll. */
+export function useSwipe(
+  target: ElementOrRef<HTMLElement>,
+  options?: SwipeOptions,
+): SwipeResult {
+  const [state, setState] = useState<SwipeResult>({ swiping: false, direction: null })
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  useTargetEffect(target, element => observeSwipe(element, () => ({
+    ...optionsRef.current,
+    onSwipeStart: event => {
+      setState(prev => ({ ...prev, swiping: true }))
+      optionsRef.current?.onSwipeStart?.(event)
+    },
+    onSwipeMove: detail => {
+      setState(prev => (prev.direction === detail.direction && prev.swiping ? prev : { swiping: true, direction: detail.direction }))
+      optionsRef.current?.onSwipeMove?.(detail)
+    },
+    onSwipe: detail => {
+      setState({ swiping: false, direction: detail.direction })
+      optionsRef.current?.onSwipe?.(detail)
+    },
+    onSwipeCancel: () => {
+      setState(prev => (prev.swiping ? { ...prev, swiping: false } : prev))
+      optionsRef.current?.onSwipeCancel?.()
+    },
+  })))
+
+  return state
+}
+
+export interface PageDropResult {
+  dragging: boolean
+}
+
+/** Listen for file drops anywhere on the page with file validation and visible overlay state. */
+export function usePageDrop(options?: PageDropOptions): PageDropResult {
+  const [dragging, setDragging] = useState(false)
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  const target = options?.target
+
+  useEffect(() => observePageDrop(() => ({
+    ...optionsRef.current,
+    target,
+    onDraggingChange: next => {
+      setDragging(next)
+      optionsRef.current?.onDraggingChange?.(next)
+    },
+  })), [target])
+
+  return { dragging }
+}
+
+/** Intercept pasted clipboard images while leaving plain-text pastes untouched. */
+export function usePasteImage(options?: PasteImageOptions): void {
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  const target = options?.target
+
+  useEffect(() => observePasteImage(() => ({
+    ...optionsRef.current,
+    target,
+  })), [target])
+}
+
+export type {
+  DragOptions,
+  DragState,
+  FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
+  RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 }

@@ -1,5 +1,6 @@
 import { clear, el } from '../ui'
 import { frameworkSupport } from '../framework-support'
+import { developerToolsLabel } from './developer-tools'
 import { themeBuilderLabel } from './theme-builder-messages'
 import './getting-started.css'
 
@@ -41,6 +42,7 @@ const en = {
   cli: '05 / Copy a starter with the CLI',
   cliBody: 'The @umstack/cli package exposes the library executable. Its current registry contains only counter and toggle Remix starters. It copies files, skips existing files, and prints peer dependencies for you to install.',
   cliCommands: 'Build the CLI from the repository root. Run its executable from the application so the output path resolves there.',
+  frameworksLink: 'Framework integration guides (Next.js, Nuxt, SvelteKit, Angular, Razor, Astro, CDN, Forms)',
   next: 'Next: open a component, compare its props with your adapter, then try the live demo. Preview width constrains the example container; resize the browser too when checking responsive behavior.',
 } as const
 
@@ -82,15 +84,12 @@ const uk: Record<keyof typeof en, string> = {
   cli: '05 / Скопіюйте початковий компонент через CLI',
   cliBody: 'Пакет @umstack/cli надає команду library. Зараз реєстр містить лише початкові компоненти counter і toggle для Remix. Команда копіює файли, пропускає наявні та виводить залежності для встановлення.',
   cliCommands: 'Зберіть CLI в корені репозиторію. Запускайте виконуваний файл із застосунку, щоб шлях результату визначався відносно нього.',
+  frameworksLink: 'Інтеграції з фреймворками (Next.js, Nuxt, SvelteKit, Angular, Razor, Astro, CDN, форми)',
   next: 'Далі відкрийте компонент, звірте його властивості з адаптером і спробуйте інтерактивне демо. Ширина демо обмежує контейнер прикладу; для перевірки адаптивності змінюйте також розмір браузера.',
 }
 
 function messages() {
   return document.documentElement.lang.startsWith('uk') ? uk : en
-}
-
-export function gettingStartedLabel(): string {
-  return messages().title
 }
 
 function paragraph(text: string): HTMLElement {
@@ -137,7 +136,8 @@ export function renderGettingStarted(container: HTMLElement): void {
         paragraph(t.localInstall), code('pnpm add /absolute/output/packages/umstack-core-0.1.0.tgz /absolute/output/packages/umstack-web-0.1.0.tgz')),
       details(t.web, paragraph(t.webBody), code(`import '@umstack/web'`),
         code('<um-button color="primary">Save</um-button>')),
-      details(t.remix, paragraph(t.remixBody))),
+      details(t.remix, paragraph(t.remixBody)),
+      el('p', null, el('a', { href: '#nextjs-guide', className: 'getting-started-link' }, t.frameworksLink))),
     section(t.styles, paragraph(t.stylesBody), code(`import '@umstack/core/css'
 
 document.documentElement.dataset.theme = 'dark'
@@ -151,7 +151,8 @@ document.documentElement.dataset.theme = 'dark'
         el('h3', null, 'Codex'), code('mkdir -p .agents/skills\ncp -R /absolute/path/to/umstack/skills/umstack-components .agents/skills/\ncp -R /absolute/path/to/umstack/skills/umstack-remix .agents/skills/'),
         el('h3', null, 'Claude Code'), code('mkdir -p .claude/skills\ncp -R /absolute/path/to/umstack/skills/umstack-components .claude/skills/\ncp -R /absolute/path/to/umstack/skills/umstack-remix .claude/skills/'), paragraph(t.skillsPacked))),
     section(t.cli, paragraph(t.cliBody), paragraph(t.cliCommands), code('pnpm --filter @umstack/cli build'),
-      code('node /absolute/path/to/umstack/packages/cli/dist/index.js list\nnode /absolute/path/to/umstack/packages/cli/dist/index.js add counter toggle -o src/components')),
+      code('node /absolute/path/to/umstack/packages/cli/dist/index.js list\nnode /absolute/path/to/umstack/packages/cli/dist/index.js add counter toggle -o src/components\nnode /absolute/path/to/umstack/packages/cli/dist/index.js doctor\nnode /absolute/path/to/umstack/packages/cli/dist/index.js init --write'),
+      el('a', { href: '#developer-tools', className: 'getting-started-link' }, developerToolsLabel())),
     el('footer', null, paragraph(t.next), el('a', { href: '#', className: 'getting-started-link' }, t.back)),
   ))
 }

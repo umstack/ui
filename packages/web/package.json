@@ -26,6 +26,8 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "unpkg": "./dist/umstack.cdn.js",
+  "jsdelivr": "./dist/umstack.cdn.js",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -399,6 +401,54 @@
       "types": "./dist/elements/um-visually-hidden.d.ts",
       "import": "./dist/elements/um-visually-hidden.js"
     },
+    "./qr-code": {
+      "types": "./dist/elements/um-qr-code.d.ts",
+      "import": "./dist/elements/um-qr-code.js"
+    },
+    "./image-gallery": {
+      "types": "./dist/elements/um-image-gallery.d.ts",
+      "import": "./dist/elements/um-image-gallery.js"
+    },
+    "./image-compare": {
+      "types": "./dist/elements/um-image-compare.d.ts",
+      "import": "./dist/elements/um-image-compare.js"
+    },
+    "./audio-player": {
+      "types": "./dist/elements/um-audio-player.d.ts",
+      "import": "./dist/elements/um-audio-player.js"
+    },
+    "./video-player": {
+      "types": "./dist/elements/um-video-player.d.ts",
+      "import": "./dist/elements/um-video-player.js"
+    },
+    "./org-chart": {
+      "types": "./dist/elements/um-org-chart.d.ts",
+      "import": "./dist/elements/um-org-chart.js"
+    },
+    "./flow-diagram": {
+      "types": "./dist/elements/um-flow-diagram.d.ts",
+      "import": "./dist/elements/um-flow-diagram.js"
+    },
+    "./comparison-table": {
+      "types": "./dist/elements/um-comparison-table.d.ts",
+      "import": "./dist/elements/um-comparison-table.js"
+    },
+    "./pivot-table": {
+      "types": "./dist/elements/um-pivot-table.d.ts",
+      "import": "./dist/elements/um-pivot-table.js"
+    },
+    "./comment-thread": {
+      "types": "./dist/elements/um-comment-thread.d.ts",
+      "import": "./dist/elements/um-comment-thread.js"
+    },
+    "./activity-feed": {
+      "types": "./dist/elements/um-activity-feed.d.ts",
+      "import": "./dist/elements/um-activity-feed.js"
+    },
+    "./seat-map": {
+      "types": "./dist/elements/um-seat-map.d.ts",
+      "import": "./dist/elements/um-seat-map.js"
+    },
     "./text-editor": {
       "types": "./dist/elements/um-text-editor.d.ts",
       "import": "./dist/elements/um-text-editor.js"
@@ -424,7 +474,8 @@
     "dist"
   ],
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build": "vite build && vite build --config vite.cdn.config.ts && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build:cdn": "vite build --config vite.cdn.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

@@ -2,13 +2,16 @@ import '@angular/compiler'
 import {
   type AfterViewInit,
   Component,
+  computed,
   createComponent,
   ElementRef,
   inject,
   provideZonelessChangeDetection,
   signal,
   type Type,
+  type WritableSignal,
 } from '@angular/core'
+import type { CommentReplyEvent } from '@umstack/core'
 import { createApplication } from '@angular/platform-browser'
 import { UmBanner } from '@umstack/angular/banner'
 import { UmCalendar } from '@umstack/angular/calendar'
@@ -16,6 +19,18 @@ import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
 import { UmAreaChart, UmBarChart, UmCalendarHeatmap, UmComboChart, UmDonutChart, UmHeatmap, UmLineChart, UmSmallMultiples, UmSparkline } from '@umstack/angular/chart'
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
 import { UmFileViewer } from '@umstack/angular/file-viewer'
+import { UmQrCode } from '@umstack/angular/qr-code'
+import { UmImageGallery } from '@umstack/angular/image-gallery'
+import { UmImageCompare } from '@umstack/angular/image-compare'
+import { UmAudioPlayer } from '@umstack/angular/audio-player'
+import { UmVideoPlayer } from '@umstack/angular/video-player'
+import { UmOrgChart } from '@umstack/angular/org-chart'
+import { UmFlowDiagram } from '@umstack/angular/flow-diagram'
+import { UmComparisonTable } from '@umstack/angular/comparison-table'
+import { UmPivotTable } from '@umstack/angular/pivot-table'
+import { UmCommentThread } from '@umstack/angular/comment-thread'
+import { UmActivityFeed } from '@umstack/angular/activity-feed'
+import { UmSeatMap } from '@umstack/angular/seat-map'
 import { UmTextEditor } from '@umstack/angular/text-editor'
 import { UmMarkdownEditor } from '@umstack/angular/markdown-editor'
 import { UmCodeField } from '@umstack/angular/code-field'
@@ -40,11 +55,22 @@ import {
   injectCopy,
   injectDebouncedValue,
   injectDisclosure,
+  injectDrag,
   injectElementSize,
+  injectFocusTrap,
   injectHotkey,
   injectInteractOutside,
+  injectLongPress,
   injectMediaQuery,
+  injectPageDrop,
+  injectPasteImage,
+  injectPresence,
   injectReducedMotion,
+  injectRovingFocus,
+  injectRowSelection,
+  injectScrollLock,
+  injectSwipe,
+  injectVisualViewport,
 } from '@umstack/angular/hooks'
 import { UmKeyValue, UmKeyValueItem } from '@umstack/angular/key-value'
 import { UmAspectRatio, UmContainer, UmGrid, UmStack } from '@umstack/angular/layout'
@@ -109,11 +135,24 @@ import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { naturalDateExample } from './natural-date-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+import {
+  activityFeedData,
+  addComment,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  removeComment,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -477,6 +516,137 @@ Component({
     </div>
   `,
 })(FileViewerHost)
+
+class QrCodeHost {
+  readonly value = qrSampleUrl
+  readonly downloads = signal(0)
+}
+Component({
+  standalone: true,
+  imports: [UmQrCode],
+  template: `
+    <div style="display:grid;gap:0.75rem;justify-items:start">
+      <um-qr-code [value]="value" label="Angular course QR" caption="Course invite link" [showDownload]="true" (download)="downloads.set(downloads() + 1)" />
+      <output>Downloads triggered: {{ downloads() }}</output>
+    </div>
+  `,
+})(QrCodeHost)
+
+class ImageGalleryHost {
+  readonly items = campusGalleryItems
+  readonly index = signal(0)
+  readonly open = signal(false)
+}
+Component({
+  standalone: true,
+  imports: [UmImageGallery],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%">
+      <um-image-gallery label="Angular campus photos" [items]="items" [index]="index()" [open]="open()" (indexChange)="index.set($event)" (openChange)="open.set($event)" />
+      <output>Active image: {{ index() + 1 }} ({{ open() ? 'open' : 'closed' }})</output>
+    </div>
+  `,
+})(ImageGalleryHost)
+
+class ImageCompareHost {
+  readonly demo = compareDemo
+  readonly position = signal(50)
+}
+Component({
+  standalone: true,
+  imports: [UmImageCompare],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem">
+      <um-image-compare
+        label="Angular room comparison"
+        [beforeSrc]="demo.beforeSrc"
+        [beforeAlt]="demo.beforeAlt"
+        [afterSrc]="demo.afterSrc"
+        [afterAlt]="demo.afterAlt"
+        [beforeLabel]="demo.beforeLabel"
+        [afterLabel]="demo.afterLabel"
+        [position]="position()"
+        (positionChange)="position.set($event)"
+      />
+      <output>Split position: {{ position() }}%</output>
+    </div>
+  `,
+})(ImageCompareHost)
+
+class AudioPlayerHost {
+  readonly markers = lectureMarkers
+  readonly rate = signal(1)
+  readonly section = signal('Introduction')
+}
+Component({
+  standalone: true,
+  imports: [UmAudioPlayer],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:38rem">
+      <um-audio-player
+        src="/media/demo-lecture.wav"
+        title="Angular: Linear Algebra — Audio Notes"
+        subtitle="Prof. Olena Koval"
+        [duration]="9"
+        [playbackRate]="rate()"
+        [markers]="markers"
+        (playbackRateChange)="rate.set($event)"
+        (markerSelect)="section.set($event.marker.label)"
+      />
+      <output>Speed: {{ rate() }}× · Section: {{ section() }}</output>
+    </div>
+  `,
+})(AudioPlayerHost)
+
+class VideoPlayerHost {
+  readonly tracks = videoCaptionTracks
+  readonly captions = signal('English')
+}
+Component({
+  standalone: true,
+  imports: [UmVideoPlayer],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:40rem">
+      <um-video-player
+        src="/media/demo-video.mp4"
+        poster="/media/video-poster.svg"
+        title="Angular: Linear Algebra — Week 1"
+        [duration]="9"
+        [tracks]="tracks"
+        [showTranscript]="true"
+        (captionsChange)="captions.set($event.enabled && $event.track ? $event.track.label : 'Off')"
+      />
+      <output>Captions: {{ captions() }}</output>
+    </div>
+  `,
+})(VideoPlayerHost)
+
+class OrgChartHost { readonly d = orgChartData[getLocale()] }
+Component({ standalone: true, imports: [UmOrgChart], template: `<um-org-chart [label]="d.label" [labels]="d.labels" [items]="d.items" [searchable]="true" />` })(OrgChartHost)
+
+class FlowDiagramHost { readonly d = flowDiagramData[getLocale()] }
+Component({ standalone: true, imports: [UmFlowDiagram], template: `<um-flow-diagram [label]="d.label" [labels]="d.labels" [nodes]="d.nodes" [edges]="d.edges" defaultSelectedNodeId="legal" />` })(FlowDiagramHost)
+
+class ComparisonTableHost { readonly d = comparisonTableData[getLocale()] }
+Component({ standalone: true, imports: [UmComparisonTable], template: `<um-comparison-table [label]="d.label" [labels]="d.labels" [columns]="d.columns" [rows]="d.rows" [collapsibleGroups]="true" />` })(ComparisonTableHost)
+
+class PivotTableHost { readonly d = pivotTableData[getLocale()] }
+Component({ standalone: true, imports: [UmPivotTable], template: `<um-pivot-table [label]="d.label" [labels]="d.labels" [data]="d.data" [rows]="d.rows" [columns]="d.columns" [valueField]="d.valueField" [locale]="d.locale" />` })(PivotTableHost)
+
+class CommentThreadHost {
+  private readonly locale = getLocale()
+  readonly d = commentThreadData[this.locale]
+  readonly comments = signal(this.d.comments)
+  add(event: CommentReplyEvent) { this.comments.update(list => addComment(list, event.parentId, event.body, this.locale)) }
+  remove(id: string) { this.comments.update(list => removeComment(list, id)) }
+}
+Component({ standalone: true, imports: [UmCommentThread], template: `<um-comment-thread [label]="d.label" [labels]="d.labels" [comments]="comments()" [allowDelete]="true" (reply)="add($event)" (deleteComment)="remove($event)" />` })(CommentThreadHost)
+
+class ActivityFeedHost { readonly d = activityFeedData[getLocale()] }
+Component({ standalone: true, imports: [UmActivityFeed], template: `<um-activity-feed [label]="d.label" [labels]="d.labels" [items]="d.items" [filterable]="true" [typeLabels]="d.typeLabels" />` })(ActivityFeedHost)
+
+class SeatMapHost { readonly d = seatMapData[getLocale()] }
+Component({ standalone: true, imports: [UmSeatMap], template: `<um-seat-map [label]="d.label" [labels]="d.labels" [stageLabel]="d.stageLabel" [items]="d.items" [defaultSelectedIds]="['a1']" />` })(SeatMapHost)
 
 class FloatingActionHost {
   readonly fabStageStyle = fabStageStyle
@@ -1212,6 +1382,108 @@ Component({
   `,
 })(PaginationHost)
 
+class InteractionHooksHost implements AfterViewInit {
+  private readonly root = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
+  readonly t = interactionHooksCopy()
+  readonly panelStyle = panelStyle
+  readonly status = signal(this.t.ready)
+  readonly trapActive = signal(false)
+  readonly scrollLocked = signal(false)
+  readonly noticeOpen = signal(false)
+  private readonly place = signal({ x: 0, y: 0 })
+  private readonly ready = signal(false)
+  private readonly element = (name: string) => () =>
+    this.ready() ? this.root.querySelector<HTMLElement>(`[data-hook="${name}"]`) : null
+
+  readonly selection = injectRowSelection({ keys: this.t.subjects, disabledKeys: [this.t.closedSubject] })
+  readonly viewport = injectVisualViewport()
+  readonly longPress = injectLongPress(this.element('longpress'), { onLongPress: () => this.status.set(this.t.archived) })
+  readonly drag = injectDrag(this.element('drag'), {
+    label: this.t.dragName,
+    labels: this.t.dragLabels,
+    onEnd: ({ delta }) => {
+      this.place.update(({ x, y }) => ({ x: x + delta.x, y: y + delta.y }))
+      this.status.set(this.t.dropped(delta))
+    },
+  })
+  readonly translate = computed(() => {
+    const { dragging, delta } = this.drag()
+    const { x, y } = this.place()
+    return dragging ? `${x + delta.x}px ${y + delta.y}px` : `${x}px ${y}px`
+  })
+  // The page around this demo takes files too, so this one listens on its own element.
+  readonly pageDrop = injectPageDrop({
+    target: this.root,
+    accept: 'image/*,.pdf',
+    onDrop: files => this.status.set(this.t.filesDropped(files)),
+  })
+  readonly presence = injectPresence(this.noticeOpen, () => this.root.querySelector<HTMLElement>('[data-hook="presence"]'))
+
+  constructor() {
+    injectRovingFocus(this.element('roving'))
+    injectFocusTrap(this.element('trap'), { active: this.trapActive, onEscape: () => this.trapActive.set(false) })
+    injectScrollLock(this.scrollLocked)
+    injectSwipe(this.element('swipe'), {
+      axis: 'horizontal',
+      onSwipe: ({ direction }) => this.status.set(this.t.swiped(this.t.directions[direction])),
+    })
+    injectPasteImage({ target: this.root, onPaste: files => this.status.set(this.t.filesPasted(files)) })
+  }
+
+  ngAfterViewInit(): void {
+    this.ready.set(true)
+  }
+
+  toggle(state: WritableSignal<boolean>): void {
+    state.update(value => !value)
+  }
+}
+Component({
+  selector: 'app-interaction-hooks',
+  standalone: true,
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:32rem;margin-block-start:1rem;padding-block-start:1rem;border-block-start:1px solid var(--um-default-200,#e4e4e7)">
+      <div role="group" [attr.aria-label]="t.subjectsLabel" style="display:flex;gap:0.375rem;flex-wrap:wrap;align-items:center">
+        <button type="button" (click)="selection.toggleAll()">{{ t.selectAll }}</button>
+        @for (key of t.subjects; track key) {
+          <button
+            type="button"
+            [disabled]="selection.isDisabled(key)"
+            [attr.aria-pressed]="selection.isSelected(key)"
+            (click)="selection.toggle(key, { shiftKey: $event.shiftKey })"
+          >{{ selection.isSelected(key) ? '✓ ' : '' }}{{ key }}</button>
+        }
+        <span>{{ t.selected(selection.selectedCount()) }}</span>
+      </div>
+      <div data-hook="roving" role="toolbar" [attr.aria-label]="t.toolbar" style="display:flex;gap:0.375rem">
+        <button type="button">{{ t.bold }}</button>
+        <button type="button" disabled>{{ t.italic }}</button>
+        <button type="button">{{ t.code }}</button>
+      </div>
+      <div data-hook="trap" [style]="panelStyle + ';display:flex;gap:0.5rem;flex-wrap:wrap'">
+        <button type="button" (click)="toggle(trapActive)">{{ trapActive() ? t.trapOff : t.trapOn }}</button>
+        <button type="button" (click)="toggle(scrollLocked)">{{ scrollLocked() ? t.lockOff : t.lockOn }}</button>
+        <button data-hook="longpress" type="button">{{ longPress.pressing() ? t.holding : t.hold }}</button>
+        <button data-hook="drag" type="button" [style.translate]="translate()">{{ t.dragCard }}</button>
+      </div>
+      <div data-hook="swipe" [style]="panelStyle">{{ t.swipe }}</div>
+      <div [style]="panelStyle">{{ pageDrop.dragging() ? t.filesOver : t.filesHint }}</div>
+      <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+        <button type="button" (click)="toggle(noticeOpen)">{{ noticeOpen() ? t.noticeHide : t.noticeShow }}</button>
+        @if (presence.present()) {
+          <div
+            data-hook="presence"
+            [attr.data-state]="presence.state()"
+            [style]="panelStyle + ';animation:var(--um-animation-appearance-' + (presence.state() === 'closing' ? 'out' : 'in') + ')'"
+          >{{ t.notice }}</div>
+        }
+      </div>
+      <span>{{ t.viewport(viewport().width, viewport().height) }}</span>
+      <output aria-live="polite">{{ status() }}</output>
+    </div>
+  `,
+})(InteractionHooksHost)
+
 class HooksHost implements AfterViewInit {
   private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef)
   readonly toggleEl = signal<HTMLElement | null>(null)
@@ -1280,6 +1552,7 @@ class HooksHost implements AfterViewInit {
 }
 Component({
   standalone: true,
+  imports: [InteractionHooksHost],
   template: `
     <div style="display:flex;flex-direction:column;gap:0.75rem;max-inline-size:32rem">
       <strong>Angular hooks (inject*)</strong>
@@ -1314,6 +1587,7 @@ Component({
       </div>
       <output aria-live="polite">{{ status() }}</output>
     </div>
+    <app-interaction-hooks />
   `,
 })(HooksHost)
 
@@ -1673,6 +1947,18 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   text: TextHost,
   heading: HeadingHost,
   'visually-hidden': VisuallyHiddenHost,
+  'qr-code': QrCodeHost,
+  'image-gallery': ImageGalleryHost,
+  'image-compare': ImageCompareHost,
+  'audio-player': AudioPlayerHost,
+  'video-player': VideoPlayerHost,
+  'org-chart': OrgChartHost,
+  'flow-diagram': FlowDiagramHost,
+  'comparison-table': ComparisonTableHost,
+  'pivot-table': PivotTableHost,
+  'comment-thread': CommentThreadHost,
+  'activity-feed': ActivityFeedHost,
+  'seat-map': SeatMapHost,
   'text-editor': TextEditorHost,
   'markdown-editor': MarkdownEditorHost,
   'code-field': CodeFieldHost,

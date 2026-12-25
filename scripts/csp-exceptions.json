@@ -5,7 +5,15 @@
       "browser": 2,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/activity-feed.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/alert.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/audio-player.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
@@ -94,6 +102,14 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/comment-thread.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/comparison-table.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/container-visibility.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -134,6 +150,20 @@
     "packages/angular/src/floating-action.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/flow-diagram.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/image-compare.component.ts": {
+      "browser": 1,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/angular/src/image-gallery.component.ts": {
+      "browser": 1,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
     },
     "packages/angular/src/form-wizard.component.ts": {
       "browser": 1,
@@ -214,6 +244,10 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/org-chart.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/overflow-list.component.ts": {
       "browser": 1,
       "server": 1,
@@ -225,6 +259,10 @@
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
     },
     "packages/angular/src/phone-field.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/pivot-table.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
@@ -245,6 +283,11 @@
       "server": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the current percentage."
     },
+    "packages/angular/src/qr-code.component.ts": {
+      "browser": 1,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/angular/src/radio-group.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -258,6 +301,10 @@
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/search-input.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/seat-map.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
@@ -384,6 +431,10 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/video-player.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/visually-hidden.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -408,6 +459,14 @@
       "server": 2,
       "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
     },
+    "packages/react/src/image-compare.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/react/src/image-gallery.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/react/src/layout.tsx": {
       "server": 3,
       "reason": "Set for each instance: sizes or styles from the props of the application."
@@ -427,6 +486,10 @@
     "packages/react/src/progress.tsx": {
       "server": 1,
       "reason": "Set for each instance: the current percentage."
+    },
+    "packages/react/src/qr-code.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/react/src/slider.tsx": {
       "server": 1,
@@ -488,6 +551,14 @@
       "server": 1,
       "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
     },
+    "packages/remix/src/image-compare.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/remix/src/image-gallery.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/remix/src/layout.tsx": {
       "server": 3,
       "reason": "Set for each instance: sizes or styles from the props of the application."
@@ -503,6 +574,10 @@
     "packages/remix/src/progress.tsx": {
       "server": 1,
       "reason": "Set for each instance: the current percentage."
+    },
+    "packages/remix/src/qr-code.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/remix/src/scroll-shadow.tsx": {
       "server": 1,
@@ -568,6 +643,14 @@
       "server": 2,
       "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
     },
+    "packages/solid/src/image-compare.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/solid/src/image-gallery.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/solid/src/layout.tsx": {
       "server": 3,
       "reason": "Set for each instance: sizes or styles from the props of the application."
@@ -583,6 +666,10 @@
     "packages/solid/src/progress.tsx": {
       "server": 1,
       "reason": "Set for each instance: the current percentage."
+    },
+    "packages/solid/src/qr-code.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/solid/src/slider.tsx": {
       "server": 1,
@@ -652,6 +739,14 @@
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
+    "packages/svelte/src/ImageCompare.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/svelte/src/ImageGallery.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/svelte/src/Masonry.svelte": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
@@ -667,6 +762,10 @@
     "packages/svelte/src/Progress.svelte": {
       "server": 1,
       "reason": "Set for each instance: the current percentage."
+    },
+    "packages/svelte/src/QrCode.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/svelte/src/Slider.svelte": {
       "server": 1,
@@ -748,6 +847,14 @@
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
+    "packages/vue/src/ImageCompare.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/vue/src/ImageGallery.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/vue/src/Masonry.vue": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
@@ -763,6 +870,10 @@
     "packages/vue/src/Progress.vue": {
       "server": 1,
       "reason": "Set for each instance: the current percentage."
+    },
+    "packages/vue/src/QrCode.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/vue/src/Slider.vue": {
       "server": 1,

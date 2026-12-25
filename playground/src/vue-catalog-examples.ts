@@ -19,6 +19,18 @@ import { ChatMessage, ChatMessageList } from '@umstack/vue/chat-message'
 import { CopyButton } from '@umstack/vue/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/vue/diff-viewer'
 import { FileViewer } from '@umstack/vue/file-viewer'
+import { QrCode } from '@umstack/vue/qr-code'
+import { ImageGallery } from '@umstack/vue/image-gallery'
+import { ImageCompare } from '@umstack/vue/image-compare'
+import { AudioPlayer } from '@umstack/vue/audio-player'
+import { VideoPlayer } from '@umstack/vue/video-player'
+import { OrgChart } from '@umstack/vue/org-chart'
+import { FlowDiagram } from '@umstack/vue/flow-diagram'
+import { ComparisonTable } from '@umstack/vue/comparison-table'
+import { PivotTable } from '@umstack/vue/pivot-table'
+import { CommentThread } from '@umstack/vue/comment-thread'
+import { ActivityFeed } from '@umstack/vue/activity-feed'
+import { SeatMap } from '@umstack/vue/seat-map'
 import { TextEditor } from '@umstack/vue/text-editor'
 import { MarkdownEditor } from '@umstack/vue/markdown-editor'
 import { CodeField } from '@umstack/vue/code-field'
@@ -52,11 +64,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/vue/hooks'
 import {
   accentSwatches,
@@ -97,15 +120,44 @@ import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { naturalDateExample } from './natural-date-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+import {
+  activityFeedData,
+  addComment,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  removeComment,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
 const fabStageStyle = 'position:relative;contain:layout;transform:translateZ(0);min-block-size:9.5rem;inline-size:100%;max-inline-size:24rem;border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-large,12px);padding:1rem;overflow:hidden'
+
+const CommentExample = defineComponent({
+  setup() {
+    const locale = getLocale()
+    const { label, labels, comments: initial } = commentThreadData[locale]
+    const comments = shallowRef(initial)
+    return () => h(CommentThread, {
+      label,
+      labels,
+      comments: comments.value,
+      allowDelete: true,
+      onReply: ({ parentId, body }) => { comments.value = addComment(comments.value, parentId, body, locale) },
+      onDelete: id => { comments.value = removeComment(comments.value, id) },
+    })
+  },
+})
 
 const VueHooksDemo = defineComponent({
   setup() {
@@ -227,6 +279,89 @@ const VueHooksDemo = defineComponent({
   },
 })
 
+const VueInteractionHooksDemo = defineComponent({
+  setup() {
+    const t = interactionHooksCopy()
+    const status = ref(t.ready)
+    const rootRef = ref<HTMLDivElement | null>(null)
+    const rovingRef = ref<HTMLDivElement | null>(null)
+    const trapRef = ref<HTMLDivElement | null>(null)
+    const longPressRef = ref<HTMLButtonElement | null>(null)
+    const swipeRef = ref<HTMLDivElement | null>(null)
+    const dragRef = ref<HTMLButtonElement | null>(null)
+    const presenceRef = ref<HTMLDivElement | null>(null)
+    const trapActive = ref(false)
+    const scrollLocked = ref(false)
+    const noticeOpen = ref(false)
+    const place = ref({ x: 0, y: 0 })
+
+    const selection = useRowSelection({ keys: t.subjects, disabledKeys: [t.closedSubject] })
+    useRovingFocus(rovingRef)
+    useFocusTrap(trapRef, { active: trapActive, onEscape: () => { trapActive.value = false } })
+    useScrollLock(scrollLocked)
+    const viewport = useVisualViewport()
+    const longPress = useLongPress(longPressRef, { onLongPress: () => { status.value = t.archived } })
+    useSwipe(swipeRef, { axis: 'horizontal', onSwipe: ({ direction }) => { status.value = t.swiped(t.directions[direction]) } })
+    const drag = useDrag(dragRef, {
+      label: t.dragName,
+      labels: t.dragLabels,
+      onEnd: ({ delta }) => {
+        place.value = { x: place.value.x + delta.x, y: place.value.y + delta.y }
+        status.value = t.dropped(delta)
+      },
+    })
+    // The page around this demo takes files too, so this one listens on its own element.
+    const files = () => ({ target: rootRef.value ?? undefined, disabled: !rootRef.value })
+    const pageDrop = usePageDrop(() => ({ ...files(), accept: 'image/*,.pdf', onDrop: dropped => { status.value = t.filesDropped(dropped) } }))
+    usePasteImage(() => ({ ...files(), onPaste: pasted => { status.value = t.filesPasted(pasted) } }))
+    const presence = usePresence(noticeOpen, presenceRef)
+
+    return () => {
+      const offset = drag.value.dragging ? drag.value.delta : { x: 0, y: 0 }
+      return h('div', { ref: rootRef, style: 'display:grid;gap:0.75rem;max-inline-size:32rem;margin-block-start:1rem;padding-block-start:1rem;border-block-start:1px solid var(--um-default-200,#e4e4e7)' }, [
+        h('div', { role: 'group', 'aria-label': t.subjectsLabel, style: 'display:flex;gap:0.375rem;flex-wrap:wrap;align-items:center' }, [
+          h('button', { type: 'button', onClick: selection.toggleAll }, t.selectAll),
+          ...t.subjects.map(key =>
+            h('button', {
+              key,
+              type: 'button',
+              disabled: selection.isDisabled(key),
+              'aria-pressed': selection.isSelected(key),
+              onClick: (event: MouseEvent) => selection.toggle(key, { shiftKey: event.shiftKey }),
+            }, `${selection.isSelected(key) ? '✓ ' : ''}${key}`),
+          ),
+          h('span', t.selected(selection.selectedCount.value)),
+        ]),
+        h('div', { ref: rovingRef, role: 'toolbar', 'aria-label': t.toolbar, style: 'display:flex;gap:0.375rem' }, [
+          h('button', { type: 'button' }, t.bold),
+          h('button', { type: 'button', disabled: true }, t.italic),
+          h('button', { type: 'button' }, t.code),
+        ]),
+        h('div', { ref: trapRef, style: `${frameStyle};display:flex;gap:0.5rem;flex-wrap:wrap` }, [
+          h('button', { type: 'button', onClick: () => { trapActive.value = !trapActive.value } }, trapActive.value ? t.trapOff : t.trapOn),
+          h('button', { type: 'button', onClick: () => { scrollLocked.value = !scrollLocked.value } }, scrollLocked.value ? t.lockOff : t.lockOn),
+          h('button', { ref: longPressRef, type: 'button' }, longPress.pressing.value ? t.holding : t.hold),
+          h('button', { ref: dragRef, type: 'button', style: `translate:${place.value.x + offset.x}px ${place.value.y + offset.y}px` }, t.dragCard),
+        ]),
+        h('div', { ref: swipeRef, style: frameStyle }, t.swipe),
+        h('div', { style: frameStyle }, pageDrop.dragging.value ? t.filesOver : t.filesHint),
+        h('div', { style: 'display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap' }, [
+          h('button', { type: 'button', onClick: () => { noticeOpen.value = !noticeOpen.value } }, noticeOpen.value ? t.noticeHide : t.noticeShow),
+          presence.present.value
+            ? h('div', {
+                ref: presenceRef,
+                'data-state': presence.state.value,
+                style: `${tileStyle};animation:var(--um-animation-appearance-${presence.state.value === 'closing' ? 'out' : 'in'})`,
+              }, t.notice)
+            : null,
+        ]),
+        h('span', t.viewport(viewport.value.width, viewport.value.height)),
+        h('output', { 'aria-live': 'polite' }, status.value),
+      ])
+    }
+  },
+})
+
 const ChatMessageDemo = defineComponent({
   setup() {
     const chat = new ChatExample(next => { state.value = next })
@@ -278,6 +413,13 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const diffView = ref<DiffViewerView>('split')
   const fileIndex = ref(0)
   const sampleFiles = kind === 'file-viewer' ? createSampleFiles() : []
+  const qrDownloads = ref(0)
+  const galleryIndex = ref(0)
+  const galleryOpen = ref(false)
+  const comparePos = ref(50)
+  const audioRate = ref(1)
+  const audioMarker = ref('Introduction')
+  const videoCaption = ref('English')
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
@@ -315,7 +457,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
 
   const app = createApp({
     render: () => {
-      if (kind === 'hooks') return h(VueHooksDemo)
+      if (kind === 'hooks') return [h(VueHooksDemo), h(VueInteractionHooksDemo)]
 
       if (kind === 'stack') {
         return h('div', { style: 'display:grid;gap:1rem' }, [
@@ -553,6 +695,78 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             'onUpdate:index': (next: number) => { fileIndex.value = next },
           }),
           h('output', `Showing file ${fileIndex.value + 1}`),
+        ])
+      }
+
+      if (kind === 'qr-code') {
+        return h('div', { style: 'display:grid;gap:0.75rem;justify-items:start' }, [
+          h(QrCode, {
+            value: qrSampleUrl,
+            label: 'Vue course QR',
+            caption: 'Course invite link',
+            showDownload: true,
+            onDownload: () => { qrDownloads.value++ },
+          }),
+          h('output', `Downloads triggered: ${qrDownloads.value}`),
+        ])
+      }
+
+      if (kind === 'image-gallery') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
+          h(ImageGallery, {
+            label: 'Vue campus photos',
+            items: campusGalleryItems,
+            index: galleryIndex.value,
+            open: galleryOpen.value,
+            'onUpdate:index': (next: number) => { galleryIndex.value = next },
+            'onUpdate:open': (next: boolean) => { galleryOpen.value = next },
+          }),
+          h('output', `Active image: ${galleryIndex.value + 1} (${galleryOpen.value ? 'open' : 'closed'})`),
+        ])
+      }
+
+      if (kind === 'image-compare') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem' }, [
+          h(ImageCompare, {
+            ...compareDemo,
+            label: 'Vue room comparison',
+            position: comparePos.value,
+            'onUpdate:position': (next: number) => { comparePos.value = next },
+          }),
+          h('output', `Split position: ${comparePos.value}%`),
+        ])
+      }
+
+      if (kind === 'audio-player') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:38rem' }, [
+          h(AudioPlayer, {
+            src: '/media/demo-lecture.wav',
+            title: 'Vue: Linear Algebra — Audio Notes',
+            subtitle: 'Prof. Olena Koval',
+            duration: 9,
+            playbackRate: audioRate.value,
+            markers: lectureMarkers,
+            'onUpdate:playbackRate': (next: number) => { audioRate.value = next },
+            onMarkerSelect: (marker: { label: string }) => { audioMarker.value = marker.label },
+          }),
+          h('output', `Speed: ${audioRate.value}× · Section: ${audioMarker.value}`),
+        ])
+      }
+
+      if (kind === 'video-player') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:40rem' }, [
+          h(VideoPlayer, {
+            src: '/media/demo-video.mp4',
+            poster: '/media/video-poster.svg',
+            title: 'Vue: Linear Algebra — Week 1',
+            duration: 9,
+            tracks: videoCaptionTracks,
+            showTranscript: true,
+            onCaptionsChange: (enabled: boolean, track: { label: string } | null) => {
+              videoCaption.value = enabled && track ? track.label : 'Off'
+            },
+          }),
+          h('output', `Captions: ${videoCaption.value}`),
         ])
       }
 
@@ -1249,6 +1463,14 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           h('button', { type: 'button' }, [h('span', { 'aria-hidden': 'true' }, '\u2605'), h(VisuallyHidden, {}, { default: () => 'Bookmark item' })]),
         ])
       }
+
+      if (kind === 'org-chart') { const d = orgChartData[getLocale()]; return h(OrgChart, { label: d.label, labels: d.labels, items: d.items, searchable: true }) }
+      if (kind === 'flow-diagram') { const d = flowDiagramData[getLocale()]; return h(FlowDiagram, { label: d.label, labels: d.labels, nodes: d.nodes, edges: d.edges, defaultSelectedNodeId: 'legal' }) }
+      if (kind === 'comparison-table') { const d = comparisonTableData[getLocale()]; return h(ComparisonTable, { label: d.label, labels: d.labels, columns: d.columns, rows: d.rows, collapsibleGroups: true }) }
+      if (kind === 'pivot-table') { const d = pivotTableData[getLocale()]; return h(PivotTable, { label: d.label, labels: d.labels, data: d.data, rows: d.rows, columns: d.columns, valueField: d.valueField, locale: d.locale }) }
+      if (kind === 'comment-thread') return h(CommentExample)
+      if (kind === 'activity-feed') { const d = activityFeedData[getLocale()]; return h(ActivityFeed, { label: d.label, labels: d.labels, items: d.items, filterable: true, typeLabels: d.typeLabels }) }
+      if (kind === 'seat-map') { const d = seatMapData[getLocale()]; return h(SeatMap, { label: d.label, labels: d.labels, stageLabel: d.stageLabel, items: d.items, defaultSelectedIds: ['a1'] }) }
 
       if (kind === 'text-editor') {
         const ex = textEditorExample()

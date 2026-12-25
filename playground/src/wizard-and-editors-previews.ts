@@ -1,5 +1,5 @@
 import type { FormWizardValues, UmCodeField, UmFormWizard, UmMarkdownEditor, UmTextEditor } from '@umstack/web'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { section, showcase } from './showcase'
 import {
   codeFieldExample,
@@ -11,7 +11,7 @@ import {
 const fullWidth = 'display:block;inline-size:100%;min-inline-size:0'
 
 export function textEditorPreview(c: HTMLElement) {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   const text = (en: string, ua: string) => (uk ? ua : en)
   const ex = textEditorExample()
 
@@ -78,7 +78,7 @@ export function textEditorPreview(c: HTMLElement) {
 }
 
 export function markdownEditorPreview(c: HTMLElement) {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   const text = (en: string, ua: string) => (uk ? ua : en)
   const ex = markdownEditorExample()
 
@@ -120,7 +120,7 @@ export function markdownEditorPreview(c: HTMLElement) {
 }
 
 export function codeFieldPreview(c: HTMLElement) {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   const text = (en: string, ua: string) => (uk ? ua : en)
   const ex = codeFieldExample()
 
@@ -178,7 +178,7 @@ export function codeFieldPreview(c: HTMLElement) {
 }
 
 export function formWizardPreview(c: HTMLElement) {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   const text = (en: string, ua: string) => (uk ? ua : en)
   const ex = formWizardExample()
 

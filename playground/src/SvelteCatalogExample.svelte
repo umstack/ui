@@ -17,6 +17,18 @@
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
   import { DiffViewer, type DiffViewerView } from '@umstack/svelte/diff-viewer'
   import { FileViewer } from '@umstack/svelte/file-viewer'
+  import { QrCode } from '@umstack/svelte/qr-code'
+  import { ImageGallery } from '@umstack/svelte/image-gallery'
+  import { ImageCompare } from '@umstack/svelte/image-compare'
+  import { AudioPlayer } from '@umstack/svelte/audio-player'
+  import { VideoPlayer } from '@umstack/svelte/video-player'
+  import { OrgChart } from '@umstack/svelte/org-chart'
+  import { FlowDiagram } from '@umstack/svelte/flow-diagram'
+  import { ComparisonTable } from '@umstack/svelte/comparison-table'
+  import { PivotTable } from '@umstack/svelte/pivot-table'
+  import { CommentThread } from '@umstack/svelte/comment-thread'
+  import { ActivityFeed } from '@umstack/svelte/activity-feed'
+  import { SeatMap } from '@umstack/svelte/seat-map'
   import { TextEditor } from '@umstack/svelte/text-editor'
   import { MarkdownEditor } from '@umstack/svelte/markdown-editor'
   import { CodeField } from '@umstack/svelte/code-field'
@@ -57,6 +69,7 @@
     useReducedMotion,
   } from '@umstack/svelte/hooks'
   import SvelteChatMessageExample from './SvelteChatMessageExample.svelte'
+  import SvelteInteractionHooksExample from './SvelteInteractionHooksExample.svelte'
   import {
     accentSwatches,
     calendarRange,
@@ -100,8 +113,29 @@
   import { naturalDateExample } from './natural-date-example'
   import { diffExample } from './diff-viewer-example-data'
   import { createSampleFiles } from './file-viewer-samples'
+  import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+  import {
+    activityFeedData,
+    addComment,
+    commentThreadData,
+    comparisonTableData,
+    flowDiagramData,
+    orgChartData,
+    pivotTableData,
+    removeComment,
+    seatMapData,
+  } from './diagrams-and-tables-data'
 
   let { kind }: { kind: CatalogKind } = $props()
+  const locale = getLocale()
+  const orgDemo = orgChartData[locale]
+  const flowDemo = flowDiagramData[locale]
+  const compDemo = comparisonTableData[locale]
+  const pivotDemo = pivotTableData[locale]
+  const commentDemo = commentThreadData[locale]
+  let comments = $state.raw(commentDemo.comments)
+  const activityDemo = activityFeedData[locale]
+  const seatDemo = seatMapData[locale]
 
   const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
   const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -157,6 +191,13 @@
     boardStatus = accepted ? boardTexts.saved : boardTexts.refused
   }
   let page = $state(1)
+  let qrDownloads = $state(0)
+  let galleryIndex = $state(0)
+  let galleryOpen = $state(false)
+  let comparePos = $state(50)
+  let audioRate = $state(1)
+  let audioMarker = $state('Introduction')
+  let videoCaption = $state('English')
   let paletteOpen = $state(false)
   let tourOpen = $state(false)
   const svelteTourSteps = tourSteps('svelte')
@@ -201,6 +242,7 @@
   const announcer = useAnnouncer()
   const isWide = useMediaQuery('(min-width: 48rem)')
   const reducedMotion = useReducedMotion()
+
 
   const teEx = textEditorExample()
   let teValue = $state(teEx.defaultValue)
@@ -410,6 +452,68 @@
     <FileViewer label="Svelte course attachments" files={sampleFiles} index={fileIndex} onIndexChange={(next) => { fileIndex = next }} />
     <output>Showing file {fileIndex + 1}</output>
   </div>
+{:else if kind === 'qr-code'}
+  <div style="display:grid;gap:0.75rem;justify-items:start">
+    <QrCode value={qrSampleUrl} label="Svelte course QR" caption="Course invite link" showDownload onDownload={() => { qrDownloads++ }} />
+    <output>Downloads triggered: {qrDownloads}</output>
+  </div>
+{:else if kind === 'image-gallery'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%">
+    <ImageGallery label="Svelte campus photos" items={campusGalleryItems} index={galleryIndex} open={galleryOpen} onIndexChange={(next) => { galleryIndex = next }} onOpenChange={(next) => { galleryOpen = next }} />
+    <output>Active image: {galleryIndex + 1} ({galleryOpen ? 'open' : 'closed'})</output>
+  </div>
+{:else if kind === 'image-compare'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem">
+    <ImageCompare {...compareDemo} label="Svelte room comparison" position={comparePos} onPositionChange={(next) => { comparePos = next }} />
+    <output>Split position: {comparePos}%</output>
+  </div>
+{:else if kind === 'audio-player'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:38rem">
+    <AudioPlayer
+      src="/media/demo-lecture.wav"
+      title="Svelte: Linear Algebra — Audio Notes"
+      subtitle="Prof. Olena Koval"
+      duration={9}
+      playbackRate={audioRate}
+      markers={lectureMarkers}
+      onPlaybackRateChange={(next) => { audioRate = next }}
+      onMarkerSelect={(marker) => { audioMarker = marker.label }}
+    />
+    <output>Speed: {audioRate}× · Section: {audioMarker}</output>
+  </div>
+{:else if kind === 'video-player'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:40rem">
+    <VideoPlayer
+      src="/media/demo-video.mp4"
+      poster="/media/video-poster.svg"
+      title="Svelte: Linear Algebra — Week 1"
+      duration={9}
+      tracks={videoCaptionTracks}
+      showTranscript
+      onCaptionsChange={(enabled, track) => { videoCaption = enabled && track ? track.label : 'Off' }}
+    />
+    <output>Captions: {videoCaption}</output>
+  </div>
+{:else if kind === 'org-chart'}
+  <OrgChart label={orgDemo.label} labels={orgDemo.labels} items={orgDemo.items} searchable />
+{:else if kind === 'flow-diagram'}
+  <FlowDiagram label={flowDemo.label} labels={flowDemo.labels} nodes={flowDemo.nodes} edges={flowDemo.edges} defaultSelectedNodeId="legal" />
+{:else if kind === 'comparison-table'}
+  <ComparisonTable label={compDemo.label} labels={compDemo.labels} columns={compDemo.columns} rows={compDemo.rows} collapsibleGroups />
+{:else if kind === 'pivot-table'}
+  <PivotTable label={pivotDemo.label} labels={pivotDemo.labels} data={pivotDemo.data} rows={pivotDemo.rows} columns={pivotDemo.columns} valueField={pivotDemo.valueField} locale={pivotDemo.locale} />
+{:else if kind === 'comment-thread'}
+  <CommentThread
+    label={commentDemo.label}
+    labels={commentDemo.labels}
+    {comments}
+    onReply={({ parentId, body }) => { comments = addComment(comments, parentId, body, locale) }}
+    onDelete={id => { comments = removeComment(comments, id) }}
+  />
+{:else if kind === 'activity-feed'}
+  <ActivityFeed label={activityDemo.label} labels={activityDemo.labels} items={activityDemo.items} filterable typeLabels={activityDemo.typeLabels} />
+{:else if kind === 'seat-map'}
+  <SeatMap label={seatDemo.label} labels={seatDemo.labels} stageLabel={seatDemo.stageLabel} items={seatDemo.items} defaultSelectedIds={['a1']} />
 {:else if kind === 'floating-action'}
   <div style="display:grid;gap:0.75rem">
     <div style={fabStageStyle}>
@@ -923,6 +1027,7 @@
     </div>
     <output aria-live="polite">{hookStatus}</output>
   </div>
+  <SvelteInteractionHooksExample />
 {:else if kind === 'overflow-list'}
   <div style="display:grid;gap:0.75rem">
     <OverflowList label="Svelte course topics" items={overflowTopics} onSelect={(_key, item) => { hookStatus = `Selected: ${item.label}` }} />

@@ -52,6 +52,12 @@ the Web Components and framework adapters.
   controller that owns scroll position, unseen count, and announcements.
 - `src/file-viewer.ts`: FileViewer loading, safe object URLs, stage content, and
   render model. Treat file bytes, names, and types as untrusted.
+- `src/tab-stops.ts` and `src/editable.ts`: what Tab can reach in a container, and whether an event
+  comes from a text field. Dialogs, focus traps, roving focus, hotkeys, and paste share them.
+- `src/roving-focus.ts`, `src/focus-trap.ts`, `src/scroll-lock.ts`, `src/drag.ts`, `src/swipe.ts`,
+  `src/long-press.ts`, `src/presence.ts`, `src/row-selection.ts`, `src/page-drop.ts`,
+  `src/paste-image.ts`, and `src/visual-viewport.ts`: interaction helpers behind the `use*` and
+  `inject*` hooks. Build new behavior on them; see [hooks](../../docs/hooks.md).
 - `src/density.ts` and `src/text-size.ts`: the `data-density` and `data-text-size` choices, how they are
   saved, and the script that sets them before the first paint.
 - `src/runtime-theme.ts` and `src/theme-scope.ts`: checking and applying a customer theme. Treat every
@@ -63,6 +69,20 @@ the Web Components and framework adapters.
 - `src/empty-state-illustrations.ts`: the EmptyState pictures as plain data that every adapter renders.
 - `src/child-size.ts` and `src/focus-clearance.ts`: size changes of an element and its
   children, and keyboard focus kept clear of sticky bars. Used by the layout group.
+- `src/qr-encode.ts`, `src/qr-code.ts`, `src/image-gallery.ts`, `src/image-compare.ts`,
+  `src/media-time.ts`, `src/audio-player.ts`, and `src/video-player.ts`: media viewer
+  algorithms and DOM controllers shared by all seven adapters. The two players extend
+  `src/media-player.ts`; `src/media-dom.ts` holds their private DOM helpers. Each viewer
+  has a `*View()` function that adapters render on the server; the controller takes over
+  those elements by class name, so change both together.
+- `src/view.ts` and `src/view-controller.ts`: a description of native elements that becomes
+  server markup and is patched into the live element, and the base class on top of it.
+  Focus, typed text, and scroll position survive an update. Build the next component whose
+  content core owns on them; never set `innerHTML` or replace children after a render.
+- `src/org-chart.ts`, `src/flow-diagram.ts`, `src/comparison-table.ts`, `src/pivot-table.ts`,
+  `src/comment-thread.ts`, `src/activity-feed.ts`, and `src/seat-map.ts`: the rules and the
+  `ViewController` of each component. Adapters render only the outer element and its name.
+- `src/safe-link.ts`: the check for every address that comes from data.
 - `src/text-editor-html.ts` (HTML to a flat list of blocks and back, by allowlist), `src/text-editor-commands.ts`
   (pure edits of that list), and `src/text-editor.ts` (state, undo, and the editable surface). Never put foreign
   HTML into the page: parse it into blocks and render those. `src/safe-html.ts` turns that output into nodes,
@@ -80,7 +100,8 @@ the Web Components and framework adapters.
   browser-platform helpers with feature detection and explicit fallbacks (items 685–694).
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains
   reusable contracts for adapter tests: Pagination, CheckboxGroup, application
-  components, media queries, Snippet copy, CommandPalette, TreeView, TransferList, PhoneField, right-to-left
+  components, media queries, Snippet copy, CommandPalette, TreeView, TransferList, PhoneField, OrgChart,
+  FlowDiagram, ComparisonTable, PivotTable, CommentThread, ActivityFeed, SeatMap, right-to-left
   behavior, and disabled Accordion items.
 - Core has no custom elements. The Web Components implementation is in
   `../web/src/elements/`.

@@ -85,8 +85,8 @@ export const examples = [
   },
   {
     components: ['input-otp'],
-    notes: 'Use the length specified by the verification flow. Cell 0 accepts the full code length so one-time-code autofill distributes across cells while remaining cells keep maxlength 1. Preserve paste, per-digit labels, and completion callbacks/events (onComplete in Remix/React/Svelte, @complete in Vue, um-complete in Web).',
-    markup: '<InputOTP length={6}></InputOTP>',
+    notes: 'Use the length specified by the verification flow. Cell 0 accepts the full code length so one-time-code autofill distributes across cells while remaining cells keep maxlength 1. Preserve paste, per-digit labels, and completion callbacks/events (onComplete in Remix/React/Svelte, @complete in Vue, um-complete in Web). Set name to submit the whole code as one form value; reset restores the starting code. There is no required attribute, so check the length on the server.',
+    markup: '<InputOTP length={6} name="code"></InputOTP>',
   },
   {
     components: ['calendar'],

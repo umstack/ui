@@ -24,6 +24,7 @@ export const categories = [
   'Navigation',
   'Overlay',
   'Hooks',
+  'Frameworks',
 ] as const
 
 const dialogLifecycleProps: PropEntry[] = [
@@ -464,6 +465,7 @@ form.addEventListener('submit', event => {
       { name: 'value / defaultValue', type: 'string', description: 'Remix controlled digits or the initial uncontrolled digits.' },
       { name: 'onValueChange', type: '(value: string) => void', description: 'Remix digit changes from typing, paste, or deletion. Controlled owners accept changes by updating value.' },
       { name: 'length', type: 'number', default: '6', description: 'Number of digit cells.' },
+      { name: 'name', type: 'string', description: 'Submits the whole code as one value of the surrounding form. Reset restores the starting code.' },
       { name: 'disabled / readOnly', type: 'boolean', default: 'false', description: 'Prevent typing, pasting, and deleting digits.' },
     ],
     example: `import '@umstack/web'
@@ -1589,6 +1591,287 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // Files from an input or a drop:
 // document.querySelector('um-file-viewer').files = [...input.files]`,
   },
+  {
+    name: 'QrCode',
+    slug: 'qr-code',
+    category: 'Data Display',
+    description: 'Standards-compliant SVG QR code generator with error correction levels, UTF-8 support, and optional SVG download.',
+    status: 'stable',
+    props: [
+      { name: 'value', type: 'string', description: 'Text, URL, or UTF-8 payload encoded in the QR code.' },
+      { name: 'level', type: "'L' | 'M' | 'Q' | 'H'", default: "'M'", description: 'Error correction level (7%, 15%, 25%, or 30%).' },
+      { name: 'size', type: 'number', default: '192', description: 'Rendered square size in pixels (minimum 64).' },
+      { name: 'quiet-zone', type: 'number', default: '4', description: 'Light margin around the code, in modules. Scanners need 4. Framework adapters: quietZone.' },
+      { name: 'label', type: 'string', description: 'Accessible name of the picture. Say what the code opens; without it the value is read.' },
+      { name: 'caption', type: 'string', description: 'Optional visible caption displayed below the QR code.' },
+      { name: 'show-download', type: 'boolean', default: 'false', description: 'Shows a native button to download the QR code as an SVG file. Framework adapters: showDownload.' },
+      { name: 'download-name', type: 'string', default: "'qr-code.svg'", description: 'File name of the downloaded SVG. Framework adapters: downloadName.' },
+      { name: 'labels', type: 'Partial<QrCodeLabels>', description: 'Localized strings for empty/too-long states and download announcements.' },
+      { name: 'um-download', type: 'CustomEvent<{ svg: string }>', description: 'Dispatched with the SVG text when the file is downloaded. Framework adapters: onDownload.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-qr-code value="https://umstack.dev/courses/algebra" level="M" caption="Course invite" show-download></um-qr-code>`,
+  },
+  {
+    name: 'ImageGallery',
+    slug: 'image-gallery',
+    category: 'Data Display',
+    description: 'Responsive thumbnail grid with a native modal dialog full-screen viewer, keyboard and RTL navigation, swipe, and zoom.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'ImageGalleryItem[]', description: 'Array of images with src, optional fullSrc (loaded only when opened), alt, and optional caption.' },
+      { name: 'label', type: 'string', default: "'Image gallery'", description: 'Accessible name of the gallery region.' },
+      { name: 'columns', type: 'number', description: 'Optional fixed column count; omit for responsive auto-fill.' },
+      { name: 'index / default-index', type: 'number', default: '0', description: 'Controlled or initial active image index. Framework adapters: index / defaultIndex.' },
+      { name: 'open / default-open', type: 'boolean', default: 'false', description: 'Controlled or initial full-screen viewer state. Framework adapters: open / defaultOpen.' },
+      { name: 'loop / zoomable', type: 'boolean', default: 'true / true', description: 'Wrap navigation at gallery ends and allow 1x–3x lightbox zoom.' },
+      { name: 'labels', type: 'Partial<ImageGalleryLabels>', description: 'Localized labels for buttons, counter, zoom, and status announcements.' },
+      { name: 'um-index-change / um-open-change', type: 'CustomEvent', description: 'Dispatched on slide or lightbox changes. Framework adapters: onIndexChange / onOpenChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-image-gallery label="Campus photos" items='[{"src":"/media/campus-hall.svg","alt":"Main hall"}]'></um-image-gallery>`,
+  },
+  {
+    name: 'ImageCompare',
+    slug: 'image-compare',
+    category: 'Data Display',
+    description: 'Before-and-after picture comparison slider built on a native range input with pointer drag, RTL support, and form reset.',
+    status: 'stable',
+    props: [
+      { name: 'before-src / before-alt', type: 'string', description: 'Before image URL and accessible alternative text. Framework adapters: beforeSrc / beforeAlt.' },
+      { name: 'after-src / after-alt', type: 'string', description: 'After image URL and accessible alternative text. Framework adapters: afterSrc / afterAlt.' },
+      { name: 'before-label / after-label', type: 'string', default: "'Before' / 'After'", description: 'Corner badge labels; pass empty string to hide. Framework adapters: beforeLabel / afterLabel.' },
+      { name: 'position / default-position', type: 'number', default: '50', description: 'Controlled or initial split percentage (0–100). Framework adapters: position / defaultPosition.' },
+      { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'", description: 'Split direction.' },
+      { name: 'step / name / disabled / readonly', type: 'number | string | boolean', description: 'Keyboard step, native form field name, and interaction guards.' },
+      { name: 'label / labels', type: 'string / Partial<ImageCompareLabels>', description: 'Accessible name of the slider and localized texts, with the spoken position.' },
+      { name: 'um-position-change', type: 'CustomEvent<{ position: number }>', description: 'Dispatched when the split moves. Framework adapters: onPositionChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-image-compare before-src="/media/room-before.svg" before-alt="Before" after-src="/media/room-after.svg" after-alt="After"></um-image-compare>`,
+  },
+  {
+    name: 'AudioPlayer',
+    slug: 'audio-player',
+    category: 'Data Display',
+    description: 'Native audio player with playback speed selector, skip buttons, keyboard shortcuts, and clickable chapter time marks.',
+    status: 'stable',
+    props: [
+      { name: 'src', type: 'string', description: 'Safe audio file URL.' },
+      { name: 'title / subtitle', type: 'string', description: 'Optional track title and secondary metadata.' },
+      { name: 'label', type: 'string', description: 'Accessible name of the player. Defaults to the title.' },
+      { name: 'markers', type: 'AudioMarker[]', description: 'Timestamped chapter markers ({ time, label }) shown on the timeline and as quick-jump buttons.' },
+      { name: 'playback-rate / playback-rates', type: 'number / number[]', default: '1 / [0.5..2]', description: 'Controlled playback speed and selectable multipliers. Framework adapters: playbackRate / playbackRates.' },
+      { name: 'default-playback-rate', type: 'number', default: '1', description: 'Initial playback speed. Framework adapters: defaultPlaybackRate.' },
+      { name: 'duration / skip-seconds', type: 'number', default: '0 / 10', description: 'Optional known duration before metadata loads and skip button step.' },
+      { name: 'current-time', type: 'number', description: 'Controlled time in seconds. Pass back the value of the time event unchanged. Framework adapters: currentTime.' },
+      { name: 'muted / default-muted / loop / preload', type: 'boolean / boolean / boolean / string', description: 'Controlled or initial muted state, repeat, and how much loads before playback. Framework adapters: defaultMuted.' },
+      { name: 'um-play-change / um-time-change / um-muted-change / um-error', type: 'CustomEvent', description: 'Dispatched when playback starts or stops, time moves, sound is muted, or the file cannot play. Framework adapters: onPlayChange / onTimeChange / onMutedChange / onError (Angular: mediaError).' },
+      { name: 'labels', type: 'Partial<AudioPlayerLabels>', description: 'Localized strings for controls, time marks, and announcements.' },
+      { name: 'um-marker-select / um-playback-rate-change', type: 'CustomEvent', description: 'Dispatched when jumping to a marker or changing playback speed.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-audio-player src="/media/demo-lecture.wav" title="Lecture 1" markers='[{"time":0,"label":"Intro"},{"time":3,"label":"Basis"}]'></um-audio-player>`,
+  },
+  {
+    name: 'VideoPlayer',
+    slug: 'video-player',
+    category: 'Data Display',
+    description: 'Native video player with WebVTT captions, a language switcher, an optional transcript, speed, full screen, and picture in picture.',
+    status: 'stable',
+    props: [
+      { name: 'src / poster', type: 'string', description: 'Safe video URL and optional poster image URL.' },
+      { name: 'title / label', type: 'string', description: 'Accessible name of the player; label wins over title.' },
+      { name: 'tracks', type: 'VideoCaptionTrack[]', description: 'Caption tracks ({ srcLang, label, src, vtt, cues, default }). The browser draws a track that has only src; vtt or cues also give a transcript.' },
+      { name: 'captions-enabled / active-track', type: 'boolean / string', description: 'Controlled captions toggle and active track srcLang. Framework adapters: captionsEnabled / activeTrack.' },
+      { name: 'default-captions-enabled / default-active-track', type: 'boolean / string', default: 'true', description: 'Initial captions. Without a track: the default one, then the page language, then the first. Framework adapters: defaultCaptionsEnabled / defaultActiveTrack.' },
+      { name: 'crossorigin', type: "'anonymous' | 'use-credentials'", description: 'Needed to load caption files from another origin. Framework adapters: crossOrigin.' },
+      { name: 'show-transcript', type: 'boolean', default: 'false', description: 'Shows the text of the video in a list that jumps to a line. Needs vtt or cues in the track. Framework adapters: showTranscript.' },
+      { name: 'playback-rate / playback-rates', type: 'number / number[]', default: '1 / [0.5..2]', description: 'Playback speed control.' },
+      { name: 'duration / muted / default-muted / loop / preload', type: 'number / boolean / boolean / boolean / string', description: 'Known length before the file loads, controlled or initial muted state, repeat, and how much loads before playback. Framework adapters: defaultMuted.' },
+      { name: 'um-play-change / um-time-change / um-muted-change / um-error', type: 'CustomEvent', description: 'Dispatched when playback starts or stops, time moves, sound is muted, or the file cannot play. Framework adapters: onPlayChange / onTimeChange / onMutedChange / onError (Angular: mediaError).' },
+      { name: 'labels', type: 'Partial<VideoPlayerLabels>', description: 'Localized control names, caption announcements, and error text.' },
+      { name: 'um-captions-change / um-fullscreen-change', type: 'CustomEvent', description: 'Dispatched on caption toggle/track change or fullscreen state change.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-video-player src="/media/demo-video.mp4" poster="/media/video-poster.svg" tracks='[{"src":"/media/demo-en.vtt","srcLang":"en","label":"English","default":true}]'></um-video-player>`,
+  },
+  {
+    name: 'OrgChart',
+    slug: 'org-chart',
+    category: 'Data Display',
+    description: 'Interactive organization chart with collapsible branches, search, RTL keyboard tree navigation, and vertical or horizontal layout.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'readonly OrgChartNode[]', description: 'Hierarchical tree of people, roles, or units (compatible with TreeItem).' },
+      { name: 'orientation', type: "'vertical' | 'horizontal'", default: "'vertical'", description: 'Top-down or start-to-end branching layout.' },
+      { name: 'selectionMode', type: "'none' | 'single' | 'multiple'", default: "'single'", description: 'Node selection behavior across adapters.' },
+      { name: 'selectedKeys / defaultSelectedKeys', type: 'Iterable<string>', description: 'Controlled or initial selected member keys.' },
+      { name: 'expandedKeys / defaultExpandedKeys', type: 'Iterable<string>', description: 'Controlled or initial expanded branch keys.' },
+      { name: 'searchable', type: 'boolean', default: 'false', description: 'Show a Ukrainian-aware search box that highlights matches and opens ancestor paths.' },
+      { name: 'onSelectionChange / onExpandedChange / onAction', type: 'callbacks', description: 'Selection, expansion, and activation notifications (Web: um-selection-change, um-expanded-change, um-action).' },
+    ],
+    example: `import { OrgChart } from '@umstack/react/org-chart'
+
+<OrgChart
+  label="University leadership"
+  searchable
+  items={[{ value: 'rector', label: 'Olena Kovalenko', title: 'Rector', children: [] }]}
+/>`,
+  },
+  {
+    name: 'FlowDiagram',
+    slug: 'flow-diagram',
+    category: 'Data Display',
+    description: 'Approval-route flow diagram with automatic stage layering, parallel branches, status badges, cycle safety, and keyboard navigation.',
+    status: 'stable',
+    props: [
+      { name: 'nodes', type: 'readonly FlowNode[]', description: 'Workflow steps with id, label, kind, status, assignee, and description.' },
+      { name: 'edges', type: 'readonly FlowEdge[]', description: 'Directed transitions with optional labels or approval conditions.' },
+      { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'", description: 'Stage progression direction.' },
+      { name: 'selectedNodeId / defaultSelectedNodeId', type: 'string | null', description: 'Controlled or initial selected step showing route details.' },
+      { name: 'showSummary / showDetails', type: 'boolean', default: 'true', description: 'Show approval progress summary and selected step details panel.' },
+      { name: 'onSelect / onNodeAction', type: 'callbacks', description: 'Step selection and activation callbacks (Web: um-select, um-node-action).' },
+    ],
+    example: `import { FlowDiagram } from '@umstack/react/flow-diagram'
+
+<FlowDiagram
+  label="Purchase approval"
+  nodes={[
+    { id: 'draft', label: 'Request', status: 'approved' },
+    { id: 'legal', label: 'Legal review', status: 'active' },
+  ]}
+  edges={[{ from: 'draft', to: 'legal', label: 'Submitted' }]}
+/>`,
+  },
+  {
+    name: 'ComparisonTable',
+    slug: 'comparison-table',
+    category: 'Data Display',
+    description: 'Side-by-side plan or version comparison table with differences-only filtering, sticky headers, grouped features, and plan actions.',
+    status: 'stable',
+    props: [
+      { name: 'columns', type: 'readonly ComparisonColumn[]', description: 'Plans or versions compared side by side, with price, badge, highlight, and action button.' },
+      { name: 'rows', type: 'readonly ComparisonRow[]', description: 'Feature rows with optional group and per-column boolean, text, or status values.' },
+      { name: 'differencesOnly / defaultDifferencesOnly', type: 'boolean', default: 'false', description: 'Hide rows where all compared columns have identical values.' },
+      { name: 'highlightedColumn', type: 'string', description: 'Column key to emphasize as recommended.' },
+      { name: 'collapsibleGroups', type: 'boolean', default: 'false', description: 'Allow expanding and collapsing feature groups.' },
+      { name: 'onDifferencesOnlyChange / onColumnAction', type: 'callbacks', description: 'Toggle and plan CTA notifications (Web: um-differences-only-change, um-column-action).' },
+    ],
+    example: `import { ComparisonTable } from '@umstack/react/comparison-table'
+
+<ComparisonTable
+  label="Plan comparison"
+  columns={[{ key: 'free', label: 'Starter' }, { key: 'pro', label: 'Pro', highlighted: true }]}
+  rows={[{ key: 'sso', label: 'SAML SSO', values: { free: false, pro: true } }]}
+/>`,
+  },
+  {
+    name: 'PivotTable',
+    slug: 'pivot-table',
+    category: 'Data Display',
+    description: 'Multidimensional pivot table with hierarchical row groups, row and column totals, grand total, sorting, aggregation switching, and virtualized large rows.',
+    status: 'stable',
+    props: [
+      { name: 'data', type: 'readonly Record<string, unknown>[]', description: 'Raw tabular records aggregated in O(N) time.' },
+      { name: 'rows', type: 'readonly string[]', description: 'One or more row dimension fields forming expandable subtotals.' },
+      { name: 'columns', type: 'readonly string[]', description: 'Optional column dimension fields.' },
+      { name: 'valueField', type: 'string', description: 'Numeric field to aggregate. Values that are not numbers are left out, and a cell without any number shows a dash.' },
+      { name: 'aggregator / defaultAggregator', type: "'sum' | 'count' | 'avg' | 'min' | 'max'", default: "'sum'", description: 'Aggregation function applied to cells and totals.' },
+      { name: 'virtualized', type: 'boolean', default: 'rows > 100', description: 'Render only the visible row window for very large pivot tables.' },
+      { name: 'locale', type: 'string', default: "'en-US'", description: 'Language of the numbers, the same on the server and in the browser.' },
+      { name: 'selectableCells', type: 'boolean', description: 'Make cells pressable. On by itself with onCellSelect in React, Remix, Svelte, and Solid; set it in Vue, Angular, and Web.' },
+      { name: 'onAggregatorChange / onSortChange / onExpandedChange / onCellSelect', type: 'callbacks', description: 'Interactive pivot notifications (Web: um-aggregator-change, um-sort-change, um-expanded-change, um-cell-select).' },
+    ],
+    example: `import { PivotTable } from '@umstack/react/pivot-table'
+
+<PivotTable
+  label="Course enrollment"
+  data={records}
+  rows={['faculty', 'department']}
+  columns={['semester']}
+  valueField="students"
+/>`,
+  },
+  {
+    name: 'CommentThread',
+    slug: 'comment-thread',
+    category: 'Data Display',
+    description: 'Nested comment discussion with inline reply forms, validation, safe plain-text rendering, and thread or comment resolved states.',
+    status: 'stable',
+    props: [
+      { name: 'comments', type: 'readonly CommentItem[]', description: 'Nested tree of comments and replies.' },
+      { name: 'resolved / defaultResolved', type: 'boolean', default: 'false', description: 'Controlled or initial thread resolved state.' },
+      { name: 'allowCommentResolve', type: 'boolean', default: 'false', description: 'Enable per-comment resolve buttons.' },
+      { name: 'allowDelete', type: 'boolean', description: 'Offer a delete button. On by itself with onDelete in React, Remix, Svelte, and Solid; set it in Vue, Angular, and Web.' },
+      { name: 'collapseWhenResolved', type: 'boolean', default: 'true', description: 'Collapse resolved thread content behind a Show resolved button.' },
+      { name: 'readOnly / disabled', type: 'boolean', default: 'false', description: 'Prevent replying, resolving, and deleting.' },
+      { name: 'onReply / onResolveChange / onDelete', type: 'callbacks', description: 'Reply, resolve, and delete notifications (Web: um-reply, um-resolve-change, um-delete). Return a promise from onReply, or call event.waitUntil, to keep the text until it is saved.' },
+    ],
+    example: `import { CommentThread } from '@umstack/react/comment-thread'
+
+<CommentThread
+  label="Syllabus review"
+  comments={[{ id: 'c1', author: 'Olena Kovalenko', body: 'Check Week 3 dates.', time: '10:15' }]}
+  onReply={({ parentId, body }) => console.log(parentId, body)}
+/>`,
+  },
+  {
+    name: 'ActivityFeed',
+    slug: 'activity-feed',
+    category: 'Data Display',
+    description: 'Chronological activity feed that joins similar adjacent events into expandable groups, with type filtering, safe links, and pagination.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'readonly ActivityEvent[]', description: 'Chronological stream of raw activity events.' },
+      { name: 'groupBy', type: "'none' | 'type' | 'actor' | 'target' | 'type-target' | 'type-actor'", default: "'type-target'", description: 'Key rule for joining consecutive similar events.' },
+      { name: 'groupWindowMs', type: 'number', description: 'Longest gap between two joined events that have timestamps. Events of different days are never joined.' },
+      { name: 'timeZone', type: 'string', default: "'UTC'", description: 'Time zone whose midnight separates the days.' },
+      { name: 'filterable / filter / defaultFilter', type: 'boolean / string | null', description: 'Show event-type filter chips and control the active filter.' },
+      { name: 'pageSize / hasMore / loadingMore', type: 'number / boolean', description: 'Paginate long feeds with a Show more control.' },
+      { name: 'onFilterChange / onExpandedGroupsChange / onLoadMore', type: 'callbacks', description: 'Filter, group-expand, and load-more notifications (Web: um-filter-change, um-expanded-groups-change, um-load-more).' },
+    ],
+    example: `import { ActivityFeed } from '@umstack/react/activity-feed'
+
+<ActivityFeed
+  label="Workspace activity"
+  filterable
+  items={[
+    { id: '1', type: 'edit', actor: 'Olena', target: 'Syllabus', summary: 'Updated Week 1', time: '10:00' },
+    { id: '2', type: 'edit', actor: 'Taras', target: 'Syllabus', summary: 'Updated Week 2', time: '10:02' },
+  ]}
+/>`,
+  },
+  {
+    name: 'SeatMap',
+    slug: 'seat-map',
+    category: 'Data Display',
+    description: 'Interactive seat map and 2D floor plan with single or multi-seat selection, accessibility markers, zoom controls, 2D keyboard navigation, and form submission.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'readonly SeatMapItem[]', description: 'Seats or floor-plan spaces with coordinates, status, price, and accessible marker.' },
+      { name: 'zones', type: 'readonly SeatMapZone[]', description: 'Optional labeled background regions for floor plans, rooms, or stages.' },
+      { name: 'mode', type: "'seats' | 'floor-plan'", default: "'seats'", description: 'Visual scale for auditorium seating or 2D rooms and desks.' },
+      { name: 'selectionMode / maxSelected', type: "'single' | 'multiple' | 'none' / number", default: "'multiple'", description: 'Selection mode and maximum seats allowed.' },
+      { name: 'selectedIds / defaultSelectedIds', type: 'Iterable<string>', description: 'Controlled or initial selected seat/space IDs.' },
+      { name: 'name / required / disabled / readOnly / errorMessage', type: 'form props', description: 'Native hidden form inputs, form reset restoration, and accessible error display.' },
+      { name: 'onSelectionChange / onItemAction', type: 'callbacks', description: 'Selection and activation notifications (Web: um-selection-change, um-item-action).' },
+    ],
+    example: `import { SeatMap } from '@umstack/react/seat-map'
+
+<SeatMap
+  label="Lecture Hall A"
+  stageLabel="Stage"
+  name="seats"
+  maxSelected={4}
+  items={[{ id: 'a1', label: 'A1', row: 'A', x: 1, y: 1, status: 'available' }]}
+/>`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {
@@ -2189,7 +2472,7 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
     name: 'Hooks',
     slug: 'hooks',
     category: 'Hooks',
-    description: 'Shared interaction and browser hooks built on @umstack/core primitives with automatic cleanup across every adapter.',
+    description: 'Shared interaction and browser hooks built on @umstack/core primitives: disclosure, copy, debounce, hotkey, interact outside, element size, announcer, media queries, row selection, roving focus, focus trap, scroll lock, visual viewport, long press, swipe, drag, page file drop, clipboard image paste, and closing animation presence.',
     status: 'stable',
     props: [
       { name: 'useDisclosure / injectDisclosure', type: '({ defaultOpen?, onOpenChange? }) => { isOpen, open, close, toggle, setOpen }', default: 'defaultOpen: false', description: 'Manage open/closed state with explicit helpers.' },
@@ -2200,21 +2483,47 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
       { name: 'useElementSize / injectElementSize', type: '(target) => { width, height }', default: 'observeElementSize (0x0)', description: 'Observe an element border-box size with ResizeObserver.' },
       { name: 'useAnnouncer / injectAnnouncer', type: '() => { announce(message, politeness?) }', default: 'Announcer (polite)', description: 'Announce screen-reader status messages, relocating into open modal dialogs.' },
       { name: 'useMediaQuery / useReducedMotion', type: '(query, fallback?) => boolean', default: 'createMediaQuery', description: 'Track CSS media queries and prefers-reduced-motion safely during SSR.' },
+      { name: 'useRowSelection / injectRowSelection', type: '(options) => { selectedKeys, selectedCount, selectAllState, isSelected, isDisabled, toggle, toggleAll, selectRange, clear }', default: 'RowSelection', description: 'Multi-row selection with Shift ranges, select-all/indeterminate state, disabled rows, and changing data.' },
+      { name: 'useRovingFocus / injectRovingFocus', type: '(target, { orientation?, loop?, columns?, selector? }) => void', default: 'observeRovingFocus', description: 'Move focus with arrow keys inside a single-Tab-stop group, supporting both axes, RTL, and disabled items.' },
+      { name: 'useFocusTrap / injectFocusTrap', type: '(target, { active?, initialFocus?, restoreFocus?, onEscape? }) => void', default: 'trapFocus', description: 'Keep Tab focus inside a non-modal area with stacked traps and automatic focus restoration.' },
+      { name: 'useScrollLock / injectScrollLock', type: '(locked, { strategy?, reserveScrollbarGap? }) => void', default: 'lockScroll', description: 'Lock page scrolling without layout jump, reference-counted across stacked callers and safe on iOS Safari.' },
+      { name: 'useVisualViewport / injectVisualViewport', type: '({ keyboardThreshold? }) => VisualViewportState', default: 'observeVisualViewport', description: 'Track the visible viewport rectangle and on-screen keyboard inset safely across SSR.' },
+      { name: 'useLongPress / injectLongPress', type: '(target, { delay?, threshold?, keyboard?, onLongPress }) => { pressing }', default: 'observeLongPress (500 ms)', description: 'Detect a held pointer or key. Moving cancels it, and a completed press does not click.' },
+      { name: 'useSwipe / injectSwipe', type: '(target, { axis?, threshold?, onSwipe }) => { swiping, direction }', default: 'observeSwipe (horizontal)', description: 'Detect swipes along one axis while the page keeps scrolling along the other.' },
+      { name: 'useDrag / injectDrag', type: '(target, { axis?, threshold?, keyboardStep?, label?, onMove, onEnd }) => DragState', default: 'observeDrag', description: 'Accessible dragging with mouse, touch, and keyboard (Space/Enter + arrows) with live-region announcements.' },
+      { name: 'usePageDrop / injectPageDrop', type: '({ accept?, maxSize?, maxFiles?, onDrop, onReject }) => { dragging }', default: 'observePageDrop', description: 'Accept file drops anywhere on a page with type/size validation and visible drop target state.' },
+      { name: 'usePasteImage / injectPasteImage', type: '({ accept?, maxSize?, ignoreInputs?, onPaste, onReject }) => void', default: 'observePasteImage', description: 'Extract pasted images from the clipboard while leaving plain-text paste untouched.' },
+      { name: 'usePresence / injectPresence', type: '(open, target?, { onExitComplete? }) => { present, state }', default: 'PresenceController', description: 'Keep an element mounted until its closing animation ends, respecting reduced motion and interrupted closes.' },
     ],
     example: `import {
   Announcer,
   CopyController,
   Debouncer,
+  PresenceController,
+  RowSelection,
   bindHotkey,
   createMediaQuery,
+  lockScroll,
+  observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeLongPress,
+  observePageDrop,
+  observePasteImage,
+  observeRovingFocus,
+  observeSwipe,
+  observeVisualViewport,
   reducedMotionQuery,
+  trapFocus,
 } from '@umstack/core'
 
-// Framework packages expose matching hooks (e.g. useDisclosure, useCopy,
-// useDebouncedValue, useHotkey, useInteractOutside, useElementSize, useAnnouncer,
-// useMediaQuery, useReducedMotion; Angular uses inject* names).`,
+const toolbar = document.querySelector('[role="toolbar"]')
+const stop = observeRovingFocus(toolbar, { orientation: 'horizontal' })
+// Every helper returns its cleanup or has dispose(). Call it when the element goes away.
+stop()
+
+// Framework packages expose matching hooks (e.g. useDisclosure, useHotkey, useRowSelection,
+// useRovingFocus, useFocusTrap, useDrag, usePresence; Angular uses inject* names).`,
   },
   {
     name: 'NaturalDateInput',
@@ -2622,6 +2931,201 @@ const html = renderEmailHtml({ title: 'Welcome', heading: 'Hello', paragraphs: [
 <VisuallyHidden focusable>
   <a href="#main">Skip to main content</a>
 </VisuallyHidden>`,
+  },
+
+  // ── Frameworks ───────────────────────────────────────────
+  {
+    name: 'Next.js Guide',
+    slug: 'nextjs-guide',
+    category: 'Frameworks',
+    description: 'Use @umstack/react in Next.js 16: static components on the server, interactive ones in your own client files.',
+    status: 'stable',
+    props: [
+      { name: 'Card, Badge, Chip, Table, …', type: 'Server Components', default: 'Any server file', description: 'Import these straight into a server file. The browser downloads no code for them. The guide has the full list.' },
+      { name: '@umstack/core/css', type: 'Global CSS import', default: 'app/layout.tsx', description: 'Import the styles once, in the root layout.' },
+      { name: "'use client'", type: 'Directive', default: 'Interactive modules', description: 'Everything interactive, and also Button and Alert, needs a file of your own with this directive.' },
+    ],
+    example: `// app/layout.tsx (Server Component)
+import '@umstack/core/css'
+
+// app/page.tsx (Server Component)
+import { Card, CardBody } from '@umstack/react/card'
+
+// app/components/EnrollmentForm.tsx (Client Component)
+'use client'
+import { Input } from '@umstack/react/input'
+import { Button } from '@umstack/react/button'`,
+  },
+  {
+    name: 'Nuxt 4 Module',
+    slug: 'nuxt-module',
+    category: 'Frameworks',
+    description: 'A Nuxt 4 module that imports the @umstack/vue components and composables by itself and adds the styles.',
+    status: 'stable',
+    props: [
+      { name: 'prefix', type: 'string', default: "'Um'", description: 'Prefix added to auto-imported Vue component names such as UmButton.' },
+      { name: 'css', type: 'boolean', default: 'true', description: 'Add @umstack/core/css to nuxt.options.css automatically.' },
+      { name: 'composables', type: 'boolean', default: 'true', description: 'Imports the composables. One that Nuxt already has gets another name: useUmAnnouncer.' },
+      { name: 'include / exclude', type: 'string[]', description: 'Limit or filter which base component names are auto-imported.' },
+    ],
+    example: `// nuxt.config.ts (Nuxt 4)
+export default defineNuxtConfig({
+  modules: ['@umstack/vue/nuxt'],
+})
+
+// app/pages/index.vue
+<UmInput v-model="name" name="name" label="Name" />
+<UmSelect v-model:value="faculty" name="faculty" label="Faculty" :options="faculties" />`,
+  },
+  {
+    name: 'SvelteKit 3 Guide',
+    slug: 'sveltekit-guide',
+    category: 'Frameworks',
+    description: 'A SvelteKit 3 form with @umstack/svelte. The server checks it, and it also works without JavaScript.',
+    status: 'stable',
+    props: [
+      { name: 'sveltekit({ adapter })', type: 'Vite plugin', default: 'vite.config.ts', description: 'Configure the SvelteKit 3 adapter inside vite.config.ts without svelte.config.js.' },
+      { name: '#lib/*', type: 'package.json imports', default: './src/lib/*', description: 'Use native Node subpath imports instead of the removed $lib alias.' },
+      { name: 'form', type: 'Page prop', default: '+page.server.ts', description: 'The answer of the action. Pass its values and errors to the fields.' },
+    ],
+    example: `// vite.config.ts (SvelteKit 3)
+import adapter from '@sveltejs/adapter-node'
+import { sveltekit } from '@sveltejs/kit/vite'
+import { defineConfig } from 'vite'
+
+export default defineConfig({ plugins: [sveltekit({ adapter: adapter() })] })
+
+// src/routes/+page.svelte
+<form method="POST" {@attach enhance()}>
+  <Input name="fullName" value={form?.values?.fullName ?? ''} errorMessage={form?.errors?.fullName} />
+</form>`,
+  },
+  {
+    name: 'Angular ng add',
+    slug: 'angular-ng-add',
+    category: 'Frameworks',
+    description: 'One command that adds @umstack/core, the stylesheet and, if you want, a theme to an Angular 22 application.',
+    status: 'stable',
+    props: [
+      { name: '--project', type: 'string', default: 'the only application', description: 'Which application to change. Needed when the workspace has several.' },
+      { name: '--theme', type: "'system' | 'light' | 'dark'", default: "'system'", description: 'Optionally write a data-theme attribute onto the root html element.' },
+      { name: '--skip-css', type: 'boolean', default: 'false', description: 'Skip inserting @umstack/core styles into angular.json.' },
+      { name: '--skip-package-json', type: 'boolean', default: 'false', description: 'Skip adding @umstack/core to package.json dependencies.' },
+    ],
+    example: `ng add @umstack/angular
+ng add @umstack/angular --project=web --theme=dark`,
+  },
+  {
+    name: 'ASP.NET Razor Guide',
+    slug: 'aspnet-razor-guide',
+    category: 'Frameworks',
+    description: 'um-* fields in a Razor Pages form on .NET 10 or 11. The server checks the values and shows the errors in the fields.',
+    status: 'stable',
+    props: [
+      { name: '<form method="post">', type: 'Form tag helper', description: 'Adds the anti-forgery token by itself when _ViewImports.cshtml has the ASP.NET tag helpers.' },
+      { name: 'error-message', type: 'HTML attribute', description: 'The error from ModelState. Razor leaves the attribute out when there is none.' },
+      { name: 'name / value', type: 'HTML attributes', description: 'The name of the PageModel property and its value. asp-for does nothing on these elements.' },
+    ],
+    example: `<form method="post">
+  <um-input name="FullName" label="Full name" value="@Model.FullName" error-message="@fullNameError" required></um-input>
+  <um-button type="submit" color="primary">Submit</um-button>
+</form>`,
+  },
+  {
+    name: 'Astro 7 Guide',
+    slug: 'astro-guide',
+    category: 'Frameworks',
+    description: 'Static HTML with the library styles, um-* elements and framework islands on one Astro 7 page.',
+    status: 'stable',
+    props: [
+      { name: '@umstack/core/css', type: 'Layout CSS import', default: 'BaseLayout.astro', description: 'Share design tokens and layers across static HTML and hydrated islands.' },
+      { name: '<script> import', type: 'Bundled script', description: 'Load individual @umstack/web subpaths without shipping a UI framework.' },
+      { name: 'vite.resolve.noExternal', type: '[/^@umstack\\//]', default: 'astro.config.mjs', description: 'Needed for islands. Without it the build stops at the .css files of the components.' },
+      { name: 'client:visible', type: 'Astro directive', description: 'Hydrate interactive @umstack/react, Vue, Svelte, or Solid islands on demand.' },
+    ],
+    example: `---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { ContactIsland } from '../components/ContactIsland'
+---
+<BaseLayout title="Astro 7 + umstack">
+  <um-alert color="primary" title="Zero-framework Web Component"></um-alert>
+  <ContactIsland client:visible />
+</BaseLayout>
+<script>import '@umstack/web/alert'</script>`,
+  },
+  {
+    name: 'One-File CDN Bundle',
+    slug: 'cdn-standalone',
+    category: 'Frameworks',
+    description: 'One script with every um-* element and all styles, for a page without a bundler. 215 kB with gzip.',
+    status: 'stable',
+    props: [
+      { name: 'umstack.cdn.js', type: 'IIFE bundle', default: 'packages/web/dist/umstack.cdn.js', description: 'Comes from the local build of @umstack/web. The CDN address works after the first release.' },
+      { name: 'integrity', type: 'string', default: 'umstack.cdn.integrity.json', description: 'Each build writes the value for this attribute. Use it with crossorigin="anonymous".' },
+      { name: 'nonce', type: 'string', description: 'Copied from the script to its style element, for a strict security policy.' },
+      { name: 'window.Umstack', type: 'Global API', description: 'Exposes ready flag, injectUmstackStyles, createToastQueue, and defaultToastQueue.' },
+    ],
+    example: `<!doctype html>
+<html lang="en">
+<head>
+  <script defer src="https://cdn.jsdelivr.net/npm/@umstack/web@0.1.0/dist/umstack.cdn.js"></script>
+</head>
+<body>
+  <um-button color="primary">Save</um-button>
+</body>
+</html>`,
+  },
+  {
+    name: 'TanStack Form Recipe',
+    slug: 'tanstack-form-recipe',
+    category: 'Frameworks',
+    description: 'TanStack Form with a Zod schema and umstack fields. No adapter package is needed.',
+    status: 'stable',
+    props: [
+      { name: 'validators.onDynamic', type: 'Standard Schema (Zod 4)', description: 'Validate the whole form directly with Zod 4 without @tanstack/zod-form-adapter.' },
+      { name: 'revalidateLogic', type: "{ mode: 'submit', modeAfterSubmission: 'change' }", description: 'Show errors on submit and revalidate live on change afterward.' },
+      { name: 'field.state.meta.errors', type: '{ message: string }[]', description: 'Pass the message of the first error to errorMessage.' },
+    ],
+    example: `const form = useForm({
+  defaultValues: { fullName: '', email: '' },
+  validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
+  validators: { onDynamic: registrationSchema },
+  onSubmit: async ({ value }) => saveAccount(value),
+})`,
+  },
+  {
+    name: 'Angular Signal Forms',
+    slug: 'angular-signal-forms-recipe',
+    category: 'Frameworks',
+    description: 'Angular Signal Forms with umstack fields: a schema, submit() and two small components for [formField].',
+    status: 'stable',
+    props: [
+      { name: 'FormValueControl<T>', type: 'Interface (value = model<T>())', description: 'Bridge UmInput and other controlled inputs to the Angular 22 [formField] directive.' },
+      { name: 'FormCheckboxControl', type: 'Interface (checked = model<boolean>())', description: 'Bridge UmCheckbox to [formField] without exposing a conflicting value property.' },
+      { name: 'submit(form, action)', type: 'Function', description: 'Mark fields touched, run schema validators, and execute the handler only when valid.' },
+    ],
+    example: `readonly model = signal({ fullName: '', email: '', accepted: false })
+readonly registrationForm = form(this.model, (schema) => {
+  required(schema.fullName, { message: 'Full name is required.' })
+  email(schema.email, { message: 'Enter a valid email address.' })
+})`,
+  },
+  {
+    name: 'Plain HTML Form Participation',
+    slug: 'html-form-participation',
+    category: 'Frameworks',
+    description: 'um-* fields work in a plain HTML form: they add their value to FormData, reset, stop an invalid submit and show errors from the server.',
+    status: 'stable',
+    props: [
+      { name: 'new FormData(form, submitter)', type: 'Native browser API', description: 'Reads every named um-* field and submit button value without JavaScript wrappers.' },
+      { name: 'form.checkValidity()', type: 'boolean', description: 'Required empty um-* fields block native form submission automatically.' },
+      { name: 'disabled / readonly', type: 'HTML attributes', description: 'Disabled fields are omitted from FormData while readonly fields remain submitted.' },
+    ],
+    example: `<form id="enrollment">
+  <um-input name="student" label="Student" required></um-input>
+  <um-select name="faculty" label="Faculty" value="cs" options='[{"value":"cs","label":"CS"}]'></um-select>
+  <um-button type="submit" name="intent" value="save">Save</um-button>
+</form>`,
   },
 ]
 

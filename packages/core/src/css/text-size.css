@@ -1153,6 +1153,135 @@
         line-height: calc(2.5rem * var(--um-text-scale));
       }
     }
+    /* image-gallery.css */
+    &.image-gallery-tool, &.image-gallery-nav {
+      min-inline-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.image-gallery-strip-item {
+      block-size: auto;
+      min-block-size: max(1.5rem, 2.625rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.image-gallery-tool, &.image-gallery-nav, &.image-gallery-strip-item {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* audio-player.css */
+    &.audio-player {
+      font-size: var(--um-font-size-small);
+    }
+    &.audio-player-title {
+      font-size: var(--um-font-size-medium);
+    }
+    &.audio-player-btn {
+      min-inline-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.audio-player-btn, &.audio-player-speed, &.audio-player-marker {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+      &.audio-player-speed {
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+    }
+    /* video-player.css */
+    &.video-player {
+      font-size: var(--um-font-size-small);
+    }
+    &.video-player-caption-box {
+      font-size: var(--um-font-size-medium);
+    }
+    &.video-player:fullscreen {
+      & .video-player-caption-box {
+        font-size: var(--um-font-size-large);
+      }
+    }
+    &.video-player-btn {
+      min-inline-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.video-player-btn, &.video-player-track-select, &.video-player-speed, &.video-player-cue-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+      &.video-player-track-select, &.video-player-speed {
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+    }
+    /* org-chart.css */
+    &.org-chart-search-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    /* pivot-table.css */
+    &.pivot-table-cell-btn {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.pivot-table-agg-select, &.pivot-table-expand, &.pivot-table-cell-btn {
+        min-block-size: 2.25rem;
+        min-inline-size: 2.25rem;
+      }
+    }
+    &.pivot-table-wrapper[data-virtualized="true"] {
+      & :is(.pivot-table-expand, .pivot-table-cell-btn) {
+        block-size: auto;
+        min-block-size: calc(1.375rem * var(--um-text-scale));
+        min-block-size: 0;
+      }
+    }
+    /* comment-thread.css */
+    &.comment-thread-btn {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.comment-thread-btn, &.comment-thread-action, &.comment-thread-submit {
+        min-block-size: 2.5rem;
+      }
+    }
+    /* seat-map.css */
+    &.seat-map {
+      font-size: var(--um-font-size-small);
+    }
+    &.seat-map-limit {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.seat-map-tool {
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-tiny);
+    }
+    &.seat-map-legend {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.seat-map-legend-swatch {
+      font-size: calc(0.6875rem * var(--um-text-scale));
+    }
+    &.seat-map-front {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.seat-map-zone-label {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.seat-map-item {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.seat-map-item-mark {
+      font-size: calc(0.625rem * var(--um-text-scale));
+    }
+    &.seat-map-error {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      &.seat-map-tool {
+        min-inline-size: 2.5rem;
+        min-block-size: 2.5rem;
+      }
+    }
     /* text-editor.css */
     &.text-editor-tool {
       min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));

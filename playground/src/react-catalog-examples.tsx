@@ -19,6 +19,18 @@ import { ChatMessage, ChatMessageList } from '@umstack/react/chat-message'
 import { CopyButton } from '@umstack/react/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/react/diff-viewer'
 import { FileViewer } from '@umstack/react/file-viewer'
+import { QrCode } from '@umstack/react/qr-code'
+import { ImageGallery } from '@umstack/react/image-gallery'
+import { ImageCompare } from '@umstack/react/image-compare'
+import { AudioPlayer } from '@umstack/react/audio-player'
+import { VideoPlayer } from '@umstack/react/video-player'
+import { OrgChart } from '@umstack/react/org-chart'
+import { FlowDiagram } from '@umstack/react/flow-diagram'
+import { ComparisonTable } from '@umstack/react/comparison-table'
+import { PivotTable } from '@umstack/react/pivot-table'
+import { CommentThread } from '@umstack/react/comment-thread'
+import { ActivityFeed } from '@umstack/react/activity-feed'
+import { SeatMap } from '@umstack/react/seat-map'
 import { TextEditor } from '@umstack/react/text-editor'
 import { MarkdownEditor } from '@umstack/react/markdown-editor'
 import { CodeField } from '@umstack/react/code-field'
@@ -54,11 +66,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/react/hooks'
 import {
   accentSwatches,
@@ -100,11 +123,24 @@ import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
 import { naturalDateExample } from './natural-date-example'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import type { ChatExampleState } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+import {
+  activityFeedData,
+  addComment,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  removeComment,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -397,6 +433,75 @@ function FileViewerDemo() {
     <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
       <FileViewer label="React course attachments" files={files} index={index} onIndexChange={setIndex} />
       <output>Showing file {index + 1}</output>
+    </div>
+  )
+}
+
+function QrCodeDemo() {
+  const [downloads, setDownloads] = useState(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', justifyItems: 'start' }}>
+      <QrCode value={qrSampleUrl} label="React course QR" caption="Course invite link" showDownload onDownload={() => setDownloads(n => n + 1)} />
+      <output>Downloads triggered: {downloads}</output>
+    </div>
+  )
+}
+
+function ImageGalleryDemo() {
+  const [index, setIndex] = useState(0)
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <ImageGallery label="React campus photos" items={campusGalleryItems} index={index} open={open} onIndexChange={setIndex} onOpenChange={setOpen} />
+      <output>Active image: {index + 1} ({open ? 'open' : 'closed'})</output>
+    </div>
+  )
+}
+
+function ImageCompareDemo() {
+  const [position, setPosition] = useState(50)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '36rem' }}>
+      <ImageCompare {...compareDemo} label="React room comparison" position={position} onPositionChange={setPosition} />
+      <output>Split position: {position}%</output>
+    </div>
+  )
+}
+
+function AudioPlayerDemo() {
+  const [rate, setRate] = useState(1)
+  const [marker, setMarker] = useState('Introduction')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '38rem' }}>
+      <AudioPlayer
+        src="/media/demo-lecture.wav"
+        title="React: Linear Algebra — Audio Notes"
+        subtitle="Prof. Olena Koval"
+        duration={9}
+        playbackRate={rate}
+        markers={lectureMarkers}
+        onPlaybackRateChange={setRate}
+        onMarkerSelect={m => setMarker(m.label)}
+      />
+      <output>Speed: {rate}× · Section: {marker}</output>
+    </div>
+  )
+}
+
+function VideoPlayerDemo() {
+  const [captions, setCaptions] = useState('English')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '40rem' }}>
+      <VideoPlayer
+        src="/media/demo-video.mp4"
+        poster="/media/video-poster.svg"
+        title="React: Linear Algebra — Week 1"
+        duration={9}
+        tracks={videoCaptionTracks}
+        showTranscript
+        onCaptionsChange={(enabled, track) => setCaptions(enabled && track ? track.label : 'Off')}
+      />
+      <output>Captions: {captions}</output>
     </div>
   )
 }
@@ -1092,6 +1197,86 @@ function HooksDemo() {
   )
 }
 
+function InteractionHooksDemo() {
+  const t = interactionHooksCopy()
+  const [lastEvent, setLastEvent] = useState(t.ready)
+  const rovingRef = useRef<HTMLDivElement>(null)
+  const trapRef = useRef<HTMLDivElement>(null)
+  const longPressRef = useRef<HTMLButtonElement>(null)
+  const swipeRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<HTMLButtonElement>(null)
+  const [trapActive, setTrapActive] = useState(false)
+  const [scrollLocked, setScrollLocked] = useState(false)
+  const [noticeOpen, setNoticeOpen] = useState(false)
+  const [place, setPlace] = useState({ x: 0, y: 0 })
+  // The page around this demo takes files too, so this one listens on its own element.
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  const files = { target: root ?? undefined, disabled: !root }
+
+  const selection = useRowSelection({ keys: t.subjects, disabledKeys: [t.closedSubject] })
+  useRovingFocus(rovingRef)
+  useFocusTrap(trapRef, { active: trapActive, onEscape: () => setTrapActive(false) })
+  useScrollLock(scrollLocked)
+  const viewport = useVisualViewport()
+  const longPress = useLongPress(longPressRef, { onLongPress: () => setLastEvent(t.archived) })
+  useSwipe(swipeRef, { axis: 'horizontal', onSwipe: ({ direction }) => setLastEvent(t.swiped(t.directions[direction])) })
+  const drag = useDrag(dragRef, {
+    label: t.dragName,
+    labels: t.dragLabels,
+    onEnd: ({ delta }) => {
+      setPlace(({ x, y }) => ({ x: x + delta.x, y: y + delta.y }))
+      setLastEvent(t.dropped(delta))
+    },
+  })
+  const offset = drag.dragging ? drag.delta : { x: 0, y: 0 }
+  const pageDrop = usePageDrop({ ...files, accept: 'image/*,.pdf', onDrop: dropped => setLastEvent(t.filesDropped(dropped)) })
+  usePasteImage({ ...files, onPaste: pasted => setLastEvent(t.filesPasted(pasted)) })
+  const presence = usePresence<HTMLDivElement>(noticeOpen)
+
+  return (
+    <div ref={setRoot} style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '30rem', marginBlockStart: '1rem', paddingBlockStart: '1rem', borderBlockStart: '1px solid var(--um-default-200,#e4e4e7)' }}>
+      <div role="group" aria-label={t.subjectsLabel} style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <button type="button" onClick={selection.toggleAll}>{t.selectAll}</button>
+        {t.subjects.map(key => (
+          <button
+            key={key}
+            type="button"
+            disabled={selection.isDisabled(key)}
+            aria-pressed={selection.isSelected(key)}
+            onClick={event => selection.toggle(key, { shiftKey: event.shiftKey })}
+          >
+            {selection.isSelected(key) ? '✓ ' : ''}{key}
+          </button>
+        ))}
+        <span>{t.selected(selection.selectedCount)}</span>
+      </div>
+      <div ref={rovingRef} role="toolbar" aria-label={t.toolbar} style={{ display: 'flex', gap: '0.375rem' }}>
+        <button type="button">{t.bold}</button>
+        <button type="button" disabled>{t.italic}</button>
+        <button type="button">{t.code}</button>
+      </div>
+      <div ref={trapRef} style={{ ...frameStyle, display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <button type="button" onClick={() => setTrapActive(active => !active)}>{trapActive ? t.trapOff : t.trapOn}</button>
+        <button type="button" onClick={() => setScrollLocked(locked => !locked)}>{scrollLocked ? t.lockOff : t.lockOn}</button>
+        <button ref={longPressRef} type="button">{longPress.pressing ? t.holding : t.hold}</button>
+        <button ref={dragRef} type="button" style={{ translate: `${place.x + offset.x}px ${place.y + offset.y}px` }}>{t.dragCard}</button>
+      </div>
+      <div ref={swipeRef} style={frameStyle}>{t.swipe}</div>
+      <div style={frameStyle}>{pageDrop.dragging ? t.filesOver : t.filesHint}</div>
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <button type="button" onClick={() => setNoticeOpen(open => !open)}>{noticeOpen ? t.noticeHide : t.noticeShow}</button>
+        {presence.present && (
+          <div ref={presence.ref} data-state={presence.state} style={{ ...tileStyle, animation: `var(--um-animation-appearance-${presence.state === 'closing' ? 'out' : 'in'})` }}>
+            {t.notice}
+          </div>
+        )}
+      </div>
+      <span>{t.viewport(viewport.width, viewport.height)}</span>
+      <output aria-live="polite">{lastEvent}</output>
+    </div>
+  )
+}
+
 function NaturalDateInputDemo() {
   const example = naturalDateExample()
   const [value, setValue] = useState(example.defaultValue)
@@ -1127,6 +1312,21 @@ function NaturalDateInputDemo() {
       </div>
       <p role="status" style={{ margin: 0 }}>{submitted || example.describe(value)}</p>
     </form>
+  )
+}
+
+function CommentExample() {
+  const locale = getLocale()
+  const { label, labels, comments: initial } = commentThreadData[locale]
+  const [comments, setComments] = useState(initial)
+  return (
+    <CommentThread
+      label={label}
+      labels={labels}
+      comments={comments}
+      onReply={({ parentId, body }) => setComments(list => addComment(list, parentId, body, locale))}
+      onDelete={id => setComments(list => removeComment(list, id))}
+    />
   )
 }
 
@@ -1208,7 +1408,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'tree-view': return <TreeViewDemo />
     case 'transfer-list': return <TransferListDemo />
     case 'kanban': return <KanbanDemo />
-    case 'hooks': return <HooksDemo />
+    case 'hooks': return <><HooksDemo /><InteractionHooksDemo /></>
     case 'carousel': return <CarouselDemo />
     case 'diff-viewer': return <DiffViewerDemo />
     case 'line-chart': return (
@@ -1247,6 +1447,18 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'text': return <TextDemo />
     case 'heading': return <HeadingDemo />
     case 'visually-hidden': return <VisuallyHiddenDemo />
+    case 'qr-code': return <QrCodeDemo />
+    case 'image-gallery': return <ImageGalleryDemo />
+    case 'image-compare': return <ImageCompareDemo />
+    case 'audio-player': return <AudioPlayerDemo />
+    case 'video-player': return <VideoPlayerDemo />
+    case 'org-chart': { const d = orgChartData[getLocale()]; return <OrgChart label={d.label} labels={d.labels} items={d.items} searchable /> }
+    case 'flow-diagram': { const d = flowDiagramData[getLocale()]; return <FlowDiagram label={d.label} labels={d.labels} nodes={d.nodes} edges={d.edges} defaultSelectedNodeId="legal" /> }
+    case 'comparison-table': { const d = comparisonTableData[getLocale()]; return <ComparisonTable label={d.label} labels={d.labels} columns={d.columns} rows={d.rows} collapsibleGroups /> }
+    case 'pivot-table': { const d = pivotTableData[getLocale()]; return <PivotTable label={d.label} labels={d.labels} data={d.data} rows={d.rows} columns={d.columns} valueField={d.valueField} locale={d.locale} /> }
+    case 'comment-thread': return <CommentExample />
+    case 'activity-feed': { const d = activityFeedData[getLocale()]; return <ActivityFeed label={d.label} labels={d.labels} items={d.items} filterable typeLabels={d.typeLabels} /> }
+    case 'seat-map': { const d = seatMapData[getLocale()]; return <SeatMap label={d.label} labels={d.labels} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }
     case 'text-editor': return <TextEditorDemo />
     case 'markdown-editor': return <MarkdownEditorDemo />
     case 'code-field': return <CodeFieldDemo />

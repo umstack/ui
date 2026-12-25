@@ -261,4 +261,6 @@ Web and Remix `Toast` default to 5000 milliseconds; standalone React, Solid, and
 
 The progress indicator follows the timeout and pauses with it. Regions support `top-right`, `top-left`, `top-center`, `bottom-right`, `bottom-left`, and `bottom-center`; the default is `bottom-right`. In right-to-left content, `left` and `right` swap sides. `label` names the region. Web and Remix regions use a manual native popover in the browser's top layer so ancestor stacking contexts cannot put page headers over the notifications. Toast content uses the existing alert semantics.
 
+## Verification boundary
+
 The playground demonstrates timed and persistent notifications. Unit and Chromium tests cover insertion, current callbacks, duration changes, independent pause reasons, removal, cancellation, cleanup, and keyboard focus. Queue adoption in the other adapters, exit transitions, and the broader HeroUI toast surface remain part of the parity backlog.

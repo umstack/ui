@@ -83,7 +83,7 @@ A sparkline is one image named with its label and a summary (count, extremes, fi
 - Give rows that readers compare the same `min` and `max`.
 - CSS sizes it: set `--sparkline-width` (6rem) and `--sparkline-height` (1.5rem) on it or on a parent. It draws the same on a server and in the browser.
 
-## Extension points (for future chart types)
+## Contributor notes: adding a chart type
 
 Future chart groups (scatter, histogram, gauge, funnel, treemap, zoom, export) extend the same `ChartView` + `ChartController` + `@umstack/core/css/chart` pipeline instead of starting a second system:
 

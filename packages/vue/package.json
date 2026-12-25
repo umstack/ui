@@ -411,6 +411,58 @@
     "./visually-hidden": {
       "types": "./dist/visually-hidden.d.ts",
       "import": "./dist/visually-hidden.js"
+    },
+    "./qr-code": {
+      "types": "./dist/qr-code.d.ts",
+      "import": "./dist/qr-code.js"
+    },
+    "./image-gallery": {
+      "types": "./dist/image-gallery.d.ts",
+      "import": "./dist/image-gallery.js"
+    },
+    "./image-compare": {
+      "types": "./dist/image-compare.d.ts",
+      "import": "./dist/image-compare.js"
+    },
+    "./audio-player": {
+      "types": "./dist/audio-player.d.ts",
+      "import": "./dist/audio-player.js"
+    },
+    "./video-player": {
+      "types": "./dist/video-player.d.ts",
+      "import": "./dist/video-player.js"
+    },
+    "./nuxt": {
+      "types": "./dist/nuxt.d.ts",
+      "import": "./dist/nuxt.js"
+    },
+    "./org-chart": {
+      "types": "./dist/org-chart.d.ts",
+      "import": "./dist/org-chart.js"
+    },
+    "./flow-diagram": {
+      "types": "./dist/flow-diagram.d.ts",
+      "import": "./dist/flow-diagram.js"
+    },
+    "./comparison-table": {
+      "types": "./dist/comparison-table.d.ts",
+      "import": "./dist/comparison-table.js"
+    },
+    "./pivot-table": {
+      "types": "./dist/pivot-table.d.ts",
+      "import": "./dist/pivot-table.js"
+    },
+    "./comment-thread": {
+      "types": "./dist/comment-thread.d.ts",
+      "import": "./dist/comment-thread.js"
+    },
+    "./activity-feed": {
+      "types": "./dist/activity-feed.d.ts",
+      "import": "./dist/activity-feed.js"
+    },
+    "./seat-map": {
+      "types": "./dist/seat-map.d.ts",
+      "import": "./dist/seat-map.js"
     }
   },
   "files": [

@@ -7,9 +7,9 @@ import type {
   MarkdownEditorLabels,
   TextEditorLabels,
 } from '@umstack/core'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
-const isUk = () => getLocale() === 'uk'
+const isUk = () => getContentLocale() === 'uk'
 
 const ukPlural = new Intl.PluralRules('uk')
 const plural = (count: number, one: string, few: string, many: string) =>

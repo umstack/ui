@@ -2,10 +2,12 @@ import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import dts from 'vite-plugin-dts'
+import { vueManifestPlugin } from './scripts/vue-manifest.mjs'
 
 export default defineConfig({
   plugins: [
     vue(),
+    vueManifestPlugin(import.meta.dirname),
     dts({ include: ['src'] }),
   ],
   build: {
@@ -42,7 +44,20 @@ export default defineConfig({
         kanban: resolve(import.meta.dirname, 'src/kanban.ts'),
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.ts'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.ts'),
+        'qr-code': resolve(import.meta.dirname, 'src/qr-code.ts'),
+        'image-gallery': resolve(import.meta.dirname, 'src/image-gallery.ts'),
+        'image-compare': resolve(import.meta.dirname, 'src/image-compare.ts'),
+        'audio-player': resolve(import.meta.dirname, 'src/audio-player.ts'),
+        'video-player': resolve(import.meta.dirname, 'src/video-player.ts'),
+        'org-chart': resolve(import.meta.dirname, 'src/org-chart.ts'),
+        'flow-diagram': resolve(import.meta.dirname, 'src/flow-diagram.ts'),
+        'comparison-table': resolve(import.meta.dirname, 'src/comparison-table.ts'),
+        'pivot-table': resolve(import.meta.dirname, 'src/pivot-table.ts'),
+        'comment-thread': resolve(import.meta.dirname, 'src/comment-thread.ts'),
+        'activity-feed': resolve(import.meta.dirname, 'src/activity-feed.ts'),
+        'seat-map': resolve(import.meta.dirname, 'src/seat-map.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
+        nuxt: resolve(import.meta.dirname, 'src/nuxt.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),
         pagination: resolve(import.meta.dirname, 'src/pagination.ts'),

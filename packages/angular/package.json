@@ -26,7 +26,9 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "schematics": "./dist/schematics/collection.json",
   "exports": {
+    "./package.json": "./package.json",
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
@@ -414,14 +416,62 @@
     "./visually-hidden": {
       "types": "./dist/visually-hidden.component.d.ts",
       "import": "./dist/visually-hidden.js"
+    },
+    "./qr-code": {
+      "types": "./dist/qr-code.component.d.ts",
+      "import": "./dist/qr-code.js"
+    },
+    "./image-gallery": {
+      "types": "./dist/image-gallery.component.d.ts",
+      "import": "./dist/image-gallery.js"
+    },
+    "./image-compare": {
+      "types": "./dist/image-compare.component.d.ts",
+      "import": "./dist/image-compare.js"
+    },
+    "./audio-player": {
+      "types": "./dist/audio-player.component.d.ts",
+      "import": "./dist/audio-player.js"
+    },
+    "./video-player": {
+      "types": "./dist/video-player.component.d.ts",
+      "import": "./dist/video-player.js"
+    },
+    "./org-chart": {
+      "types": "./dist/org-chart.component.d.ts",
+      "import": "./dist/org-chart.js"
+    },
+    "./flow-diagram": {
+      "types": "./dist/flow-diagram.component.d.ts",
+      "import": "./dist/flow-diagram.js"
+    },
+    "./comparison-table": {
+      "types": "./dist/comparison-table.component.d.ts",
+      "import": "./dist/comparison-table.js"
+    },
+    "./pivot-table": {
+      "types": "./dist/pivot-table.component.d.ts",
+      "import": "./dist/pivot-table.js"
+    },
+    "./comment-thread": {
+      "types": "./dist/comment-thread.component.d.ts",
+      "import": "./dist/comment-thread.js"
+    },
+    "./activity-feed": {
+      "types": "./dist/activity-feed.component.d.ts",
+      "import": "./dist/activity-feed.js"
+    },
+    "./seat-map": {
+      "types": "./dist/seat-map.component.d.ts",
+      "import": "./dist/seat-map.js"
     }
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "ngc -p tsconfig.build.json && vite build && node scripts/copy-compiled-types.mjs",
-    "typecheck": "tsc --noEmit",
+    "build": "ngc -p tsconfig.build.json && vite build && node scripts/copy-compiled-types.mjs && node scripts/build-schematics.mjs",
+    "typecheck": "tsc --noEmit && tsc -p schematics/tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {

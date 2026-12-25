@@ -46,7 +46,7 @@
     border-radius: var(--um-radius-medium);
     background-color: var(--um-default-100);
     border: 2px solid transparent;
-    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    transition: background-color var(--um-motion-fast) ease, border-color var(--um-motion-fast) ease, box-shadow var(--um-motion-fast) ease;
 
     &:focus-within {
       outline: 2px solid var(--um-focus);

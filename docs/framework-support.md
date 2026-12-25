@@ -1,8 +1,7 @@
 # Framework support
 
 The supported minimums are the stable releases reviewed on 2026-12-13. The
-2026-12-23 refresh moved the development versions and kept these minimums; see
-[its record](decisions/2026-12-23-dependency-refresh.md).
+2026-12-23 refresh moved the development versions and kept these minimums.
 These are support baselines, not the earliest versions on which individual
 components might run. Older releases and future framework majors are outside
 the supported range.
@@ -31,9 +30,13 @@ Remix here means the independent Remix 3 component runtime, not React-based
 Remix 2. Install `@remix-run/component` rather than the `remix` meta-package.
 Core and Web Components have no framework peers. Their browser requirements
 and component coverage are separate from these version ranges; see the
-[native HTML audit](components/native-html.md) and [parity notes](heroui-parity.md).
+[native HTML audit](components/native-html.md).
 
 ## Contributor toolchain
+
+The reasons for the current versions are in the
+[2026-12-23 refresh record](decisions/2026-12-23-dependency-refresh.md). Component scope is
+compared with HeroUI in the [parity notes](heroui-parity.md).
 
 Use the Node engine and exact pnpm version from the root `package.json`.
 Framework development dependencies and the lockfile select the versions used

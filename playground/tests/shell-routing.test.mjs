@@ -18,6 +18,8 @@ test('parses home, getting-started, component, and unknown hashes safely', () =>
   assert.deepEqual(routing.parseRoute('#/', hasComponent), { kind: 'home' })
   assert.deepEqual(routing.parseRoute('#getting-started', hasComponent), { kind: 'getting-started' })
   assert.deepEqual(routing.parseRoute('#Getting-Started', hasComponent), { kind: 'getting-started' })
+  assert.deepEqual(routing.parseRoute('#developer-tools', hasComponent), { kind: 'developer-tools' })
+  assert.deepEqual(routing.parseRoute('#developer-tools/codemods', hasComponent), { kind: 'developer-tools', section: 'codemods' })
   assert.deepEqual(routing.parseRoute('#button', hasComponent), { kind: 'component', slug: 'button' })
   assert.deepEqual(routing.parseRoute('#/Button/', hasComponent), { kind: 'component', slug: 'button' })
   assert.deepEqual(routing.parseRoute('#input%2Dotp', hasComponent), { kind: 'component', slug: 'input-otp' })
@@ -51,6 +53,7 @@ test('formats consistent document titles for every route kind', () => {
     appTitle: 'umstack — Component playground',
     gettingStarted: 'Getting started',
     themeBuilder: 'Theme builder',
+    developerTools: 'Developer tools',
     notFound: 'Component not found',
     componentName: 'Button',
   }
@@ -65,11 +68,41 @@ test('formats consistent document titles for every route kind', () => {
     'Theme builder — umstack — Component playground',
   )
   assert.equal(
+    routing.formatDocumentTitle({ kind: 'developer-tools', section: 'doctor' }, labels),
+    'Developer tools — umstack — Component playground',
+  )
+  assert.equal(
     routing.formatDocumentTitle({ kind: 'component', slug: 'button' }, labels),
     'Button — umstack — Component playground',
   )
   assert.equal(
     routing.formatDocumentTitle({ kind: 'not-found', slug: 'unknown' }, labels),
     'Component not found — umstack — Component playground',
+  )
+})
+
+test('parses and titles docs-site routes (743-750)', () => {
+  assert.deepEqual(routing.parseRoute('#which-component', hasComponent), { kind: 'which-component' })
+  assert.deepEqual(routing.parseRoute('#real-apps', hasComponent), { kind: 'real-apps' })
+  assert.deepEqual(routing.parseRoute('#changelog', hasComponent), { kind: 'changelog' })
+  assert.deepEqual(routing.parseRoute('#changelog/button', hasComponent), { kind: 'changelog', slug: 'button' })
+  assert.deepEqual(routing.parseRoute('#migration', hasComponent), { kind: 'migration' })
+  assert.deepEqual(routing.parseRoute('#migration/react-aria', hasComponent), { kind: 'migration', source: 'react-aria' })
+  assert.deepEqual(routing.parseRoute('#guides', hasComponent), { kind: 'guides' })
+  assert.deepEqual(routing.parseRoute('#guide', hasComponent), { kind: 'guides' })
+  assert.deepEqual(routing.parseRoute('#guide/hooks/reduced-motion', hasComponent), {
+    kind: 'guide', id: 'hooks', section: 'reduced-motion',
+  })
+  assert.deepEqual(routing.parseRoute('#frameworks-compare', hasComponent), { kind: 'frameworks-compare' })
+
+  assert.match(
+    routing.formatDocumentTitle({ kind: 'which-component' }, {
+      appTitle: 'umstack',
+      gettingStarted: 'Start',
+      themeBuilder: 'Theme',
+      notFound: '404',
+      whichComponent: 'Which component?',
+    }),
+    /^Which component\? — umstack$/,
   )
 })

@@ -38,4 +38,6 @@ The input stays intact during selection, prop changes, and Web Component reconne
 
 A normal form reset clears files and validation presentation without emitting a user change event. A canceled reset preserves them. Existing files are revalidated if constraints change. Rejection errors clear after a new valid selection, removal, or reset; externally supplied `errorMessage` remains until the application clears it.
 
+## Verification boundary
+
 The playground's FileUpload demo submits actual selected file names and sizes and provides a native reset button. Browser tests cover FormData, validation, replacement rejection, size/count limits, DataTransfer drops, disabled state, and reconnects. Unit tests cover shared state and Remix/Web lifecycle behavior; jsdom file-transfer shims do not establish browser file serialization.
