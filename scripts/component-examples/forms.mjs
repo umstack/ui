@@ -119,6 +119,16 @@ export const examples = [
     },
   },
   {
+    components: ['tree-select'],
+    notes: 'Give the field a visible label and every item a value that is unique in the whole tree. With several choices, the form receives the highest fully ticked items: a ticked faculty is submitted as the faculty and not as its groups, so the server has to expand it. Set hasChildren and loadChildren to fetch a branch when it opens. See the [tree select contract](../tree-select.md).',
+    markup: `<TreeSelect label="Audience" name="audience" selectionMode="multiple" searchable required
+  items={[{ value: 'science', label: 'Science', children: [{ value: 'math', label: 'Mathematics' }] }]}></TreeSelect>`,
+    variants: {
+      web: `<TreeSelect label="Audience" name="audience" selection-mode="multiple" searchable required
+  items='[{"value":"science","label":"Science","children":[{"value":"math","label":"Mathematics"}]}]'></TreeSelect>`,
+    },
+  },
+  {
     components: ['date-input'],
     notes: 'Set the expected locale and give the date field a name. The segments follow the locale, and the form submits an ISO date. Preserve keyboard access to each segment.',
     markup: '<DateInput label="Start date" name="startDate" locale="uk-UA" required></DateInput>',

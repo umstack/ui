@@ -8,6 +8,7 @@ import { Banner } from '@umstack/solid/banner'
 import { Carousel, CarouselSlide } from '@umstack/solid/carousel'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
+import { TreeSelect } from '@umstack/solid/tree-select'
 import { TreeView } from '@umstack/solid/tree-view'
 import { TransferList } from '@umstack/solid/transfer-list'
 import { NavLink } from '@umstack/solid/nav-link'
@@ -42,6 +43,9 @@ import {
   courses,
   courseTree,
   createArchiveLoader,
+  createGroupLoader,
+  defaultAudience,
+  facultyTree,
   inviteCode,
   milestones,
   enrollment,
@@ -524,6 +528,46 @@ function TransferListDemo() {
   )
 }
 
+function TreeSelectDemo() {
+  const [selected, setSelected] = createSignal<string[]>(defaultAudience)
+  const [submitted, setSubmitted] = createSignal('Not submitted yet')
+  const loadChildren = createGroupLoader()
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '22rem' }}>
+      <form
+        style={{ display: 'grid', gap: '0.75rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          setSubmitted(`Submitted: ${new FormData(event.currentTarget).getAll('audience').join(', ')}`)
+        }}
+        onReset={() => {
+          setSelected(defaultAudience)
+          setSubmitted('Reset')
+        }}
+      >
+        <TreeSelect
+          name="audience"
+          label="Solid course audience"
+          items={facultyTree}
+          selectionMode="multiple"
+          searchable
+          clearable
+          required
+          selectedKeys={selected()}
+          loadChildren={loadChildren}
+          onSelectionChange={setSelected}
+        />
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="submit">Submit audience</button>
+          <button type="reset">Reset audience</button>
+        </div>
+      </form>
+      <output aria-live="polite">Value: {selected().join(', ') || 'empty'}; {submitted()}</output>
+    </div>
+  )
+}
+
 function TreeViewDemo() {
   const [selected, setSelected] = createSignal<string[]>(['week-1'])
   const loadChildren = createArchiveLoader()
@@ -736,6 +780,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'color-picker'}><ColorPickerDemo /></Match>
       <Match when={props.kind === 'signature-pad'}><SignaturePadDemo /></Match>
       <Match when={props.kind === 'date-input'}><DateInputDemo /></Match>
+      <Match when={props.kind === 'tree-select'}><TreeSelectDemo /></Match>
       <Match when={props.kind === 'tree-view'}><TreeViewDemo /></Match>
       <Match when={props.kind === 'transfer-list'}><TransferListDemo /></Match>
       <Match when={props.kind === 'multi-autocomplete'}><MultiAutocompleteDemo /></Match>

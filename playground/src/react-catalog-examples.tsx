@@ -8,6 +8,7 @@ import { Banner } from '@umstack/react/banner'
 import { Carousel, CarouselSlide } from '@umstack/react/carousel'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
+import { TreeSelect } from '@umstack/react/tree-select'
 import { TreeView } from '@umstack/react/tree-view'
 import { TransferList } from '@umstack/react/transfer-list'
 import { NavLink } from '@umstack/react/nav-link'
@@ -42,6 +43,9 @@ import {
   courses,
   courseTree,
   createArchiveLoader,
+  createGroupLoader,
+  defaultAudience,
+  facultyTree,
   inviteCode,
   milestones,
   enrollment,
@@ -539,6 +543,46 @@ function TransferListDemo() {
   )
 }
 
+function TreeSelectDemo() {
+  const [selected, setSelected] = useState<string[]>(defaultAudience)
+  const [submitted, setSubmitted] = useState('Not submitted yet')
+  const [loadChildren] = useState(createGroupLoader)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '22rem' }}>
+      <form
+        style={{ display: 'grid', gap: '0.75rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          setSubmitted(`Submitted: ${new FormData(event.currentTarget).getAll('audience').join(', ')}`)
+        }}
+        onReset={() => {
+          setSelected(defaultAudience)
+          setSubmitted('Reset')
+        }}
+      >
+        <TreeSelect
+          name="audience"
+          label="React course audience"
+          items={facultyTree}
+          selectionMode="multiple"
+          searchable
+          clearable
+          required
+          selectedKeys={selected}
+          loadChildren={loadChildren}
+          onSelectionChange={setSelected}
+        />
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="submit">Submit audience</button>
+          <button type="reset">Reset audience</button>
+        </div>
+      </form>
+      <output aria-live="polite">Value: {selected.join(', ') || 'empty'}; {submitted}</output>
+    </div>
+  )
+}
+
 function TreeViewDemo() {
   const [selected, setSelected] = useState<string[]>(['week-1'])
   const [loadChildren] = useState(createArchiveLoader)
@@ -757,6 +801,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'checkbox-group': return <CheckboxGroupDemo />
     case 'pagination': return <PaginationDemo />
     case 'command-palette': return <CommandPaletteDemo />
+    case 'tree-select': return <TreeSelectDemo />
     case 'tree-view': return <TreeViewDemo />
     case 'transfer-list': return <TransferListDemo />
     case 'hooks': return <HooksDemo />

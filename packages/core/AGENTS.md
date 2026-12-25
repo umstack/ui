@@ -22,6 +22,8 @@ the Web Components and framework adapters.
   state, render model, and DOM wiring that every adapter binds.
 - `src/transfer-list.ts`: TransferList state, render model, and the controller for
   its events, form values, focus, and announcements.
+- `src/tree-select.ts`: the TreeSelect value rules, search, popup, and form
+  wiring on top of `tree.ts`.
 - `src/chart.ts` (geometry, text, and table of a chart as plain data) and
   `src/chart-controller.ts` (pointer, keyboard, and size). Adapters only render them.
 - `src/direction.ts`: `isRtl()` and `inlineArrowStep()`, the only places that read

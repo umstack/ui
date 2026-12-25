@@ -295,6 +295,10 @@
       "types": "./dist/command-palette.component.d.ts",
       "import": "./dist/command-palette.js"
     },
+    "./tree-select": {
+      "types": "./dist/tree-select.component.d.ts",
+      "import": "./dist/tree-select.js"
+    },
     "./tree-view": {
       "types": "./dist/tree-view.component.d.ts",
       "import": "./dist/tree-view.js"

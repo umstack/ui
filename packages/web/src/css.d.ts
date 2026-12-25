@@ -69,6 +69,7 @@ declare module '@umstack/core/css/banner' {}
 declare module '@umstack/core/css/floating-action' {}
 declare module '@umstack/core/css/sidebar-nav' {}
 declare module '@umstack/core/css/command-palette' {}
+declare module '@umstack/core/css/tree-select' {}
 declare module '@umstack/core/css/tree-view' {}
 declare module '@umstack/core/css/transfer-list' {}
 declare module '@umstack/core/css/carousel' {}

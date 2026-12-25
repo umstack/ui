@@ -22,6 +22,7 @@ export default defineConfig({
         'elements/um-floating-action': resolve(import.meta.dirname, 'src/elements/um-floating-action.ts'),
         'elements/um-sidebar-nav': resolve(import.meta.dirname, 'src/elements/um-sidebar-nav.ts'),
         'elements/um-command-palette': resolve(import.meta.dirname, 'src/elements/um-command-palette.ts'),
+        'elements/um-tree-select': resolve(import.meta.dirname, 'src/elements/um-tree-select.ts'),
         'elements/um-tree-view': resolve(import.meta.dirname, 'src/elements/um-tree-view.ts'),
         'elements/um-transfer-list': resolve(import.meta.dirname, 'src/elements/um-transfer-list.ts'),
         'elements/um-carousel': resolve(import.meta.dirname, 'src/elements/um-carousel.ts'),

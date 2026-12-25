@@ -48,6 +48,7 @@ Read [references/styling.md](references/styling.md) for themes, cascade layers, 
 - Use `SignaturePad` for a drawn or typed signature. It submits an SVG picture, not a qualified electronic signature: read it on the server with `parseSignature` from `@umstack/core`, and never hide its text field.
 - Provide real labels for inputs and accessible names for icon controls. Keep disabled, loading, keyboard, and focus behavior supplied by the component.
 - Wire controlled values to the component's actual callback or event and update the host state. Use default values only when the component should own its state.
+- `TreeSelect` with several choices submits the highest fully ticked items: a ticked faculty arrives as the faculty, not as its groups. Expand it on the server, or set `independentSelection`.
 - Inspect actual dialog and collection APIs before choosing open state, selection, item keys, or event payloads. Avoid translating another library's prop names by analogy.
 - Scope application CSS to avoid accidentally overriding all `button`, `input`, or other native elements rendered by adapters.
 - Avoid replacing an established framework with Web Components just to reuse an example.

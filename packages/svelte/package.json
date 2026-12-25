@@ -358,6 +358,11 @@
       "svelte": "./dist/command-palette.js",
       "import": "./dist/command-palette.js"
     },
+    "./tree-select": {
+      "types": "./dist/tree-select.d.ts",
+      "svelte": "./dist/tree-select.js",
+      "import": "./dist/tree-select.js"
+    },
     "./tree-view": {
       "types": "./dist/tree-view.d.ts",
       "svelte": "./dist/tree-view.js",

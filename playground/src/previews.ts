@@ -56,6 +56,7 @@ import {
   userPreview,
 } from './data-display-previews'
 import { listPreview, menuPreview, treeViewPreview } from './collection-previews'
+import { treeSelectPreview } from './tree-select-previews'
 import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, spinnerPreview, toastPreview } from './feedback-previews'
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
@@ -76,6 +77,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   calendar: withCatalogPreview(calendarPreview, 'calendar'),
   'color-picker': withCatalogPreview(colorPickerPreview, 'color-picker'),
   'signature-pad': withCatalogPreview(signaturePadPreview, 'signature-pad'),
+  'tree-select': withCatalogPreview(treeSelectPreview, 'tree-select'),
   'date-input': withCatalogPreview(dateInputPreview, 'date-input'),
   'checkbox-group': withCatalogPreview(checkboxGroupPreview, 'checkbox-group'),
   pagination: withCatalogPreview(paginationPreview, 'pagination'),

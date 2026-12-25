@@ -57,12 +57,14 @@ export interface TreeRow {
   toggleAttributes: Record<string, string | undefined>
 }
 
-interface TreeNode {
+export interface TreeNode {
   item: TreeItem
   parent: string | undefined
   level: number
   position: number
   setSize: number
+  /** Every known child. `children` holds the ones that a filter leaves. */
+  branch: string[]
   children: string[]
   /** Children are announced by the item but not known yet. */
   pending: boolean
@@ -83,11 +85,15 @@ const itemKey = (value: string) => `item:${value}`
 export class TreeState {
   options: TreeOptions = {}
   announcement = ''
-  private readonly collection = new CollectionState()
+  protected readonly collection = new CollectionState()
   private expanded: Set<string>
   private selected: string[]
-  private nodes = new Map<string, TreeNode>()
-  private roots: string[] = []
+  protected nodes = new Map<string, TreeNode>()
+  protected roots: string[] = []
+  private matches: ((item: TreeItem) => boolean) | undefined
+  private unfilteredExpanded: Set<string> | undefined
+  /** Items that the filter found, in tree order. */
+  matchedKeys: string[] = []
   private branches = new Map<string, TreeBranch>()
   private active: { key: string; ancestors: string[]; index: number } | undefined
   private cachedRows: TreeRow[] | undefined
@@ -132,36 +138,84 @@ export class TreeState {
   setExpandedKeys(keys: Iterable<string>) { this.expanded = new Set(keys); this.index() }
   setSelectedKeys(keys: Iterable<string>) { this.selected = [...keys]; this.index() }
 
+  protected get filtered() { return this.matches !== undefined }
+
+  /**
+   * Show only the items that match, their parents, and everything inside a match. Loaded branches and selection stay.
+   * Parents of a match open, and removing the filter restores the branches that were open before it.
+   * Meant for a tree that owns its expansion.
+   */
+  setFilter(matches: ((item: TreeItem) => boolean) | undefined) {
+    if (matches) this.unfilteredExpanded ??= this.expanded
+    else if (this.unfilteredExpanded) {
+      this.expanded = this.unfilteredExpanded
+      this.unfilteredExpanded = undefined
+    }
+    this.matches = matches
+    this.active = undefined
+    this.index()
+    if (!matches) return
+    this.expanded = new Set(this.matchedKeys.flatMap(key => this.ancestors(key)))
+    const first = this.matchedKeys[0]
+    this.refresh()
+    if (first !== undefined) this.setActive(itemKey(first))
+  }
+
+  protected ancestors(value: string): string[] {
+    const keys: string[] = []
+    let parent = this.nodes.get(value)?.parent
+    while (parent !== undefined) { keys.push(parent); parent = this.nodes.get(parent)?.parent }
+    return keys
+  }
+
   private index() {
     this.nodes = new Map()
     this.roots = this.indexLevel(this.options.items ?? [], undefined, 1)
+    this.matchedKeys = []
+    if (this.matches) this.roots = this.filterLevel(this.roots, this.matches, false)
     this.refresh()
+  }
+
+  private filterLevel(values: readonly string[], matches: (item: TreeItem) => boolean, insideMatch: boolean): string[] {
+    const shown = values.filter(value => {
+      const node = this.nodes.get(value)!
+      const matched = matches(node.item)
+      if (matched) this.matchedKeys.push(value)
+      node.children = this.filterLevel(node.branch, matches, insideMatch || matched)
+      return insideMatch || matched || node.children.length > 0
+    })
+    shown.forEach((value, index) => Object.assign(this.nodes.get(value)!, { position: index + 1, setSize: shown.length }))
+    return shown
   }
 
   private indexLevel(items: readonly TreeItem[], parent: string | undefined, level: number): string[] {
     const siblings: TreeNode[] = []
     for (const item of items) {
       if (this.nodes.has(item.value)) continue
-      const node: TreeNode = { item, parent, level, position: siblings.length + 1, setSize: 0, children: [], pending: false }
+      const node: TreeNode = { item, parent, level, position: siblings.length + 1, setSize: 0, branch: [], children: [], pending: false }
       this.nodes.set(item.value, node)
       siblings.push(node)
       const branch = this.branches.get(item.value)
       const loaded = branch?.status === 'loaded' ? branch.children : undefined
-      node.children = this.indexLevel(item.children ?? loaded ?? [], item.value, level + 1)
+      node.children = node.branch = this.indexLevel(item.children ?? loaded ?? [], item.value, level + 1)
       node.pending = Boolean(item.hasChildren) && !item.children && !loaded
     }
     for (const node of siblings) node.setSize = siblings.length
     return siblings.map(node => node.item.value)
   }
 
+  /** The keys to show as selected. */
+  protected chosenKeys(): string[] { return [...this.options.selectedKeys ?? this.selected] }
+  protected isItemDisabled(node: TreeNode): boolean { return Boolean(node.item.disabled) }
+
   /** Recompute what depends on expansion: the visible rows, and which items a range may touch. */
-  private refresh() {
+  protected refresh() {
     this.cachedRows = undefined
     const visible = new Set(this.visibleValues())
-    const items = [...this.nodes].map(([key, { item }]) => ({
-      key, textValue: item.textValue ?? item.label, disabled: item.disabled, hidden: !visible.has(key),
+    const items = [...this.nodes].map(([key, node]) => ({
+      key, textValue: node.item.textValue ?? node.item.label, disabled: this.isItemDisabled(node), hidden: !visible.has(key),
     }))
-    const selectedKeys = [...this.options.selectedKeys ?? this.selected]
+    const selectedKeys = this.chosenKeys()
     // A branch that is not loaded yet must not lose its selected keys on the next gesture.
     for (const key of selectedKeys) if (!this.nodes.has(key)) items.push({ key, textValue: '', disabled: false, hidden: true })
     const { disabledKeys, disabled, disallowEmptySelection } = this.options
@@ -170,7 +224,7 @@ export class TreeState {
 
   private isExpandable(node: TreeNode) { return node.children.length > 0 || node.pending }
 
-  private *visibleValues(values = this.roots, expanded = new Set(this.expandedKeys)): Generator<string> {
+  protected *visibleValues(values = this.roots, expanded = new Set(this.expandedKeys)): Generator<string> {
     for (const value of values) {
       yield value
       if (expanded.has(value)) yield* this.visibleValues(this.nodes.get(value)!.children, expanded)
@@ -261,10 +315,9 @@ export class TreeState {
     if (index < 0) return false
     const row = this.rows[index]!
     const moved = row.tabIndex !== 0
-    const ancestors: string[] = []
-    let parent = row.kind === 'item' ? this.nodes.get(row.item.value)?.parent : row.item.value
-    while (parent !== undefined) { ancestors.push(itemKey(parent)); parent = this.nodes.get(parent)?.parent }
-    this.active = { key, ancestors, index: this.rows.slice(0, index).filter(row => row.kind !== 'loading').length }
+    const ancestors = this.ancestors(row.item.value)
+    if (row.kind !== 'item') ancestors.unshift(row.item.value)
+    this.active = { key, ancestors: ancestors.map(itemKey), index: this.rows.slice(0, index).filter(row => row.kind !== 'loading').length }
     if (moved) this.cachedRows = undefined
     return moved
   }
@@ -331,7 +384,7 @@ export class TreeState {
       if (branch.status === 'loading') branch.abort.abort()
       this.branches.delete(value)
       // The owner supplied the children.
-      if (node && branch.status !== 'error') this.announceChildren(node.item, node.children.length)
+      if (node && branch.status !== 'error') this.announceChildren(node.item, node.branch.length)
     }
     const { loadChildren } = this.options
     for (const { kind, item } of this.rows) {

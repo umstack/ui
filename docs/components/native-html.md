@@ -29,6 +29,7 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | Menu, MenuItem, MenuSection | ARIA composite: preserve its explicit contract for embedded interactive descendants. Wrapping the whole item in a button would create invalid nested controls. |
 | MenuDivider, Divider | **Changed:** MenuDivider uses `hr` across adapters; Divider already does. |
 | Listbox, ListboxItem, ListboxSection | ARIA composite for rich, multi-selection and range-selection items. Simple single-choice form selection belongs in Select. |
+| TreeSelect | A button with the `combobox` role opens a native popover with a TreeView. A hidden native `select` carries the form value and browser validation. See [TreeSelect](tree-select.md). |
 | TreeView | ARIA composite: HTML has no tree with selection and levels. Use `details` or SidebarNav for a plain disclosure list. |
 | TransferList | Native search inputs, checkboxes and buttons around two multi-select ARIA listboxes. `select multiple` cannot be used by touch in the same way, show descriptions, or keep a disabled option readable. See [TransferList](transfer-list.md). |
 | Tabs, TabList, Tab, TabPanel | Native tab buttons plus ARIA tab relationships; HTML has no native tab-panel widget. Vue and Svelte hide inactive panels with the native `hidden` attribute. |

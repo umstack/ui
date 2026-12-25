@@ -6,6 +6,7 @@
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
+  import { TreeSelect } from '@umstack/svelte/tree-select'
   import { TreeView } from '@umstack/svelte/tree-view'
   import { TransferList } from '@umstack/svelte/transfer-list'
   import { NavLink } from '@umstack/svelte/nav-link'
@@ -40,6 +41,9 @@
     courses,
     courseTree,
     createArchiveLoader,
+    createGroupLoader,
+    defaultAudience,
+    facultyTree,
     inviteCode,
     milestones,
     enrollment,
@@ -76,6 +80,8 @@
   let enrolled = $state(transferList.enrolled)
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
+  let audience = $state(defaultAudience)
+  const loadGroups = createGroupLoader()
   let selectedFiles = $state(['week-1'])
   const loadArchive = createArchiveLoader()
   let page = $state(1)
@@ -496,6 +502,37 @@
     </div>
     <output aria-live="polite">{result}</output>
   </form>
+{:else if kind === 'tree-select'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+    <form
+      style="display:grid;gap:0.75rem"
+      onsubmit={(event) => {
+        event.preventDefault()
+        result = `Submitted: ${new FormData(event.currentTarget).getAll('audience').join(', ')}`
+      }}
+      onreset={() => {
+        audience = defaultAudience
+        result = 'Reset'
+      }}
+    >
+      <TreeSelect
+        name="audience"
+        label="Svelte course audience"
+        items={facultyTree}
+        selectionMode="multiple"
+        searchable
+        clearable
+        required
+        loadChildren={loadGroups}
+        bind:selectedKeys={audience}
+      />
+      <div style="display:flex;gap:0.5rem">
+        <button type="submit">Submit audience</button>
+        <button type="reset">Reset audience</button>
+      </div>
+    </form>
+    <output aria-live="polite">Value: {audience.join(', ') || 'empty'}; {result || 'Not submitted yet'}</output>
+  </div>
 {:else if kind === 'tree-view'}
   <div style="display:grid;gap:0.75rem;max-inline-size:24rem">
     <TreeView
