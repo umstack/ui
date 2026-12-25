@@ -23,7 +23,7 @@
   import { Checkbox } from '@umstack/svelte/checkbox'
   import { Pagination } from '@umstack/svelte/pagination'
   import { CommandPalette } from '@umstack/svelte/command-palette'
-  import { BarChart, DonutChart, LineChart } from '@umstack/svelte/chart'
+  import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/svelte/chart'
   import { FeatureHint, ProductTour } from '@umstack/svelte/product-tour'
   import {
     useAnnouncer,
@@ -55,6 +55,9 @@
     enrollment,
     revenue,
     workload,
+    applications,
+    libraryVisits,
+    roomLoad,
     type CatalogKind,
     exportHint,
     tourSteps,
@@ -252,6 +255,12 @@
   <BarChart {...revenue} />
 {:else if kind === 'donut-chart'}
   <DonutChart {...workload} />
+{:else if kind === 'sparkline'}
+  <Sparkline {...applications} dataTable />
+{:else if kind === 'heatmap'}
+  <Heatmap {...roomLoad} />
+{:else if kind === 'calendar-heatmap'}
+  <CalendarHeatmap {...libraryVisits} />
 {:else if kind === 'key-value'}
   <div style="display:grid;gap:0.75rem;max-inline-size:28rem">
     <p>Svelte course metadata</p>

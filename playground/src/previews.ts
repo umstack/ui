@@ -22,6 +22,7 @@ import {
   timelinePreview,
 } from './layout-previews'
 import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-previews'
+import { calendarHeatmapPreview, heatmapPreview, sparklinePreview } from './small-chart-previews'
 import { hooksPreview } from './hooks-preview'
 import { featureHintPreview, productTourPreview } from './product-tour-previews'
 import { buttonGroupPreview, buttonPreview, iconButtonPreview, togglePreview } from './action-previews'
@@ -152,6 +153,9 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'line-chart': withCatalogPreview(lineChartPreview, 'line-chart'),
   'bar-chart': withCatalogPreview(barChartPreview, 'bar-chart'),
   'donut-chart': withCatalogPreview(donutChartPreview, 'donut-chart'),
+  sparkline: withCatalogPreview(sparklinePreview, 'sparkline'),
+  heatmap: withCatalogPreview(heatmapPreview, 'heatmap'),
+  'calendar-heatmap': withCatalogPreview(calendarHeatmapPreview, 'calendar-heatmap'),
   tag: tagPreview,
   counter: counterPreview,
   hooks: withCatalogPreview(hooksPreview, 'hooks'),

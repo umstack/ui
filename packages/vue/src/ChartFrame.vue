@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId } from 'vu
 import { ChartController, initialChartState } from '@umstack/core'
 import type { ChartState, ChartView } from '@umstack/core'
 import ChartMarks from './ChartMarks.vue'
+import ChartTable from './ChartTable.vue'
 import '@umstack/core/css/chart'
 
 // Applied first in the template, so a consumer cannot replace the chart's own name.
@@ -114,25 +115,6 @@ onBeforeUnmount(() => controller?.dispose())
         {{ ' ' }}<span v-if="item.value !== undefined" class="chart-legend-value">{{ item.value }}</span>
       </li>
     </ul>
-    <!-- Moving between points changes nothing here, so a long table is skipped. -->
-    <details v-if="view.table" v-memo="[view]" class="chart-data">
-      <summary class="chart-data-toggle">{{ view.tableLabel }}</summary>
-      <div class="chart-data-scroll" role="group" :aria-label="view.table.caption" tabindex="0">
-        <table class="chart-table">
-          <caption>{{ view.table.caption }}</caption>
-          <thead>
-            <tr>
-              <th v-for="(column, index) in view.table.columns" :key="index" scope="col">{{ column }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in view.table.rows" :key="row.key">
-              <th scope="row">{{ row.header }}</th>
-              <td v-for="(cell, index) in row.cells" :key="index">{{ cell }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </details>
+    <ChartTable v-if="view.table" :label="view.tableLabel" :table="view.table" />
   </figure>
 </template>

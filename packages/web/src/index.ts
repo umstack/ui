@@ -129,9 +129,11 @@ export type { TreeItem, TreeRow, TreeItemRenderer } from './elements/um-tree-vie
 export { UmTransferList } from './elements/um-transfer-list.js'
 export type { TransferListItem, TransferListLabels } from './elements/um-transfer-list.js'
 export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
-export { UmLineChart, UmBarChart, UmDonutChart } from './elements/um-chart.js'
+export { UmLineChart, UmBarChart, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
 export type {
   BarChartOptions,
+  CalendarHeatmapItem,
+  CalendarHeatmapOptions,
   ChartColor,
   ChartLabels,
   ChartSeries,
@@ -139,7 +141,9 @@ export type {
   ChartValue,
   DonutChartItem,
   DonutChartOptions,
+  HeatmapOptions,
   LineChartOptions,
+  SparklineOptions,
 } from '@umstack/core'
 export { UmKanban, moveKanbanCard } from './elements/um-kanban.js'
 export type { KanbanCardRenderer } from './elements/um-kanban.js'

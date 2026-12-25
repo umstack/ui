@@ -1,8 +1,8 @@
 # Charts
 
-LineChart, BarChart, and DonutChart are exported from the root and `./chart` subpath of all seven adapters (`UmLineChart`, `UmBarChart`, and `UmDonutChart` in Web and Angular). They share `@umstack/core/css/chart` and have no charting dependency.
+LineChart, BarChart, DonutChart, Heatmap, CalendarHeatmap, and Sparkline are exported from the root and `./chart` subpath of all seven adapters (with the `Um` prefix in Web and Angular). They share `@umstack/core/css/chart` and have no charting dependency.
 
-Core's `lineChartView`, `barChartView`, and `donutChartView` turn the options into one complete description: axis, SVG paths, legend, data table, and the text for each point. `ChartController` handles the pointer, keyboard focus, dismissal, and width. Adapters only render that description, so do not compute geometry or text in an adapter.
+Core's `lineChartView`, `barChartView`, `donutChartView`, `heatmapView`, and `calendarHeatmapView` turn the options into one complete description: axis, SVG paths, legend, data table, and the text for each point. `ChartController` handles the pointer, keyboard focus, dismissal, and width. Adapters only render that description, so do not compute geometry or text in an adapter. `sparklineView` returns a smaller description without a controller.
 
 ## Data
 
@@ -17,6 +17,39 @@ Core's `lineChartView`, `barChartView`, and `donutChartView` turn the options in
 | More than eight series | Later series are neutral gray and differ by marker or texture only. Shapes repeat after sixteen, so group small series before that. |
 
 The value axis starts at zero. LineChart accepts `zeroBaseline={false}` (`zero-baseline="false"` in Web) to fit the data; bars always start at zero.
+
+## Heatmaps
+
+| Case | Result |
+| --- | --- |
+| Missing value or absent day | A crossed-out empty cell, with its own legend entry “No data”. |
+| Zero, without negative values | A neutral cell with its own legend entry, so nothing differs from little. |
+| Other values | Up to six round steps from the surface color to the full palette color. The legend shows their bounds; whole numbers never share one (1–10, 11–20). |
+| Negative values | One scale from the lowest to the highest value. There is no diverging palette. |
+| `min`, `max` | Fix the scale, so that several heatmaps compare. Data outside them widens it. |
+| Calendar range | `start` and `end`, else `year`, else the year of the earliest item. Two years at most; other dates are ignored. |
+| First weekday | `firstDayOfWeek`, else the locale's. |
+
+The width follows the container and the height stays fixed. A whole year has 53 columns, which are about 5 pixels wide on a phone: arrow keys and the table still reach every day, but prefer a shorter range there.
+
+One Tab stop reads all cells through the same range input as other charts, with keys for two dimensions:
+
+| Key | Heatmap | Calendar |
+| --- | --- | --- |
+| Left, Right | Previous, next column | Previous, next week |
+| Up, Down | Previous, next row | Previous, next day |
+| Home, End | First, last cell of the row | First, last day of the week |
+| Ctrl+Home, Ctrl+End | First, last cell | First, last day |
+| Page Up, Page Down | First, last row | Previous, next month |
+
+## Sparkline
+
+A sparkline is one image named with its label and a summary (count, extremes, first, last, and missing values). It has no Tab stop, so a table with fifty of them stays quick to walk through. `dataTable` adds the same disclosure as other charts, for a card where nothing else shows the values.
+
+- `variant="line"` fits its scale to the data and breaks at a missing value. A dot marks the last known value.
+- `variant="bar"` includes zero. A zero is a flat neutral stub, and a missing value leaves its place empty.
+- Give rows that readers compare the same `min` and `max`.
+- CSS sizes it: set `--sparkline-width` (6rem) and `--sparkline-height` (1.5rem) on it or on a parent. It draws the same on a server and in the browser.
 
 ## Accessibility
 

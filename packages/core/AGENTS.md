@@ -34,7 +34,8 @@ the Web Components and framework adapters.
 - `src/field-lifecycle.ts`: focus-out, reset, and `novalidate` handling shared by
   ColorPicker and MoneyField.
 - `src/chart.ts` (geometry, text, and table of a chart as plain data) and
-  `src/chart-controller.ts` (pointer, keyboard, and size). Adapters only render them.
+  `src/chart-controller.ts` (pointer, keyboard, and size). `src/heatmap.ts` and
+  `src/sparkline.ts` build on the same helpers. Adapters only render them.
 - `src/direction.ts`: `isRtl()` and `inlineArrowStep()`, the only places that read
   the text direction. Use them for every horizontal arrow key.
 - `src/signature.ts` and `src/signature-pad.ts`: the signature value (reading,

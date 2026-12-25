@@ -286,10 +286,19 @@ export { TreeView } from './tree-view.js'
 export type { TreeViewProps, TreeItem, TreeRow } from './tree-view.js'
 export { TransferList } from './transfer-list.js'
 export type { TransferListProps, TransferListItem, TransferListLabels } from './transfer-list.js'
-export { LineChart, BarChart, DonutChart } from './chart.js'
-export type { LineChartProps, BarChartProps, DonutChartProps } from './chart.js'
+export { LineChart, BarChart, DonutChart, Heatmap, CalendarHeatmap, Sparkline } from './chart.js'
+export type {
+  LineChartProps,
+  BarChartProps,
+  DonutChartProps,
+  HeatmapProps,
+  CalendarHeatmapProps,
+  SparklineProps,
+} from './chart.js'
 export type {
   BarChartOptions,
+  CalendarHeatmapItem,
+  CalendarHeatmapOptions,
   ChartColor,
   ChartLabels,
   ChartSeries,
@@ -297,7 +306,9 @@ export type {
   ChartValue,
   DonutChartItem,
   DonutChartOptions,
+  HeatmapOptions,
   LineChartOptions,
+  SparklineOptions,
 } from '@umstack/core'
 
 export {

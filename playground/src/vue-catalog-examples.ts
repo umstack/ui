@@ -23,7 +23,7 @@ import { CheckboxGroup } from '@umstack/vue/checkbox-group'
 import { Checkbox } from '@umstack/vue/checkbox'
 import { Pagination } from '@umstack/vue/pagination'
 import { CommandPalette, type CommandItem } from '@umstack/vue/command-palette'
-import { BarChart, DonutChart, LineChart } from '@umstack/vue/chart'
+import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/vue/chart'
 import { FeatureHint, ProductTour, type TourEndDetails } from '@umstack/vue/product-tour'
 import {
   useAnnouncer,
@@ -55,6 +55,9 @@ import {
   enrollment,
   revenue,
   workload,
+  applications,
+  libraryVisits,
+  roomLoad,
   type CatalogKind,
   exportHint,
   tourSteps,
@@ -338,6 +341,9 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
       if (kind === 'line-chart') return h(LineChart, enrollment)
       if (kind === 'bar-chart') return h(BarChart, revenue)
       if (kind === 'donut-chart') return h(DonutChart, workload)
+      if (kind === 'sparkline') return h(Sparkline, { ...applications, dataTable: true })
+      if (kind === 'heatmap') return h(Heatmap, roomLoad)
+      if (kind === 'calendar-heatmap') return h(CalendarHeatmap, libraryVisits)
 
       if (kind === 'key-value') {
         return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:28rem' }, [

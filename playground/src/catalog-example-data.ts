@@ -1,4 +1,4 @@
-import type { AutocompleteItem, CommandItem, DonutChartItem, SemanticColor, TourStep, TreeItem } from '@umstack/core'
+import type { AutocompleteItem, CalendarHeatmapItem, CommandItem, DonutChartItem, SemanticColor, TourStep, TreeItem } from '@umstack/core'
 
 /** Components that every framework mounts from its `*-catalog-examples` module. */
 export type CatalogKind =
@@ -6,6 +6,7 @@ export type CatalogKind =
   | 'floating-action' | 'sidebar-nav' | 'calendar' | 'color-picker' | 'signature-pad' | 'phone-field' | 'money-field' | 'date-input' | 'multi-autocomplete'
   | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-select' | 'tree-view' | 'transfer-list' | 'hooks' | 'carousel' | 'line-chart' | 'bar-chart' | 'donut-chart' | 'kanban'
   | 'product-tour' | 'feature-hint'
+  | 'sparkline' | 'heatmap' | 'calendar-heatmap'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']
@@ -147,3 +148,34 @@ export const tourSteps = (framework: string): TourStep[] => [
   { target: `#tour-${framework}-create`, title: 'Create your own', content: 'A draft stays private until you publish it.' },
 ]
 export const exportHint = { title: 'New: export to Excel', content: 'Download the grades of the whole group in one file.', version: 'export-1' }
+export const applications = {
+  label: 'Applications in the last 12 weeks',
+  values: [14, 18, 17, null, 25, 24, 31, 29, 36, 0, 41, 47],
+  categories: Array.from({ length: 12 }, (_, index) => `Week ${index + 1}`),
+}
+export const roomLoad = {
+  label: 'Timetable load',
+  description: 'Rooms in use. Wednesday evening was not recorded, and no classes run late on Friday.',
+  rows: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+  columns: ['08:30', '10:20', '12:10', '14:00', '15:50', '17:40'],
+  values: [
+    [21, 38, 40, 27, 12, 4],
+    [18, 35, 39, 30, 16, 6],
+    [24, 40, 37, 22, null, null],
+    [19, 33, 36, 28, 14, 3],
+    [15, 29, 26, 9, 2, 0],
+  ],
+}
+/** Repeatable sample: quiet weekends, a summer break, and a week in March without records. */
+export const libraryVisits: { label: string; description: string; year: number; items: CalendarHeatmapItem[] } = {
+  label: 'Library visits in 2026',
+  description: 'Visits per day. The counter was broken from 9 to 15 March.',
+  year: 2026,
+  items: Array.from({ length: 365 }, (_, index) => {
+    const date = new Date(Date.UTC(2026, 0, index + 1))
+    const day = date.toISOString().slice(0, 10)
+    if (day >= '2026-03-09' && day <= '2026-03-15') return { date: day, value: null }
+    const closed = date.getUTCDay() === 0 || (day >= '2026-07-01' && day <= '2026-08-24')
+    return { date: day, value: closed ? 0 : 20 + ((index * 37) % 61) + (date.getUTCDay() === 6 ? 0 : 60) }
+  }),
+}

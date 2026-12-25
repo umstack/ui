@@ -25,7 +25,7 @@ import { CheckboxGroup } from '@umstack/react/checkbox-group'
 import { Checkbox } from '@umstack/react/checkbox'
 import { Pagination } from '@umstack/react/pagination'
 import { CommandPalette } from '@umstack/react/command-palette'
-import { BarChart, DonutChart, LineChart } from '@umstack/react/chart'
+import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/react/chart'
 import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
 import {
   useAnnouncer,
@@ -57,6 +57,9 @@ import {
   enrollment,
   revenue,
   workload,
+  applications,
+  libraryVisits,
+  roomLoad,
   type CatalogKind,
   exportHint,
   tourSteps,
@@ -969,6 +972,9 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'donut-chart': return <DonutChart {...workload} />
     case 'product-tour': return <ProductTourDemo />
     case 'feature-hint': return <FeatureHintDemo />
+    case 'sparkline': return <Sparkline {...applications} dataTable />
+    case 'heatmap': return <Heatmap {...roomLoad} />
+    case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
   }
 }
 

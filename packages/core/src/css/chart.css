@@ -1,5 +1,6 @@
 @layer components {
-  :is(um-line-chart, um-bar-chart, um-donut-chart) { display: block; }
+  :is(um-line-chart, um-bar-chart, um-donut-chart, um-heatmap, um-calendar-heatmap) { display: block; }
+  um-sparkline { display: inline-block; max-width: 100%; vertical-align: middle; }
   .chart {
     /* Marker rings and textures cut through to the surface. Override it on a colored panel. */
     --chart-surface: var(--um-content1);
@@ -12,7 +13,8 @@
     font-size: var(--um-font-size-small);
     line-height: var(--um-line-height-small);
     overflow-wrap: anywhere;
-
+  }
+  :is(.chart, .sparkline) {
     & [data-color="1"] { --chart-color: var(--um-chart-1); }
     & [data-color="2"] { --chart-color: var(--um-chart-2); }
     & [data-color="3"] { --chart-color: var(--um-chart-3); }
@@ -84,6 +86,24 @@
       paint-order: stroke;
     }
     &:is([data-kind="bar"], [data-kind="slice"]) { fill: var(--chart-color); }
+    /* A line without length: the round cap draws the circle, also in a stretched sparkline. */
+    &[data-kind="dot"] { fill: none; stroke: var(--chart-color); stroke-width: 5; stroke-linecap: round; }
+
+    /* Heatmap steps run from the surface to the full color, so more is always further from the background. */
+    &[data-kind="cell"] { fill: color-mix(in oklab, var(--chart-color) var(--chart-step, 100%), var(--chart-surface)); }
+    &[data-level="1"] { --chart-step: 25%; }
+    &[data-level="2"] { --chart-step: 40%; }
+    &[data-level="3"] { --chart-step: 55%; }
+    &[data-level="4"] { --chart-step: 70%; }
+    &[data-level="5"] { --chart-step: 85%; }
+    &[data-kind="zero"] { fill: var(--um-default-100); stroke: var(--um-default-200); stroke-width: 1; }
+    &[data-kind="missing"] { fill: none; stroke: var(--um-default-400); stroke-width: 1; }
+    &[data-kind="outline"] {
+      fill: none;
+      stroke: var(--um-foreground);
+      stroke-width: 2;
+      stroke-linejoin: round;
+    }
   }
   .chart-texture {
     fill: none;
@@ -218,13 +238,38 @@
     & :is(th, td):first-child { text-align: start; }
   }
 
+  /* Set --sparkline-width and --sparkline-height on it or on any parent, such as the table. */
+  .sparkline {
+    --chart-surface: var(--um-content1);
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: var(--sparkline-width, 6rem);
+    max-width: 100%;
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-small);
+    line-height: var(--um-line-height-small);
+    vertical-align: middle;
+
+    um-sparkline > & { display: flex; }
+    & .chart-mark { vector-effect: non-scaling-stroke; }
+    & .chart-mark[data-kind="zero"] { fill: var(--um-default-500); stroke: none; }
+  }
+  .sparkline-image {
+    display: block;
+    width: 100%;
+    height: var(--sparkline-height, 1.5rem);
+    overflow: visible;
+  }
+  .sparkline-empty { color: var(--um-default-600); font-size: var(--um-font-size-tiny); }
+
   @media (pointer: coarse) {
     .chart-data-toggle { padding-block: 0.75rem; }
   }
 
   /* System colors drop the palette: marker shapes and textures carry identity on their own. */
   @media (forced-colors: active) {
-    .chart { --chart-surface: Canvas; }
+    :is(.chart, .sparkline) { --chart-surface: Canvas; }
     .chart-grid { stroke: GrayText; }
     .chart-grid[data-baseline] { stroke: CanvasText; }
     .chart-axis { fill: CanvasText; }
@@ -233,7 +278,13 @@
       &[data-kind="line"] { stroke: CanvasText; }
       &[data-kind="marker"] { fill: CanvasText; stroke: Canvas; }
       &:is([data-kind="bar"], [data-kind="slice"]) { fill: CanvasText; }
+      &[data-kind="dot"] { stroke: CanvasText; }
+      &[data-kind="cell"] { fill: color-mix(in oklab, CanvasText var(--chart-step, 100%), Canvas); }
+      &[data-kind="zero"] { fill: Canvas; stroke: CanvasText; stroke-width: 1; }
+      &[data-kind="missing"] { stroke: GrayText; }
+      &[data-kind="outline"] { stroke: Highlight; stroke-width: 3; }
     }
+    .sparkline .chart-mark[data-kind="zero"] { fill: GrayText; stroke: none; }
     .chart-texture { stroke: Canvas; stroke-width: 2; }
     .chart[data-type="line"] .chart-highlight { stroke: Highlight; }
     .chart[data-type="bar"] .chart-highlight { fill: none; stroke: Highlight; stroke-width: 2; }

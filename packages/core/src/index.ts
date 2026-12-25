@@ -239,6 +239,10 @@ export type {
   DonutChartOptions,
   LineChartOptions,
 } from './chart.js'
+export { calendarHeatmapView, heatmapView } from './heatmap.js'
+export type { CalendarHeatmapItem, CalendarHeatmapOptions, HeatmapOptions } from './heatmap.js'
+export { sparklineView } from './sparkline.js'
+export type { SparklineOptions, SparklineView } from './sparkline.js'
 export { ChartController, initialChartState } from './chart-controller.js'
 export type { ChartState } from './chart-controller.js'
 

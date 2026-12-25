@@ -73,6 +73,12 @@ const cartesianChartProps: PropEntry[] = [
   ...chartProps,
 ]
 
+const heatmapProps: PropEntry[] = [
+  { name: 'color', type: '1 | 2 | 3 | 4 | 5 | 6 | 7 | 8', default: '1', description: 'Chart palette slot. Heatmap steps are mixed from it.' },
+  { name: 'min', type: 'number', description: 'Lower bound of the scale. Share it between charts to make them comparable; data outside widens it.' },
+  { name: 'max', type: 'number', description: 'Upper bound of the scale.' },
+]
+
 export const registry: ComponentEntry[] = [
   {
     name: 'UMSystem Workflow',
@@ -1263,6 +1269,69 @@ document.querySelector('um-money-field').addEventListener('um-value-change', eve
 
 // <um-donut-chart label="Teaching load"
 //   items='[{"label":"Lectures","value":64},{"label":"Seminars","value":48}]'></um-donut-chart>`,
+  },
+
+  {
+    name: 'Sparkline',
+    slug: 'sparkline',
+    category: 'Data Display',
+    description: 'Word-sized line or bar trend for a table cell or stat card, with a spoken summary.',
+    status: 'beta',
+    props: [
+      { name: 'label', type: 'string', description: 'Required accessible name. It is not visible, so show it in the table or card around the sparkline.' },
+      { name: 'values', type: '(number | null)[]', description: 'Values in order; null marks a gap. Web accepts a JSON attribute or a property.' },
+      { name: 'variant', type: "'line' | 'bar'", default: "'line'", description: 'A line fits its scale to the data; bars always include zero.' },
+      ...heatmapProps,
+      { name: 'data-table', type: 'boolean', default: 'false', description: 'Add a disclosure with every value below the drawing. Framework adapters: dataTable.' },
+      { name: 'categories', type: 'string[]', description: 'Names of the values in the data table. Web accepts a JSON attribute or a property.' },
+      { name: '--sparkline-width', type: 'CSS length', default: '6rem', description: 'Width, set on the sparkline or a parent such as the table.' },
+      { name: '--sparkline-height', type: 'CSS length', default: '1.5rem', description: 'Height, set on the sparkline or a parent such as the table.' },
+      ...chartProps.slice(3),
+    ],
+    example: `import '@umstack/web'
+
+// <um-sparkline label="Applications per week" values="[14,18,null,25,31]" min="0" max="40"></um-sparkline>
+// <um-sparkline label="Late submissions" variant="bar" values="[3,0,null,2]" data-table></um-sparkline>`,
+  },
+  {
+    name: 'Heatmap',
+    slug: 'heatmap',
+    category: 'Data Display',
+    description: 'Rows by columns colored by value, such as timetable load, with a legend and arrow keys to read cells.',
+    status: 'beta',
+    props: [
+      { name: 'rows', type: 'string[]', description: 'Row names. Web accepts a JSON attribute or a property.' },
+      { name: 'columns', type: 'string[]', description: 'Column names. Web accepts a JSON attribute or a property.' },
+      { name: 'values', type: '(number | null)[][]', description: 'One list per row; null marks a missing value, which is drawn as a crossed-out cell. Web accepts a JSON attribute or a property.' },
+      ...heatmapProps,
+      { name: 'row-height', type: 'number', default: '28', description: 'Row height in pixels. The width follows the container. Framework adapters: rowHeight.' },
+      ...chartProps,
+    ],
+    example: `import '@umstack/web'
+
+// <um-heatmap label="Timetable load" rows='["Monday","Tuesday"]' columns='["08:30","10:20","12:10"]'
+//   values='[[21,38,0],[18,null,39]]'></um-heatmap>`,
+  },
+  {
+    name: 'CalendarHeatmap',
+    slug: 'calendar-heatmap',
+    category: 'Data Display',
+    description: 'Days of a calendar year or another period colored by value, read by day, week, or month from the keyboard.',
+    status: 'beta',
+    props: [
+      { name: 'items', type: 'CalendarHeatmapItem[]', description: 'Days as { date: "YYYY-MM-DD", value }. An absent day has no data. Web accepts a JSON attribute or a property.' },
+      { name: 'year', type: 'number', description: 'Calendar year to show. Defaults to the year of the earliest day.' },
+      { name: 'start', type: 'string', description: 'First day, for example of an academic year. Overrides year; a range covers two years at most.' },
+      { name: 'end', type: 'string', description: 'Last day of the range.' },
+      { name: 'first-day-of-week', type: "'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'", description: 'First row. Defaults to the locale. Framework adapters: firstDayOfWeek.' },
+      ...heatmapProps,
+      { name: 'row-height', type: 'number', default: '14', description: 'Row height in pixels. The width follows the container. Framework adapters: rowHeight.' },
+      ...chartProps,
+    ],
+    example: `import '@umstack/web'
+
+// <um-calendar-heatmap label="Library visits" year="2026" first-day-of-week="mon"
+//   items='[{"date":"2026-01-12","value":84},{"date":"2026-01-13","value":0}]'></um-calendar-heatmap>`,
   },
 
   // ── Feedback ─────────────────────────────────────────────

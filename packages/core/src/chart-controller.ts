@@ -48,6 +48,14 @@ export class ChartController {
     listen('focusin', () => this.set({ active: true }))
     listen('focusout', () => this.set({ active: false }))
     listen('keydown', event => {
+      const next = event.altKey || event.metaKey
+        ? undefined
+        : view().move?.(Math.min(this.state.index, view().lastIndex), event.key, event.ctrlKey)
+      if (next !== undefined) {
+        event.preventDefault()
+        this.set({ index: next, active: true })
+        return
+      }
       // At either end the value does not change, so a dismissed readout would stay hidden.
       if (explorationKeys.has(event.key)) this.set({ active: true })
     })

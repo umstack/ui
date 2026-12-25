@@ -1,8 +1,9 @@
 import { createMemo, createSignal, createUniqueId, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { ChartController, barChartView, cls, donutChartView, initialChartState, lineChartView } from '@umstack/core'
+import { ChartController, barChartView, calendarHeatmapView, cls, donutChartView, heatmapView, initialChartState, lineChartView, sparklineView } from '@umstack/core'
 import type {
   BarChartOptions,
+  CalendarHeatmapOptions,
   ChartKey,
   ChartMark,
   ChartOptions,
@@ -10,17 +11,22 @@ import type {
   ChartTable,
   ChartView,
   DonutChartOptions,
+  HeatmapOptions,
   LineChartOptions,
+  SparklineOptions,
 } from '@umstack/core'
 import '@umstack/core/css/chart'
 
 type FigureProps = Omit<
   JSX.HTMLAttributes<HTMLElement>,
-  'children' | 'class' | 'ref' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'
+  'children' | 'class' | 'color' | 'ref' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'
 > & { class?: string }
 export type LineChartProps = LineChartOptions & FigureProps
 export type BarChartProps = BarChartOptions & FigureProps
 export type DonutChartProps = DonutChartOptions & FigureProps
+export type HeatmapProps = HeatmapOptions & FigureProps
+export type CalendarHeatmapProps = CalendarHeatmapOptions & FigureProps
+export type SparklineProps = SparklineOptions & Omit<JSX.HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'color'> & { class?: string }
 
 /** Lines over ordered categories. */
 export function LineChart(props: LineChartProps) {
@@ -38,6 +44,36 @@ export function BarChart(props: BarChartProps) {
 export function DonutChart(props: DonutChartProps) {
   const rest = omit(props, 'items', 'size', 'hideTotal')
   return <ChartFrame create={id => donutChartView(props, id)} rest={rest} />
+}
+
+/** Rows by columns colored by value, such as weekdays by hours. */
+export function Heatmap(props: HeatmapProps) {
+  const rest = omit(props, 'rows', 'columns', 'values', 'color', 'min', 'max', 'rowHeight')
+  return <ChartFrame create={(id, width) => heatmapView(props, id, width)} rest={rest} />
+}
+
+/** Days of a year or another period colored by value. */
+export function CalendarHeatmap(props: CalendarHeatmapProps) {
+  const rest = omit(props, 'items', 'year', 'start', 'end', 'firstDayOfWeek', 'color', 'min', 'max', 'rowHeight')
+  return <ChartFrame create={(id, width) => calendarHeatmapView(props, id, width)} rest={rest} />
+}
+
+/** Word-sized trend for a table cell or card. */
+export function Sparkline(props: SparklineProps) {
+  const attributes = omit(
+    props,
+    'label', 'values', 'categories', 'variant', 'color', 'min', 'max', 'dataTable', 'locale', 'formatValue', 'labels', 'class',
+  )
+  const view = createMemo(() => sparklineView(props))
+  return (
+    <div {...attributes} class={cls('sparkline', props.class)}>
+      <svg class="sparkline-image" role="img" aria-label={view().imageLabel} viewBox={view().viewBox} preserveAspectRatio="none">
+        <Marks marks={view().marks} />
+      </svg>
+      <Show when={view().empty}><span class="sparkline-empty" aria-hidden="true">{view().empty}</span></Show>
+      <Show when={view().table}>{table => <DataTable label={view().tableLabel} table={table()} />}</Show>
+    </div>
+  )
 }
 
 function ChartFrame(props: { create: (id: string, width?: number) => ChartView; rest: ChartOptions & FigureProps }) {
@@ -143,7 +179,7 @@ function ChartFrame(props: { create: (id: string, width?: number) => ChartView; 
 function Marks(props: { marks: ChartMark[] }) {
   return (
     <For each={props.marks}>
-      {mark => <path class="chart-mark" data-kind={mark.kind} data-color={mark.color} d={mark.d} fill={mark.fill} />}
+      {mark => <path class="chart-mark" data-kind={mark.kind} data-color={mark.color} data-level={mark.level} d={mark.d} fill={mark.fill} />}
     </For>
   )
 }

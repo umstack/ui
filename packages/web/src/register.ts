@@ -179,7 +179,7 @@ import { UmTreeSelect } from './elements/um-tree-select.js'
 import { UmTreeView } from './elements/um-tree-view.js'
 import { UmTransferList } from './elements/um-transfer-list.js'
 import { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
-import { UmLineChart, UmBarChart, UmDonutChart } from './elements/um-chart.js'
+import { UmLineChart, UmBarChart, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
 import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 
@@ -214,3 +214,6 @@ customElements.define('um-donut-chart', UmDonutChart)
 customElements.define('um-product-tour', UmProductTour)
 customElements.define('um-feature-hint', UmFeatureHint)
 customElements.define('um-kanban', UmKanban)
+customElements.define('um-heatmap', UmHeatmap)
+customElements.define('um-calendar-heatmap', UmCalendarHeatmap)
+customElements.define('um-sparkline', UmSparkline)

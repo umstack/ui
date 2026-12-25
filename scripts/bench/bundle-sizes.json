@@ -534,7 +534,7 @@
       "size": 1468
     },
     "css/chart": {
-      "size": 1335
+      "size": 1631
     },
     "css/checkbox": {
       "size": 743
@@ -737,7 +737,7 @@
   },
   "@umstack/react": {
     ".": {
-      "size": 1411
+      "size": 1430
     },
     "accordion": {
       "size": 946,

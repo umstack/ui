@@ -13,7 +13,7 @@ import { createApplication } from '@angular/platform-browser'
 import { UmBanner } from '@umstack/angular/banner'
 import { UmCalendar } from '@umstack/angular/calendar'
 import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
-import { UmBarChart, UmDonutChart, UmLineChart } from '@umstack/angular/chart'
+import { UmBarChart, UmCalendarHeatmap, UmDonutChart, UmHeatmap, UmLineChart, UmSparkline } from '@umstack/angular/chart'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -70,6 +70,9 @@ import {
   workload,
   exportHint,
   tourSteps,
+  applications,
+  libraryVisits,
+  roomLoad,
 } from './catalog-example-data'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
@@ -1098,11 +1101,21 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'donut-chart': UmDonutChart,
   'product-tour': ProductTourHost,
   'feature-hint': FeatureHintHost,
+  sparkline: UmSparkline,
+  heatmap: UmHeatmap,
+  'calendar-heatmap': UmCalendarHeatmap,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]
 
-const chartInputs: Partial<Record<CatalogKind, object>> = { 'line-chart': enrollment, 'bar-chart': revenue, 'donut-chart': workload }
+const chartInputs: Partial<Record<CatalogKind, object>> = {
+  'line-chart': enrollment,
+  'bar-chart': revenue,
+  'donut-chart': workload,
+  sparkline: { ...applications, dataTable: true },
+  heatmap: roomLoad,
+  'calendar-heatmap': libraryVisits,
+}
 
 export async function mount(container: HTMLElement, kind: CatalogKind): Promise<() => void> {
   const app = await createApplication({

@@ -293,6 +293,62 @@ export const examples = [
     },
   },
   {
+    components: ['sparkline'],
+    notes: 'Use a sparkline for the shape of a trend next to the number it belongs to, in a table cell or a Stat. label is spoken together with a summary, but not visible. It has no Tab stop; set dataTable (data-table in Web) where people need every value and no table around it shows them. Give rows that are compared the same min and max. null is a gap in a line and an empty place between bars, while a zero bar is a flat stub. Size it with --sparkline-width and --sparkline-height. See the [chart contract](../charts.md).',
+    markup: `<Sparkline
+  label="Applications per week"
+  values={[14, 18, null, 25, 31]}
+  min={0}
+  max={40}
+/>`,
+    variants: {
+      web: `<Sparkline
+  label="Applications per week"
+  values='[14,18,null,25,31]'
+  min="0"
+  max="40"
+></Sparkline>`,
+    },
+  },
+  {
+    components: ['heatmap'],
+    notes: 'Use a heatmap for a pattern across two dimensions, such as weekdays by hours. values holds one list per row. A missing value is a crossed-out cell and zero is a step of its own, both named in the legend. One Tab stop reads the cells: arrow keys move by row and column, Home and End within a row, and Ctrl+Home and Ctrl+End to the first and last cell. See the [chart contract](../charts.md).',
+    markup: `<Heatmap
+  label="Timetable load"
+  description="Rooms in use"
+  rows={['Monday', 'Tuesday']}
+  columns={['08:30', '10:20', '12:10']}
+  values={[[21, 38, 0], [18, null, 39]]}
+/>`,
+    variants: {
+      web: `<Heatmap
+  label="Timetable load"
+  description="Rooms in use"
+  rows='["Monday","Tuesday"]'
+  columns='["08:30","10:20","12:10"]'
+  values='[[21,38,0],[18,null,39]]'
+></Heatmap>`,
+    },
+  },
+  {
+    components: ['calendar-heatmap'],
+    notes: 'Use a calendar heatmap for activity per day. It shows the year of the data, year, or the range from start to end. A day that is absent from items has no data, so pass zero for a day on which nothing happened. Up and Down move by day, Left and Right by week, Page Up and Page Down by month. Prefer a shorter range on narrow screens. See the [chart contract](../charts.md).',
+    markup: `<CalendarHeatmap
+  label="Library visits"
+  year={2026}
+  firstDayOfWeek="mon"
+  items={[{ date: '2026-01-12', value: 84 }, { date: '2026-01-13', value: 0 }]}
+/>`,
+    variants: {
+      web: `<CalendarHeatmap
+  label="Library visits"
+  year="2026"
+  first-day-of-week="mon"
+  items='[{"date":"2026-01-12","value":84},{"date":"2026-01-13","value":0}]'
+></CalendarHeatmap>`,
+    },
+  },
+  {
     components: ['banner'],
     notes: 'Use Banner for static announcements (role="region"), not live alerts. Give the region a specific label; dismissing hides it and fires the dismiss callback once.',
     markup: `<Banner label="Maintenance" color="warning" dismissible closeLabel="Hide notice">
