@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — umstack Razor Pages</title>
+    <!-- Copy packages/web/dist/umstack.cdn.js to wwwroot/lib/umstack/umstack.cdn.js -->
+    <script defer src="~/lib/umstack/umstack.cdn.js" asp-append-version="true"></script>
+</head>
+<body>
+    <main style="max-width: 42rem; margin: 2rem auto; padding: 0 1rem;">
+        @RenderBody()
+    </main>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

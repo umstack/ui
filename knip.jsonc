@@ -4,6 +4,10 @@
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
+      "ignore": [
+        // Standalone framework examples keep their own dependencies outside the workspace.
+        "examples/**"
+      ],
       "entry": [
         ".claude/hooks/*.mjs",
         "scripts/*.mjs",

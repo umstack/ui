@@ -1,0 +1,82 @@
+@page
+@model UmstackRazorExample.Pages.IndexModel
+@{
+    ViewData["Title"] = "Course Application";
+    var fullNameError = Model.FieldError(nameof(Model.FullName));
+    var emailError = Model.FieldError(nameof(Model.Email));
+    var facultyError = Model.FieldError(nameof(Model.Faculty));
+    var termsError = Model.FieldError(nameof(Model.AcceptedTerms));
+}
+
+<um-card>
+    <um-card-header>
+        <h1 style="margin: 0; font-size: 1.25rem;">ASP.NET Core Razor Pages + um-*</h1>
+    </um-card-header>
+    <um-card-body>
+        @if (!string.IsNullOrEmpty(Model.StatusMessage))
+        {
+            <um-alert color="success" title="@Model.StatusMessage"></um-alert>
+        }
+
+        <form method="post">
+            @Html.AntiForgeryToken()
+
+            <div style="display: grid; gap: 1rem;">
+                <um-input
+                    name="FullName"
+                    label="Full name"
+                    value="@Model.FullName"
+                    placeholder="Olena Koval"
+                    validation-state="@(fullNameError is not null ? "invalid" : null)"
+                    error-message="@fullNameError"
+                    required>
+                </um-input>
+
+                <um-input
+                    name="Email"
+                    type="email"
+                    label="Email"
+                    value="@Model.Email"
+                    placeholder="olena@example.ua"
+                    validation-state="@(emailError is not null ? "invalid" : null)"
+                    error-message="@emailError"
+                    required>
+                </um-input>
+
+                <um-select
+                    name="Faculty"
+                    label="Faculty"
+                    value="@Model.Faculty"
+                    error-message="@facultyError"
+                    required
+                    options='[{"value":"cs","label":"Computer Science"},{"value":"math","label":"Mathematics"},{"value":"law","label":"Law"}]'>
+                </um-select>
+
+                <um-textarea
+                    name="Notes"
+                    label="Notes"
+                    value="@Model.Notes"
+                    placeholder="Optional comments for the admission committee">
+                </um-textarea>
+
+                <um-checkbox
+                    name="AcceptedTerms"
+                    value="true"
+                    checked="@(Model.AcceptedTerms ? "" : null)"
+                    required>
+                    I confirm the application details are accurate
+                </um-checkbox>
+
+                @if (termsError is not null)
+                {
+                    <um-alert color="danger" title="@termsError"></um-alert>
+                }
+
+                <div style="display: flex; gap: 0.75rem;">
+                    <um-button type="submit" color="primary" name="intent" value="submit">Submit application</um-button>
+                    <um-button type="reset" variant="bordered">Reset</um-button>
+                </div>
+            </div>
+        </form>
+    </um-card-body>
+</um-card>

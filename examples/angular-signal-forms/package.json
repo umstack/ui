@@ -1,0 +1,22 @@
+{
+  "name": "umstack-example-angular-signal-forms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "ng build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@umstack/angular": "file:../../packages/angular",
+    "@umstack/core": "file:../../packages/core"
+  },
+  "devDependencies": {
+    "@angular/compiler": "^22.3.4",
+    "@angular/compiler-cli": "^22.3.4",
+    "typescript": "^6.0.2"
+  }
+}
