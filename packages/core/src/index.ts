@@ -302,3 +302,70 @@ export type {
   FileViewerTool,
   FileViewerView,
 } from './file-viewer.js'
+export {
+  decodeHtmlEntities,
+  escapeHtmlAttr,
+  escapeHtmlText,
+  isExternalHttpUrl,
+  isRichTextEmpty,
+  plainTextToRichTextHtml,
+  richTextToPlainText,
+  sanitizeEditorUrl,
+  sanitizeRichTextHtml,
+} from './text-editor-html.js'
+export { connectTextEditor, syncTextEditor, TextEditorState } from './text-editor.js'
+export type {
+  TextEditorBinding,
+  TextEditorFeature,
+  TextEditorLabels,
+  TextEditorLinkDialogView,
+  TextEditorOptions,
+  TextEditorToolbarItem,
+  TextEditorView,
+} from './text-editor.js'
+export {
+  applyMarkdownAction,
+  connectMarkdownEditor,
+  MarkdownEditorState,
+  renderMarkdownToSafeHtml,
+  syncMarkdownEditor,
+} from './markdown-editor.js'
+export type {
+  MarkdownEditorAction,
+  MarkdownEditorBinding,
+  MarkdownEditorLabels,
+  MarkdownEditorMode,
+  MarkdownEditorModeView,
+  MarkdownEditorOptions,
+  MarkdownEditorToolView,
+  MarkdownEditorView,
+} from './markdown-editor.js'
+export {
+  codeOffsetToPosition,
+  codePositionToOffset,
+  CodeFieldState,
+  connectCodeField,
+  countCodeLines,
+  indentCodeSelection,
+  syncCodeField,
+} from './code-field.js'
+export type {
+  CodeFieldBinding,
+  CodeFieldDiagnostic,
+  CodeFieldDiagnosticView,
+  CodeFieldLabels,
+  CodeFieldLineView,
+  CodeFieldOptions,
+  CodeFieldSeverity,
+  CodeFieldView,
+} from './code-field.js'
+export { connectFormWizard, FormWizardState, syncFormWizard } from './form-wizard.js'
+export type {
+  FormWizardBinding,
+  FormWizardDraft,
+  FormWizardLabels,
+  FormWizardOptions,
+  FormWizardStep,
+  FormWizardStepView,
+  FormWizardView,
+} from './form-wizard.js'

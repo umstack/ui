@@ -343,6 +343,22 @@
       "types": "./dist/file-viewer.d.ts",
       "import": "./dist/file-viewer.js"
     },
+    "./text-editor": {
+      "types": "./dist/text-editor.d.ts",
+      "import": "./dist/text-editor.js"
+    },
+    "./markdown-editor": {
+      "types": "./dist/markdown-editor.d.ts",
+      "import": "./dist/markdown-editor.js"
+    },
+    "./code-field": {
+      "types": "./dist/code-field.d.ts",
+      "import": "./dist/code-field.js"
+    },
+    "./form-wizard": {
+      "types": "./dist/form-wizard.d.ts",
+      "import": "./dist/form-wizard.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

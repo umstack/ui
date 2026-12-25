@@ -10,7 +10,7 @@
     .progress-circle, .radio, .radio-group, .scroll-shadow, .search-input,
     .search-input-wrapper, .select-wrapper, .sidebar-nav, .signature-pad, .skeleton, .slider, .snippet,
     .spacer, .sparkline, .spinner, .stat, .stepper, .switch, .table, .table-root, .tabs,
-    .textarea-wrapper, .toast, .toast-region, .toggle-btn, .toggle-btn-group,
+    .textarea-wrapper, .text-editor, .markdown-editor, .code-field, .form-wizard, .toast, .toast-region, .toggle-btn, .toggle-btn-group,
     .tooltip, .tooltip-trigger, .transfer-list, .tree-select, .tree-view, .upload-wrapper, .user
   ) {
     &:focus-visible,

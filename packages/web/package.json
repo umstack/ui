@@ -358,6 +358,22 @@
     "./file-viewer": {
       "types": "./dist/elements/um-file-viewer.d.ts",
       "import": "./dist/elements/um-file-viewer.js"
+    },
+    "./text-editor": {
+      "types": "./dist/elements/um-text-editor.d.ts",
+      "import": "./dist/elements/um-text-editor.js"
+    },
+    "./markdown-editor": {
+      "types": "./dist/elements/um-markdown-editor.d.ts",
+      "import": "./dist/elements/um-markdown-editor.js"
+    },
+    "./code-field": {
+      "types": "./dist/elements/um-code-field.d.ts",
+      "import": "./dist/elements/um-code-field.js"
+    },
+    "./form-wizard": {
+      "types": "./dist/elements/um-form-wizard.d.ts",
+      "import": "./dist/elements/um-form-wizard.js"
     }
   },
   "sideEffects": [

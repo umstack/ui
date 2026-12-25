@@ -423,6 +423,26 @@
       "svelte": "./dist/file-viewer.js",
       "import": "./dist/file-viewer.js"
     },
+    "./text-editor": {
+      "types": "./dist/text-editor.d.ts",
+      "svelte": "./dist/text-editor.js",
+      "import": "./dist/text-editor.js"
+    },
+    "./markdown-editor": {
+      "types": "./dist/markdown-editor.d.ts",
+      "svelte": "./dist/markdown-editor.js",
+      "import": "./dist/markdown-editor.js"
+    },
+    "./code-field": {
+      "types": "./dist/code-field.d.ts",
+      "svelte": "./dist/code-field.js",
+      "import": "./dist/code-field.js"
+    },
+    "./form-wizard": {
+      "types": "./dist/form-wizard.d.ts",
+      "svelte": "./dist/form-wizard.js",
+      "import": "./dist/form-wizard.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

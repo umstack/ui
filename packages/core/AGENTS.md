@@ -52,6 +52,11 @@ the Web Components and framework adapters.
   controller that owns scroll position, unseen count, and announcements.
 - `src/file-viewer.ts`: FileViewer loading, safe object URLs, stage content, and
   render model. Treat file bytes, names, and types as untrusted.
+- `src/text-editor-html.ts` and `src/text-editor.ts`: allowlist HTML sanitizer,
+  safe URL check, and TextEditor state/controller with Ukrainian IME and safe paste.
+- `src/markdown-editor.ts`: XSS-safe Markdown renderer and MarkdownEditor state/controller.
+- `src/code-field.ts`: line/offset helpers, diagnostics ranking, and CodeField controller.
+- `src/form-wizard.ts`: multi-step form validation, per-step errors, and private draft storage.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains
