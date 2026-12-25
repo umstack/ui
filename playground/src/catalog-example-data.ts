@@ -3,7 +3,7 @@ import type { AutocompleteItem, CommandItem, SemanticColor, TreeItem } from '@um
 /** Components that every framework mounts from its `*-catalog-examples` module. */
 export type CatalogKind =
   | 'stack' | 'grid' | 'container' | 'aspect-ratio' | 'timeline' | 'key-value' | 'banner'
-  | 'floating-action' | 'sidebar-nav' | 'calendar' | 'color-picker' | 'date-input' | 'multi-autocomplete'
+  | 'floating-action' | 'sidebar-nav' | 'calendar' | 'color-picker' | 'signature-pad' | 'date-input' | 'multi-autocomplete'
   | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-view' | 'hooks' | 'carousel'
 
 /** One set of sample content, so the framework demos stay comparable. */

@@ -22,6 +22,7 @@ This review uses the published `@heroui/theme` 2.4.26 package, the renamed NextU
 | `tree-view.css` | None | v2 has no tree. Rows reuse the listbox surface, selected and disabled colors, and the spinner animation. |
 | `table.css` | Table | Header, cell, compact, striped, and sorting styles have v2 counterparts. Umstack uses a native table, with local pinned-cell, wrapper, and scroll behavior. |
 | `accordion.css`, `tabs.css`, `pagination.css` | Accordion, Tabs, Pagination | Accordion uses native details where supported. Tabs keep the UMSystem fixed horizontal padding and selected/disabled colors. Pagination shares the 32/40/48px size scale and adds native keyed buttons and a compact summary. |
+| `signature-pad.css` | None | NextUI v2 has no signature field. The pad, text field, and buttons reuse the flat, bordered, and faded input surfaces and the danger state. |
 | `carousel.css` | None | NextUI v2 has no carousel. Umstack composes the Pagination surface, radius, and primary tokens around a native scroll container. |
 | `alert.css`, `toast.css` | Alert and Toast | Semantic surfaces, severity icons, and dismiss actions have v2 counterparts. Toast uses its own placement, timer, and countdown animation. |
 | `spinner.css`, `progress.css`, `progress-circle.css` | Spinner, Progress, CircularProgress | Umstack includes spinner variants, linear progress, and circular SVG progress. Their determinate visual states use shared color tokens and reduced-motion CSS suppresses animated variants. |

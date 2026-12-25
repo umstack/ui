@@ -243,6 +243,10 @@
       "types": "./dist/color-picker.d.ts",
       "import": "./dist/color-picker.js"
     },
+    "./signature-pad": {
+      "types": "./dist/signature-pad.d.ts",
+      "import": "./dist/signature-pad.js"
+    },
     "./date-input": {
       "types": "./dist/date-input.d.ts",
       "import": "./dist/date-input.js"

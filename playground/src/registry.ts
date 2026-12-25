@@ -506,6 +506,28 @@ form.addEventListener('submit', event => {
 //   swatches='[{"value":"#006fee","label":"Blue"}]'></um-color-picker>`,
   },
   {
+    name: 'SignaturePad', slug: 'signature-pad', category: 'Forms', status: 'stable',
+    description: 'Signature field to draw with a mouse, finger, or pen, or to type a name. It produces a picture, not a qualified electronic signature.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'A value this component submitted earlier. Other text, including other SVG, counts as no signature. Remix: value / defaultValue.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation and editing rules. The form receives one SVG document. Remix: readOnly.' },
+      { name: 'label / description / error-message', type: 'string', description: 'Visible field name, help, and application error. Remix: errorMessage.' },
+      { name: 'variant / radius', type: 'flat | bordered | faded / Radius', default: 'flat', description: 'Surface style and corners of the pad and the text field.' },
+      { name: 'labels', type: 'Partial<SignaturePadLabels>', description: 'Translations for the hint, buttons, text field, and messages. Web: a property, not an attribute.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'The SVG document after each stroke, typed letter, undo, or clear. An empty string without a signature. Remix: onValueChange.' },
+      { name: 'signatureToPng(value, options)', type: 'Promise<Blob | undefined>', description: 'Function. Draws a value as a PNG in the browser with a chosen width, ink color, and paper color.' },
+    ],
+    example: `import { signatureToPng } from '@umstack/web'
+
+// <um-signature-pad label="Parent signature" name="signature" required></um-signature-pad>
+
+const pad = document.querySelector('um-signature-pad')
+pad.addEventListener('um-value-change', async event => {
+  const svg = event.detail.value
+  const png = await signatureToPng(svg, { width: 960, background: 'white' })
+})`,
+  },
+  {
     name: 'DateInput', slug: 'date-input', category: 'Forms', status: 'stable',
     description: 'Segmented date and time entry with native form validation and localized fields.',
     props: [

@@ -10,6 +10,7 @@
   import { NavLink } from '@umstack/svelte/nav-link'
   import { Calendar } from '@umstack/svelte/calendar'
   import { ColorPicker } from '@umstack/svelte/color-picker'
+  import { SignaturePad } from '@umstack/svelte/signature-pad'
   import { DateInput } from '@umstack/svelte/date-input'
   import { MultiAutocomplete } from '@umstack/svelte/multi-autocomplete'
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
@@ -41,6 +42,7 @@
     milestones,
     type CatalogKind,
   } from './catalog-example-data'
+  import { signaturePadTexts } from './signature-pad-texts'
 
   let { kind }: { kind: CatalogKind } = $props()
 
@@ -62,6 +64,8 @@
   let activeNav = $state('Courses')
   let calendarValue = $state(calendarRange.defaultValue)
   let accent = $state(defaultAccent)
+  let signature = $state('')
+  const signatureTexts = signaturePadTexts()
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
   let selectedFiles = $state(['week-1'])
@@ -358,6 +362,35 @@
       </div>
     </form>
     <output aria-live="polite">{result || `Value: ${accent}`}</output>
+  </div>
+{:else if kind === 'signature-pad'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:30rem">
+    <form
+      style="display:grid;gap:0.75rem"
+      onsubmit={(event) => {
+        event.preventDefault()
+        result = signatureTexts.describe(new FormData(event.currentTarget).get('signature'))
+      }}
+      onreset={() => {
+        signature = ''
+        result = ''
+      }}
+    >
+      <SignaturePad
+        name="signature"
+        label={`${signatureTexts.label} (Svelte)`}
+        description={signatureTexts.description}
+        labels={signatureTexts.labels}
+        required
+        value={signature}
+        onValueChange={(next) => { signature = next }}
+      />
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+        <button type="submit">{signatureTexts.submit}</button>
+        <button type="reset">{signatureTexts.reset}</button>
+      </div>
+    </form>
+    <output aria-live="polite">{result || signatureTexts.describe(signature)}</output>
   </div>
 {:else if kind === 'date-input'}
   <div style="display:grid;gap:0.75rem;max-inline-size:22rem">

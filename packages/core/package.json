@@ -42,6 +42,7 @@
     "./css/modal": "./dist/modal.css",
     "./css/divider": "./dist/divider.css",
     "./css/spacer": "./dist/spacer.css",
+    "./css/signature-pad": "./dist/signature-pad.css",
     "./css/skeleton": "./dist/skeleton.css",
     "./css/code": "./dist/code.css",
     "./css/color-picker": "./dist/color-picker.css",

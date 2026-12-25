@@ -10,6 +10,7 @@ import { TreeView } from '@umstack/vue/tree-view'
 import { NavLink } from '@umstack/vue/nav-link'
 import { Calendar } from '@umstack/vue/calendar'
 import { ColorPicker } from '@umstack/vue/color-picker'
+import { SignaturePad } from '@umstack/vue/signature-pad'
 import { DateInput } from '@umstack/vue/date-input'
 import { MultiAutocomplete } from '@umstack/vue/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
@@ -41,6 +42,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { signaturePadTexts } from './signature-pad-texts'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -175,6 +177,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
+  const signature = ref('')
   const dateInputValue = ref(calendarRange.defaultValue)
   const selectedCities = ref<string[]>(['kyiv'])
   const paletteOpen = ref(false)
@@ -505,6 +508,42 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             ],
           ),
           h('output', { 'aria-live': 'polite' }, result.value || `Value: ${accent.value}`),
+        ])
+      }
+
+      if (kind === 'signature-pad') {
+        const texts = signaturePadTexts()
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:30rem' }, [
+          h(
+            'form',
+            {
+              style: 'display:grid;gap:0.75rem',
+              onSubmit: (event: SubmitEvent) => {
+                event.preventDefault()
+                result.value = texts.describe(new FormData(event.currentTarget as HTMLFormElement).get('signature'))
+              },
+              onReset: () => {
+                signature.value = ''
+                result.value = ''
+              },
+            },
+            [
+              h(SignaturePad, {
+                name: 'signature',
+                label: `${texts.label} (Vue)`,
+                description: texts.description,
+                labels: texts.labels,
+                required: true,
+                value: signature.value,
+                onValueChange: (next: string) => { signature.value = next },
+              }),
+              h('div', { style: 'display:flex;flex-wrap:wrap;gap:0.5rem' }, [
+                h('button', { type: 'submit' }, texts.submit),
+                h('button', { type: 'reset' }, texts.reset),
+              ]),
+            ],
+          ),
+          h('output', { 'aria-live': 'polite' }, result.value || texts.describe(signature.value)),
         ])
       }
 

@@ -12,6 +12,7 @@ import { TreeView } from '@umstack/solid/tree-view'
 import { NavLink } from '@umstack/solid/nav-link'
 import { Calendar } from '@umstack/solid/calendar'
 import { ColorPicker } from '@umstack/solid/color-picker'
+import { SignaturePad } from '@umstack/solid/signature-pad'
 import { DateInput } from '@umstack/solid/date-input'
 import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
@@ -43,6 +44,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { signaturePadTexts } from './signature-pad-texts'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -386,6 +388,43 @@ function ColorPickerDemo() {
   )
 }
 
+function SignaturePadDemo() {
+  const texts = signaturePadTexts()
+  const [value, setValue] = createSignal('')
+  const [submitted, setSubmitted] = createSignal('')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '30rem' }}>
+      <form
+        style={{ display: 'grid', gap: '0.75rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          setSubmitted(texts.describe(new FormData(event.currentTarget).get('signature')))
+        }}
+        onReset={() => {
+          setValue('')
+          setSubmitted('')
+        }}
+      >
+        <SignaturePad
+          name="signature"
+          label={`${texts.label} (Solid)`}
+          description={texts.description}
+          labels={texts.labels}
+          required
+          value={value()}
+          onValueChange={setValue}
+        />
+        <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '0.5rem' }}>
+          <button type="submit">{texts.submit}</button>
+          <button type="reset">{texts.reset}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{submitted() || texts.describe(value())}</output>
+    </div>
+  )
+}
+
 function DateInputDemo() {
   const [value, setValue] = createSignal(calendarRange.defaultValue)
   const [submitted, setSubmitted] = createSignal('Not submitted yet')
@@ -653,6 +692,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'sidebar-nav'}><SidebarNavDemo /></Match>
       <Match when={props.kind === 'calendar'}><CalendarDemo /></Match>
       <Match when={props.kind === 'color-picker'}><ColorPickerDemo /></Match>
+      <Match when={props.kind === 'signature-pad'}><SignaturePadDemo /></Match>
       <Match when={props.kind === 'date-input'}><DateInputDemo /></Match>
       <Match when={props.kind === 'tree-view'}><TreeViewDemo /></Match>
       <Match when={props.kind === 'multi-autocomplete'}><MultiAutocompleteDemo /></Match>

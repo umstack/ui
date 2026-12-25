@@ -1,0 +1,183 @@
+@layer components {
+  um-signature-pad { display: block; }
+
+  .signature-pad {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 40rem;
+    overflow-wrap: anywhere;
+
+    &[data-disabled="true"] {
+      opacity: var(--um-opacity-disabled);
+      pointer-events: none;
+    }
+
+    & [hidden] { display: none; }
+    & p { margin: 0; }
+  }
+
+  .signature-pad-label,
+  .signature-pad-type {
+    font-size: var(--um-font-size-small);
+    font-weight: 500;
+    color: var(--um-foreground-600);
+  }
+  .signature-pad[data-required="true"] .signature-pad-label::after {
+    content: " *";
+    color: var(--um-danger);
+  }
+  .signature-pad[data-invalid="true"] .signature-pad-label { color: var(--um-danger-700); }
+
+  /* ── Pad ─────────────────────────────────── */
+
+  .signature-pad-surface {
+    position: relative;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: var(--um-border-width-medium) solid transparent;
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-default-100);
+    /* The ink follows the theme, because the drawing uses the text color. */
+    color: var(--um-foreground);
+    cursor: crosshair;
+    /* A finger draws here instead of scrolling the page. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: border-color 200ms, background-color 200ms;
+
+    /* Signing line. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline: 8%;
+      inset-block-end: 22%;
+      border-block-end: 1px solid var(--um-default-400);
+      pointer-events: none;
+    }
+  }
+  .signature-pad:is([data-disabled="true"], [data-readonly="true"]) .signature-pad-surface {
+    cursor: default;
+    touch-action: auto;
+  }
+
+  .signature-pad-image {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 3 / 1;
+  }
+
+  .signature-pad-hint {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 26%;
+    text-align: center;
+    font-size: var(--um-font-size-small);
+    color: var(--um-foreground-600);
+    pointer-events: none;
+  }
+  .signature-pad-surface:not([data-blank]) .signature-pad-hint { visibility: hidden; }
+
+  .signature-pad:is([data-variant="bordered"], [data-variant="faded"]) .signature-pad-surface,
+  .signature-pad:is([data-variant="bordered"], [data-variant="faded"]) .signature-pad-input {
+    border-color: var(--um-default-200);
+    &:hover { border-color: var(--um-default-400); }
+  }
+  .signature-pad[data-variant="bordered"] :is(.signature-pad-surface, .signature-pad-input) { background-color: transparent; }
+
+  .signature-pad[data-radius="none"] :is(.signature-pad-surface, .signature-pad-input) { border-radius: 0; }
+  .signature-pad[data-radius="sm"] :is(.signature-pad-surface, .signature-pad-input) { border-radius: var(--um-radius-small); }
+  .signature-pad[data-radius="lg"] :is(.signature-pad-surface, .signature-pad-input) { border-radius: var(--um-radius-large); }
+
+  .signature-pad[data-invalid="true"] :is(.signature-pad-surface, .signature-pad-input) { border-color: var(--um-danger); }
+
+  /* ── Buttons ─────────────────────────────── */
+
+  .signature-pad-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  .signature-pad-button {
+    appearance: none;
+    box-sizing: border-box;
+    min-block-size: 2rem;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    cursor: pointer;
+    transition: background-color 200ms;
+
+    &:hover { background-color: var(--um-default-200); }
+    /* Stays focusable, so pressing it never drops keyboard focus. */
+    &:is(:disabled, [aria-disabled="true"]) {
+      opacity: var(--um-opacity-disabled);
+      cursor: default;
+    }
+  }
+
+  /* ── Typed name ──────────────────────────── */
+
+  .signature-pad-input {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 2.5rem;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    border: var(--um-border-width-medium) solid transparent;
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    transition: border-color 200ms, background-color 200ms;
+  }
+
+  /* ── Help and announcements ──────────────── */
+
+  .signature-pad-description {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+  .signature-pad-error {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-700);
+  }
+  .signature-pad .signature-pad-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .signature-pad-input {
+      min-block-size: 2.75rem;
+      font-size: max(1rem, 16px);
+    }
+    .signature-pad-button {
+      min-block-size: 2.75rem;
+      min-inline-size: 2.75rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .signature-pad-surface::after { border-color: CanvasText; }
+    .signature-pad-button[aria-disabled="true"] { color: GrayText; opacity: 1; }
+  }
+}

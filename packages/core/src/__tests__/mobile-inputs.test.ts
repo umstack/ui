@@ -24,7 +24,7 @@ const coarse = (name: string) => {
 }
 
 describe('mobile form and picker CSS contracts', () => {
-  it.each(['button', 'toggle-button', 'input', 'textarea', 'number-input', 'search-input', 'input-otp', 'select', 'autocomplete', 'calendar', 'date-input', 'date-picker', 'color-picker', 'checkbox', 'radio', 'switch', 'slider', 'upload'])(
+  it.each(['button', 'toggle-button', 'input', 'textarea', 'number-input', 'search-input', 'input-otp', 'select', 'autocomplete', 'calendar', 'date-input', 'date-picker', 'color-picker', 'signature-pad', 'checkbox', 'radio', 'switch', 'slider', 'upload'])(
     '%s keeps its touch rules in the component layer', name => {
       expect(coarse(name)).toContain('2.75rem')
     },
@@ -56,6 +56,14 @@ describe('mobile form and picker CSS contracts', () => {
   ])('%s uses readable touch input text without disabling page zoom', (name, selector) => {
     expect(block(coarse(name), selector)).toContain('font-size: max(1rem, 16px);')
     expect(readCss(name)).not.toMatch(/touch-action:\s*none/)
+  })
+
+  it('draws with a finger on the signature pad only, and scrolls the page over a locked one', () => {
+    const css = readCss('signature-pad')
+    expect(css.match(/touch-action: none/g)).toHaveLength(1)
+    expect(block(css, '\n  .signature-pad-surface')).toContain('touch-action: none;')
+    expect(block(css, '.signature-pad:is([data-disabled="true"], [data-readonly="true"]) .signature-pad-surface')).toContain('touch-action: auto;')
+    expect(block(coarse('signature-pad'), '.signature-pad-input')).toContain('font-size: max(1rem, 16px);')
   })
 
   it.each(['select', 'autocomplete', 'date-picker'])('%s popup stays bounded and can flip inline', name => {

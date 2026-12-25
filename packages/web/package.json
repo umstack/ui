@@ -243,6 +243,10 @@
       "types": "./dist/elements/um-color-picker.d.ts",
       "import": "./dist/elements/um-color-picker.js"
     },
+    "./signature-pad": {
+      "types": "./dist/elements/um-signature-pad.d.ts",
+      "import": "./dist/elements/um-signature-pad.js"
+    },
     "./date-input": {
       "types": "./dist/elements/um-date-input.d.ts",
       "import": "./dist/elements/um-date-input.js"
