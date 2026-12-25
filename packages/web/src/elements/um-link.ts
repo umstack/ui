@@ -11,7 +11,9 @@ export class UmLink extends HTMLElement {
   private _anchor: HTMLAnchorElement | null = null
 
   connectedCallback() {
-    this._buildDom()
+    // An element that only moved keeps the content it already holds.
+    if (this._anchor?.parentNode === this) this._patch()
+    else this._buildDom()
     syncAriaAttributes(this, this.querySelector('a'))
   }
 
