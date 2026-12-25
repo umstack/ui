@@ -13,6 +13,9 @@ export default defineConfig({
     __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
   },
   server: { port: 3000 },
+  // The first scan misses these two. Found later, they make the dev server reload every open page, also those of other
+  // browser tests.
+  optimizeDeps: { include: ['react/jsx-dev-runtime', '@remix-run/component/jsx-dev-runtime'] },
   // Keep native direction selectors: lowering :dir() to language selectors breaks dir="rtl" demos.
   build: { cssTarget: 'esnext' },
   resolve: {
