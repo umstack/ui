@@ -39,6 +39,7 @@ import { UmPagination } from '@umstack/angular/pagination'
 import { UmSidebarNav, UmSidebarNavGroup } from '@umstack/angular/sidebar-nav'
 import { UmTreeView } from '@umstack/angular/tree-view'
 import { UmTimeline, UmTimelineItem } from '@umstack/angular/timeline'
+import { keepWebElementsOut } from './angular-renderer'
 import {
   accentSwatches,
   calendarRange,
@@ -773,13 +774,15 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'donut-chart': UmDonutChart,
 }
 
-// Mounted on a `div` below: the catalog also registers the Web elements, which would draw in the same tags again.
+export const angularKinds = Object.keys(hosts) as CatalogKind[]
+
 const chartInputs: Partial<Record<CatalogKind, object>> = { 'line-chart': enrollment, 'bar-chart': revenue, 'donut-chart': workload }
 
 export async function mount(container: HTMLElement, kind: CatalogKind): Promise<() => void> {
   const app = await createApplication({
     providers: [provideZonelessChangeDetection()],
   })
+  keepWebElementsOut(app.injector)
   const host = document.createElement('div')
   container.append(host)
   let ref: ReturnType<typeof createComponent>
