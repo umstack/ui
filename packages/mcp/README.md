@@ -1,6 +1,6 @@
 # @umstack/mcp
 
-A read-only Model Context Protocol server for consuming umstack in another project. It ships component exports and source, framework setup, integration guides, and three portable agent skills. No checkout of this monorepo is needed at runtime.
+A read-only Model Context Protocol server for consuming umstack in another project. It ships component exports and source, a machine-readable props manifest extracted from TypeScript types, need-based component discovery, a static code rule checker, framework setup, integration guides, and seven portable agent skills. No checkout of this monorepo is needed at runtime.
 
 The server uses stdio. It does not modify the consuming project, install components, call external services, or require credentials. Node.js 24.12+ is required. Package fetching still needs registry access unless the package is already installed or cached.
 
@@ -60,17 +60,19 @@ To transfer a build to another project, run `pnpm --filter @umstack/mcp pack --p
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
+| `find_component` | Required `need`; optional `framework`, `limit` | Ranked component matches for a natural-language UI need (English or Ukrainian), with reasons and alternatives |
 | `list_components` | Optional `query`, `framework`, `category` | Compact component metadata and actual framework availability |
-| `get_component` | Required `slug`, `framework` | Export name, public import path, and source files for that adapter |
+| `get_component` | Required `slug`, `framework` | Export name, public import path, extracted props/events/slots, and source files for that adapter |
+| `check_code` | Required `code`, `framework` | Rule diagnostics checking props, enum values, accessibility, Remix setup/render split, and framework contracts |
 | `get_setup` | Required `framework` | Package version, peer dependencies, exports, CSS and setup instructions |
 | `list_guides` | Optional `query` | Guide titles and exact slugs |
 | `get_guide` | Required `slug` | Complete bundled guide |
 
 Framework identifiers: `web`, `remix`, `react`, `vue`, `svelte`, `solid`, `angular`.
 
-Start with `get_setup`, search with `list_components`, then call `get_component` with the returned slug and the same framework. Use `list_guides` for interaction contracts, shared types, theme tokens, and known parity gaps.
+Start with `get_setup`, discover components with `find_component` or `list_components`, call `get_component` with the returned slug and framework, and run `check_code` before finishing. Use `list_guides` for interaction contracts, shared types, theme tokens, and known parity gaps.
 
-The finite read-only resources are `umstack://catalog`, `umstack://setup/<framework>`, and `umstack://guide/<slug>`. The catalog resource contains summaries, not all implementation source. Invalid inputs, unknown slugs, and unavailable implementations produce tool errors.
+The finite read-only resources are `umstack://catalog`, `umstack://props`, `umstack://setup/<framework>`, and `umstack://guide/<slug>`. The catalog resource contains summaries, not all implementation source; `umstack://props` contains the machine-readable prop manifest generated from the adapter types. Invalid inputs, unknown slugs, and unavailable implementations produce tool errors.
 
 Availability comes from the package's exported symbols; related subcomponents have their own entries. `documentationStatus` comes from the playground metadata when available and is not a framework parity guarantee. Source files are implementation context, not standalone copy-and-paste components. Use the returned public package import rather than a repository source path. Existing component guides can discuss multiple frameworks; check the chosen adapter's source before applying an example.
 
@@ -79,23 +81,27 @@ Availability comes from the package's exported symbols; related subcomponents ha
 The package contains:
 
 - `dist/skills/umstack-components`: selecting a framework, discovering APIs, shared styling, and Web Components.
+- `dist/skills/umstack-react`: React 19 native HTML components, controlled state, forms, dialogs, and hooks.
+- `dist/skills/umstack-vue`: Vue 3.5 `<script setup>`, `v-model` bindings, emits, named slots, and composables.
+- `dist/skills/umstack-svelte`: Svelte 5 runes, `$bindable`, `{#snippet}` slots, callback props, and hooks.
+- `dist/skills/umstack-angular`: Angular standalone signal components, exact selectors (`um-btn`, `um-inp`, `um-mdl`), two-way bindings, and `inject*` helpers.
 - `dist/skills/umstack-remix`: the Remix 3 setup/render split, state, events, forms, and dialogs.
 - `dist/skills/umstack-solid`: Solid 2 runtime setup (`@solidjs/web`), reactive props, `omit`, and hooks.
 
-After installing `@umstack/mcp` as a development dependency in a consuming project, copy the complete directories into its skill directory. Use one of these commands, depending on the agent:
+After installing `@umstack/mcp` as a development dependency in a consuming project, copy `umstack-components` plus the matching framework skill directory into its skill directory. Use one of these commands, depending on the agent:
 
 ```sh
-# Codex
+# Codex (copy umstack-components + your framework skill)
 mkdir -p .agents/skills
 cp -R node_modules/@umstack/mcp/dist/skills/umstack-components .agents/skills/
-cp -R node_modules/@umstack/mcp/dist/skills/umstack-remix .agents/skills/
-cp -R node_modules/@umstack/mcp/dist/skills/umstack-solid .agents/skills/
+cp -R node_modules/@umstack/mcp/dist/skills/umstack-react .agents/skills/
+# Other framework skills: umstack-vue, umstack-svelte, umstack-angular, umstack-remix, umstack-solid
 
-# Claude Code
+# Claude Code (copy umstack-components + your framework skill)
 mkdir -p .claude/skills
 cp -R node_modules/@umstack/mcp/dist/skills/umstack-components .claude/skills/
-cp -R node_modules/@umstack/mcp/dist/skills/umstack-remix .claude/skills/
-cp -R node_modules/@umstack/mcp/dist/skills/umstack-solid .claude/skills/
+cp -R node_modules/@umstack/mcp/dist/skills/umstack-react .claude/skills/
+# Other framework skills: umstack-vue, umstack-svelte, umstack-angular, umstack-remix, umstack-solid
 ```
 
 Review existing directories before copying to avoid mixing versions of a skill. In the source checkout the same directories live under `skills/`. Skill discovery locations follow the [Codex skills documentation](https://developers.openai.com/codex/skills) and [Claude Code skills documentation](https://code.claude.com/docs/en/skills).

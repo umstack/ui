@@ -1,3 +1,7 @@
+import type { PropsManifest } from './props-types.js'
+
+export type { ComponentPropsEntry, FrameworkPropsInfo, PropInfo, PropsManifest } from './props-types.js'
+
 export const frameworkIds = ['web', 'remix', 'react', 'vue', 'svelte', 'solid', 'angular'] as const
 export type FrameworkId = typeof frameworkIds[number]
 
@@ -41,4 +45,5 @@ export interface Catalog {
   frameworks: FrameworkInfo[]
   components: ComponentInfo[]
   guides: Guide[]
+  propsManifest?: PropsManifest
 }

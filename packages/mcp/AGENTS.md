@@ -4,11 +4,14 @@ Read [repository instructions](../../AGENTS.md) and [README.md](README.md) first
 
 ## Source map
 
-- `src/server.ts`: read-only MCP tools (`list_components`, `get_component`, `get_setup`, `list_guides`, `get_guide`), finite `umstack://` resources, strict Zod input schemas, and `stderrLogger`.
+- `src/server.ts`: read-only MCP tools (`list_components`, `get_component`, `find_component`, `check_code`, `get_setup`, `list_guides`, `get_guide`), finite `umstack://` resources (`catalog`, `props`, `setup/<framework>`, `guide/<slug>`), strict Zod input schemas, and `stderrLogger`.
+- `src/code-checker.ts`: pure rule checker validating code snippets against component rules, accessibility contracts, framework boundaries, and the machine-readable props manifest.
+- `src/component-finder.ts`: need-based component finder (English and Ukrainian) combining intent/scale disambiguation with manifest-driven prop and catalog indexing.
+- `src/tools.ts`: browser- and Node-safe subpath entry (`@umstack/mcp/tools`) exporting `checkCode`, `findComponent`, and props manifest types.
 - `src/index.ts`: stdio CLI entry (`umstack-mcp` bin) loading `dist/catalog.json`.
-- `src/catalog-types.ts`: shared `frameworkIds` and `Catalog` types (also imported by `scripts/generate-component-guides.mjs`).
-- `scripts/generate-catalog.ts`: derives `dist/catalog.json` from adapter manifests/barrels, `playground/src/registry.ts`, `docs/components/*.md`, core types/theme, and copies consumer skills from `skills/`.
-- `test/catalog.test.ts`, `test/server.test.ts`, `test/consumer.mts`: catalog integrity, MCP protocol/stdio isolation, and strict NodeNext declaration checks.
+- `src/catalog-types.ts` and `src/props-types.ts`: shared `frameworkIds`, `Catalog`, and `PropsManifest` types (also imported by `scripts/generate-component-guides.mjs`).
+- `scripts/generate-catalog.ts`: derives `dist/catalog.json` from adapter manifests/barrels, `docs/props-manifest.json`, `playground/src/registry.ts`, `docs/components/*.md`, core types/theme, and copies consumer skills from `skills/`.
+- `test/catalog.test.ts`, `test/server.test.ts`, `test/tools.test.ts`, `test/consumer.mts`: catalog integrity, MCP protocol/stdio isolation, code checker and component finder coverage, and strict NodeNext declaration checks.
 
 ## Traps and contracts
 
