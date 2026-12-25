@@ -181,6 +181,8 @@ describe('DialogController queue, nesting, non-modal, movable, and scroll lock',
     expect(outerOpen).toBe(false)
     expect(document.activeElement).toBe(outerTrigger)
     expect(isOverlayScrollLocked(document)).toBe(false)
+    expect(document.documentElement.hasAttribute('data-um-scroll-locked')).toBe(false)
+    expect(document.documentElement.style.overflow).toBe('')
   })
 
   it('supports non-modal panels without scroll lock or focus trap, while still closing on Escape', () => {
@@ -243,13 +245,18 @@ describe('DialogController queue, nesting, non-modal, movable, and scroll lock',
     trigger.focus()
 
     const { dialog, controller, abort } = createDialog('unmount-cleanup')
+    document.documentElement.style.overflow = 'auto'
     controller.update({ open: true, initialFocus: '.inner-btn' })
     expect(isOverlayScrollLocked(document)).toBe(true)
+    expect(document.documentElement.hasAttribute('data-um-scroll-locked')).toBe(true)
+    expect(document.documentElement.style.overflow).toBe('hidden')
     expect(getOverlayStack(document)).toHaveLength(1)
 
     abort.abort()
     expect(dialog.open).toBe(false)
     expect(isOverlayScrollLocked(document)).toBe(false)
+    expect(document.documentElement.hasAttribute('data-um-scroll-locked')).toBe(false)
+    expect(document.documentElement.style.overflow).toBe('auto')
     expect(getOverlayStack(document)).toHaveLength(0)
     expect(document.activeElement).toBe(trigger)
   })
