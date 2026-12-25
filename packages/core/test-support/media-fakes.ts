@@ -240,10 +240,14 @@ export async function readDrawing(file: unknown): Promise<FakeDrawing> {
 }
 
 /** What a browser would send. jsdom collects native controls but does not fire `formdata`. */
-export function submittedValue(form: HTMLFormElement, name: string): FormDataEntryValue | null {
-  const formData = new FormData(form)
+export function browserFormData(form: HTMLFormElement, submitter?: HTMLElement | null): FormData {
+  const formData = submitter ? new FormData(form, submitter) : new FormData(form)
   form.dispatchEvent(Object.assign(new Event('formdata', { bubbles: true }), { formData }))
-  const values = formData.getAll(name)
+  return formData
+}
+
+export function submittedValue(form: HTMLFormElement, name: string): FormDataEntryValue | null {
+  const values = browserFormData(form).getAll(name)
   if (values.length > 1) throw new Error(`The field sent ${values.length} values.`)
   return values[0] ?? null
 }
