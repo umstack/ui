@@ -5,7 +5,7 @@ import { EventCalendar, moveScheduleEvent } from '@umstack/remix/event-calendar'
 import { GanttChart, updateGanttTask } from '@umstack/remix/gantt-chart'
 import { moveResourceAllocation, ResourcePlanner } from '@umstack/remix/resource-planner'
 import { moveTimetableEntry, Timetable } from '@umstack/remix/timetable'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import {
   agendaLocaleLabels,
   eventCalendarLocaleLabels,
@@ -19,7 +19,7 @@ import {
 type ScheduleKind = 'event-calendar' | 'timetable' | 'agenda-list' | 'gantt-chart' | 'resource-planner'
 
 function RemixEventCalendarDemo(handle: Handle) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   let events = sampleScheduleEvents(locale)
   return () => (
     <EventCalendar
@@ -39,7 +39,7 @@ function RemixEventCalendarDemo(handle: Handle) {
 }
 
 function RemixTimetableDemo(handle: Handle) {
-  const data = sampleTimetableData(getLocale())
+  const data = sampleTimetableData(getContentLocale())
   let entries = data.entries
   return () => (
     <Timetable
@@ -54,7 +54,7 @@ function RemixTimetableDemo(handle: Handle) {
 }
 
 function RemixAgendaListDemo(handle: Handle) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   let events = sampleScheduleEvents(locale)
   return () => (
     <AgendaList
@@ -70,7 +70,7 @@ function RemixAgendaListDemo(handle: Handle) {
 }
 
 function RemixGanttChartDemo(handle: Handle) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const data = sampleGanttData(locale)
   let tasks = data.tasks
   return () => (
@@ -86,7 +86,7 @@ function RemixGanttChartDemo(handle: Handle) {
 }
 
 function RemixResourcePlannerDemo(handle: Handle) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const data = samplePlannerData(locale)
   let allocations = data.allocations
   return () => (

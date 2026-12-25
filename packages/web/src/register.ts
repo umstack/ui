@@ -220,6 +220,11 @@ import { UmCodeBlock } from './elements/um-code-block.js'
 import { UmMarkdownViewer } from './elements/um-markdown-viewer.js'
 import { UmFormulaViewer } from './elements/um-formula-viewer.js'
 import { UmExpandableText } from './elements/um-expandable-text.js'
+import { UmMonthPicker } from './elements/um-month-picker.js'
+import { UmWeekPicker } from './elements/um-week-picker.js'
+import { UmDurationField } from './elements/um-duration-field.js'
+import { UmWorkingHours } from './elements/um-working-hours.js'
+import { UmRepeatRule } from './elements/um-repeat-rule.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -296,3 +301,8 @@ customElements.define('um-timetable', UmTimetable)
 customElements.define('um-agenda-list', UmAgendaList)
 customElements.define('um-gantt-chart', UmGanttChart)
 customElements.define('um-resource-planner', UmResourcePlanner)
+customElements.define('um-month-picker', UmMonthPicker)
+customElements.define('um-week-picker', UmWeekPicker)
+customElements.define('um-duration-field', UmDurationField)
+customElements.define('um-working-hours', UmWorkingHours)
+customElements.define('um-repeat-rule', UmRepeatRule)
