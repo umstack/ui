@@ -13,6 +13,7 @@ export interface CalendarProps extends CalendarOptions, Omit<JSX.HTMLAttributes<
   errorMessage?: string
   showMonthAndYearPickers?: boolean
   onValueChange?: (value: string) => void
+  onValuesChange?: (values: string[]) => void
   onFocusChange?: (value: string) => void
   onKeyDown?: JSX.EventHandlerUnion<HTMLDivElement, KeyboardEvent>
   onFocusIn?: JSX.EventHandlerUnion<HTMLDivElement, FocusEvent>
@@ -20,8 +21,12 @@ export interface CalendarProps extends CalendarOptions, Omit<JSX.HTMLAttributes<
 
 function readCalendarOptions(props: CalendarProps): CalendarOptions {
   return {
+    selectionMode: props.selectionMode,
     value: props.value,
     defaultValue: props.defaultValue,
+    values: props.values,
+    defaultValues: props.defaultValues,
+    maxSelected: props.maxSelected,
     focusedValue: props.focusedValue,
     defaultFocusedValue: props.defaultFocusedValue,
     locale: props.locale,
@@ -42,11 +47,11 @@ function readCalendarOptions(props: CalendarProps): CalendarOptions {
 export function Calendar(props: CalendarProps) {
   const rest = omit(
     props,
-    'value', 'defaultValue', 'focusedValue', 'defaultFocusedValue',
+    'selectionMode', 'value', 'defaultValue', 'values', 'defaultValues', 'maxSelected', 'focusedValue', 'defaultFocusedValue',
     'locale', 'calendar', 'firstDayOfWeek', 'visibleMonths', 'fixedWeeks',
     'min', 'max', 'unavailableDates', 'isDateUnavailable', 'disabled', 'readOnly', 'required',
     'label', 'color', 'description', 'errorMessage', 'showMonthAndYearPickers',
-    'onValueChange', 'onFocusChange', 'onKeyDown', 'onFocusIn',
+    'onValueChange', 'onValuesChange', 'onFocusChange', 'onKeyDown', 'onFocusIn',
     'aria-label', 'aria-describedby', 'class', 'ref',
   )
   const helperId = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-calendar-helper`
@@ -97,6 +102,15 @@ export function Calendar(props: CalendarProps) {
 
   const select = (value: string) => {
     snapshot()
+    if (state.selectionMode === 'multiple') {
+      const next = state.toggle(value)
+      if (next !== undefined) {
+        const hadFocus = Boolean(root?.contains(document.activeElement))
+        update(hadFocus)
+        props.onValuesChange?.(next)
+      }
+      return
+    }
     const selected = state.select(value)
     if (selected !== undefined) {
       const hadFocus = Boolean(root?.contains(document.activeElement))
@@ -221,7 +235,7 @@ export function Calendar(props: CalendarProps) {
           })
           const weekIndices = createMemo(() => month().weeks.map((_, index) => index))
           return (
-            <table class="calendar-grid" role="grid" aria-label={month().title} aria-readonly={props.readOnly ? 'true' : undefined}>
+            <table class="calendar-grid" role="grid" aria-label={month().title} aria-multiselectable={props.selectionMode === 'multiple' ? 'true' : undefined} aria-readonly={props.readOnly ? 'true' : undefined}>
               <thead>
                 <tr>
                   <For each={weekdayIndices}>{index => {

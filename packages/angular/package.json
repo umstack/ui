@@ -347,6 +347,26 @@
       "types": "./dist/file-viewer.component.d.ts",
       "import": "./dist/file-viewer.js"
     },
+    "./month-picker": {
+      "types": "./dist/month-picker.component.d.ts",
+      "import": "./dist/month-picker.js"
+    },
+    "./week-picker": {
+      "types": "./dist/week-picker.component.d.ts",
+      "import": "./dist/week-picker.js"
+    },
+    "./duration-field": {
+      "types": "./dist/duration-field.component.d.ts",
+      "import": "./dist/duration-field.js"
+    },
+    "./working-hours": {
+      "types": "./dist/working-hours.component.d.ts",
+      "import": "./dist/working-hours.js"
+    },
+    "./repeat-rule": {
+      "types": "./dist/repeat-rule.component.d.ts",
+      "import": "./dist/repeat-rule.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

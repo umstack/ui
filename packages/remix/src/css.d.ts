@@ -81,3 +81,8 @@ declare module '@umstack/core/css/product-tour' {}
 declare module '@umstack/core/css/kanban' {}
 declare module '@umstack/core/css/chat-message' {}
 declare module '@umstack/core/css/file-viewer' {}
+declare module '@umstack/core/css/month-picker' {}
+declare module '@umstack/core/css/week-picker' {}
+declare module '@umstack/core/css/duration-field' {}
+declare module '@umstack/core/css/working-hours' {}
+declare module '@umstack/core/css/repeat-rule' {}

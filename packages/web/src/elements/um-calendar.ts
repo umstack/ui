@@ -1,8 +1,17 @@
 import '@umstack/core/css/calendar'
 import { CalendarState, isRtl } from '@umstack/core'
-import type { CalendarMonth, CalendarOptions, CalendarIdentifier, DayOfWeek } from '@umstack/core'
+import type { CalendarMonth, CalendarOptions, CalendarIdentifier, CalendarSelectionMode, DayOfWeek } from '@umstack/core'
 
 let calendarId = 0
+
+function parseDateArray(raw: string | null): string[] | undefined {
+  if (!raw) return
+  try {
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) return parsed.filter((item): item is string => typeof item === 'string')
+  } catch { /* An invalid attribute contributes no dates. */ }
+  return
+}
 
 interface MonthGridDom {
   table: HTMLTableElement
@@ -12,7 +21,7 @@ interface MonthGridDom {
 }
 
 export class UmCalendar extends HTMLElement {
-  static observedAttributes = ['value', 'default-value', 'focused-value', 'locale', 'calendar', 'first-day-of-week', 'visible-months', 'fixed-weeks', 'min', 'max', 'unavailable-dates', 'disabled', 'readonly', 'show-month-and-year-pickers', 'label', 'aria-label', 'color', 'description', 'error-message']
+  static observedAttributes = ['selection-mode', 'value', 'default-value', 'values', 'default-values', 'max-selected', 'focused-value', 'locale', 'calendar', 'first-day-of-week', 'visible-months', 'fixed-weeks', 'min', 'max', 'unavailable-dates', 'disabled', 'readonly', 'show-month-and-year-pickers', 'label', 'aria-label', 'color', 'description', 'error-message']
   private _state: CalendarState | undefined
   private _root: HTMLDivElement | undefined
   private _months: HTMLDivElement | undefined
@@ -28,13 +37,21 @@ export class UmCalendar extends HTMLElement {
   private _grids: MonthGridDom[] = []
 
   connectedCallback() {
-    if (!this._state) this._state = new CalendarState({ ...this._options(), defaultValue: this.getAttribute('value') ?? this.getAttribute('default-value') ?? '', defaultFocusedValue: this.getAttribute('focused-value') ?? undefined })
+    if (!this._state) {
+      this._state = new CalendarState({
+        ...this._options(),
+        defaultValue: this.getAttribute('value') ?? this.getAttribute('default-value') ?? '',
+        defaultValues: parseDateArray(this.getAttribute('values')) ?? parseDateArray(this.getAttribute('default-values')),
+        defaultFocusedValue: this.getAttribute('focused-value') ?? undefined,
+      })
+    }
     if (!this._root) this._build()
     this._patch()
   }
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (!this._state || old === value) return
     if (name === 'value') this._state.setValue(value ?? '')
+    if (name === 'values') this._state.setValues(parseDateArray(value) ?? [])
     if (name === 'focused-value' && value) this._state.focus(value)
     this._patch()
   }
@@ -42,6 +59,14 @@ export class UmCalendar extends HTMLElement {
   set value(value: string) {
     if (this._state && this._state.value !== value) { this._state.setValue(value); this._patch() }
     this.setAttribute('value', value)
+  }
+  get values(): string[] {
+    return this._state?.values ?? parseDateArray(this.getAttribute('values')) ?? parseDateArray(this.getAttribute('default-values')) ?? []
+  }
+  set values(values: readonly string[]) {
+    this._state?.setValues(values)
+    this.setAttribute('values', JSON.stringify([...values]))
+    this._patch()
   }
   get focusedValue() { return this._state?.focusedValue ?? '' }
   get isDateUnavailable() { return this._predicate }
@@ -61,7 +86,11 @@ export class UmCalendar extends HTMLElement {
         if (Array.isArray(value)) unavailableDates = value.filter(item => typeof item === 'string')
       } catch { /* An invalid attribute contributes no unavailable dates. */ }
     }
+    const rawMaxSelected = this.getAttribute('max-selected')
+    const maxSelected = rawMaxSelected !== null && rawMaxSelected !== '' ? Number(rawMaxSelected) : undefined
     return {
+      selectionMode: (this.getAttribute('selection-mode') as CalendarSelectionMode | null) ?? undefined,
+      maxSelected: Number.isInteger(maxSelected) ? maxSelected : undefined,
       locale: this.getAttribute('locale') ?? undefined, calendar: this.getAttribute('calendar') as CalendarIdentifier | undefined,
       firstDayOfWeek: this.getAttribute('first-day-of-week') as DayOfWeek | undefined,
       visibleMonths: Number(this.getAttribute('visible-months') ?? 1), fixedWeeks: this.hasAttribute('fixed-weeks'),
@@ -109,6 +138,13 @@ export class UmCalendar extends HTMLElement {
     this._months.addEventListener('click', event => {
       const dayBtn = (event.target as Element | null)?.closest?.<HTMLButtonElement>('button[data-date]')
       if (!dayBtn || !this._months!.contains(dayBtn)) return
+      if (this._state!.selectionMode === 'multiple') {
+        const values = this._state!.toggle(dayBtn.dataset.date!)
+        if (values === undefined) return
+        this._patch()
+        this.dispatchEvent(new CustomEvent('um-values-change', { detail: { values }, bubbles: true, composed: true }))
+        return
+      }
       const value = this._state!.select(dayBtn.dataset.date!)
       if (value === undefined) return
       this._patch()
@@ -156,9 +192,14 @@ export class UmCalendar extends HTMLElement {
     const body = table.createTBody()
     return { table, headers, body, rows: [] }
   }
-  private _patchMonthGrid(grid: MonthGridDom, month: CalendarMonth, readOnlyStr: string) {
+  private _patchMonthGrid(grid: MonthGridDom, month: CalendarMonth, readOnlyStr: string, multiple: boolean) {
     if (grid.table.getAttribute('aria-label') !== month.title) grid.table.setAttribute('aria-label', month.title)
     if (grid.table.getAttribute('aria-readonly') !== readOnlyStr) grid.table.setAttribute('aria-readonly', readOnlyStr)
+    if (multiple) {
+      if (grid.table.getAttribute('aria-multiselectable') !== 'true') grid.table.setAttribute('aria-multiselectable', 'true')
+    } else if (grid.table.hasAttribute('aria-multiselectable')) {
+      grid.table.removeAttribute('aria-multiselectable')
+    }
     for (let i = 0; i < 7; i++) {
       const th = grid.headers[i]!
       const weekday = month.weekdays[i]!
@@ -258,8 +299,9 @@ export class UmCalendar extends HTMLElement {
     while (this._grids.length > months.length) {
       this._grids.pop()!.table.remove()
     }
+    const multiple = this._state.selectionMode === 'multiple'
     for (let i = 0; i < months.length; i++) {
-      this._patchMonthGrid(this._grids[i]!, months[i]!, readOnlyStr)
+      this._patchMonthGrid(this._grids[i]!, months[i]!, readOnlyStr, multiple)
     }
     if (hadDayFocus) {
       const target = root.querySelector<HTMLButtonElement>('[data-date][tabindex="0"]')

@@ -16,11 +16,12 @@ import type {
   CalendarIdentifier,
   CalendarMonth,
   CalendarOptions,
+  CalendarSelectionMode,
   DayOfWeek,
   SemanticColor,
 } from '@umstack/core'
 
-export type { CalendarCell, CalendarIdentifier, CalendarMonth, CalendarOptions, DayOfWeek }
+export type { CalendarCell, CalendarIdentifier, CalendarMonth, CalendarOptions, CalendarSelectionMode, DayOfWeek }
 
 let nextCalendarId = 0
 
@@ -87,6 +88,7 @@ let nextCalendarId = 0
             class="calendar-grid"
             role="grid"
             [attr.aria-label]="month.title"
+            [attr.aria-multiselectable]="selectionMode() === 'multiple' ? 'true' : null"
             [attr.aria-readonly]="readOnly() ? 'true' : null"
           >
             <thead>
@@ -131,8 +133,12 @@ let nextCalendarId = 0
   `,
 })
 export class UmCalendar {
+  readonly selectionMode = input<CalendarSelectionMode | undefined>(undefined)
   readonly value = input<string | undefined>(undefined)
   readonly defaultValue = input<string | undefined>(undefined)
+  readonly values = input<readonly string[] | undefined>(undefined)
+  readonly defaultValues = input<readonly string[] | undefined>(undefined)
+  readonly maxSelected = input<number | undefined>(undefined)
   readonly focusedValue = input<string | undefined>(undefined)
   readonly defaultFocusedValue = input<string | undefined>(undefined)
   readonly locale = input<string | undefined>(undefined)
@@ -154,6 +160,7 @@ export class UmCalendar {
   readonly class = input<string | undefined>(undefined)
 
   readonly valueChange = output<string>()
+  readonly valuesChange = output<string[]>()
   readonly focusChange = output<string>()
 
   protected readonly cls = cls
@@ -164,8 +171,12 @@ export class UmCalendar {
   private pendingFocus = false
 
   private readonly options = computed<CalendarOptions>(() => ({
+    selectionMode: this.selectionMode(),
     value: this.value(),
     defaultValue: this.defaultValue(),
+    values: this.values(),
+    defaultValues: this.defaultValues(),
+    maxSelected: this.maxSelected(),
     focusedValue: this.focusedValue(),
     defaultFocusedValue: this.defaultFocusedValue(),
     locale: this.locale(),
@@ -213,6 +224,15 @@ export class UmCalendar {
 
   protected select(value: string): void {
     const state = this.ensureState()
+    if (state.selectionMode === 'multiple') {
+      const next = state.toggle(value)
+      if (next === undefined) return
+      const root = this.rootEl()?.nativeElement
+      this.pendingFocus = Boolean(root?.contains(document.activeElement))
+      this.version.update((v) => v + 1)
+      this.valuesChange.emit(next)
+      return
+    }
     const selected = state.select(value)
     if (selected === undefined) return
     const root = this.rootEl()?.nativeElement

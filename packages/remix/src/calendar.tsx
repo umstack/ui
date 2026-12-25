@@ -11,6 +11,7 @@ export interface CalendarProps extends CalendarOptions {
   errorMessage?: string
   showMonthAndYearPickers?: boolean
   onValueChange?: (value: string) => void
+  onValuesChange?: (values: string[]) => void
   onFocusChange?: (value: string) => void
   class?: string
   mix?: MixValue<HTMLDivElement>
@@ -31,6 +32,14 @@ export function Calendar(handle: Handle<CalendarProps>) {
   }
   const notifyFocus = () => props.onFocusChange?.(state!.focusedValue)
   const select = (value: string) => {
+    if (state!.selectionMode === 'multiple') {
+      const values = state!.toggle(value)
+      if (values !== undefined) {
+        props.onValuesChange?.(values)
+        update(!!root?.contains(document.activeElement))
+      }
+      return
+    }
     const selected = state!.select(value)
     if (selected !== undefined) {
       props.onValueChange?.(selected)
@@ -84,7 +93,7 @@ export function Calendar(handle: Handle<CalendarProps>) {
             mix={[on('change', event => pick(state!.month, Number(event.currentTarget.value)))]} />
         </div>}
         <div class="calendar-months" mix={monthsClick}>{months.map(month => (
-          <table key={month.value} class="calendar-grid" role="grid" aria-label={month.title} aria-readonly={!!props.readOnly}>
+          <table key={month.value} class="calendar-grid" role="grid" aria-label={month.title} aria-multiselectable={state!.selectionMode === 'multiple' ? 'true' : undefined} aria-readonly={!!props.readOnly}>
             <thead><tr>{month.weekdays.map((weekday, index) => <th key={index} scope="col" abbr={weekday.long}>{weekday.short}</th>)}</tr></thead>
             <tbody>{month.weeks.map((week, index) => <tr key={index}>{week.map(day => (
               <td key={day.value} aria-selected={day.selected}>
