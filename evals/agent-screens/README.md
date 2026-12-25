@@ -17,25 +17,41 @@ It makes **no network calls and invokes no paid model** automatically. You run y
    - **Baseline run:** disconnect `@umstack/mcp` and do not load `skills/umstack-*`.
    - **Assisted run:** connect `@umstack/mcp` (`node packages/mcp/dist/index.js`) and load `skills/umstack-components` plus the matching framework skill (`umstack-react`, `umstack-vue`, `umstack-svelte`, `umstack-angular`, `umstack-remix`, `umstack-solid`).
 
-3. Score each folder with the local rubric script:
+3. Build the packages once (`pnpm build`), then score each folder:
 
    ```sh
    pnpm eval:screens /tmp/umstack-eval-baseline
    pnpm eval:screens /tmp/umstack-eval-with-mcp
    ```
 
-   Pass `--json` for machine-readable output, `--task <id>` to score one screen, or `--framework <fw>` to override the task's default framework (for example, scoring all ten screens in `react`).
+   Every screen is compiled by its framework's compiler against the built packages. `--no-compile` skips that when there is no build. `--json` prints machine-readable output, `--task <id>` scores one screen, and `--framework <fw>` replaces the task's framework (for example, to score all ten screens in `react`).
 
 ## Scoring rubric (100 points per screen)
 
 | Dimension | Points | What is checked |
 | --- | --- | --- |
-| Component choice | 30 | Uses appropriate umstack components for the task and avoids anti-patterns (such as 500 checkboxes instead of `MultiAutocomplete`). |
-| Public API & props | 25 | Uses public `@umstack/*` imports, valid prop names and enum values from `docs/props-manifest.json`, Remix `setup` vs render placement, and Solid 2 / Remix 3 runtime boundaries. |
-| Accessibility & interaction | 30 | Labels on fields, accessible names on icon-only buttons and dialogs (`AlertDialogHeading` / `ModalHeader` / `DrawerHeader`), `onOpenChange` on controlled dialogs, `type="submit"` inside forms, no nested interactive controls. |
-| Styling & domain rules | 15 | Imports `@umstack/core/css`, avoids hardcoded inline hex/rgb colors, avoids `parseFloat` on `MoneyField`, avoids `MaskedInput` for phones. |
+| Component choice | 20 | Suitable umstack components for the task, without anti-patterns such as 500 checkboxes instead of `MultiAutocomplete`. |
+| Behavior | 30 | The `requirements` of the task in `tasks.json`: the components are connected to data and state, stand in the right place, and appear at the right time. |
+| Public API & props | 20 | The screen compiles; public `@umstack/*` imports, valid props and values, the Remix `setup`/render split, and Solid 2 / Remix 3 boundaries. |
+| Accessibility & interaction | 20 | Labels on fields, names on icon-only buttons and dialogs, `onOpenChange` on controlled dialogs, `type="submit"` inside forms, no nested interactive controls. |
+| Styling & domain rules | 10 | Imports `@umstack/core/css`, no hardcoded colors, no `parseFloat` on `MoneyField`, no `MaskedInput` for phones. |
 
-A screen passes when its score is **>= 80**, it has **0 error diagnostics**, it includes all required component groups, and it uses public package imports.
+The score compares runs. A screen **passes** only when it compiles, has no error diagnostics, contains every required component and no forbidden one, imports the public package and the CSS, and meets every requirement of the task. Naming the right components is not enough.
+
+### Requirements
+
+Each entry of `requirements` describes at least `count` (1 by default) tags of `component`:
+
+| Key | Meaning |
+| --- | --- |
+| `inside`, `outside` | A component that must, or must not, contain it. A part may live in another function or variable of the file. |
+| `props` | Names with `\|` alternatives. The value is a literal, `true` (any value), `"bound"` (an expression), `"controlled"` (two-way binding, or a value with a change handler) or `"state"` (the value is also read elsewhere, for example to filter rows). |
+| `content` | It has text or a label. |
+| `conditional`, `repeated` | It is rendered under a condition, or for each item of a list. |
+| `code` | A pattern that the code must contain, instead of a component. |
+| `why` | The sentence shown when the requirement is not met. |
+
+The scorer reads the code and does not run the screen, so look at a few screens yourself before you trust a difference between two runs.
 
 ## Verify the scorer on the saved sample screens
 

@@ -13,6 +13,7 @@ export function AnalyticsOverview() {
       <CardHeader>Quarterly overview</CardHeader>
       <CardBody>
         <Stat label="Active teams" value="1,248" />
+        <Stat label="New this month" value="86" />
         <LineChart label="Monthly revenue" categories={months} series={revenueSeries} />
         <KeyValue>
           <KeyValueItem label="Reporting period">Q1 2026</KeyValueItem>

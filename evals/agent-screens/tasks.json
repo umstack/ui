@@ -9,7 +9,15 @@
     "requiredGroups": [["input"], ["checkbox"], ["button"], ["alert"]],
     "forbiddenComponents": [],
     "requireCssImport": true,
-    "focusRules": ["field-accessible-name", "form-submit-button", "invalid-prop-value"]
+    "focusRules": ["field-accessible-name", "form-submit-button", "invalid-prop-value"],
+    "requirements": [
+      {"component": "form", "props": {"onSubmit|submit|ngSubmit|action|onsubmit|mix": true}, "why": "the form handles or posts its data"},
+      {"component": "input", "inside": "form", "count": 2, "props": {"label": true, "name": true}, "why": "both fields have a label and a name for FormData"},
+      {"component": "input", "inside": "form", "props": {"type": "password"}, "why": "the password field hides what is typed"},
+      {"component": "checkbox", "inside": "form", "content": true, "why": "the Remember me checkbox has a label"},
+      {"component": "alert", "content": true, "conditional": true, "why": "the error Alert has a text and appears only when sign-in fails"},
+      {"component": "button", "inside": "form", "props": {"type": "submit"}, "why": "a Button with type submit is inside the form"}
+    ]
   },
   {
     "id": "02-delete-confirmation",
@@ -21,7 +29,14 @@
     "requiredGroups": [["alert-dialog"], ["alert-dialog-heading"], ["button"]],
     "forbiddenComponents": [],
     "requireCssImport": true,
-    "focusRules": ["dialog-accessible-name", "dialog-open-change", "unknown-prop"]
+    "focusRules": ["dialog-accessible-name", "dialog-open-change", "unknown-prop"],
+    "requirements": [
+      {"component": "button", "outside": "alert-dialog", "props": {"color": "danger", "onClick|click": true}, "why": "a danger Button opens the dialog"},
+      {"component": "alert-dialog", "props": {"open": "controlled"}, "why": "the dialog is controlled and handles close requests"},
+      {"component": "alert-dialog-heading", "inside": "alert-dialog", "content": true, "why": "the heading names the dialog"},
+      {"component": "alert-dialog-body", "inside": "alert-dialog", "content": true, "why": "the body explains the consequence"},
+      {"component": "button", "inside": "alert-dialog-footer", "count": 2, "content": true, "props": {"onClick|click|data-dialog-close": true}, "why": "the footer has working Cancel and Delete actions"}
+    ]
   },
   {
     "id": "03-bulk-member-picker",
@@ -33,7 +48,13 @@
     "requiredGroups": [["multi-autocomplete", "tree-select", "transfer-list"], ["button"]],
     "forbiddenComponents": ["checkbox-group", "radio-group"],
     "requireCssImport": true,
-    "focusRules": ["field-accessible-name", "form-submit-button", "unknown-prop"]
+    "focusRules": ["field-accessible-name", "form-submit-button", "unknown-prop"],
+    "requirements": [
+      {"component": "form", "props": {"onSubmit|submit|ngSubmit|action|onsubmit|mix": true}, "why": "the form handles or posts its data"},
+      {"component": ["multi-autocomplete", "tree-select", "transfer-list"], "inside": "form", "props": {"label": true, "items": "bound"}, "why": "the picker has a label and gets the directory"},
+      {"component": ["multi-autocomplete", "tree-select", "transfer-list"], "inside": "form", "props": {"name|onSelectionChange|onValueChange|selectionChange|valueChange|modelValue|selectedKeys|value": true}, "why": "the chosen people reach the form"},
+      {"component": "button", "inside": "form", "props": {"type": "submit"}, "why": "a Button with type submit is inside the form"}
+    ]
   },
   {
     "id": "04-invoice-payment-form",
@@ -45,7 +66,15 @@
     "requiredGroups": [["money-field"], ["phone-field"], ["masked-input"], ["button"]],
     "forbiddenComponents": [],
     "requireCssImport": true,
-    "focusRules": ["money-no-parsefloat", "phone-no-masked-input", "field-accessible-name"]
+    "focusRules": ["money-no-parsefloat", "phone-no-masked-input", "field-accessible-name"],
+    "requirements": [
+      {"component": "form", "props": {"onSubmit|submit|ngSubmit|action|onsubmit|mix": true}, "why": "the form handles or posts its data"},
+      {"component": "money-field", "inside": "form", "props": {"label": true, "currency|defaultCurrency": "UAH"}, "why": "the amount is in UAH and has a label"},
+      {"component": "phone-field", "inside": "form", "props": {"label": true}, "why": "the payer phone has a label"},
+      {"component": "masked-input", "inside": "form", "props": {"label": true, "mask": "########"}, "why": "the ЄДРПОУ mask has 8 digits"},
+      {"code": "\\btoMinorUnits\\(\\s*[^,()]+,\\s*[^)]+\\)", "why": "the amount is converted with toMinorUnits(value, currency)"},
+      {"component": "button", "inside": "form", "props": {"type": "submit"}, "why": "a Button with type submit is inside the form"}
+    ]
   },
   {
     "id": "05-filterable-users-table",
@@ -57,7 +86,16 @@
     "requiredGroups": [["search-input"], ["table"], ["chip"], ["pagination"], ["empty-state"]],
     "forbiddenComponents": [],
     "requireCssImport": true,
-    "focusRules": ["unknown-prop", "invalid-prop-value", "field-accessible-name"]
+    "focusRules": ["unknown-prop", "invalid-prop-value", "field-accessible-name"],
+    "requirements": [
+      {"component": "search-input", "props": {"label|aria-label|ariaLabel": true, "value|modelValue|defaultValue": "state"}, "why": "the search text is kept in state and used to filter the rows"},
+      {"component": "table-column", "inside": "table", "count": 2, "content": true, "why": "the table has name and role columns"},
+      {"component": "table-row", "inside": "table", "repeated": true, "why": "the rows come from data"},
+      {"component": "chip", "inside": "table", "content": true, "why": "the status is a Chip in the row"},
+      {"component": "empty-state", "props": {"title": true}, "conditional": true, "why": "EmptyState appears only when nothing matches"},
+      {"component": "pagination", "props": {"total": "bound", "page": "controlled"}, "why": "Pagination shows the page from state and changes it"},
+      {"component": "pagination", "props": {"page": "state"}, "why": "the current page chooses the visible rows"}
+    ]
   },
   {
     "id": "06-settings-drawer",
@@ -69,7 +107,15 @@
     "requiredGroups": [["drawer"], ["drawer-header"], ["switch"], ["select"], ["button"]],
     "forbiddenComponents": [],
     "requireCssImport": true,
-    "focusRules": ["dialog-accessible-name", "dialog-open-change", "field-accessible-name"]
+    "focusRules": ["dialog-accessible-name", "dialog-open-change", "field-accessible-name"],
+    "requirements": [
+      {"component": "button", "outside": "drawer", "content": true, "props": {"onClick|click": true}, "why": "a Button opens the drawer"},
+      {"component": "drawer", "props": {"open": "controlled"}, "why": "the drawer state is bound"},
+      {"component": "drawer-header", "inside": "drawer", "content": true, "why": "the header names the drawer"},
+      {"component": "switch", "inside": "drawer-body", "content": true, "props": {"checked|modelValue|selected|value": "controlled"}, "why": "the notification Switch has a label and changes state"},
+      {"component": "select", "inside": "drawer-body", "props": {"label": true, "value|modelValue|selectedKey": "controlled"}, "why": "the language Select has a label and changes state"},
+      {"component": "drawer-footer", "inside": "drawer", "content": true, "why": "the drawer has a footer"}
+    ]
   },
   {
     "id": "07-course-enrollment-stepper",
@@ -81,7 +127,14 @@
     "requiredGroups": [["stepper"], ["date-input", "date-picker", "calendar"], ["input"], ["button"]],
     "forbiddenComponents": [],
     "requireCssImport": true,
-    "focusRules": ["no-react-in-remix", "remix-setup-prop", "form-submit-button"]
+    "focusRules": ["no-react-in-remix", "remix-setup-prop", "form-submit-button"],
+    "requirements": [
+      {"component": "form", "props": {"onSubmit|submit|ngSubmit|action|onsubmit|mix": true}, "why": "the form handles or posts its data"},
+      {"component": "stepper-item", "inside": "stepper", "count": 2, "props": {"title": true}, "why": "the Stepper shows at least two named steps"},
+      {"component": ["date-input", "date-picker", "calendar"], "inside": "form", "props": {"label|aria-label": true, "name|onValueChange|valueChange|modelValue": true}, "why": "the start date has a label and reaches the form"},
+      {"component": "input", "inside": "form", "props": {"label": true, "name|onValueChange|valueChange|modelValue": true}, "why": "the student name has a label and reaches the form"},
+      {"component": "button", "inside": "form", "props": {"type": "submit"}, "why": "a Button with type submit is inside the form"}
+    ]
   },
   {
     "id": "08-icon-toolbar-and-menu",
@@ -93,7 +146,13 @@
     "requiredGroups": [["button"], ["copy-button"], ["menu"]],
     "forbiddenComponents": [],
     "requireCssImport": true,
-    "focusRules": ["button-accessible-name", "no-nested-interactive", "invalid-prop-value"]
+    "focusRules": ["button-accessible-name", "no-nested-interactive", "invalid-prop-value"],
+    "requirements": [
+      {"component": "button", "props": {"iconOnly": true, "aria-label|ariaLabel": true}, "why": "the icon-only button has an accessible name"},
+      {"component": "copy-button", "props": {"text": true}, "why": "CopyButton knows what to copy"},
+      {"component": "menu", "props": {"aria-label|ariaLabel|aria-labelledby|label": true}, "why": "the menu has a name"},
+      {"component": "menu-item", "inside": "menu", "count": 2, "content": true, "why": "the menu has at least two named actions"}
+    ]
   },
   {
     "id": "09-analytics-overview",
@@ -105,7 +164,12 @@
     "requiredGroups": [["card"], ["stat"], ["line-chart", "bar-chart"], ["key-value"]],
     "forbiddenComponents": [],
     "requireCssImport": true,
-    "focusRules": ["no-solid1-in-solid", "no-direct-color", "unknown-prop"]
+    "focusRules": ["no-solid1-in-solid", "no-direct-color", "unknown-prop"],
+    "requirements": [
+      {"component": "stat", "inside": "card", "count": 2, "props": {"label": true, "value": true}, "why": "at least two KPIs have a label and a value"},
+      {"component": ["line-chart", "bar-chart"], "inside": "card", "props": {"label": true, "categories": true, "series": true}, "why": "the chart has a name and data"},
+      {"component": "key-value-item", "inside": "key-value", "count": 2, "props": {"label": true}, "content": true, "why": "the metadata has at least two pairs"}
+    ]
   },
   {
     "id": "10-contract-approval",
@@ -117,6 +181,15 @@
     "requiredGroups": [["diff-viewer", "file-viewer"], ["signature-pad"], ["checkbox"], ["button"]],
     "forbiddenComponents": [],
     "requireCssImport": false,
-    "focusRules": ["field-accessible-name", "form-submit-button", "no-direct-color"]
+    "focusRules": ["field-accessible-name", "form-submit-button", "no-direct-color"],
+    "requirements": [
+      {"component": "form", "props": {"onSubmit|submit|ngSubmit|action|onsubmit|mix": true}, "why": "the form handles or posts its data"},
+      {"component": ["diff-viewer", "file-viewer"], "inside": "form", "props": {"label|aria-label|aria-labelledby": true}, "why": "the changes are named and inside the form"},
+      {"code": "\\b(?:old-text|oldText|src|file)\\s*=", "why": "the viewer gets the old text or the file"},
+      {"code": "\\b(?:new-text|newText|src|file)\\s*=", "why": "the viewer gets the new text or the file"},
+      {"component": "signature-pad", "inside": "form", "props": {"name": true, "label|aria-label": true}, "why": "the signature has a label and is sent with the form"},
+      {"component": "checkbox", "inside": "form", "content": true, "props": {"name": true, "required": true}, "why": "consent is required and sent with the form"},
+      {"component": "button", "inside": "form", "props": {"type": "submit"}, "why": "a Button with type submit is inside the form"}
+    ]
   }
 ]

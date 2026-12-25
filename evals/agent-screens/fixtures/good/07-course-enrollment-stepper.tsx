@@ -12,9 +12,9 @@ export function CourseEnrollment(handle: Handle) {
 
   return () => (
     <section>
-      <Stepper activeStep={1}>
-        <StepperItem title="Student details" />
-        <StepperItem title="Start date" />
+      <Stepper activeStep="student">
+        <StepperItem value="student" title="Student details" />
+        <StepperItem value="date" title="Start date" />
       </Stepper>
       <form mix={[on('submit', (event) => { event.preventDefault(); handle.update() })]}>
         <Input

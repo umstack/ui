@@ -10,11 +10,12 @@ export function InvoicePaymentForm() {
   const [amount, setAmount] = useState('1250.50')
   const [phone, setPhone] = useState('+380501234567')
   const [taxId, setTaxId] = useState('')
+  const [sent, setSent] = useState('')
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const minor = toMinorUnits(amount, 2)
-    void minor
+    const minor = toMinorUnits(amount, 'UAH')
+    if (minor !== undefined) setSent(`${minor}`)
   }
 
   return (
@@ -23,6 +24,7 @@ export function InvoicePaymentForm() {
       <PhoneField name="phone" label="Payer phone" value={phone} onValueChange={setPhone} required />
       <MaskedInput name="edrpou" label="ЄДРПОУ" mask="########" value={taxId} onValueChange={setTaxId} required />
       <Button type="submit" color="primary">Pay invoice</Button>
+      {sent ? <output>Payment of {sent} kopiykas sent.</output> : null}
     </form>
   )
 }
