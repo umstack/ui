@@ -54,6 +54,9 @@ the Web Components and framework adapters.
   render model. Treat file bytes, names, and types as untrusted.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
+- `src/testing.ts` and `src/testing-user.ts`: the test helpers for applications
+  (`@umstack/core/testing`) and the events a person causes. They never set a value
+  behind a component. `src/toast-region.ts`: the wiring of the toast region.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains
   reusable contracts for adapter tests: Pagination, CheckboxGroup, application
   components, media queries, Snippet copy, CommandPalette, TreeView, TransferList, PhoneField, right-to-left
