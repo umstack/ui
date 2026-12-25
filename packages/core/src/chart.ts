@@ -220,6 +220,7 @@ export interface SmallMultiplesView {
   legend: ChartKey[]
   /** Patterns referenced by the shared legend. */
   patterns: ChartPattern[]
+  /** Message without any panel. A panel without values shows its own, and keeps its place and focus. */
   empty?: string
   minPanelWidth: number
   /** Ready-to-mount panel descriptors sharing one scale. */
@@ -572,7 +573,7 @@ export interface StackSegment {
 export interface StackResult {
   /** `segments[rowIndex][categoryIndex]` */
   segments: (StackSegment | undefined)[][]
-  /** Sum of finite values (`'stacked'`) or sum of positive values (`'percent'`) per category. */
+  /** Sum of finite values (`'stacked'`) or of positive values (`'percent'`) per category, unless it is too large for a number. */
   totals: (number | undefined)[]
   /** Stack extremes across all categories. */
   min: number
@@ -583,7 +584,8 @@ export interface StackResult {
 /**
  * Stack ordered series across categories.
  * - `'stacked'`: positive values stack upward from 0, negative values stack downward from 0 (diverging).
- *   Missing values are omitted (contribute 0). Zero keeps a zero-height point (`visible: false`) for area continuity.
+ *   Missing values are omitted (contribute 0). Zero keeps a zero-height point (`visible: false`) for area continuity,
+ *   on the negative side when its series has only negative values besides.
  * - `'percent'`: only positive values take a share of the 100% stack (matching `DonutChart`).
  *   Negative and missing values produce no segment and no share; zero produces no visible bar with `share: 0`
  *   when the category has positive values.
@@ -618,7 +620,7 @@ export function stackSeries(
       }
       if (!(scaledTotal > 0)) continue
       hasValues = true
-      totals[index] = rawTotal
+      totals[index] = Number.isFinite(rawTotal) ? rawTotal : undefined
       let pos = 0
       let lastPositive: StackSegment | undefined
       rows.forEach((row, rowIndex) => {
@@ -644,6 +646,11 @@ export function stackSeries(
     return { segments, totals, min: 0, max: hasValues ? 1 : 0, hasValues }
   }
 
+  // An area of a negative series that touches zero must not jump to the top of the positive stack.
+  const belowZero = rows.map(({ values }) => values.some(value => value! < 0) && !values.some(value => value! > 0))
+  // A sum past the largest number stops there, which keeps the drawing finite.
+  const extend = (from: number, by: number) => clamp(from + by, -Number.MAX_VALUE, Number.MAX_VALUE)
+
   for (let index = 0; index < count; index++) {
     let pos = 0
     let neg = 0
@@ -659,26 +666,27 @@ export function stackSeries(
       sum += value
       if (value > 0) {
         const start = pos
-        const end = pos + value
+        const end = extend(pos, value)
         pos = end
         const segment: StackSegment = { start, end, value, visible: true, outer: false }
         segments[rowIndex]![index] = segment
         lastPositive = segment
       } else if (value < 0) {
         const start = neg
-        const end = neg + value
+        const end = extend(neg, value)
         neg = end
         const segment: StackSegment = { start, end, value, visible: true, outer: false }
         segments[rowIndex]![index] = segment
         lastNegative = segment
       } else {
-        segments[rowIndex]![index] = { start: pos, end: pos, value: 0, visible: false, outer: false }
+        const at = belowZero[rowIndex] ? neg : pos
+        segments[rowIndex]![index] = { start: at, end: at, value: 0, visible: false, outer: false }
       }
     })
     if (lastPositive) lastPositive.outer = true
     if (lastNegative) lastNegative.outer = true
     if (seen) {
-      totals[index] = sum
+      totals[index] = Number.isFinite(sum) ? sum : undefined
       min = Math.min(min, neg)
       max = Math.max(max, pos)
     }
@@ -1101,7 +1109,8 @@ function drawAreas(
   comparisonStack?: StackResult,
 ): Drawing {
   const textures = new ChartTextures(id)
-  const marks: ChartMark[] = []
+  const fills: ChartMark[] = []
+  const lines: ChartMark[] = []
   const stride = Math.max(1, Math.ceil(32 / Math.max(plot.step, 1)))
 
   const plottedY = (rowIndex: number, index: number): { startY: number; endY: number } | undefined => {
@@ -1113,7 +1122,7 @@ function drawAreas(
     return value === undefined ? undefined : { startY: plot.baseline, endY: plot.y(value) }
   }
 
-  // Draw areas first (back to front), then lines and markers on top.
+  // Every fill lies below every line, so an overlapping area never tints the line of another series.
   rows.forEach(({ style, values }, rowIndex) => {
     let areaPath = ''
     let linePath = ''
@@ -1140,9 +1149,9 @@ function drawAreas(
     })
     flushRun()
 
-    if (areaPath) marks.push(...textures.fill('area', `${rowIndex}-area`, style, areaPath))
-    if (linePath) marks.push({ key: `${rowIndex}-line`, kind: 'line', color: style.color, d: linePath })
-    if (markers.length) marks.push({ key: `${rowIndex}-markers`, kind: 'marker', color: style.color, d: markers.join('') })
+    if (areaPath) fills.push(...textures.fill('area', `${rowIndex}-area`, style, areaPath))
+    if (linePath) lines.push({ key: `${rowIndex}-line`, kind: 'line', color: style.color, d: linePath })
+    if (markers.length) lines.push({ key: `${rowIndex}-markers`, kind: 'marker', color: style.color, d: markers.join('') })
   })
 
   // Comparison period draws as dashed lines on top so stacked fills never turn muddy.
@@ -1151,7 +1160,7 @@ function drawAreas(
     const values = stacked && comparisonStack
       ? comp.values.map((_, index) => comparisonStack.segments[rowIndex]?.[index]?.end)
       : comp.values
-    marks.push(...drawLineSeries({ ...comp, values }, `cmp-${rowIndex}`, plot, true))
+    lines.push(...drawLineSeries({ ...comp, values }, `cmp-${rowIndex}`, plot, true))
   })
 
   const keyMarks = rows.map(({ style }) => [
@@ -1160,7 +1169,7 @@ function drawAreas(
   ])
 
   return {
-    marks,
+    marks: [...fills, ...lines],
     patterns: textures.patterns,
     keyMarks,
     comparisonKeyMarks: rows.map(({ style }, row) => (comparisonRows?.[row] ? lineKeyMarks(style, true) : undefined)),
@@ -1268,6 +1277,9 @@ function drawBars(
 
 // ── Shared helpers for comparison alignment ────────────────
 
+/** Previous series that belong to a current one; others are not plotted, so they must not stretch an axis either. */
+const pairedSeries = (comparison: ChartComparison | undefined, count: number) => (comparison?.series ?? []).slice(0, count)
+
 interface ComparisonContext {
   label: string
   rows: (Row | undefined)[]
@@ -1317,7 +1329,7 @@ function cartesianView(
   const width = dimension(measuredWidth, DEFAULT_WIDTH, 120)
   const height = dimension(options.height, 280, 120)
   const series = options.series ?? []
-  const comparisonSeries = options.comparison?.series ?? []
+  const comparisonSeries = pairedSeries(options.comparison, series.length)
   const count = Math.max(
     options.categories?.length ?? 0,
     ...series.map(({ values }) => values.length),
@@ -1379,8 +1391,15 @@ function cartesianView(
     }
   }
 
+  // The axis of shares ends at 0% and 100%, so an annotation outside it has no place there.
+  const targets = isPercent ? options.targets?.filter(target => target?.value >= 0 && target.value <= 1) : options.targets
+  const ranges = isPercent
+    ? options.ranges
+      ?.filter(range => Math.max(range?.from, range?.to) >= 0 && Math.min(range.from, range.to) <= 1)
+      .map(range => ({ ...range, from: clamp(range.from, 0, 1), to: clamp(range.to, 0, 1) }))
+    : options.ranges
   // Include target lines and marked ranges in the automatic value domain so annotations never clip.
-  const normAnn = normalizeAnnotations(options.targets, options.ranges)
+  const normAnn = normalizeAnnotations(targets, ranges)
   let scaleMin = min
   let scaleMax = max
   if (hasValues && !isPercent) {
@@ -1430,7 +1449,7 @@ function cartesianView(
       : drawBars(rows, plot, chartSafeId, barLayout, stack, comp?.rows, compStack)
 
   const annotations = hasValues
-    ? buildAnnotations(options.targets, options.ranges, {
+    ? buildAnnotations(targets, ranges, {
         left, right, yPrimary: valueScale.y,
         formatPrimary: isPercent ? formats.percent : formats.value,
         labels,
@@ -1627,7 +1646,7 @@ export function comboChartView(options: ComboChartOptions, id: string, measuredW
   const width = dimension(measuredWidth, DEFAULT_WIDTH, 120)
   const height = dimension(options.height, 280, 120)
   const rawSeries = options.series ?? []
-  const comparisonSeries = options.comparison?.series ?? []
+  const comparisonSeries = pairedSeries(options.comparison, rawSeries.length)
   const count = Math.max(
     options.categories?.length ?? 0,
     ...rawSeries.map(({ values }) => values.length),
@@ -1653,41 +1672,36 @@ export function comboChartView(options: ComboChartOptions, id: string, measuredW
   const primaryBars = rows.map((row, index) => ({ row, index })).filter(({ row }) => row.type === 'bar' && row.axis === 'primary')
   const secondaryBars = rows.map((row, index) => ({ row, index })).filter(({ row }) => row.type === 'bar' && row.axis === 'secondary')
 
-  const primaryBarStack = barLayout === 'stacked' && primaryBars.length > 0
-    ? stackSeries(primaryBars.map(({ row }) => row), count, 'stacked')
-    : undefined
-  const secondaryBarStack = barLayout === 'stacked' && secondaryBars.length > 0
-    ? stackSeries(secondaryBars.map(({ row }) => row), count, 'stacked')
-    : undefined
+  const stackBars = (bars: { row: Row; index: number }[]) => (barLayout === 'stacked' && bars.length > 0
+    ? {
+        current: stackSeries(bars.map(({ row }) => row), count, 'stacked'),
+        previous: bars.some(({ index }) => comp?.rows[index])
+          ? stackSeries(bars.map(({ index }) => comp?.rows[index] ?? { values: [] }), count, 'stacked')
+          : undefined,
+      }
+    : undefined)
+  const primaryBarStack = stackBars(primaryBars)
+  const secondaryBarStack = stackBars(secondaryBars)
 
-  const axisExtent = (axis: ChartAxis, barStack: StackResult | undefined) => {
+  const axisExtent = (axis: ChartAxis, barStack: ReturnType<typeof stackBars>) => {
     let min = Infinity
     let max = -Infinity
     let has = false
-    if (barStack?.hasValues) {
+    const include = (value: number | undefined) => {
+      if (value === undefined) return
       has = true
-      min = Math.min(min, barStack.min)
-      max = Math.max(max, barStack.max)
+      min = Math.min(min, value)
+      max = Math.max(max, value)
+    }
+    for (const stack of [barStack?.current, barStack?.previous]) {
+      if (!stack?.hasValues) continue
+      include(stack.min)
+      include(stack.max)
     }
     rows.forEach((row, rowIndex) => {
-      if (row.axis !== axis) return
-      if (!(barStack && row.type === 'bar')) {
-        for (const value of row.values) {
-          if (value === undefined) continue
-          has = true
-          min = Math.min(min, value)
-          max = Math.max(max, value)
-        }
-      }
-      const cmpRow = comp?.rows[rowIndex]
-      if (cmpRow) {
-        for (const value of cmpRow.values) {
-          if (value === undefined) continue
-          has = true
-          min = Math.min(min, value)
-          max = Math.max(max, value)
-        }
-      }
+      if (row.axis !== axis || (barStack && row.type === 'bar')) return
+      row.values.forEach(include)
+      comp?.rows[rowIndex]?.values.forEach(include)
     })
     return { min, max, has }
   }
@@ -1696,43 +1710,25 @@ export function comboChartView(options: ComboChartOptions, id: string, measuredW
   const secondaryExt = axisExtent('secondary', secondaryBarStack)
   const hasValues = primaryExt.has || secondaryExt.has
 
-  const normAnn = normalizeAnnotations(options.targets, options.ranges)
-  let primaryScaleMin = primaryExt.min
-  let primaryScaleMax = primaryExt.max
-  let secondaryScaleMin = secondaryExt.min
-  let secondaryScaleMax = secondaryExt.max
-
-  if (primaryExt.has) {
-    for (const target of normAnn.targets) {
-      if (target.axis === 'primary' || !hasSecondary) {
-        primaryScaleMin = Math.min(primaryScaleMin, target.value)
-        primaryScaleMax = Math.max(primaryScaleMax, target.value)
-      }
-    }
-    for (const range of normAnn.ranges) {
-      if (range.axis === 'primary' || !hasSecondary) {
-        primaryScaleMin = Math.min(primaryScaleMin, range.low)
-        primaryScaleMax = Math.max(primaryScaleMax, range.high)
-      }
-    }
-  }
-  if (hasSecondary && secondaryExt.has) {
-    for (const target of normAnn.targets) {
-      if (target.axis === 'secondary') {
-        secondaryScaleMin = Math.min(secondaryScaleMin, target.value)
-        secondaryScaleMax = Math.max(secondaryScaleMax, target.value)
-      }
-    }
-    for (const range of normAnn.ranges) {
-      if (range.axis === 'secondary') {
-        secondaryScaleMin = Math.min(secondaryScaleMin, range.low)
-        secondaryScaleMax = Math.max(secondaryScaleMax, range.high)
-      }
-    }
+  // With one axis in use, every annotation belongs to it. An axis without values has no scale to place one on.
+  const onUsedAxis = <Item extends { axis?: ChartAxis }>(items: readonly Item[] | undefined) => items?.flatMap(item => {
+    const axis: ChartAxis = hasSecondary && (item?.axis === 'secondary' || primaryRows.length === 0) ? 'secondary' : 'primary'
+    return item && (axis === 'secondary' ? secondaryExt : primaryExt).has ? [{ ...item, axis }] : []
+  })
+  const targets = onUsedAxis(options.targets)
+  const ranges = onUsedAxis(options.ranges)
+  const normAnn = normalizeAnnotations(targets, ranges)
+  const scaleExtent = (axis: ChartAxis, { min, max }: { min: number; max: number }) => {
+    const values = [
+      ...normAnn.targets.filter(target => target.axis === axis).map(({ value }) => value),
+      ...normAnn.ranges.filter(range => range.axis === axis).flatMap(({ low, high }) => [low, high]),
+    ]
+    return { min: Math.min(min, ...values), max: Math.max(max, ...values) }
   }
 
-  const resolvedPrimaryAxisLabel = options.primaryAxisLabel
-    || (hasSecondary ? (primaryRows.length === 1 ? primaryRows[0]!.name : labels.primaryAxis) : undefined)
+  const resolvedPrimaryAxisLabel = primaryRows.length > 0
+    ? options.primaryAxisLabel || (hasSecondary ? (primaryRows.length === 1 ? primaryRows[0]!.name : labels.primaryAxis) : undefined)
+    : undefined
   const resolvedSecondaryAxisLabel = hasSecondary
     ? (options.secondaryAxisLabel || (secondaryRows.length === 1 ? secondaryRows[0]!.name : labels.secondaryAxis))
     : undefined
@@ -1745,8 +1741,7 @@ export function comboChartView(options: ComboChartOptions, id: string, measuredW
   const secondaryZero = secondaryBars.length > 0 || options.secondaryZeroBaseline !== false
 
   const primaryScale = createValueScale({
-    min: primaryScaleMin,
-    max: primaryScaleMax,
+    ...scaleExtent('primary', primaryExt),
     hasValues: primaryExt.has,
     top,
     bottom,
@@ -1758,8 +1753,7 @@ export function comboChartView(options: ComboChartOptions, id: string, measuredW
   })
 
   const secondaryScale = hasSecondary ? createValueScale({
-    min: secondaryScaleMin,
-    max: secondaryScaleMax,
+    ...scaleExtent('secondary', secondaryExt),
     hasValues: secondaryExt.has,
     top,
     bottom,
@@ -1789,7 +1783,7 @@ export function comboChartView(options: ComboChartOptions, id: string, measuredW
   const comparisonKeyMarks: (ChartMark[] | undefined)[] = Array.from({ length: rows.length })
 
   const annotations = hasValues
-    ? buildAnnotations(options.targets, options.ranges, {
+    ? buildAnnotations(targets, ranges, {
         left,
         right,
         yPrimary: primaryScale.y,
@@ -1832,30 +1826,31 @@ export function comboChartView(options: ComboChartOptions, id: string, measuredW
         }
       })
     } else {
-      const stacks: { items: { row: Row; index: number }[]; data: StackResult; axis: ChartAxis }[] = []
-      if (primaryBarStack) stacks.push({ items: primaryBars, data: primaryBarStack, axis: 'primary' })
-      if (secondaryBarStack) stacks.push({ items: secondaryBars, data: secondaryBarStack, axis: 'secondary' })
+      const stacks = ([['primary', primaryBars, primaryBarStack], ['secondary', secondaryBars, secondaryBarStack]] as const)
+        .flatMap(([axis, items, data]) => [
+          ...(data?.previous ? [{ axis, items, data: data.previous, previous: true }] : []),
+          ...(data ? [{ axis, items, data: data.current, previous: false }] : []),
+        ])
       const gap = stacks.length > 1 ? 3 : 0
       const barWidth = clamp((step * 0.72 - gap * (stacks.length - 1)) / Math.max(1, stacks.length), 2, 32)
       const group = barWidth * stacks.length + gap * (stacks.length - 1)
-      stacks.forEach((stackGroup, colIndex) => {
-        const yFn = yFor(stackGroup.axis)
-        stackGroup.items.forEach(({ row, index: rowIndex }, localIndex) => {
-          const segs = stackGroup.data.segments[localIndex]!
-          const d = segs.flatMap((segment, index) => {
-            if (!segment || !segment.visible) return []
-            const x = xAt(index) - group / 2 + colIndex * (barWidth + gap)
+      stacks.forEach(({ axis, items, data, previous }, column) => {
+        const yFn = yFor(axis)
+        items.forEach(({ row, index: rowIndex }, position) => {
+          const d = data.segments[position]!.flatMap((segment, index) => {
+            if (!segment?.visible) return []
+            const x = xAt(index) - group / 2 + column * (barWidth + gap)
             return [barPath(x, barWidth, yFn(segment.start), yFn(segment.end), segment.outer, 0)]
           }).join('')
-          if (d) marks.push(...textures.fill('bar', String(rowIndex), row.style, d))
+          if (d) marks.push(...textures.fill(previous ? 'comparison-bar' : 'bar', previous ? `cmp-${rowIndex}` : String(rowIndex), row.style, d))
         })
       })
     }
-    allBars.forEach(({ row, index }) => {
-      keyMarks[index] = textures.swatch('bar', 'key', row.style)
-      if (comp?.rows[index]) comparisonKeyMarks[index] = textures.swatch('comparison-bar', 'key-cmp', row.style)
-    })
   }
+  allBars.forEach(({ row, index }) => {
+    keyMarks[index] = textures.swatch('bar', 'key', row.style)
+    if (comp?.rows[index]) comparisonKeyMarks[index] = textures.swatch('comparison-bar', 'key-cmp', row.style)
+  })
 
   // Draw lines on top of bars
   const allLines = rows.map((row, index) => ({ row, index })).filter(({ row }) => row.type === 'line')
@@ -2082,7 +2077,7 @@ export function sharedChartDomain(
 
   for (const panel of panels) {
     const series = panel.series ?? []
-    const compSeries = panel.comparison?.series ?? []
+    const compSeries = pairedSeries(panel.comparison, series.length)
     const count = Math.max(0, ...series.map(s => s.values.length), ...compSeries.map(s => s.values.length))
     if (isStacked) {
       const normalized = series.map(s => ({ values: Array.from({ length: count }, (_, i) => (isValue(s.values[i]) ? s.values[i] : undefined)) }))
@@ -2193,37 +2188,43 @@ export function smallMultiplesView(options: SmallMultiplesOptions, id: string): 
 
   const sharedTargets = options.targets ?? []
   const sharedRanges = options.ranges ?? []
-  let sharedLegend: ChartKey[] = []
-  let sharedPatterns: ChartPattern[] = []
-
-  if (sameSeries && domain && (firstNames.length > 1 || sharedTargets.length > 0 || sharedRanges.length > 0)) {
-    const sample = panels[0]!
-    const sampleSeries = withConsistentColors(sample.series)
-    const sampleView = type === 'bar'
-      ? barChartView({
-          label: sample.label, categories: options.categories, series: sampleSeries, height,
-          layout: options.layout, min: domain.min, max: domain.max,
-          targets: sharedTargets, ranges: sharedRanges,
-          locale: options.locale, formatValue: options.formatValue, labels: options.labels,
-        }, `${id}-shared`)
-      : type === 'area'
-        ? areaChartView({
-            label: sample.label, categories: options.categories, series: sampleSeries, height,
-            stacked: options.stacked, zeroBaseline: options.zeroBaseline, min: domain.min, max: domain.max,
-            targets: sharedTargets, ranges: sharedRanges,
-            locale: options.locale, formatValue: options.formatValue, labels: options.labels,
-          }, `${id}-shared`)
-        : lineChartView({
-            label: sample.label, categories: options.categories, series: sampleSeries, height,
-            zeroBaseline: options.zeroBaseline, min: domain.min, max: domain.max,
-            targets: sharedTargets, ranges: sharedRanges,
-            locale: options.locale, formatValue: options.formatValue, labels: options.labels,
-          }, `${id}-shared`)
-    sharedLegend = sampleView.legend
-    sharedPatterns = sampleView.patterns
+  const panelView = (panel: SmallMultiplesPanel, hideLegend: boolean, panelId: string, width?: number) => {
+    const panelOptions: LineChartOptions = {
+      label: panel.label,
+      description: panel.description,
+      categories: options.categories,
+      series: withConsistentColors(panel.series ?? []),
+      height,
+      min: domain?.min,
+      max: domain?.max,
+      targets: [...sharedTargets, ...(panel.targets ?? [])],
+      ranges: [...sharedRanges, ...(panel.ranges ?? [])],
+      comparison: panel.comparison,
+      hideLegend,
+      zeroBaseline: options.zeroBaseline,
+      locale: options.locale,
+      formatValue: options.formatValue,
+      labels: options.labels,
+    }
+    if (type === 'bar') return barChartView({ ...panelOptions, layout: options.layout }, panelId, width)
+    if (type === 'area') return areaChartView({ ...panelOptions, stacked: options.stacked }, panelId, width)
+    return lineChartView(panelOptions, panelId, width)
   }
 
-  const hidePanelLegend = sharedLegend.length > 0
+  // A panel without values does not draw the shared targets, so it cannot stand for the others.
+  const sample = sameSeries
+    ? panels.find(panel => sharedChartDomain([panel], { type, layout: options.layout, stacked: options.stacked })) ?? panels[0]
+    : undefined
+  const shared = sample && panelView(sample, false, `${id}-shared`)
+  const sharedLegend = shared?.legend ?? []
+
+  const keys = new Set<string>()
+  const uniqueKey = (wanted: string) => {
+    let key = wanted
+    for (let copy = 2; keys.has(key); copy++) key = `${wanted}-${copy}`
+    keys.add(key)
+    return key
+  }
 
   return {
     label: options.label,
@@ -2233,40 +2234,13 @@ export function smallMultiplesView(options: SmallMultiplesOptions, id: string): 
     descriptionId: `${base}-description`,
     domain,
     legend: sharedLegend,
-    patterns: sharedPatterns,
-    empty: domain ? undefined : labels.empty,
+    patterns: sharedLegend.length > 0 ? shared!.patterns : [],
+    empty: panels.length > 0 ? undefined : labels.empty,
     minPanelWidth,
-    panels: panels.map((panel, index) => {
-      const panelSeries = withConsistentColors(panel.series ?? [])
-      const panelTargets = [...sharedTargets, ...(panel.targets ?? [])]
-      const panelRanges = [...sharedRanges, ...(panel.ranges ?? [])]
-      const common: CartesianChartOptions = {
-        label: panel.label,
-        description: panel.description,
-        categories: options.categories,
-        series: panelSeries,
-        height,
-        min: domain?.min,
-        max: domain?.max,
-        targets: panelTargets.length ? panelTargets : undefined,
-        ranges: panelRanges.length ? panelRanges : undefined,
-        comparison: panel.comparison,
-        hideLegend: hidePanelLegend,
-        locale: options.locale,
-        formatValue: options.formatValue,
-        labels: options.labels,
-      }
-      return {
-        key: panel.key ?? String(index),
-        create: (panelId: string, width?: number) => (
-          type === 'bar'
-            ? barChartView({ ...common, layout: options.layout }, panelId, width)
-            : type === 'area'
-              ? areaChartView({ ...common, stacked: options.stacked, zeroBaseline: options.zeroBaseline }, panelId, width)
-              : lineChartView({ ...common, zeroBaseline: options.zeroBaseline }, panelId, width)
-        ),
-      }
-    }),
+    panels: panels.map((panel, index) => ({
+      key: uniqueKey(panel.key ?? String(index)),
+      create: (panelId, width) => panelView(panel, sharedLegend.length > 0, panelId, width),
+    })),
   }
 }
 

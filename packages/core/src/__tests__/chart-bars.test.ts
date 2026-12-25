@@ -493,11 +493,8 @@ describe('577: several small charts with one scale', () => {
     expect(odesa.empty).toBe('No data to display')
   })
 
-  it('returns undefined domain and group empty message when all panels have no data', () => {
-    const panels = [{ label: 'A', series: [{ name: 'S', values: [null] }] }]
-    expect(sharedChartDomain(panels)).toBeUndefined()
-    const view = smallMultiplesView({ label: 'Empty group', categories: ['Q1'], panels }, 'multi-empty')
-    expect(view.empty).toBe('No data to display')
+  it('has no domain without values', () => {
+    expect(sharedChartDomain([{ series: [{ name: 'S', values: [null] }] }])).toBeUndefined()
   })
 })
 

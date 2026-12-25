@@ -273,6 +273,10 @@
     color: var(--um-foreground);
     font-size: var(--um-font-size-small);
     line-height: var(--um-line-height-small);
+    overflow-wrap: anywhere;
+
+    /* A surface set on the group reaches its panels. */
+    & .chart { --chart-surface: inherit; }
   }
   .chart-multiples-grid {
     display: grid;
