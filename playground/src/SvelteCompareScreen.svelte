@@ -63,9 +63,10 @@
     name="track"
     label={copy.trackLabel}
     bind:value={track}
+    defaultValue="web"
     options={copy.tracks}
   />
-  <Switch name="reminders" bind:checked={reminders}>{copy.remindersLabel}</Switch>
+  <Switch name="reminders" bind:checked={reminders} defaultChecked>{copy.remindersLabel}</Switch>
   <Checkbox name="terms" bind:checked={terms} required>{copy.termsLabel}</Checkbox>
   <div class="compare-screen__actions">
     <Button type="submit" color="primary">{copy.submitLabel}</Button>

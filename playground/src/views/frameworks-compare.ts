@@ -1,5 +1,6 @@
 import { copyTextToClipboard } from '../clipboard'
-import { COMPARE_SNIPPETS } from '../compare-screen-data'
+import { COMPARE_CODE } from '../compare-code'
+import { docsPageTitle } from '../docs-pages'
 import {
   FRAMEWORK_IDS,
   FRAMEWORK_LABELS,
@@ -15,6 +16,7 @@ import './frameworks-compare.css'
 
 type ScreenMounter = (container: HTMLElement, locale: Locale) => (() => void) | Promise<() => void>
 
+/** Each framework and its form load when the reader opens them. */
 const SCREEN_LOADERS: Record<FrameworkId, () => Promise<ScreenMounter>> = {
   web: async () => (await import('../compare-web')).mountCompareWeb,
   remix: async () => (await import('../remix-compare')).mountCompareRemix,
@@ -37,324 +39,300 @@ const SCREEN_LOADERS: Record<FrameworkId, () => Promise<ScreenMounter>> = {
 }
 
 const en = {
-  title: 'Same screen in 7 frameworks',
-  intro: 'One real interactive course-enrollment screen built with all seven umstack adapters. Try submitting, validating, and resetting in each framework and compare the code side by side.',
+  intro: 'The same course form, made with each umstack package. Fill it in, send it, reset it, and compare the code.',
   backHome: 'Back to catalog',
-  singleMode: 'Single framework',
-  compareMode: 'Compare two side by side',
-  tabsLabel: 'Choose framework',
+  viewLabel: 'How many frameworks to show',
+  singleMode: 'One framework',
+  compareMode: 'Two side by side',
+  tabsLabel: 'Framework',
   leftFramework: 'First framework',
   rightFramework: 'Second framework',
-  rtlToggle: 'RTL preview',
-  loading: 'Loading live {framework} screen…',
-  loadError: 'Could not load the {framework} screen.',
-  retry: 'Retry',
-  liveBadge: 'Live {framework} mount',
-  sourceHeading: 'Source code',
+  rtlToggle: 'Right-to-left layout',
+  loading: 'Loading the {framework} form…',
+  loadError: 'The {framework} form did not load.',
+  retry: 'Try again',
+  liveLabel: 'Working {framework} form',
+  codeHeading: 'Code',
+  codeLabel: '{framework} code',
+  codeNote: 'A shorter version of the form above. It leaves out the page layout, the translations, and the custom error texts.',
   installHeading: 'Install',
   copy: 'Copy',
+  copyLabel: 'Copy {framework} code',
   copied: 'Copied',
+  copyFailed: 'Could not copy',
 } as const
 
 const uk: Record<keyof typeof en, string> = {
-  title: 'Один екран у 7 фреймворках',
-  intro: 'Той самий інтерактивний екран запису на курс, зібраний на всіх семи адаптерах umstack. Перевірте валідацію, надсилання та скидання в кожному фреймворку й порівняйте код поруч.',
+  intro: 'Та сама форма запису на курс, створена з кожним пакетом umstack. Заповніть її, надішліть, скиньте й порівняйте код.',
   backHome: 'До каталогу',
+  viewLabel: 'Скільки фреймворків показати',
   singleMode: 'Один фреймворк',
-  compareMode: 'Порівняти два поруч',
-  tabsLabel: 'Виберіть фреймворк',
+  compareMode: 'Два поруч',
+  tabsLabel: 'Фреймворк',
   leftFramework: 'Перший фреймворк',
   rightFramework: 'Другий фреймворк',
-  rtlToggle: 'RTL-перегляд',
-  loading: 'Завантаження живого екрана {framework}…',
-  loadError: 'Не вдалося завантажити екран {framework}.',
-  retry: 'Повторити',
-  liveBadge: 'Живий монтаж: {framework}',
-  sourceHeading: 'Вихідний код',
+  rtlToggle: 'Напрямок справа наліво',
+  loading: 'Завантажуємо форму на {framework}…',
+  loadError: 'Не вдалося завантажити форму на {framework}.',
+  retry: 'Спробувати ще раз',
+  liveLabel: 'Робоча форма на {framework}',
+  codeHeading: 'Код',
+  codeLabel: 'Код на {framework}',
+  codeNote: 'Коротша версія форми вище. У ній немає розмітки сторінки, перекладів і власних текстів помилок.',
   installHeading: 'Встановлення',
   copy: 'Копіювати',
+  copyLabel: 'Копіювати код на {framework}',
   copied: 'Скопійовано',
+  copyFailed: 'Не вдалося скопіювати',
 }
 
-function msg(key: keyof typeof en, params: Record<string, string | number> = {}): string {
+function msg(key: keyof typeof en, params: Record<string, string> = {}): string {
   const dict = getLocale() === 'uk' ? uk : en
-  return dict[key].replace(/\{(\w+)\}/g, (token, name: string) =>
-    params[name] === undefined ? token : String(params[name]),
-  )
+  return dict[key].replace(/\{(\w+)\}/g, (token, name: string) => params[name] ?? token)
 }
 
-export function frameworksCompareLabel(): string {
-  return msg('title')
+interface FrameworkPane {
+  readonly element: HTMLElement
+  setDirection: (dir: 'ltr' | 'rtl') => void
+  dispose: () => void
+}
+
+function createFrameworkPane(fw: FrameworkId, dir: 'ltr' | 'rtl'): FrameworkPane {
+  const framework = FRAMEWORK_LABELS[fw]
+  const { language, code } = COMPARE_CODE[fw]
+  const mountHost = el('div', {
+    className: 'compare-pane__mount',
+    role: 'group',
+    'aria-label': msg('liveLabel', { framework }),
+    dir,
+  })
+  let disposed = false
+  let unmountScreen: (() => void) | undefined
+
+  async function loadScreen() {
+    clear(mountHost)
+    mountHost.append(el('p', { className: 'compare-pane__loading', role: 'status' }, msg('loading', { framework })))
+    try {
+      const mountScreen = await SCREEN_LOADERS[fw]()
+      if (disposed) return
+      clear(mountHost)
+      const unmount = await mountScreen(mountHost, getLocale())
+      if (disposed) unmount()
+      else unmountScreen = unmount
+    } catch {
+      if (disposed) return
+      clear(mountHost)
+      mountHost.append(
+        el(
+          'div',
+          { className: 'compare-pane__error', role: 'alert' },
+          el('p', null, msg('loadError', { framework })),
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'compare-pane__button',
+              onClick() {
+                void loadScreen()
+              },
+            },
+            msg('retry'),
+          ),
+        ),
+      )
+    }
+  }
+
+  const copyStatus = el('span', { className: 'compare-pane__copy-status', role: 'status' })
+  const element = el(
+    'section',
+    { className: 'compare-pane', 'data-framework': fw },
+    el('h2', { className: 'compare-pane__title' }, framework),
+    el('div', { className: 'compare-pane__live' }, mountHost),
+    el(
+      'div',
+      { className: 'compare-pane__install' },
+      el('h3', { className: 'compare-pane__label' }, msg('installHeading')),
+      el('code', { className: 'compare-pane__install-code' }, frameworkPackages[fw].installCommand),
+    ),
+    el('p', { className: 'compare-pane__note' }, msg('codeNote')),
+    el(
+      'div',
+      { className: 'compare-pane__code-card' },
+      el(
+        'div',
+        { className: 'compare-pane__code-head' },
+        el('h3', { className: 'compare-pane__label' }, `${msg('codeHeading')} · ${language}`),
+        copyStatus,
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'compare-pane__button',
+            'aria-label': msg('copyLabel', { framework }),
+            async onClick() {
+              const ok = await copyTextToClipboard(code)
+              copyStatus.textContent = msg(ok ? 'copied' : 'copyFailed')
+            },
+          },
+          msg('copy'),
+        ),
+      ),
+      el(
+        'pre',
+        { className: 'compare-pane__pre', dir: 'ltr', tabindex: '0', role: 'region', 'aria-label': msg('codeLabel', { framework }) },
+        el('code', null, code),
+      ),
+    ),
+  )
+
+  void loadScreen()
+  return {
+    element,
+    setDirection(next) {
+      mountHost.setAttribute('dir', next)
+    },
+    dispose() {
+      disposed = true
+      unmountScreen?.()
+      element.remove()
+    },
+  }
 }
 
 export function renderFrameworksCompare(container: HTMLElement): () => void {
   clear(container)
-  const locale = getLocale()
-  let disposed = false
+  const preferred = getPreferredFramework()
   let mode: 'single' | 'compare' = 'single'
-  let activeFramework: FrameworkId = getPreferredFramework()
-  let leftFramework: FrameworkId = activeFramework
-  let rightFramework: FrameworkId = activeFramework === 'react' ? 'vue' : 'react'
-  let isRtl = false
+  let dir: 'ltr' | 'rtl' = 'ltr'
+  const shown: [FrameworkId, FrameworkId] = [preferred, preferred === 'react' ? 'vue' : 'react']
+  const panes: [FrameworkPane?, FrameworkPane?] = []
 
-  const activeCleanups = new Set<() => void>()
-  let mountGeneration = 0
+  const slots = [el('div', { id: 'compare-pane-1' }), el('div', { id: 'compare-pane-2' })] as const
+  const stage = el('div', null, ...slots)
 
-  function cleanupMounts() {
-    mountGeneration++
-    for (const fn of activeCleanups) {
-      try {
-        fn()
-      } catch {
-        // Ignore teardown noise from unmounted third-party roots.
-      }
-    }
-    activeCleanups.clear()
+  function closePane(index: 0 | 1) {
+    panes[index]?.dispose()
+    panes[index] = undefined
   }
 
-  function createFrameworkPane(fw: FrameworkId, gen: number): HTMLElement {
-    const label = FRAMEWORK_LABELS[fw]
-    const pkg = frameworkPackages[fw]
-    const snippet = COMPARE_SNIPPETS[fw]
-    const mountHost = el('div', { className: 'compare-pane__mount', dir: isRtl ? 'rtl' : 'ltr' })
-    const statusBox = el('p', { className: 'compare-pane__loading', role: 'status' }, msg('loading', { framework: label }))
-    mountHost.append(statusBox)
+  function showPane(index: 0 | 1, fw: FrameworkId) {
+    closePane(index)
+    shown[index] = fw
+    const pane = createFrameworkPane(fw, dir)
+    panes[index] = pane
+    slots[index].append(pane.element)
+  }
 
-    const loadScreen = async () => {
-      clear(mountHost)
-      mountHost.append(el('p', { className: 'compare-pane__loading', role: 'status' }, msg('loading', { framework: label })))
-      try {
-        const mountFn = await SCREEN_LOADERS[fw]()
-        if (disposed || gen !== mountGeneration) return
-        clear(mountHost)
-        const teardown = await mountFn(mountHost, locale)
-        if (disposed || gen !== mountGeneration) {
-          teardown()
-          return
-        }
-        activeCleanups.add(teardown)
-      } catch {
-        if (disposed || gen !== mountGeneration) return
-        clear(mountHost)
-        mountHost.append(
-          el(
-            'div',
-            { className: 'compare-pane__error', role: 'alert' },
-            el('p', null, msg('loadError', { framework: label })),
-            el(
-              'button',
-              {
-                type: 'button',
-                className: 'compare-pane__retry',
-                onClick() {
-                  void loadScreen()
-                },
-              },
-              msg('retry'),
-            ),
-          ),
-        )
-      }
-    }
+  const tabList = el('div', { className: 'compare__tabs', role: 'tablist', 'aria-label': msg('tabsLabel') })
+  const tabs = FRAMEWORK_IDS.map((fw, index) => el(
+    'button',
+    {
+      type: 'button',
+      role: 'tab',
+      id: `compare-tab-${fw}`,
+      className: 'compare__tab',
+      'aria-controls': slots[0].id,
+      onClick() {
+        openTab(fw)
+      },
+      onKeyDown(event: KeyboardEvent) {
+        const next = nextTabIndex(index, FRAMEWORK_IDS.length, event.key, getComputedStyle(tabList).direction === 'rtl')
+        if (next === null) return
+        event.preventDefault()
+        openTab(FRAMEWORK_IDS[next]!)
+        tabs[next]!.focus()
+      },
+    },
+    FRAMEWORK_LABELS[fw],
+  ))
+  tabList.append(...tabs)
 
-    const copyBtn = el(
-      'button',
+  function openTab(fw: FrameworkId) {
+    if (fw === shown[0]) return
+    setPreferredFramework(fw)
+    showPane(0, fw)
+    showSelection()
+  }
+
+  const pickers = ([0, 1] as const).map(index => {
+    const select = el(
+      'select',
       {
-        type: 'button',
-        className: 'compare-pane__copy',
-        async onClick() {
-          const ok = await copyTextToClipboard(snippet.code)
-          if (ok && copyBtn.isConnected) copyBtn.textContent = msg('copied')
+        className: 'compare__select',
+        onChange() {
+          showPane(index, select.value as FrameworkId)
         },
       },
-      msg('copy'),
-    ) as HTMLButtonElement
+      ...FRAMEWORK_IDS.map(fw => el('option', { value: fw }, FRAMEWORK_LABELS[fw])),
+    ) as HTMLSelectElement
+    return select
+  })
+  const pickerBox = el(
+    'div',
+    { className: 'compare__pair-pickers' },
+    el('label', { className: 'compare__picker-label' }, msg('leftFramework'), pickers[0]!),
+    el('label', { className: 'compare__picker-label' }, msg('rightFramework'), pickers[1]!),
+  )
 
-    const pane = el(
-      'section',
-      { className: 'compare-pane', 'data-framework': fw },
-      el(
-        'header',
-        { className: 'compare-pane__header' },
-        el('h2', { className: 'compare-pane__title' }, label),
-        el('span', { className: 'compare-pane__badge' }, msg('liveBadge', { framework: label })),
-      ),
-      el('div', { className: 'compare-pane__live' }, mountHost),
-      el(
-        'div',
-        { className: 'compare-pane__install' },
-        el('span', { className: 'compare-pane__install-label' }, msg('installHeading')),
-        el('code', { className: 'compare-pane__install-code' }, pkg.installCommand),
-      ),
-      el(
-        'div',
-        { className: 'compare-pane__code-card' },
-        el(
-          'div',
-          { className: 'compare-pane__code-head' },
-          el('span', null, `${msg('sourceHeading')} · ${snippet.language}`),
-          copyBtn,
-        ),
-        el('pre', { className: 'compare-pane__pre', tabindex: '0' }, el('code', null, snippet.code)),
-      ),
-    )
+  const modeButton = (value: typeof mode, label: string) => el(
+    'button',
+    {
+      type: 'button',
+      className: 'compare__mode-btn',
+      onClick() {
+        if (mode === value) return
+        mode = value
+        if (mode === 'compare') showPane(1, shown[1])
+        else closePane(1)
+        showSelection()
+      },
+    },
+    label,
+  )
+  const singleButton = modeButton('single', msg('singleMode'))
+  const compareButton = modeButton('compare', msg('compareMode'))
 
-    void loadScreen()
-    return pane
+  /** Marks what is open. The controls stay in the page, so the keyboard focus stays on them. */
+  function showSelection() {
+    const single = mode === 'single'
+    singleButton.setAttribute('aria-pressed', String(single))
+    compareButton.setAttribute('aria-pressed', String(!single))
+    tabList.hidden = !single
+    pickerBox.hidden = single
+    stage.className = single ? 'compare__stage' : 'compare__stage compare__stage--split'
+    slots[1].hidden = single
+    FRAMEWORK_IDS.forEach((fw, index) => {
+      const selected = fw === shown[0]
+      tabs[index]!.setAttribute('aria-selected', String(selected))
+      tabs[index]!.setAttribute('tabindex', selected ? '0' : '-1')
+    })
+    pickers.forEach((select, index) => {
+      select.value = shown[index]!
+    })
+    if (single) {
+      slots[0].setAttribute('role', 'tabpanel')
+      slots[0].setAttribute('aria-labelledby', `compare-tab-${shown[0]}`)
+    } else {
+      slots[0].removeAttribute('role')
+      slots[0].removeAttribute('aria-labelledby')
+    }
   }
 
-  const singleBtn = el(
-    'button',
-    {
-      type: 'button',
-      className: 'compare__mode-btn is-active',
-      'aria-pressed': 'true',
-      onClick() {
-        mode = 'single'
-        renderWorkspace()
-      },
-    },
-    msg('singleMode'),
-  ) as HTMLButtonElement
-
-  const compareBtn = el(
+  const rtlButton = el(
     'button',
     {
       type: 'button',
       className: 'compare__mode-btn',
       'aria-pressed': 'false',
       onClick() {
-        mode = 'compare'
-        renderWorkspace()
-      },
-    },
-    msg('compareMode'),
-  ) as HTMLButtonElement
-
-  const rtlBtn = el(
-    'button',
-    {
-      type: 'button',
-      className: 'compare__mode-btn',
-      'aria-pressed': 'false',
-      onClick() {
-        isRtl = !isRtl
-        rtlBtn.setAttribute('aria-pressed', String(isRtl))
-        rtlBtn.classList.toggle('is-active', isRtl)
-        for (const host of stageBox.querySelectorAll<HTMLElement>('.compare-pane__mount')) {
-          host.dir = isRtl ? 'rtl' : 'ltr'
-        }
+        dir = dir === 'rtl' ? 'ltr' : 'rtl'
+        rtlButton.setAttribute('aria-pressed', String(dir === 'rtl'))
+        for (const pane of panes) pane?.setDirection(dir)
       },
     },
     msg('rtlToggle'),
-  ) as HTMLButtonElement
-
-  const selectorBox = el('div', { className: 'compare__selector' })
-  const stageBox = el('div', { className: 'compare__stage' })
-
-  function renderWorkspace() {
-    cleanupMounts()
-    const gen = mountGeneration
-    clear(selectorBox)
-    clear(stageBox)
-
-    singleBtn.classList.toggle('is-active', mode === 'single')
-    singleBtn.setAttribute('aria-pressed', String(mode === 'single'))
-    compareBtn.classList.toggle('is-active', mode === 'compare')
-    compareBtn.setAttribute('aria-pressed', String(mode === 'compare'))
-
-    if (mode === 'single') {
-      const tabList = el('div', { className: 'compare__tabs', role: 'tablist', 'aria-label': msg('tabsLabel') })
-      const tabButtons = new Map<FrameworkId, HTMLButtonElement>()
-
-      const selectFw = (next: FrameworkId, focusTab = false) => {
-        activeFramework = next
-        leftFramework = next
-        setPreferredFramework(next)
-        for (const [fw, btn] of tabButtons) {
-          const selected = fw === next
-          btn.setAttribute('aria-selected', String(selected))
-          btn.setAttribute('tabindex', selected ? '0' : '-1')
-        }
-        if (focusTab) tabButtons.get(next)?.focus()
-        cleanupMounts()
-        clear(stageBox)
-        stageBox.className = 'compare__stage compare__stage--single'
-        stageBox.append(createFrameworkPane(next, mountGeneration))
-      }
-
-      FRAMEWORK_IDS.forEach((fw, index) => {
-        const selected = fw === activeFramework
-        const tab = el(
-          'button',
-          {
-            type: 'button',
-            role: 'tab',
-            className: 'compare__tab',
-            'aria-selected': String(selected),
-            tabindex: selected ? '0' : '-1',
-            onClick() {
-              selectFw(fw)
-            },
-            onKeyDown(event: KeyboardEvent) {
-              const isRtlTabs = typeof getComputedStyle === 'function' && getComputedStyle(tabList).direction === 'rtl'
-              const nextIdx = nextTabIndex(index, FRAMEWORK_IDS.length, event.key, isRtlTabs)
-              if (nextIdx === null) return
-              event.preventDefault()
-              const target = FRAMEWORK_IDS[nextIdx]
-              if (target) selectFw(target, true)
-            },
-          },
-          FRAMEWORK_LABELS[fw],
-        ) as HTMLButtonElement
-        tabButtons.set(fw, tab)
-        tabList.append(tab)
-      })
-
-      selectorBox.append(tabList)
-      stageBox.className = 'compare__stage compare__stage--single'
-      stageBox.append(createFrameworkPane(activeFramework, gen))
-      return
-    }
-
-    // Side-by-side comparison mode
-    const makeSelect = (id: string, current: FrameworkId, onPick: (fw: FrameworkId) => void) => {
-      const sel = el(
-        'select',
-        {
-          id,
-          className: 'compare__select',
-          onChange() {
-            onPick(sel.value as FrameworkId)
-          },
-        },
-        ...FRAMEWORK_IDS.map(fw => el('option', { value: fw }, FRAMEWORK_LABELS[fw])),
-      ) as HTMLSelectElement
-      sel.value = current
-      return sel
-    }
-
-    const leftSel = makeSelect('compare-fw-left', leftFramework, (fw) => {
-      leftFramework = fw
-      renderWorkspace()
-    })
-    const rightSel = makeSelect('compare-fw-right', rightFramework, (fw) => {
-      rightFramework = fw
-      renderWorkspace()
-    })
-
-    selectorBox.append(
-      el(
-        'div',
-        { className: 'compare__pair-pickers' },
-        el('label', { className: 'compare__picker-label', for: leftSel.id }, msg('leftFramework'), leftSel),
-        el('label', { className: 'compare__picker-label', for: rightSel.id }, msg('rightFramework'), rightSel),
-      ),
-    )
-
-    stageBox.className = 'compare__stage compare__stage--split'
-    stageBox.append(createFrameworkPane(leftFramework, gen), createFrameworkPane(rightFramework, gen))
-  }
+  )
 
   container.append(
     el(
@@ -364,24 +342,25 @@ export function renderFrameworksCompare(container: HTMLElement): () => void {
         'header',
         { className: 'compare__header' },
         el('a', { className: 'getting-started-link', href: '#' }, `← ${msg('backHome')}`),
-        el('h1', { className: 'compare__title' }, msg('title')),
+        el('h1', { className: 'compare__title' }, docsPageTitle('frameworks-compare')),
         el('p', { className: 'compare__intro' }, msg('intro')),
       ),
       el(
         'div',
         { className: 'compare__toolbar' },
-        el('div', { className: 'compare__modes', role: 'group' }, singleBtn, compareBtn),
-        rtlBtn,
+        el('div', { className: 'compare__modes', role: 'group', 'aria-label': msg('viewLabel') }, singleButton, compareButton),
+        rtlButton,
       ),
-      selectorBox,
-      stageBox,
+      el('div', { className: 'compare__selector' }, tabList, pickerBox),
+      stage,
     ),
   )
 
-  renderWorkspace()
+  showPane(0, shown[0])
+  showSelection()
 
   return () => {
-    disposed = true
-    cleanupMounts()
+    closePane(0)
+    closePane(1)
   }
 }

@@ -71,6 +71,8 @@ export function mountCompareVue(container: HTMLElement, locale: Locale): () => v
             name: 'track',
             label: copy.trackLabel,
             value: track.value,
+            // Reset returns the field to its default value.
+            defaultValue: 'web',
             options: copy.tracks,
             'onUpdate:value': (next: string | undefined) => {
               track.value = next ?? 'web'

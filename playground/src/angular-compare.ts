@@ -70,6 +70,7 @@ export async function mountCompareAngular(container: HTMLElement, locale: Locale
     name: 'track',
     label: copy.trackLabel,
     value: track,
+    defaultValue: 'web',
     options: copy.tracks,
   })
   select.ref.instance.selectionChange.subscribe((detail) => {
@@ -78,7 +79,7 @@ export async function mountCompareAngular(container: HTMLElement, locale: Locale
 
   const reminderSwitch = make(
     UmSwitch,
-    { name: 'reminders', checked: reminders },
+    { name: 'reminders', checked: reminders, defaultChecked: true },
     [[], [], [], [document.createTextNode(copy.remindersLabel)]],
   )
   reminderSwitch.ref.instance.checked.subscribe((next) => {
