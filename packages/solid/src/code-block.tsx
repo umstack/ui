@@ -1,8 +1,8 @@
-import { createEffect, omit, onSettled, untrack } from 'solid-js'
+import { omit } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { CodeBlockController, codeBlockView } from '@umstack/core'
+import { CodeBlockController } from '@umstack/core'
 import type { CodeBlockOptions } from '@umstack/core'
-import { firstContent } from './view-content.js'
+import { useView } from './use-view.js'
 import '@umstack/core/css/code-block'
 
 export type { CodeBlockLabels } from '@umstack/core'
@@ -14,28 +14,21 @@ export interface CodeBlockProps extends CodeBlockOptions, Omit<JSX.HTMLAttribute
 export function CodeBlock(props: CodeBlockProps) {
   const rest = omit(props, 'code', 'language', 'title', 'label', 'showLineNumbers', 'startLine', 'markedLines',
     'wrapLines', 'hideCopyButton', 'onCopy', 'labels', 'class', 'ref')
-  let root!: HTMLElement
-  let controller: CodeBlockController | undefined
-  const first = untrack(() => firstContent(() => codeBlockView(props)))
-  onSettled(() => {
-    const current = controller = new CodeBlockController(root, () => props)
-    untrack(() => current.connect())
-    return () => current.disconnect()
-  })
-  createEffect(
+  const view = useView(
+    props,
     () => [props.code, props.language, props.title, props.label, props.showLineNumbers, props.startLine, props.markedLines, props.wrapLines, props.hideCopyButton, props.labels],
-    () => { untrack(() => controller?.sync()) },
+    CodeBlockController,
   )
 
   return (
     <section
       aria-label={props.label}
       {...rest}
-      {...first.attributes}
-      ref={node => { root = node; untrack(() => props.ref?.(node)) }}
+      {...view.attributes}
+      ref={view.ref}
       class={['code-block', props.class]}
     >
-      {first.children()}
+      {view.children()}
     </section>
   )
 }

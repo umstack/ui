@@ -1,8 +1,9 @@
 import '@umstack/core/css/agenda-list'
-import { createEffect, omit, onSettled, untrack } from 'solid-js'
+import { omit } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { AgendaListController } from '@umstack/core'
 import type { AgendaListOptions } from '@umstack/core'
+import { useView } from './use-view.js'
 
 export type {
   AgendaListLabels,
@@ -23,31 +24,20 @@ export function AgendaList(props: AgendaListProps) {
     'events', 'startDate', 'endDate', 'showEmptyDays', 'today', 'locale', 'timeZone',
     'headingLevel', 'label', 'readOnly', 'onSelectEvent', 'onEventMove', 'labels', 'class', 'ref',
   )
-  // The controller fills the element and takes over what the server sent.
-  const html = untrack(() => AgendaListController.html(props))
-  let root!: HTMLElement
-  let controller: AgendaListController | undefined
-
-  onSettled(() => {
-    const current = controller = new AgendaListController(root, () => props)
-    untrack(() => current.connect())
-    return () => current.disconnect()
-  })
-  createEffect(
-    () => [
-      props.events, props.startDate, props.endDate, props.showEmptyDays, props.today,
-      props.locale, props.timeZone, props.headingLevel, props.label, props.readOnly, props.labels,
-    ],
-    () => { untrack(() => controller?.sync()) },
-  )
+  const view = useView(props, () => [
+    props.events, props.startDate, props.endDate, props.showEmptyDays, props.today,
+    props.locale, props.timeZone, props.headingLevel, props.label, props.readOnly, props.labels,
+  ], AgendaListController)
 
   return (
     <section
       aria-label={props['aria-label'] ?? props.label}
       {...rest}
-      ref={node => { root = node; untrack(() => props.ref?.(node)) }}
-      innerHTML={html}
+      {...view.attributes}
+      ref={view.ref}
       class={['agenda-list', props.class]}
-    />
+    >
+      {view.children()}
+    </section>
   )
 }

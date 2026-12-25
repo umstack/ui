@@ -1,9 +1,10 @@
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/gantt-chart'
-import { createEffect, omit, onSettled, untrack } from 'solid-js'
+import { omit } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { GanttChartController } from '@umstack/core'
 import type { GanttChartOptions } from '@umstack/core'
+import { useView } from './use-view.js'
 
 export { updateGanttTask } from '@umstack/core'
 export type {
@@ -27,28 +28,21 @@ export function GanttChart(props: GanttChartProps) {
     'tasks', 'links', 'scale', 'defaultScale', 'onScaleChange', 'today',
     'locale', 'firstDayOfWeek', 'label', 'readOnly', 'onSelectTask', 'onTaskChange', 'labels', 'class', 'ref',
   )
-  // The controller fills the element and takes over what the server sent.
-  const html = untrack(() => GanttChartController.html(props))
-  let root!: HTMLElement
-  let controller: GanttChartController | undefined
-
-  onSettled(() => {
-    const current = controller = new GanttChartController(root, () => props)
-    untrack(() => current.connect())
-    return () => current.disconnect()
-  })
-  createEffect(
+  const view = useView(
+    props,
     () => [props.tasks, props.links, props.scale, props.today, props.locale, props.firstDayOfWeek, props.label, props.readOnly, props.labels],
-    () => { untrack(() => controller?.sync()) },
+    GanttChartController,
   )
 
   return (
     <section
       aria-label={props['aria-label'] ?? props.label}
       {...rest}
-      ref={node => { root = node; untrack(() => props.ref?.(node)) }}
-      innerHTML={html}
+      {...view.attributes}
+      ref={view.ref}
       class={['gantt-chart', props.class]}
-    />
+    >
+      {view.children()}
+    </section>
   )
 }
