@@ -186,3 +186,5 @@ export type {
 } from '@umstack/core'
 export { UmProductTour, UmFeatureHint } from './elements/um-product-tour.js'
 export type { ProductTourOptions, FeatureHintOptions, TourStep, TourTarget, TourEndDetails, TourEndReason } from '@umstack/core'
+export { UmNaturalDateInput } from './elements/um-natural-date-input.js'
+export type { NaturalDateInputLabels } from './elements/um-natural-date-input.js'

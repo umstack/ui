@@ -319,3 +319,13 @@ export type { AmountInWordsCurrency, AmountInWordsLocale, AmountInWordsOptions }
 export { transliterateUkrainian } from './transliterate.js'
 export { pseudolocalize, pseudolocalizeMessages } from './pseudo-locale.js'
 export type { PseudoLocaleOptions } from './pseudo-locale.js'
+export { formatNaturalDate, parseNaturalDate } from './natural-date.js'
+export type { NaturalDateKind, NaturalDateMatch, ParseNaturalDateOptions } from './natural-date.js'
+export { connectNaturalDateInput, NaturalDateInputState, syncNaturalDateInput } from './natural-date-input.js'
+export type {
+  NaturalDateInputBinding,
+  NaturalDateInputLabels,
+  NaturalDateInputOptions,
+  NaturalDateInputView,
+  NaturalDatePendingView,
+} from './natural-date-input.js'

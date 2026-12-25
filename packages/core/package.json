@@ -123,6 +123,7 @@
     "./css/kanban": "./dist/kanban.css",
     "./css/chat-message": "./dist/chat-message.css",
     "./css/file-viewer": "./dist/file-viewer.css",
+    "./css/natural-date-input": "./dist/natural-date-input.css",
     "./search-text": {
       "types": "./dist/search-text.d.ts",
       "import": "./dist/search-text.js"
@@ -146,6 +147,10 @@
     "./pseudo-locale": {
       "types": "./dist/pseudo-locale.d.ts",
       "import": "./dist/pseudo-locale.js"
+    },
+    "./natural-date": {
+      "types": "./dist/natural-date.d.ts",
+      "import": "./dist/natural-date.js"
     }
   },
   "sideEffects": [

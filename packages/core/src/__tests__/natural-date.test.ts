@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+import { formatNaturalDate, parseNaturalDate } from '../natural-date.js'
+
+const ref = '2026-12-25'
+
+describe('parseNaturalDate', () => {
+  it('understands Ukrainian and English relative day words', () => {
+    expect(parseNaturalDate('завтра', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2026-12-26')
+    expect(parseNaturalDate('вчора', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2026-12-24')
+    expect(parseNaturalDate('учора', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2026-12-24')
+    expect(parseNaturalDate('сьогодні', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2026-12-25')
+    expect(parseNaturalDate('післязавтра', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2026-12-27')
+    expect(parseNaturalDate('позавчора', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2026-12-23')
+    expect(parseNaturalDate('tomorrow', { referenceDate: ref, locale: 'en' })?.iso).toBe('2026-12-26')
+    expect(parseNaturalDate('yesterday', { referenceDate: ref, locale: 'en' })?.iso).toBe('2026-12-24')
+    expect(parseNaturalDate('today', { referenceDate: ref, locale: 'en' })?.iso).toBe('2026-12-25')
+  })
+
+  it('handles year boundaries, month ends, and leap years accurately', () => {
+    expect(parseNaturalDate('завтра', { referenceDate: '2026-12-31', locale: 'uk' })?.iso).toBe('2027-01-01')
+    expect(parseNaturalDate('вчора', { referenceDate: '2026-01-01', locale: 'uk' })?.iso).toBe('2025-12-31')
+    expect(parseNaturalDate('через місяць', { referenceDate: '2026-01-31', locale: 'uk' })?.iso).toBe('2026-02-28')
+    expect(parseNaturalDate('in 1 month', { referenceDate: '2024-01-31', locale: 'en' })?.iso).toBe('2024-02-29')
+    expect(parseNaturalDate('29 лютого 2024', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2024-02-29')
+    expect(parseNaturalDate('29 лютого 2025', { referenceDate: ref, locale: 'uk' })).toBeUndefined()
+    expect(parseNaturalDate('31 лютого', { referenceDate: ref, locale: 'uk' })).toBeUndefined()
+    expect(parseNaturalDate('31 April 2026', { referenceDate: ref, locale: 'en' })).toBeUndefined()
+  })
+
+  it('understands named Ukrainian and English months with or without year and preferFuture', () => {
+    expect(parseNaturalDate('15 січня', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2026-01-15')
+    expect(parseNaturalDate('15 січня', { referenceDate: ref, locale: 'uk', preferFuture: true })?.iso).toBe('2027-01-15')
+    expect(parseNaturalDate('15 січня 2028 р.', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2028-01-15')
+    expect(parseNaturalDate('15 Jan', { referenceDate: ref, locale: 'en' })?.iso).toBe('2026-01-15')
+    expect(parseNaturalDate('January 15, 2027', { referenceDate: ref, locale: 'en' })?.iso).toBe('2027-01-15')
+    expect(parseNaturalDate('15th March', { referenceDate: ref, locale: 'en' })?.iso).toBe('2026-03-15')
+  })
+
+  it('understands relative offsets, weekdays with apostrophe variants, and numeric formats', () => {
+    expect(parseNaturalDate('через 3 дні', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2026-12-28')
+    expect(parseNaturalDate('2 дні тому', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2026-12-23')
+    expect(parseNaturalDate('in 2 weeks', { referenceDate: ref, locale: 'en' })?.iso).toBe('2027-01-08')
+    expect(parseNaturalDate('a week ago', { referenceDate: ref, locale: 'en' })?.iso).toBe('2026-12-18')
+
+    // 2026-12-25 is a Friday.
+    expect(parseNaturalDate('понеділок', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2026-12-28')
+    expect(parseNaturalDate("п'ятниця", { referenceDate: ref, locale: 'uk' })?.iso).toBe('2027-01-01')
+    expect(parseNaturalDate('п’ятниця', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2027-01-01')
+    expect(parseNaturalDate('пʼятниця', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2027-01-01')
+    expect(parseNaturalDate('last monday', { referenceDate: ref, locale: 'en' })?.iso).toBe('2026-12-21')
+
+    expect(parseNaturalDate('2026-05-09', { referenceDate: ref })?.iso).toBe('2026-05-09')
+    expect(parseNaturalDate('09.05.2026', { referenceDate: ref, locale: 'uk' })?.iso).toBe('2026-05-09')
+    expect(parseNaturalDate('05/09/2026', { referenceDate: ref, locale: 'en-US' })?.iso).toBe('2026-05-09')
+    expect(parseNaturalDate('09/05/2026', { referenceDate: ref, locale: 'en-GB' })?.iso).toBe('2026-05-09')
+  })
+
+  it('rejects empty and unrecognizable strings and formats dates without timezone shift', () => {
+    expect(parseNaturalDate('', { referenceDate: ref })).toBeUndefined()
+    expect(parseNaturalDate('   ', { referenceDate: ref })).toBeUndefined()
+    expect(parseNaturalDate('someday soon', { referenceDate: ref })).toBeUndefined()
+    expect(parseNaturalDate('2026-02-30', { referenceDate: ref })).toBeUndefined()
+
+    const formatted = formatNaturalDate('2026-01-15', 'en-US')
+    expect(formatted).toContain('2026')
+    expect(formatted).toContain('15')
+  })
+})
