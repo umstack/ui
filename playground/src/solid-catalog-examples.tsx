@@ -10,6 +10,11 @@ import { ChatMessage, ChatMessageList } from '@umstack/solid/chat-message'
 import { CopyButton } from '@umstack/solid/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/solid/diff-viewer'
 import { FileViewer } from '@umstack/solid/file-viewer'
+import { TextEditor } from '@umstack/solid/text-editor'
+import { MarkdownEditor } from '@umstack/solid/markdown-editor'
+import { CodeField } from '@umstack/solid/code-field'
+import { FormWizard } from '@umstack/solid/form-wizard'
+import { codeFieldExample, formWizardExample, markdownEditorExample, textEditorExample } from './wizard-and-editors-example-data'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -1042,6 +1047,58 @@ function HooksDemo() {
   )
 }
 
+function TextEditorDemo() {
+  const ex = textEditorExample()
+  const [value, setValue] = createSignal(ex.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
+      <TextEditor label={`Solid: ${ex.label}`} name="solid-body" value={value()} labels={ex.labels} onValueChange={v => setValue(v)} />
+      <output>HTML length: {value().length}</output>
+    </div>
+  )
+}
+
+function MarkdownEditorDemo() {
+  const ex = markdownEditorExample()
+  const [value, setValue] = createSignal(ex.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
+      <MarkdownEditor label={`Solid: ${ex.label}`} name="solid-md" value={value()} labels={ex.labels} onValueChange={v => setValue(v)} />
+      <output>Characters: {value().length}</output>
+    </div>
+  )
+}
+
+function CodeFieldDemo() {
+  const ex = codeFieldExample()
+  const [value, setValue] = createSignal(ex.invalidJson)
+  return (
+    <CodeField label={`Solid: ${ex.label}`} name="solid-code" language="json" rows={5} value={value()} diagnostics={ex.validateJson(value())} labels={ex.labels} onValueChange={v => setValue(v)} />
+  )
+}
+
+function FormWizardDemo() {
+  const ex = formWizardExample()
+  const [done, setDone] = createSignal('')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
+      <FormWizard label={`Solid: ${ex.label}`} steps={ex.steps} labels={ex.labels} validateStep={ex.validateStep} draftKey="playground-solid-wizard" onComplete={v => setDone(JSON.stringify(v))}>
+        <div data-wizard-step="student" style={{ display: 'grid', gap: '0.5rem' }}>
+          <label>{ex.fields.fullName} <input name="fullName" required /></label>
+          <label>{ex.fields.email} <input name="email" type="email" required /></label>
+        </div>
+        <div data-wizard-step="course" style={{ display: 'grid', gap: '0.5rem' }}>
+          <label>{ex.fields.group} <input name="group" required /></label>
+        </div>
+        <div data-wizard-step="notes" style={{ display: 'grid', gap: '0.5rem' }}>
+          <label>{ex.fields.notes} <textarea name="notes" rows={3} /></label>
+        </div>
+      </FormWizard>
+      <Show when={done()}><output>{done()}</output></Show>
+    </div>
+  )
+}
+
 function Example(props: { kind: CatalogKind }) {
   return (
     <Switch>
@@ -1082,6 +1139,10 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
+      <Match when={props.kind === 'text-editor'}><TextEditorDemo /></Match>
+      <Match when={props.kind === 'markdown-editor'}><MarkdownEditorDemo /></Match>
+      <Match when={props.kind === 'code-field'}><CodeFieldDemo /></Match>
+      <Match when={props.kind === 'form-wizard'}><FormWizardDemo /></Match>
     </Switch>
   )
 }

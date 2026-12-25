@@ -6,6 +6,11 @@
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
   import { DiffViewer, type DiffViewerView } from '@umstack/svelte/diff-viewer'
   import { FileViewer } from '@umstack/svelte/file-viewer'
+  import { TextEditor } from '@umstack/svelte/text-editor'
+  import { MarkdownEditor } from '@umstack/svelte/markdown-editor'
+  import { CodeField } from '@umstack/svelte/code-field'
+  import { FormWizard } from '@umstack/svelte/form-wizard'
+  import { codeFieldExample, formWizardExample, markdownEditorExample, textEditorExample } from './wizard-and-editors-example-data'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeSelect } from '@umstack/svelte/tree-select'
@@ -171,6 +176,15 @@
   const announcer = useAnnouncer()
   const isWide = useMediaQuery('(min-width: 48rem)')
   const reducedMotion = useReducedMotion()
+
+  const teEx = textEditorExample()
+  let teValue = $state(teEx.defaultValue)
+  const mdEx = markdownEditorExample()
+  let mdValue = $state(mdEx.defaultValue)
+  const cfEx = codeFieldExample()
+  let cfValue = $state(cfEx.invalidJson)
+  const fwEx = formWizardExample()
+  let fwDone = $state('')
 
   function selectSection(name: string) {
     return (event: MouseEvent) => {
@@ -832,5 +846,33 @@
       Viewport &gt;= 48rem: {$isWide ? 'yes' : 'no'} · Motion: {$reducedMotion ? 'reduced' : 'standard'}
     </div>
     <output aria-live="polite">{hookStatus}</output>
+  </div>
+{:else if kind === 'text-editor'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%">
+    <TextEditor label={`Svelte: ${teEx.label}`} name="svelte-body" value={teValue} labels={teEx.labels} onValueChange={(v) => { teValue = v }} />
+    <output>HTML length: {teValue.length}</output>
+  </div>
+{:else if kind === 'markdown-editor'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%">
+    <MarkdownEditor label={`Svelte: ${mdEx.label}`} name="svelte-md" value={mdValue} labels={mdEx.labels} onValueChange={(v) => { mdValue = v }} />
+    <output>Characters: {mdValue.length}</output>
+  </div>
+{:else if kind === 'code-field'}
+  <CodeField label={`Svelte: ${cfEx.label}`} name="svelte-code" language="json" rows={5} value={cfValue} diagnostics={cfEx.validateJson(cfValue)} labels={cfEx.labels} onValueChange={(v) => { cfValue = v }} />
+{:else if kind === 'form-wizard'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%">
+    <FormWizard label={`Svelte: ${fwEx.label}`} steps={fwEx.steps} labels={fwEx.labels} validateStep={fwEx.validateStep} draftKey="playground-svelte-wizard" onComplete={(v) => { fwDone = JSON.stringify(v) }}>
+      <div data-wizard-step="student" style="display:grid;gap:0.5rem">
+        <label>{fwEx.fields.fullName} <input name="fullName" required /></label>
+        <label>{fwEx.fields.email} <input name="email" type="email" required /></label>
+      </div>
+      <div data-wizard-step="course" style="display:grid;gap:0.5rem">
+        <label>{fwEx.fields.group} <input name="group" required /></label>
+      </div>
+      <div data-wizard-step="notes" style="display:grid;gap:0.5rem">
+        <label>{fwEx.fields.notes} <textarea name="notes" rows={3}></textarea></label>
+      </div>
+    </FormWizard>
+    {#if fwDone}<output>{fwDone}</output>{/if}
   </div>
 {/if}

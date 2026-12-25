@@ -10,6 +10,11 @@ import { ChatMessage, ChatMessageList } from '@umstack/react/chat-message'
 import { CopyButton } from '@umstack/react/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/react/diff-viewer'
 import { FileViewer } from '@umstack/react/file-viewer'
+import { TextEditor } from '@umstack/react/text-editor'
+import { MarkdownEditor } from '@umstack/react/markdown-editor'
+import { CodeField } from '@umstack/react/code-field'
+import { FormWizard } from '@umstack/react/form-wizard'
+import { codeFieldExample, formWizardExample, markdownEditorExample, textEditorExample } from './wizard-and-editors-example-data'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -1053,6 +1058,58 @@ function HooksDemo() {
   )
 }
 
+function TextEditorDemo() {
+  const ex = textEditorExample()
+  const [value, setValue] = useState(ex.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <TextEditor label={`React: ${ex.label}`} name="react-body" value={value} labels={ex.labels} onValueChange={setValue} />
+      <output>HTML length: {value.length}</output>
+    </div>
+  )
+}
+
+function MarkdownEditorDemo() {
+  const ex = markdownEditorExample()
+  const [value, setValue] = useState(ex.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <MarkdownEditor label={`React: ${ex.label}`} name="react-md" value={value} labels={ex.labels} onValueChange={setValue} />
+      <output>Characters: {value.length}</output>
+    </div>
+  )
+}
+
+function CodeFieldDemo() {
+  const ex = codeFieldExample()
+  const [value, setValue] = useState(ex.invalidJson)
+  return (
+    <CodeField label={`React: ${ex.label}`} name="react-code" language="json" rows={5} value={value} diagnostics={ex.validateJson(value)} labels={ex.labels} onValueChange={setValue} />
+  )
+}
+
+function FormWizardDemo() {
+  const ex = formWizardExample()
+  const [done, setDone] = useState('')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <FormWizard label={`React: ${ex.label}`} steps={ex.steps} labels={ex.labels} validateStep={ex.validateStep} draftKey="playground-react-wizard" onComplete={v => setDone(JSON.stringify(v))}>
+        <div data-wizard-step="student" style={{ display: 'grid', gap: '0.5rem' }}>
+          <label>{ex.fields.fullName} <input name="fullName" required /></label>
+          <label>{ex.fields.email} <input name="email" type="email" required /></label>
+        </div>
+        <div data-wizard-step="course" style={{ display: 'grid', gap: '0.5rem' }}>
+          <label>{ex.fields.group} <input name="group" required /></label>
+        </div>
+        <div data-wizard-step="notes" style={{ display: 'grid', gap: '0.5rem' }}>
+          <label>{ex.fields.notes} <textarea name="notes" rows={3} /></label>
+        </div>
+      </FormWizard>
+      {done && <output>{done}</output>}
+    </div>
+  )
+}
+
 function Example({ kind }: { kind: CatalogKind }) {
   switch (kind) {
     case 'stack': return <StackDemo />
@@ -1092,6 +1149,10 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
+    case 'text-editor': return <TextEditorDemo />
+    case 'markdown-editor': return <MarkdownEditorDemo />
+    case 'code-field': return <CodeFieldDemo />
+    case 'form-wizard': return <FormWizardDemo />
   }
 }
 

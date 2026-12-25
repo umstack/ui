@@ -181,4 +181,36 @@ export const examples = [
   <button type="reset">Reset</button>
 </Form>`,
   },
+  {
+    components: ['text-editor'],
+    notes: 'Give the editor a visible label and form name. Pasted HTML is sanitized against an allowlist and unsafe URLs are rejected. Shortcuts use physical key codes so Ukrainian keyboard layouts work identically, and IME composition events are preserved without clobbering input.',
+    markup: '<TextEditor label="Course announcement" name="announcement" placeholder="Write an update" required></TextEditor>',
+  },
+  {
+    components: ['markdown-editor'],
+    notes: 'Provide a visible label and form name so the native textarea submits raw Markdown. Raw HTML in the input is always escaped in preview, and links are validated against safe URL schemes.',
+    markup: '<MarkdownEditor label="Course syllabus" name="syllabus" defaultMode="split" required></MarkdownEditor>',
+    variants: {
+      web: '<MarkdownEditor label="Course syllabus" name="syllabus" default-mode="split" required></MarkdownEditor>',
+    },
+  },
+  {
+    components: ['code-field'],
+    notes: 'Pass line/column diagnostics to highlight lines in the gutter and render a jump-to-error list operable by click and F8. Tab stays non-trapping by default; when indentWithTab is enabled, Escape exits tab capture.',
+    markup: '<CodeField label="Course JSON" name="config" language="json" rows={6} required></CodeField>',
+  },
+  {
+    components: ['form-wizard'],
+    notes: 'Match each step ID in steps to a child panel carrying data-wizard-step="<id>". Native HTML5 validation runs alongside validateStep and external stepErrors, and draftKey enables automatic draft persistence with restore/discard recovery.',
+    markup: `<FormWizard label="Registration" steps={[{ id: 'account', title: 'Account' }, { id: 'details', title: 'Details' }]} draftKey="reg">
+  <div data-wizard-step="account"><label>Full name <input name="fullName" required /></label></div>
+  <div data-wizard-step="details"><label>City <input name="city" required /></label></div>
+</FormWizard>`,
+    variants: {
+      web: `<FormWizard label="Registration" draft-key="reg">
+  <div data-wizard-step="account"><label>Full name <input name="fullName" required /></label></div>
+  <div data-wizard-step="details"><label>City <input name="city" required /></label></div>
+</FormWizard>`,
+    },
+  },
 ]

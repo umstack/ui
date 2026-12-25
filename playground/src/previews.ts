@@ -70,6 +70,7 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
+import { codeFieldPreview, formWizardPreview, markdownEditorPreview, textEditorPreview } from './wizard-and-editors-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -170,6 +171,10 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'text-editor': withCatalogPreview(textEditorPreview, 'text-editor'),
+  'markdown-editor': withCatalogPreview(markdownEditorPreview, 'markdown-editor'),
+  'code-field': withCatalogPreview(codeFieldPreview, 'code-field'),
+  'form-wizard': withCatalogPreview(formWizardPreview, 'form-wizard'),
 }
 
 let activeCleanup: (() => void) | undefined

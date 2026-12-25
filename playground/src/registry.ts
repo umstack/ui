@@ -669,6 +669,73 @@ document.querySelector('um-money-field').addEventListener('um-value-change', eve
 })`,
   },
   {
+    name: 'TextEditor', slug: 'text-editor', category: 'Forms', status: 'stable',
+    description: 'Small rich-text editor with bold, italic, lists, validated inline links, safe HTML paste, keyboard shortcuts, and Ukrainian IME support.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'Sanitized HTML value. Adapters: value / defaultValue.' },
+      { name: 'features', type: 'TextEditorFeature[]', default: "['bold', 'italic', 'bulletList', 'orderedList', 'link', 'undo', 'redo']", description: 'Toolbar features shown in order.' },
+      { name: 'name / placeholder / max-length', type: 'string | number', description: 'Native form field name, empty placeholder, and plain-text character limit.' },
+      { name: 'label / description / error-message', type: 'string', description: 'Accessible field name, helper text, and validation message.' },
+      { name: 'required / disabled / readonly', type: 'boolean', description: 'Native validation and editing locks.' },
+      { name: 'labels', type: 'Partial<TextEditorLabels>', description: 'Translatable toolbar, link dialog, and screen-reader messages.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Emitted when sanitized HTML changes. Adapters: onValueChange.' },
+    ],
+    example: `import '@umstack/web/text-editor'
+
+// <um-text-editor label="Course announcement" name="announcement" required></um-text-editor>`,
+  },
+  {
+    name: 'MarkdownEditor', slug: 'markdown-editor', category: 'Forms', status: 'stable',
+    description: 'Markdown editor with formatting toolbar, write/preview/split modes, and an XSS-safe live preview.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'Raw Markdown text submitted in forms. Adapters: value / defaultValue.' },
+      { name: 'mode / default-mode', type: "'write' | 'preview' | 'split'", default: "'split'", description: 'Active view layout. Adapters: mode / defaultMode.' },
+      { name: 'name / rows / placeholder / max-length', type: 'string | number', description: 'Native textarea form attributes.' },
+      { name: 'label / description / error-message', type: 'string', description: 'Accessible label, description, and error text.' },
+      { name: 'required / disabled / readonly', type: 'boolean', description: 'Native form validation and read-only states.' },
+      { name: 'labels', type: 'Partial<MarkdownEditorLabels>', description: 'Translatable toolbar, mode, and status strings.' },
+      { name: 'um-value-change / um-mode-change', type: 'CustomEvent', description: 'Dispatched when Markdown or active view mode changes.' },
+    ],
+    example: `import '@umstack/web/markdown-editor'
+
+// <um-markdown-editor label="Syllabus" name="syllabus" default-mode="split"></um-markdown-editor>`,
+  },
+  {
+    name: 'CodeField', slug: 'code-field', category: 'Forms', status: 'stable',
+    description: 'Code editor field with synced line numbers, per-line diagnostic markers, jump-to-error list, and non-trapping keyboard navigation.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'Source code text. Adapters: value / defaultValue.' },
+      { name: 'diagnostics', type: 'CodeFieldDiagnostic[]', description: 'Line/column errors, warnings, and info markers with click and F8 jump support.' },
+      { name: 'language / rows / tab-size', type: 'string | number', default: 'rows: 8, tabSize: 2', description: 'Language badge, visible rows, and indentation width.' },
+      { name: 'indent-with-tab', type: 'boolean', default: 'false', description: 'When enabled, Tab indents lines and Escape exits tab capture.' },
+      { name: 'name / label / description / error-message', type: 'string', description: 'Native form field name, label, help, and error message.' },
+      { name: 'required / disabled / readonly', type: 'boolean', description: 'Native form validation and editing guards.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Dispatched when source text changes. Adapters: onValueChange.' },
+    ],
+    example: `import '@umstack/web/code-field'
+
+// <um-code-field label="Config JSON" name="config" language="json"></um-code-field>`,
+  },
+  {
+    name: 'FormWizard', slug: 'form-wizard', category: 'Forms', status: 'stable',
+    description: 'Multi-step form with per-step validation errors, accessible step navigation, and automatic saved draft recovery.',
+    props: [
+      { name: 'steps', type: 'FormWizardStep[]', description: 'Ordered step definitions matched to child [data-wizard-step="<id>"] panels.' },
+      { name: 'active-step / default-active-step', type: 'string', description: 'Controlled or initial step ID. Adapters: activeStep / defaultActiveStep.' },
+      { name: 'validateStep / stepErrors', type: 'function | Record<string, string[]>', description: 'Custom per-step validation and external/server step errors.' },
+      { name: 'draft-key / draftStorage', type: 'string | Storage', description: 'Enables automatic draft persistence and restore/discard banner.' },
+      { name: 'linear', type: 'boolean', default: 'true', description: 'Validate the current step before advancing forward.' },
+      { name: 'labels', type: 'Partial<FormWizardLabels>', description: 'Translatable step, navigation, error, and draft labels.' },
+      { name: 'um-complete / um-step-change', type: 'CustomEvent', description: 'Fired when all steps validate and submit or when the active step changes.' },
+    ],
+    example: `import '@umstack/web/form-wizard'
+
+// <um-form-wizard label="Registration" draft-key="reg">
+//   <div data-wizard-step="account"><input name="fullName" required></div>
+//   <div data-wizard-step="details"><input name="city" required></div>
+// </um-form-wizard>`,
+  },
+  {
     name: 'DateInput', slug: 'date-input', category: 'Forms', status: 'stable',
     description: 'Segmented date and time entry with native form validation and localized fields.',
     props: [
