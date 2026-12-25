@@ -1,6 +1,17 @@
 <script lang="ts">
   import { AspectRatio, Container, Grid, Stack } from '@umstack/svelte/layout'
+  import { OverflowList } from '@umstack/svelte/overflow-list'
+  import { ContainerVisibility } from '@umstack/svelte/container-visibility'
+  import { StickySection } from '@umstack/svelte/sticky-section'
+  import { Masonry } from '@umstack/svelte/masonry'
+  import { SplitTabs } from '@umstack/svelte/split-tabs'
+  import { SnapRow } from '@umstack/svelte/snap-row'
+  import { AutoHideHeader } from '@umstack/svelte/auto-hide-header'
+  import { Heading, Text } from '@umstack/svelte/typography'
+  import { VisuallyHidden } from '@umstack/svelte/visually-hidden'
   import { Timeline, TimelineItem } from '@umstack/svelte/timeline'
+  import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+  import { umIcon } from '@umstack/icons/svelte'
   import { KeyValue, KeyValueItem } from '@umstack/svelte/key-value'
   import { Banner } from '@umstack/svelte/banner'
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
@@ -35,13 +46,14 @@
   import { SignaturePad } from '@umstack/svelte/signature-pad'
   import { PhoneField } from '@umstack/svelte/phone-field'
   import { MoneyField } from '@umstack/svelte/money-field'
+  import { NaturalDateInput } from '@umstack/svelte/natural-date-input'
   import { DateInput } from '@umstack/svelte/date-input'
   import { MultiAutocomplete } from '@umstack/svelte/multi-autocomplete'
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
   import { Checkbox } from '@umstack/svelte/checkbox'
   import { Pagination } from '@umstack/svelte/pagination'
   import { CommandPalette } from '@umstack/svelte/command-palette'
-  import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/svelte/chart'
+  import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/svelte/chart'
   import { FeatureHint, ProductTour } from '@umstack/svelte/product-tour'
   import {
     useAnnouncer,
@@ -72,10 +84,19 @@
     milestones,
     phoneExamples,
     enrollment,
+    enrollmentChange,
+    ordersCombo,
+    regionalMultiples,
+    trafficArea,
     revenue,
+    revenueShare,
+    revenueStacked,
     workload,
     applications,
     libraryVisits,
+    masonryNotes,
+    overflowTopics,
+    snapCourseCards,
     roomLoad,
     type CatalogKind,
     exportHint,
@@ -84,8 +105,9 @@
   import { maskedInputCopy, rawText } from './masked-input-copy'
   import { signaturePadTexts } from './signature-pad-texts'
   import { transferListExample } from './transfer-list-example'
-  import { getLocale } from './i18n'
+  import { getContentLocale } from './i18n'
   import { moneyExample } from './money-example'
+  import { naturalDateExample } from './natural-date-example'
   import { diffExample } from './diff-viewer-example-data'
   import { createSampleFiles } from './file-viewer-samples'
 
@@ -107,6 +129,7 @@
 
   let result = $state('')
   let bannerDismissed = $state(false)
+  let iconSize = $state(20)
   let bannerKey = $state(0)
   let fabCount = $state(0)
   let slideIndex = $state(0)
@@ -126,10 +149,12 @@
   let enrolled = $state(transferList.enrolled)
   let phone = $state('')
   let phoneCountry = $state<string | undefined>('UA')
-  const phoneExample = phoneExamples[getLocale()]
+  const phoneExample = phoneExamples[getContentLocale()]
   const money = moneyExample()
   let price = $state(money.defaultPrice)
   let priceCurrency = $state(money.defaultCurrency)
+  const naturalDate = naturalDateExample()
+  let naturalDateValue = $state(naturalDate.defaultValue)
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
   let audience = $state(defaultAudience)
@@ -270,6 +295,13 @@
     </Grid>
     <output aria-live="polite">Rendered 16/9, 4/3, and 1/1 aspect ratios</output>
   </div>
+{:else if kind === 'icons'}
+  <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+    <span><span {@attach umIcon({ icon: iconCheck, size: iconSize })}></span> Saved</span>
+    <span {@attach umIcon({ icon: iconInfo, size: iconSize, label: 'Svelte information' })}></span>
+    <span dir="rtl" {@attach umIcon({ icon: iconChevronRight, size: iconSize })}></span>
+    <button type="button" onclick={() => { iconSize = iconSize === 20 ? 32 : 20 }}>Change icon size</button>
+  </div>
 {:else if kind === 'timeline'}
   <div style="display:grid;gap:0.75rem;max-inline-size:28rem">
     <p>Svelte course milestones</p>
@@ -283,9 +315,22 @@
     <output aria-live="polite">Current milestone: {milestones[1].title}</output>
   </div>
 {:else if kind === 'line-chart'}
-  <LineChart {...enrollment} />
+  <div style="display:grid;gap:2rem">
+    <LineChart {...enrollment} />
+    <LineChart {...enrollmentChange} />
+  </div>
 {:else if kind === 'bar-chart'}
-  <BarChart {...revenue} />
+  <div style="display:grid;gap:2rem">
+    <BarChart {...revenue} />
+    <BarChart {...revenueStacked} />
+    <BarChart {...revenueShare} />
+  </div>
+{:else if kind === 'area-chart'}
+  <AreaChart {...trafficArea} />
+{:else if kind === 'combo-chart'}
+  <ComboChart {...ordersCombo} />
+{:else if kind === 'small-multiples'}
+  <SmallMultiples {...regionalMultiples} />
 {:else if kind === 'donut-chart'}
   <DonutChart {...workload} />
 {:else if kind === 'sparkline'}
@@ -641,6 +686,37 @@
     <!-- Not an output element: a form reset replaces its text node, and later updates would be lost. -->
     <p role="status" style="margin:0">{result || money.describe(price, priceCurrency)}</p>
   </form>
+{:else if kind === 'natural-date-input'}
+  <form
+    style="display:grid;gap:0.75rem;max-inline-size:26rem"
+    onsubmit={(event) => {
+      event.preventDefault()
+      result = naturalDate.describeSubmission(event.currentTarget)
+    }}
+    onreset={() => {
+      naturalDateValue = naturalDate.defaultValue
+      result = ''
+    }}
+  >
+    <NaturalDateInput
+      name="deadline"
+      label={`Svelte: ${naturalDate.label}`}
+      placeholder={naturalDate.placeholder}
+      description={naturalDate.description}
+      locale={naturalDate.locale}
+      referenceDate={naturalDate.referenceDate}
+      labels={naturalDate.labels}
+      value={naturalDateValue}
+      clearable
+      required
+      onValueChange={(next) => { naturalDateValue = next }}
+    />
+    <div style="display:flex;gap:0.5rem">
+      <button type="submit">{naturalDate.submit}</button>
+      <button type="reset">{naturalDate.reset}</button>
+    </div>
+    <p role="status" style="margin:0">{result || naturalDate.describe(naturalDateValue)}</p>
+  </form>
 {:else if kind === 'date-input'}
   <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
     <form
@@ -897,5 +973,87 @@
       Viewport &gt;= 48rem: {$isWide ? 'yes' : 'no'} · Motion: {$reducedMotion ? 'reduced' : 'standard'}
     </div>
     <output aria-live="polite">{hookStatus}</output>
+  </div>
+{:else if kind === 'overflow-list'}
+  <div style="display:grid;gap:0.75rem">
+    <OverflowList label="Svelte course topics" items={overflowTopics} onSelect={(_key, item) => { hookStatus = `Selected: ${item.label}` }} />
+    <output aria-live="polite">{hookStatus || 'Selected: None'}</output>
+  </div>
+{:else if kind === 'container-visibility'}
+  <div style="padding:0.75rem;border:1px dashed var(--um-default-300);border-radius:8px">
+    <ContainerVisibility above="sm"><div>Svelte shown at &ge; 480px</div></ContainerVisibility>
+    <ContainerVisibility below="sm"><div>Svelte compact below 480px</div></ContainerVisibility>
+  </div>
+{:else if kind === 'sticky-section'}
+  <StickySection label="Svelte checkpoints" maxHeight={220} bordered>
+    {#snippet header()}<strong>Svelte Sticky Header</strong>{/snippet}
+    {#each Array.from({ length: 8 }, (_, i) => i) as i}
+      <div style="padding-block:0.5rem;display:flex;justify-content:space-between">
+        <span>Module {i + 1}</span>
+        <button type="button">Inspect {i + 1}</button>
+      </div>
+    {/each}
+    {#snippet footer()}<span>Sticky Footer</span>{/snippet}
+  </StickySection>
+{:else if kind === 'masonry'}
+  <Masonry minItemWidth={180} gap={12}>
+    {#each masonryNotes.slice(0, 4) as note, idx}
+      <article style="padding:0.75rem;border:1px solid var(--um-divider);border-radius:8px">
+        <strong>{idx + 1}. {note.title}</strong>
+        <p style="margin:0.25rem 0 0;font-size:0.875rem">{note.body}</p>
+      </article>
+    {/each}
+  </Masonry>
+{:else if kind === 'split-tabs'}
+  <div style="display:grid;gap:0.5rem;max-inline-size:420px">
+    <SplitTabs startLabel="Notes" endLabel="Checklist" label="Svelte split workspace" breakpoint="md" onActiveSideChange={side => { hookStatus = `Active side: ${side}` }}>
+      {#snippet start()}<input aria-label="Svelte note" value="Draft note" style="inline-size:100%" />{/snippet}
+      {#snippet end()}<input aria-label="Svelte status" value="Ready" style="inline-size:100%" />{/snippet}
+    </SplitTabs>
+    <output aria-live="polite">{hookStatus || 'Active side: start'}</output>
+  </div>
+{:else if kind === 'snap-row'}
+  <div style="display:grid;gap:0.5rem">
+    <SnapRow label="Svelte course strip" itemWidth={200} gap={12} onIndexChange={next => { hookStatus = `Active card: ${next + 1}` }}>
+      {#each snapCourseCards as card}
+        <article style="padding:0.75rem;border:1px solid var(--um-divider);border-radius:8px">
+          <strong>{card.title}</strong>
+          <div style="font-size:0.8125rem">{card.subtitle}</div>
+        </article>
+      {/each}
+    </SnapRow>
+    <output aria-live="polite">{hookStatus || 'Active card: 1'}</output>
+  </div>
+{:else if kind === 'auto-hide-header'}
+  <div style="display:grid;gap:0.5rem">
+    <div style="block-size:200px;overflow-y:auto;border:1px solid var(--um-divider);border-radius:8px">
+      <AutoHideHeader scrollTarget="nearest" threshold={40} delta={8} bordered onHiddenChange={hidden => { hookStatus = `Header: ${hidden ? 'hidden' : 'visible'}` }}>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>Svelte Reader</strong>
+          <button type="button">Outline</button>
+        </div>
+      </AutoHideHeader>
+      <div style="padding:0.75rem">
+        {#each Array.from({ length: 10 }, (_, i) => i) as i}
+          <p>Paragraph {i + 1}: scroll down to hide header.</p>
+        {/each}
+      </div>
+    </div>
+    <output aria-live="polite">{hookStatus || 'Header: visible'}</output>
+  </div>
+{:else if kind === 'text'}
+  <div style="display:grid;gap:0.375rem">
+    <Text size="lg" weight="semibold">Svelte Text (lg, semibold)</Text>
+    <Text size="sm" tone="muted">Secondary metadata on the same scale.</Text>
+  </div>
+{:else if kind === 'heading'}
+  <div style="display:grid;gap:0.375rem">
+    <Heading level={3} size="2xl">Semantic h3 rendered at 2xl</Heading>
+    <Heading level={1} size="md" tone="muted">Semantic h1 rendered compact</Heading>
+  </div>
+{:else if kind === 'visually-hidden'}
+  <div style="display:flex;gap:0.75rem;align-items:center">
+    <VisuallyHidden focusable><a href="#svelte-skip">Skip to Svelte demo</a></VisuallyHidden>
+    <button type="button"><span aria-hidden="true">&#9733;</span><VisuallyHidden>Bookmark item</VisuallyHidden></button>
   </div>
 {/if}

@@ -231,24 +231,59 @@ export { compareTexts, compareTextsInSteps, compareWords, textDiffMaxLength } fr
 export type { CompareTextsOptions, ComparedTexts, TextDiff, TextDiffBlock, TextDiffPair, TextDiffPart } from './text-diff.js'
 export { DiffViewerController, diffViewerLabels } from './diff-viewer.js'
 export type { DiffViewerLabels, DiffViewerOptions, DiffViewerResult, DiffViewerView } from './diff-viewer.js'
-export { barChartView, donutChartView, lineChartView } from './chart.js'
+export {
+  areaChartView,
+  barChartView,
+  buildAnnotations,
+  chartTicks,
+  comboChartView,
+  compareValue,
+  createValueScale,
+  donutChartView,
+  lineChartView,
+  sharedChartDomain,
+  smallMultiplesView,
+  stackSeries,
+} from './chart.js'
 export type {
+  AreaChartOptions,
+  BarChartLayout,
   BarChartOptions,
   CartesianChartOptions,
+  ChartAnnotations,
+  ChartAxis,
   ChartColor,
+  ChartComparison,
+  ChartComparisonDelta,
+  ChartIdentity,
   ChartKey,
   ChartLabels,
   ChartMark,
+  ChartMarkedRange,
+  ChartNumberFormats,
   ChartOptions,
+  ChartPattern,
   ChartPoint,
   ChartSeries,
   ChartSummary,
   ChartTable,
+  ChartTargetLine,
+  ChartText,
   ChartValue,
   ChartView,
+  ComboChartOptions,
+  ComboChartSeries,
   DonutChartItem,
   DonutChartOptions,
   LineChartOptions,
+  Plot,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
+  SmallMultiplesView,
+  StackResult,
+  StackSegment,
+  ValueScale,
+  ValueScaleOptions,
 } from './chart.js'
 export { calendarHeatmapView, heatmapView } from './heatmap.js'
 export type { CalendarHeatmapItem, CalendarHeatmapOptions, HeatmapOptions } from './heatmap.js'
@@ -376,3 +411,321 @@ export type {
 } from './settings-list.js'
 export { buildWatermarkTile, escapeSvgText, normalizeWatermarkLines, observeWatermarkProtection } from './watermark.js'
 export type { WatermarkOptions, WatermarkTile } from './watermark.js'
+export {
+  alternateSearchText,
+  alternateSearchWords,
+  convertKeyboardLayout,
+  foldSearchText,
+  normalizeApostrophes,
+  searchMatches,
+} from './search-text.js'
+export type { KeyboardLayoutDirection, SearchMatchOptions } from './search-text.js'
+export { compareUkrainian, createUkrainianCollator, sortUkrainian } from './ukrainian-sort.js'
+export type { CompareUkrainianOptions } from './ukrainian-sort.js'
+export { createPluralizer, formatPlural, selectPluralForm } from './plural.js'
+export type { PluralCategory, PluralForms, PluralizeOptions } from './plural.js'
+export { amountInWords } from './amount-in-words.js'
+export type { AmountInWordsCurrency, AmountInWordsLocale, AmountInWordsOptions } from './amount-in-words.js'
+export { transliterateUkrainian } from './transliterate.js'
+export { pseudolocalize, pseudolocalizeMessages } from './pseudo-locale.js'
+export type { PseudoLocaleOptions } from './pseudo-locale.js'
+export { formatNaturalDate, parseNaturalDate } from './natural-date.js'
+export type { NaturalDateKind, NaturalDateMatch, ParseNaturalDateOptions } from './natural-date.js'
+export { connectNaturalDateInput, NaturalDateInputState, syncNaturalDateInput } from './natural-date-input.js'
+export type {
+  NaturalDateInputBinding,
+  NaturalDateInputLabels,
+  NaturalDateInputOptions,
+  NaturalDateInputView,
+  NaturalDatePendingView,
+} from './natural-date-input.js'
+
+export {
+  detectBrowserFeatures,
+  supportsBaseSelect,
+  supportsCommandInvoker,
+  supportsCssScope,
+  supportsCustomHighlights,
+  supportsOpenPseudo,
+  supportsScopedElementRegistries,
+  supportsStyleQueries,
+  supportsToggleEventSource,
+  supportsTrustedTypes,
+  supportsViewTransitionTypes,
+  syncContainerStyleFallback,
+} from './browser-features.js'
+export type {
+  BrowserFeatureEnv,
+  BrowserFeatureId,
+  ContainerStyleFallbackHandle,
+  ContainerStyleFallbackOptions,
+} from './browser-features.js'
+export {
+  SearchHighlightController,
+  findSearchMatchOffsets,
+  findSearchRanges,
+} from './search-highlight.js'
+export type {
+  SearchHighlightControllerOptions,
+  SearchHighlightOptions,
+  SearchHighlightResult,
+  SearchMatchOffset,
+} from './search-highlight.js'
+export {
+  connectCommandInvokerFallback,
+  dialogCommandAttributes,
+  dispatchCommandEvent,
+  popoverCommandAttributes,
+} from './command-invoker.js'
+export type {
+  CommandEventLike,
+  CommandInvokerFallbackHandle,
+  CommandInvokerFallbackOptions,
+  DialogCommand,
+  InvokerCommand,
+  PopoverCommand,
+} from './command-invoker.js'
+export { PopoverSourceTracker, resolveToggleEventSource } from './popover-source.js'
+export type {
+  PopoverSourceTrackerOptions,
+  PopoverToggleDetails,
+  ResolvedToggleSource,
+} from './popover-source.js'
+export {
+  AdoptedStyleManager,
+  createSvgIcon,
+  createTrustedHtmlPolicy,
+  escapeTrustedHtmlText,
+} from './csp.js'
+export type {
+  AdoptedStyleResult,
+  SvgChildSpec,
+  SvgIconSpec,
+  TrustedHtmlPolicyHandle,
+} from './csp.js'
+export {
+  HistoryDirectionTracker,
+  runViewTransition,
+  transitionTypesForDirection,
+} from './view-transition.js'
+export type {
+  ViewTransitionDirection,
+  ViewTransitionOptions,
+  ViewTransitionResult,
+} from './view-transition.js'
+
+export {
+  motionDurationNames,
+  motionDurations,
+  motionDurationToken,
+  motionEasingNames,
+  motionEasings,
+  motionEasingToken,
+  motionTransition,
+} from './motion.js'
+export type { MotionDurationName, MotionEasingName } from './motion.js'
+export { applyDensity, densities, densityScales, isDensity, readDensity } from './density.js'
+export type { Density, DensityScale } from './density.js'
+export {
+  applyTextSize,
+  createTextSizePreference,
+  defaultTextSizeStorageKey,
+  isTextSize,
+  parseTextSize,
+  readTextSize,
+  renderTextSizeInitScript,
+  textSizes,
+  textSizeScales,
+} from './text-size.js'
+export type { TextSize, TextSizePreference, TextSizePreferenceOptions } from './text-size.js'
+export {
+  auditChartPalette,
+  colorContrastRatio,
+  colorVisionTypes,
+  cvdSafeChartPalettes,
+  perceptualDistance,
+  relativeLuminance,
+  rgbToOklab,
+  simulateColorVision,
+} from './color-vision.js'
+export type {
+  ChartPaletteAudit,
+  ChartPaletteAuditOptions,
+  ColorVisionType,
+  DichromacyType,
+  PalettePairDistance,
+  SurfaceContrastFailure,
+  VisionAuditResult,
+} from './color-vision.js'
+export {
+  auditedContrastPairs,
+  auditThemeContrast,
+  formatGeneratedThemeCss,
+  generateThemeFromBrand,
+} from './theme-generator.js'
+export type {
+  BrandHarmony,
+  BrandThemeOptions,
+  ContrastPairResult,
+  GeneratedTheme,
+  ThemeContrastAudit,
+} from './theme-generator.js'
+export {
+  applyRuntimeTheme,
+  createRuntimeThemeManager,
+  renderRuntimeThemeInitScript,
+  renderRuntimeThemeStyle,
+  serializeRuntimeThemePayload,
+  validateRuntimeTheme,
+} from './runtime-theme.js'
+export type {
+  AppliedRuntimeThemeHandle,
+  ApplyRuntimeThemeOptions,
+  RenderRuntimeThemeStyleOptions,
+  RuntimeThemeError,
+  RuntimeThemeInput,
+  RuntimeThemeManager,
+  RuntimeThemeScriptOptions,
+  RuntimeThemeValidationResult,
+  ValidatedRuntimeTheme,
+} from './runtime-theme.js'
+export { parseThemeCssTokens, previewFigmaTokenImport } from './figma-import.js'
+export type {
+  FigmaImportIssue,
+  FigmaImportPreview,
+  FigmaScheme,
+  FigmaTokenDiff,
+} from './figma-import.js'
+export { createEmailStyles, formatInlineStyle, renderEmailHtml, resolveEmailTheme } from './email-styles.js'
+export type {
+  EmailStyleKit,
+  EmailTemplateContent,
+  EmailTheme,
+  EmailThemeOptions,
+  InlineStyleMap,
+} from './email-styles.js'
+export {
+  createEmptyStateIllustrationElement,
+  emptyStateIllustrationNames,
+  getEmptyStateIllustration,
+  isEmptyStateIllustration,
+  renderEmptyStateIllustrationSvg,
+} from './empty-state-illustrations.js'
+export type {
+  EmptyStateIllustration,
+  EmptyStateIllustrationName,
+  EmptyStateShape,
+} from './empty-state-illustrations.js'
+export {
+  OverflowListController,
+  calculateOverflowCount,
+  formatOverflowCount,
+  overflowListLabels,
+  overflowListStyle,
+  partitionOverflowItems,
+} from './overflow-list.js'
+export type {
+  OverflowCollapseFrom,
+  OverflowCountOptions,
+  OverflowCountResult,
+  OverflowCountText,
+  OverflowListControllerOptions,
+  OverflowListItem,
+  OverflowListLabels,
+  OverflowListOptions,
+  OverflowMeasureResult,
+} from './overflow-list.js'
+export {
+  containerBreakpoints,
+  matchesContainerWidth,
+  observeContainerVisibility,
+  resolveContainerRange,
+  usesCustomContainerRange,
+} from './container-visibility.js'
+export type {
+  ContainerBreakpoint,
+  ContainerVisibilityMode,
+  ContainerVisibilityOptions,
+  ContainerWidthRange,
+} from './container-visibility.js'
+export {
+  StickySectionController,
+  stickyEdgeState,
+  stickySectionScrolls,
+  stickySectionStyle,
+} from './sticky-section.js'
+export type {
+  StickyEdgeState,
+  StickySectionOptions,
+} from './sticky-section.js'
+export {
+  MasonryController,
+  calculateMasonryRowSpan,
+  calculateMasonrySpans,
+  masonryStyle,
+} from './masonry.js'
+export type { MasonryOptions } from './masonry.js'
+export {
+  isPresetSplitBreakpoint,
+  observeSplitTabsMode,
+  resolveSplitBreakpoint,
+  splitTabsFocusedSide,
+  splitTabsMode,
+  splitTabsNextSide,
+  splitTabsPreset,
+  splitTabsStyle,
+} from './split-tabs.js'
+export type {
+  SplitSide,
+  SplitTabsMode,
+  SplitTabsOptions,
+} from './split-tabs.js'
+export {
+  SnapRowController,
+  clampSnapIndex,
+  snapRowIndexFromScroll,
+  snapRowItemLabel,
+  snapRowLabels,
+  snapRowPositionText,
+  snapRowStepTarget,
+  snapRowStyle,
+} from './snap-row.js'
+export type {
+  SnapRowAlign,
+  SnapRowControllerOptions,
+  SnapRowLabels,
+  SnapRowOptions,
+} from './snap-row.js'
+export {
+  AutoHideHeaderController,
+  initialAutoHideState,
+  nextAutoHideState,
+} from './auto-hide-header.js'
+export type {
+  AutoHideHeaderOptions,
+  AutoHideHeaderState,
+  AutoHideScrollInput,
+  AutoHideScrollTarget,
+} from './auto-hide-header.js'
+export {
+  defaultHeadingSize,
+  normalizeHeadingLevel,
+  normalizeTextElement,
+  resolveHeadingSize,
+  typographySizes,
+  typographyStyle,
+} from './typography.js'
+export type {
+  HeadingLevel,
+  HeadingOptions,
+  TextElement,
+  TextOptions,
+  TypographyAlign,
+  TypographyBaseOptions,
+  TypographySize,
+  TypographyTone,
+  TypographyWeight,
+  TypographyWrap,
+} from './typography.js'
+export { normalizeVisuallyHiddenElement } from './visually-hidden.js'
+export type { VisuallyHiddenElement, VisuallyHiddenOptions } from './visually-hidden.js'

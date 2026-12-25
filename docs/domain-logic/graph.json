@@ -169,6 +169,7 @@
         "@umstack/cli",
         "@umstack/mcp",
         "@umstack/oxlint-plugin",
+        "@umstack/icons",
         "playground"
       ],
       "anchors": [
@@ -297,7 +298,7 @@
       "id": "INV-11",
       "domain": "build-exports-and-distribution",
       "category": "export-and-release-gating",
-      "rule": "Every manifest entry target across all 11 public packages (1098 paths) must exist as a file on disk after pnpm build, and v* releases fail closed unless all 11 public packages match the tag version.",
+      "rule": "Every manifest entry target across all 12 public packages (1098 paths) must exist as a file on disk after pnpm build, and v* releases fail closed unless all 12 public packages match the tag version.",
       "anchor": "scripts/check-package-exports.mjs:6-24",
       "decision": "docs/decisions/2026-12-02-verify-package-entry-files.md"
     },
@@ -728,7 +729,7 @@
       "threadId": "6bcf9ac8-c9c1-4a2f-ab4a-695f5e945e7c",
       "topic": "release-channels-and-nightlies",
       "quote": "Stable -> latest; prereleases -> next",
-      "rule": "Enforce lockstep v* SemVer across all 11 public packages (stable to latest, prereleases to next) and publish daily 02:17 UTC builds to npm nightly with 14-day tarball artifacts.",
+      "rule": "Enforce lockstep v* SemVer across all 12 public packages (stable to latest, prereleases to next) and publish daily 02:17 UTC builds to npm nightly with 14-day tarball artifacts.",
       "status": "enforced",
       "anchors": [
         "scripts/check-release.mjs:9-26",

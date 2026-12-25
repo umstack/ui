@@ -2,6 +2,17 @@
 import { createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/solid/layout'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/solid'
+import { OverflowList } from '@umstack/solid/overflow-list'
+import { ContainerVisibility } from '@umstack/solid/container-visibility'
+import { StickySection } from '@umstack/solid/sticky-section'
+import { Masonry } from '@umstack/solid/masonry'
+import { SplitTabs } from '@umstack/solid/split-tabs'
+import { SnapRow } from '@umstack/solid/snap-row'
+import { AutoHideHeader } from '@umstack/solid/auto-hide-header'
+import { Heading, Text } from '@umstack/solid/typography'
+import { VisuallyHidden } from '@umstack/solid/visually-hidden'
 import { Timeline, TimelineItem } from '@umstack/solid/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/solid/key-value'
 import { Banner } from '@umstack/solid/banner'
@@ -39,13 +50,14 @@ import { MaskedInput } from '@umstack/solid/masked-input'
 import { SignaturePad } from '@umstack/solid/signature-pad'
 import { PhoneField } from '@umstack/solid/phone-field'
 import { MoneyField } from '@umstack/solid/money-field'
+import { NaturalDateInput } from '@umstack/solid/natural-date-input'
 import { DateInput } from '@umstack/solid/date-input'
 import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
 import { Checkbox } from '@umstack/solid/checkbox'
 import { Pagination } from '@umstack/solid/pagination'
 import { CommandPalette } from '@umstack/solid/command-palette'
-import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/solid/chart'
+import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/solid/chart'
 import { FeatureHint, ProductTour } from '@umstack/solid/product-tour'
 import {
   useAnnouncer,
@@ -75,10 +87,19 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  enrollmentChange,
+  ordersCombo,
+  regionalMultiples,
+  trafficArea,
   revenue,
+  revenueShare,
+  revenueStacked,
   workload,
   applications,
   libraryVisits,
+  masonryNotes,
+  overflowTopics,
+  snapCourseCards,
   roomLoad,
   type CatalogKind,
   exportHint,
@@ -87,7 +108,8 @@ import {
 import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
+import { naturalDateExample } from './natural-date-example'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
@@ -120,6 +142,18 @@ const fabStageStyle: JSX.CSSProperties = {
   padding: '1rem',
   background: 'var(--um-content1, #ffffff)',
   overflow: 'hidden',
+}
+
+function IconsDemo() {
+  const [size, setSize] = createSignal(20)
+  return (
+    <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+      <span><UmIcon icon={iconCheck} size={size()} /> Saved</span>
+      <UmIcon icon={iconInfo} size={size()} label="Solid information" />
+      <span dir="rtl"><UmIcon icon={iconChevronRight} size={size()} /></span>
+      <button type="button" onClick={() => setSize(size() === 20 ? 32 : 20)}>Change icon size</button>
+    </div>
+  )
 }
 
 function StackDemo() {
@@ -585,7 +619,7 @@ function SignaturePadDemo() {
 }
 
 function PhoneFieldDemo() {
-  const example = phoneExamples[getLocale()]
+  const example = phoneExamples[getContentLocale()]
   const [value, setValue] = createSignal('')
   const [country, setCountry] = createSignal<string | undefined>('UA')
   const [submitted, setSubmitted] = createSignal('')
@@ -1057,6 +1091,44 @@ function HooksDemo() {
   )
 }
 
+function NaturalDateInputDemo() {
+  const example = naturalDateExample()
+  const [value, setValue] = createSignal(example.defaultValue)
+  const [submitted, setSubmitted] = createSignal('')
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '26rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSubmitted(example.describeSubmission(event.currentTarget))
+      }}
+      onReset={() => {
+        setValue(example.defaultValue)
+        setSubmitted('')
+      }}
+    >
+      <NaturalDateInput
+        name="deadline"
+        label={`Solid: ${example.label}`}
+        placeholder={example.placeholder}
+        description={example.description}
+        locale={example.locale}
+        referenceDate={example.referenceDate}
+        labels={example.labels}
+        value={value()}
+        clearable
+        required
+        onValueChange={next => setValue(next)}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{example.submit}</button>
+        <button type="reset">{example.reset}</button>
+      </div>
+      <p role="status" style={{ margin: '0' }}>{submitted() || example.describe(value())}</p>
+    </form>
+  )
+}
+
 function Example(props: { kind: CatalogKind }) {
   return (
     <Switch>
@@ -1087,11 +1159,26 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
       <Match when={props.kind === 'carousel'}><CarouselDemo /></Match>
       <Match when={props.kind === 'diff-viewer'}><DiffViewerDemo /></Match>
-      <Match when={props.kind === 'line-chart'}><LineChart {...enrollment} /></Match>
-      <Match when={props.kind === 'bar-chart'}><BarChart {...revenue} /></Match>
+      <Match when={props.kind === 'line-chart'}>
+        <div style={{ display: 'grid', gap: '2rem' }}>
+          <LineChart {...enrollment} />
+          <LineChart {...enrollmentChange} />
+        </div>
+      </Match>
+      <Match when={props.kind === 'bar-chart'}>
+        <div style={{ display: 'grid', gap: '2rem' }}>
+          <BarChart {...revenue} />
+          <BarChart {...revenueStacked} />
+          <BarChart {...revenueShare} />
+        </div>
+      </Match>
+      <Match when={props.kind === 'area-chart'}><AreaChart {...trafficArea} /></Match>
+      <Match when={props.kind === 'combo-chart'}><ComboChart {...ordersCombo} /></Match>
+      <Match when={props.kind === 'small-multiples'}><SmallMultiples {...regionalMultiples} /></Match>
       <Match when={props.kind === 'donut-chart'}><DonutChart {...workload} /></Match>
       <Match when={props.kind === 'product-tour'}><ProductTourDemo /></Match>
       <Match when={props.kind === 'feature-hint'}><FeatureHintDemo /></Match>
+      <Match when={props.kind === 'icons'}><IconsDemo /></Match>
       <Match when={props.kind === 'sparkline'}><Sparkline {...applications} dataTable /></Match>
       <Match when={props.kind === 'heatmap'}><Heatmap {...roomLoad} /></Match>
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
@@ -1135,10 +1222,21 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'watermark'}>
         <Watermark text={['CONFIDENTIAL', 'olena@umstack.edu']} opacity={0.18}>
           <div style={{ padding: '1.5rem', border: '1px solid var(--um-divider)', 'border-radius': 'var(--um-radius-medium)' }}>
-            <p style={{ margin: 0 }}>Internal exam draft protected with a non-interactive watermark layer.</p>
+            <p style={{ margin: 0 }}>Internal exam draft. The watermark is a reminder, not copy protection.</p>
           </div>
         </Watermark>
       </Match>
+      <Match when={props.kind === 'natural-date-input'}><NaturalDateInputDemo /></Match>
+      <Match when={props.kind === 'overflow-list'}><OverflowListDemo /></Match>
+      <Match when={props.kind === 'container-visibility'}><ContainerVisibilityDemo /></Match>
+      <Match when={props.kind === 'sticky-section'}><StickySectionDemo /></Match>
+      <Match when={props.kind === 'masonry'}><MasonryDemo /></Match>
+      <Match when={props.kind === 'split-tabs'}><SplitTabsDemo /></Match>
+      <Match when={props.kind === 'snap-row'}><SnapRowDemo /></Match>
+      <Match when={props.kind === 'auto-hide-header'}><AutoHideHeaderDemo /></Match>
+      <Match when={props.kind === 'text'}><TextDemo /></Match>
+      <Match when={props.kind === 'heading'}><HeadingDemo /></Match>
+      <Match when={props.kind === 'visually-hidden'}><VisuallyHiddenDemo /></Match>
     </Switch>
   )
 }
@@ -1154,12 +1252,31 @@ function SolidRelativeTimeDemo() {
   )
 }
 
+function OverflowListDemo() {
+  const [selected, setSelected] = createSignal('None')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <OverflowList label="Solid course topics" items={overflowTopics} onSelect={(_k, item) => setSelected(item.label)} />
+      <output aria-live="polite">Selected: {selected()}</output>
+    </div>
+  )
+}
+
 function SolidCountUpDemo() {
   const [target, setTarget] = createSignal(12840)
   return (
     <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '0.75rem', 'align-items': 'center' }}>
       <strong style={{ 'font-size': '1.5rem' }}><CountUp value={target()} locale="en-US" prefix="$" /></strong>
       <button type="button" onClick={() => setTarget(v => (v === 12840 ? 24500 : 12840))}>Change target</button>
+    </div>
+  )
+}
+
+function ContainerVisibilityDemo() {
+  return (
+    <div style={{ padding: '0.75rem', border: '1px dashed var(--um-default-300)', 'border-radius': '8px' }}>
+      <ContainerVisibility above="sm"><div>Solid shown at &ge; 480px</div></ContainerVisibility>
+      <ContainerVisibility below="sm"><div>Solid compact below 480px</div></ContainerVisibility>
     </div>
   )
 }
@@ -1174,12 +1291,129 @@ function SolidMeterDemo() {
   )
 }
 
+function StickySectionDemo() {
+  return (
+    <StickySection label="Solid checkpoints" maxHeight={220} bordered header={<strong>Solid Sticky Header</strong>} footer={<span>Sticky Footer</span>}>
+      <For each={Array.from({ length: 8 }, (_, i) => i)}>
+        {i => (
+          <div style={{ 'padding-block': '0.5rem', display: 'flex', 'justify-content': 'space-between' }}>
+            <span>Module {i + 1}</span>
+            <button type="button">Inspect {i + 1}</button>
+          </div>
+        )}
+      </For>
+    </StickySection>
+  )
+}
+
+function MasonryDemo() {
+  return (
+    <Masonry minItemWidth={180} gap={12}>
+      <For each={masonryNotes.slice(0, 4)}>
+        {(note, idx) => (
+          <article style={{ padding: '0.75rem', border: '1px solid var(--um-divider)', 'border-radius': '8px' }}>
+            <strong>{idx() + 1}. {note.title}</strong>
+            <p style={{ margin: '0.25rem 0 0', 'font-size': '0.875rem' }}>{note.body}</p>
+          </article>
+        )}
+      </For>
+    </Masonry>
+  )
+}
+
+function SplitTabsDemo() {
+  const [side, setSide] = createSignal<'start' | 'end'>('start')
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem', 'max-inline-size': '420px' }}>
+      <SplitTabs
+        startLabel="Notes"
+        endLabel="Checklist"
+        label="Solid split workspace"
+        breakpoint="md"
+        activeSide={side()}
+        onActiveSideChange={setSide}
+        start={<input aria-label="Solid note" value="Draft note" style={{ 'inline-size': '100%' }} />}
+        end={<input aria-label="Solid status" value="Ready" style={{ 'inline-size': '100%' }} />}
+      />
+      <output aria-live="polite">Active side: {side()}</output>
+    </div>
+  )
+}
+
 function SolidSettingsListDemo() {
   const [last, setLast] = createSignal('Default settings active')
   return (
     <div style={{ display: 'grid', gap: '0.5rem', 'inline-size': '100%' }}>
       <SettingsList title="Notifications" items={sampleSettingsItems} onItemChange={(id, checked) => setLast(`${id}: ${checked ? 'on' : 'off'}`)} />
       <output aria-live="polite" style={{ 'font-size': '0.875rem' }}>{last()}</output>
+    </div>
+  )
+}
+
+function SnapRowDemo() {
+  const [index, setIndex] = createSignal(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <SnapRow label="Solid course strip" itemWidth={200} gap={12} index={index()} onIndexChange={setIndex}>
+        <For each={snapCourseCards}>
+          {card => (
+            <article style={{ padding: '0.75rem', border: '1px solid var(--um-divider)', 'border-radius': '8px' }}>
+              <strong>{card.title}</strong>
+              <div style={{ 'font-size': '0.8125rem' }}>{card.subtitle}</div>
+            </article>
+          )}
+        </For>
+      </SnapRow>
+      <output aria-live="polite">Active card: {index() + 1}</output>
+    </div>
+  )
+}
+
+function AutoHideHeaderDemo() {
+  const [hidden, setHidden] = createSignal(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <div style={{ 'block-size': '200px', 'overflow-y': 'auto', border: '1px solid var(--um-divider)', 'border-radius': '8px' }}>
+        <AutoHideHeader scrollTarget="nearest" threshold={40} delta={8} bordered onHiddenChange={setHidden}>
+          <div style={{ display: 'flex', 'justify-content': 'space-between', 'align-items': 'center' }}>
+            <strong>Solid Reader</strong>
+            <button type="button">Outline</button>
+          </div>
+        </AutoHideHeader>
+        <div style={{ padding: '0.75rem' }}>
+          <For each={Array.from({ length: 10 }, (_, i) => i)}>
+            {i => <p>Paragraph {i + 1}: scroll down to hide header.</p>}
+          </For>
+        </div>
+      </div>
+      <output aria-live="polite">Header: {hidden() ? 'hidden' : 'visible'}</output>
+    </div>
+  )
+}
+
+function TextDemo() {
+  return (
+    <div style={{ display: 'grid', gap: '0.375rem' }}>
+      <Text size="lg" weight="semibold">Solid Text (lg, semibold)</Text>
+      <Text size="sm" tone="muted">Secondary metadata on the same scale.</Text>
+    </div>
+  )
+}
+
+function HeadingDemo() {
+  return (
+    <div style={{ display: 'grid', gap: '0.375rem' }}>
+      <Heading level={3} size="2xl">Semantic h3 rendered at 2xl</Heading>
+      <Heading level={1} size="md" tone="muted">Semantic h1 rendered compact</Heading>
+    </div>
+  )
+}
+
+function VisuallyHiddenDemo() {
+  return (
+    <div style={{ display: 'flex', gap: '0.75rem', 'align-items': 'center' }}>
+      <VisuallyHidden focusable><a href="#solid-skip">Skip to Solid demo</a></VisuallyHidden>
+      <button type="button"><span aria-hidden="true">&#9733;</span><VisuallyHidden>Bookmark item</VisuallyHidden></button>
     </div>
   )
 }

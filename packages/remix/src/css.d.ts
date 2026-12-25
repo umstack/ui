@@ -90,3 +90,13 @@ declare module '@umstack/core/css/reaction-bar' {}
 declare module '@umstack/core/css/result-page' {}
 declare module '@umstack/core/css/settings-list' {}
 declare module '@umstack/core/css/watermark' {}
+declare module '@umstack/core/css/natural-date-input' {}
+declare module '@umstack/core/css/overflow-list' {}
+declare module '@umstack/core/css/container-visibility' {}
+declare module '@umstack/core/css/sticky-section' {}
+declare module '@umstack/core/css/masonry' {}
+declare module '@umstack/core/css/split-tabs' {}
+declare module '@umstack/core/css/snap-row' {}
+declare module '@umstack/core/css/auto-hide-header' {}
+declare module '@umstack/core/css/typography' {}
+declare module '@umstack/core/css/visually-hidden' {}

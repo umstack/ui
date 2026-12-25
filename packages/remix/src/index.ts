@@ -286,28 +286,41 @@ export { TreeView } from './tree-view.js'
 export type { TreeViewProps, TreeItem, TreeRow } from './tree-view.js'
 export { TransferList } from './transfer-list.js'
 export type { TransferListProps, TransferListItem, TransferListLabels } from './transfer-list.js'
-export { LineChart, BarChart, DonutChart, Heatmap, CalendarHeatmap, Sparkline } from './chart.js'
+export { LineChart, BarChart, AreaChart, ComboChart, SmallMultiples, DonutChart, Heatmap, CalendarHeatmap, Sparkline } from './chart.js'
 export type {
   LineChartProps,
   BarChartProps,
+  AreaChartProps,
+  ComboChartProps,
+  SmallMultiplesProps,
   DonutChartProps,
   HeatmapProps,
   CalendarHeatmapProps,
   SparklineProps,
 } from './chart.js'
 export type {
+  AreaChartOptions,
+  BarChartLayout,
   BarChartOptions,
   CalendarHeatmapItem,
   CalendarHeatmapOptions,
+  ChartAxis,
   ChartColor,
+  ChartComparison,
   ChartLabels,
+  ChartMarkedRange,
   ChartSeries,
   ChartSummary,
+  ChartTargetLine,
   ChartValue,
+  ComboChartOptions,
+  ComboChartSeries,
   DonutChartItem,
   DonutChartOptions,
   HeatmapOptions,
   LineChartOptions,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
   SparklineOptions,
 } from '@umstack/core'
 
@@ -377,3 +390,35 @@ export { SettingsList } from './settings-list.js'
 export type { SettingsListProps, SettingsListItem, SettingsListOptions } from './settings-list.js'
 export { Watermark } from './watermark.js'
 export type { WatermarkProps, WatermarkOptions, WatermarkTile } from './watermark.js'
+export { NaturalDateInput } from './natural-date-input.js'
+export type { NaturalDateInputProps, NaturalDateInputLabels } from './natural-date-input.js'
+export { OverflowList } from './overflow-list.js'
+export type { OverflowListProps, OverflowCollapseFrom, OverflowListItem, OverflowListLabels, OverflowListOptions } from './overflow-list.js'
+export { ContainerVisibility } from './container-visibility.js'
+export type { ContainerVisibilityProps, ContainerBreakpoint, ContainerVisibilityMode, ContainerVisibilityOptions } from './container-visibility.js'
+export { StickySection } from './sticky-section.js'
+export type { StickySectionProps, StickySectionOptions } from './sticky-section.js'
+export { Masonry } from './masonry.js'
+export type { MasonryProps, MasonryOptions } from './masonry.js'
+export { SplitTabs } from './split-tabs.js'
+export type { SplitTabsProps, SplitSide, SplitTabsMode, SplitTabsOptions } from './split-tabs.js'
+export { SnapRow } from './snap-row.js'
+export type { SnapRowProps, SnapRowAlign, SnapRowLabels, SnapRowOptions } from './snap-row.js'
+export { AutoHideHeader } from './auto-hide-header.js'
+export type { AutoHideHeaderProps, AutoHideHeaderOptions, AutoHideScrollTarget } from './auto-hide-header.js'
+export { Text, Heading } from './typography.js'
+export type {
+  TextProps,
+  HeadingProps,
+  HeadingLevel,
+  HeadingOptions,
+  TextElement,
+  TextOptions,
+  TypographyAlign,
+  TypographySize,
+  TypographyTone,
+  TypographyWeight,
+  TypographyWrap,
+} from './typography.js'
+export { VisuallyHidden } from './visually-hidden.js'
+export type { VisuallyHiddenProps, VisuallyHiddenElement, VisuallyHiddenOptions } from './visually-hidden.js'

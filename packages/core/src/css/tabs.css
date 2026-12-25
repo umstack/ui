@@ -233,10 +233,10 @@
 		&[data-animated="true"] {
 			visibility: visible;
 			transition:
-				left 200ms, /* rtl: adapters copy the tab's physical offsetLeft. */
-				top 200ms,
-				width 200ms,
-				height 200ms;
+				left var(--um-motion-normal), /* rtl: adapters copy the tab's physical offsetLeft. */
+				top var(--um-motion-normal),
+				width var(--um-motion-normal),
+				height var(--um-motion-normal);
 		}
 	}
 

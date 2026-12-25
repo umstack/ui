@@ -2,6 +2,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/react/layout'
+import { OverflowList } from '@umstack/react/overflow-list'
+import { ContainerVisibility } from '@umstack/react/container-visibility'
+import { StickySection } from '@umstack/react/sticky-section'
+import { Masonry } from '@umstack/react/masonry'
+import { SplitTabs } from '@umstack/react/split-tabs'
+import { SnapRow } from '@umstack/react/snap-row'
+import { AutoHideHeader } from '@umstack/react/auto-hide-header'
+import { Heading, Text } from '@umstack/react/typography'
+import { VisuallyHidden } from '@umstack/react/visually-hidden'
 import { Timeline, TimelineItem } from '@umstack/react/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/react/key-value'
 import { Banner } from '@umstack/react/banner'
@@ -33,19 +42,22 @@ import { TransferList } from '@umstack/react/transfer-list'
 import { Kanban, moveKanbanCard } from '@umstack/react/kanban'
 import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
 import { NavLink } from '@umstack/react/nav-link'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/react'
 import { Calendar } from '@umstack/react/calendar'
 import { ColorPicker } from '@umstack/react/color-picker'
 import { MaskedInput } from '@umstack/react/masked-input'
 import { SignaturePad } from '@umstack/react/signature-pad'
 import { PhoneField } from '@umstack/react/phone-field'
 import { MoneyField } from '@umstack/react/money-field'
+import { NaturalDateInput } from '@umstack/react/natural-date-input'
 import { DateInput } from '@umstack/react/date-input'
 import { MultiAutocomplete } from '@umstack/react/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/react/checkbox-group'
 import { Checkbox } from '@umstack/react/checkbox'
 import { Pagination } from '@umstack/react/pagination'
 import { CommandPalette } from '@umstack/react/command-palette'
-import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/react/chart'
+import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/react/chart'
 import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
 import {
   useAnnouncer,
@@ -75,10 +87,19 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  enrollmentChange,
+  ordersCombo,
+  regionalMultiples,
+  trafficArea,
   revenue,
+  revenueShare,
+  revenueStacked,
   workload,
   applications,
   libraryVisits,
+  masonryNotes,
+  overflowTopics,
+  snapCourseCards,
   roomLoad,
   type CatalogKind,
   exportHint,
@@ -87,7 +108,8 @@ import {
 import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
+import { naturalDateExample } from './natural-date-example'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import type { ChatExampleState } from './chat-example'
@@ -121,6 +143,18 @@ const fabStageStyle: CSSProperties = {
   padding: '1rem',
   background: 'var(--um-content1, #ffffff)',
   overflow: 'hidden',
+}
+
+function IconsDemo() {
+  const [size, setSize] = useState(20)
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+      <span><UmIcon icon={iconCheck} size={size} /> Saved</span>
+      <UmIcon icon={iconInfo} size={size} label="React information" />
+      <span dir="rtl"><UmIcon icon={iconChevronRight} size={size} /></span>
+      <button type="button" onClick={() => setSize(size === 20 ? 32 : 20)}>Change icon size</button>
+    </div>
+  )
 }
 
 function StackDemo() {
@@ -592,7 +626,7 @@ function SignaturePadDemo() {
 }
 
 function PhoneFieldDemo() {
-  const example = phoneExamples[getLocale()]
+  const example = phoneExamples[getContentLocale()]
   const [value, setValue] = useState('')
   const [country, setCountry] = useState<string | undefined>('UA')
   const [submitted, setSubmitted] = useState('')
@@ -1068,6 +1102,44 @@ function HooksDemo() {
   )
 }
 
+function NaturalDateInputDemo() {
+  const example = naturalDateExample()
+  const [value, setValue] = useState(example.defaultValue)
+  const [submitted, setSubmitted] = useState('')
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '26rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSubmitted(example.describeSubmission(event.currentTarget))
+      }}
+      onReset={() => {
+        setValue(example.defaultValue)
+        setSubmitted('')
+      }}
+    >
+      <NaturalDateInput
+        name="deadline"
+        label={`React: ${example.label}`}
+        placeholder={example.placeholder}
+        description={example.description}
+        locale={example.locale}
+        referenceDate={example.referenceDate}
+        labels={example.labels}
+        value={value}
+        clearable
+        required
+        onValueChange={setValue}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{example.submit}</button>
+        <button type="reset">{example.reset}</button>
+      </div>
+      <p role="status" style={{ margin: 0 }}>{submitted || example.describe(value)}</p>
+    </form>
+  )
+}
+
 function Example({ kind }: { kind: CatalogKind }) {
   switch (kind) {
     case 'stack': return <StackDemo />
@@ -1097,11 +1169,26 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
     case 'diff-viewer': return <DiffViewerDemo />
-    case 'line-chart': return <LineChart {...enrollment} />
-    case 'bar-chart': return <BarChart {...revenue} />
+    case 'line-chart': return (
+      <div style={{ display: 'grid', gap: '2rem' }}>
+        <LineChart {...enrollment} />
+        <LineChart {...enrollmentChange} />
+      </div>
+    )
+    case 'bar-chart': return (
+      <div style={{ display: 'grid', gap: '2rem' }}>
+        <BarChart {...revenue} />
+        <BarChart {...revenueStacked} />
+        <BarChart {...revenueShare} />
+      </div>
+    )
+    case 'area-chart': return <AreaChart {...trafficArea} />
+    case 'combo-chart': return <ComboChart {...ordersCombo} />
+    case 'small-multiples': return <SmallMultiples {...regionalMultiples} />
     case 'donut-chart': return <DonutChart {...workload} />
     case 'product-tour': return <ProductTourDemo />
     case 'feature-hint': return <FeatureHintDemo />
+    case 'icons': return <IconsDemo />
     case 'sparkline': return <Sparkline {...applications} dataTable />
     case 'heatmap': return <Heatmap {...roomLoad} />
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
@@ -1160,10 +1247,21 @@ function Example({ kind }: { kind: CatalogKind }) {
       return (
         <Watermark text={['CONFIDENTIAL', 'olena@umstack.edu']} opacity={0.18}>
           <div style={{ padding: '1.5rem', border: '1px solid var(--um-divider)', borderRadius: 'var(--um-radius-medium)' }}>
-            <p style={{ margin: 0 }}>Internal exam draft protected with a non-interactive watermark layer.</p>
+            <p style={{ margin: 0 }}>Internal exam draft. The watermark is a reminder, not copy protection.</p>
           </div>
         </Watermark>
       )
+    case 'natural-date-input': return <NaturalDateInputDemo />
+    case 'overflow-list': return <OverflowListDemo />
+    case 'container-visibility': return <ContainerVisibilityDemo />
+    case 'sticky-section': return <StickySectionDemo />
+    case 'masonry': return <MasonryDemo />
+    case 'split-tabs': return <SplitTabsDemo />
+    case 'snap-row': return <SnapRowDemo />
+    case 'auto-hide-header': return <AutoHideHeaderDemo />
+    case 'text': return <TextDemo />
+    case 'heading': return <HeadingDemo />
+    case 'visually-hidden': return <VisuallyHiddenDemo />
   }
 }
 
@@ -1173,6 +1271,20 @@ function ReactCountUpDemo() {
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
       <strong style={{ fontSize: '1.5rem' }}><CountUp value={target} locale="en-US" prefix="$" /></strong>
       <button type="button" onClick={() => setTarget(v => (v === 12840 ? 24500 : 12840))}>Change target</button>
+    </div>
+  )
+}
+
+function OverflowListDemo() {
+  const [selected, setSelected] = useState('None')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <OverflowList
+        label="React course topics"
+        items={overflowTopics}
+        onSelect={(_key, item) => setSelected(item.label)}
+      />
+      <output aria-live="polite">Selected: {selected}</output>
     </div>
   )
 }
@@ -1187,12 +1299,143 @@ function ReactMeterDemo() {
   )
 }
 
+function ContainerVisibilityDemo() {
+  const [width, setWidth] = useState(520)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <label style={{ fontSize: '0.875rem' }}>
+        Width: {width}px{' '}
+        <input type="range" min={260} max={720} step={20} value={width} onChange={e => setWidth(Number(e.target.value))} />
+      </label>
+      <div style={{ inlineSize: width, maxInlineSize: '100%', padding: '0.75rem', border: '1px dashed var(--um-default-300)', borderRadius: 8 }}>
+        <ContainerVisibility above="sm"><div>Shown at &ge; 480px (above=&quot;sm&quot;)</div></ContainerVisibility>
+        <ContainerVisibility below="sm"><div>Compact below 480px (below=&quot;sm&quot;)</div></ContainerVisibility>
+      </div>
+    </div>
+  )
+}
+
 function ReactSettingsListDemo() {
   const [last, setLast] = useState('Default settings active')
   return (
     <div style={{ display: 'grid', gap: '0.5rem', inlineSize: '100%' }}>
       <SettingsList title="Notifications" items={sampleSettingsItems} onItemChange={(id, checked) => setLast(`${id}: ${checked ? 'on' : 'off'}`)} />
       <output aria-live="polite" style={{ fontSize: '0.875rem' }}>{last}</output>
+    </div>
+  )
+}
+
+function StickySectionDemo() {
+  return (
+    <StickySection
+      label="React checkpoints"
+      maxHeight={220}
+      bordered
+      header={<strong>React Sticky Header</strong>}
+      footer={<span>Sticky Footer</span>}
+    >
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} style={{ paddingBlock: '0.5rem', display: 'flex', justifyContent: 'space-between' }}>
+          <span>Module {i + 1}</span>
+          <button type="button">Inspect {i + 1}</button>
+        </div>
+      ))}
+    </StickySection>
+  )
+}
+
+function MasonryDemo() {
+  return (
+    <Masonry minItemWidth={180} gap={12}>
+      {masonryNotes.slice(0, 4).map((note, idx) => (
+        <article key={note.title} style={{ padding: '0.75rem', border: '1px solid var(--um-divider)', borderRadius: 8 }}>
+          <strong>{idx + 1}. {note.title}</strong>
+          <p style={{ margin: '0.25rem 0 0', fontSize: '0.875rem' }}>{note.body}</p>
+        </article>
+      ))}
+    </Masonry>
+  )
+}
+
+function SplitTabsDemo() {
+  const [side, setSide] = useState<'start' | 'end'>('start')
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem', maxInlineSize: 420 }}>
+      <SplitTabs
+        startLabel="Notes"
+        endLabel="Checklist"
+        label="React split workspace"
+        breakpoint="md"
+        activeSide={side}
+        onActiveSideChange={setSide}
+        start={<input aria-label="React note" defaultValue="Draft note" style={{ inlineSize: '100%' }} />}
+        end={<input aria-label="React status" defaultValue="Ready" style={{ inlineSize: '100%' }} />}
+      />
+      <output aria-live="polite">Active side: {side}</output>
+    </div>
+  )
+}
+
+function SnapRowDemo() {
+  const [index, setIndex] = useState(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <SnapRow label="React course strip" itemWidth={200} gap={12} index={index} onIndexChange={setIndex}>
+        {snapCourseCards.map(card => (
+          <article key={card.title} style={{ padding: '0.75rem', border: '1px solid var(--um-divider)', borderRadius: 8 }}>
+            <strong>{card.title}</strong>
+            <div style={{ fontSize: '0.8125rem' }}>{card.subtitle}</div>
+          </article>
+        ))}
+      </SnapRow>
+      <output aria-live="polite">Active card: {index + 1}</output>
+    </div>
+  )
+}
+
+function AutoHideHeaderDemo() {
+  const [hidden, setHidden] = useState(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <div style={{ blockSize: 200, overflowY: 'auto', border: '1px solid var(--um-divider)', borderRadius: 8 }}>
+        <AutoHideHeader scrollTarget="nearest" threshold={40} delta={8} bordered onHiddenChange={setHidden}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <strong>React Reader</strong>
+            <button type="button">Outline</button>
+          </div>
+        </AutoHideHeader>
+        <div style={{ padding: '0.75rem' }}>
+          {Array.from({ length: 10 }, (_, i) => <p key={i}>Paragraph {i + 1}: scroll down to hide header.</p>)}
+        </div>
+      </div>
+      <output aria-live="polite">Header: {hidden ? 'hidden' : 'visible'}</output>
+    </div>
+  )
+}
+
+function TextDemo() {
+  return (
+    <div style={{ display: 'grid', gap: '0.375rem' }}>
+      <Text size="lg" weight="semibold">React Text (lg, semibold)</Text>
+      <Text size="sm" tone="muted">Secondary metadata on the same scale.</Text>
+    </div>
+  )
+}
+
+function HeadingDemo() {
+  return (
+    <div style={{ display: 'grid', gap: '0.375rem' }}>
+      <Heading level={3} size="2xl">Semantic h3 rendered at 2xl</Heading>
+      <Heading level={1} size="md" tone="muted">Semantic h1 rendered compact</Heading>
+    </div>
+  )
+}
+
+function VisuallyHiddenDemo() {
+  return (
+    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+      <VisuallyHidden focusable><a href="#react-skip">Skip to React demo</a></VisuallyHidden>
+      <button type="button"><span aria-hidden="true">&#9733;</span><VisuallyHidden>Bookmark item</VisuallyHidden></button>
     </div>
   )
 }

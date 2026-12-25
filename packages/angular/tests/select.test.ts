@@ -29,6 +29,12 @@ it('applies public accessibility input aliases to the compiled native select', a
     expect(select.getAttribute('aria-describedby')).toBe(helper.id)
     expect(select.getAttribute('aria-invalid')).toBe('true')
     expect(helper.textContent).toBe('Choose a supported option')
+
+    const wrapper = host.querySelector<HTMLElement>('.select-wrapper')!
+    expect(wrapper.dataset.styledPicker).toBeUndefined()
+    ref.setInput('styledPicker', true)
+    app.tick()
+    expect(wrapper.dataset.styledPicker).toBe('true')
   } finally {
     ref.destroy()
     app.destroy()
