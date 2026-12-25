@@ -5,6 +5,7 @@ Use these hooks for stateful interaction, browser observers, accessibility annou
 - **Naming:** React, Remix, Solid, Vue, and Svelte export `use*` hooks. Angular exports `inject*` functions that must be called in an injection context (such as a component field initializer) and return signals. Remix hooks take the component `handle` as their first argument and are called during setup; read returned accessors in the render closure.
 - **SSR safety:** Every hook is safe to call during server rendering; browser listeners, `ResizeObserver`, `matchMedia`, and live regions only attach on the client.
 - **Latest callbacks:** Listeners always invoke the latest callback without resubscribing.
+- **Targets that come and go:** Hooks follow an element that is mounted later, removed, or replaced. In Remix, give an element with a hook `mix` a `key` when it is rendered conditionally. Without a key, Remix can reuse a neighbour of the same type, and the hook stays on that neighbour.
 
 | Purpose | Core primitive | Hook (`use*` / Angular `inject*`) |
 | --- | --- | --- |
@@ -1042,7 +1043,7 @@ The returned object implements Svelte's writable store contract (`$collapsed`, `
 
 ### Multi-row selection (`useRowSelection` / `injectRowSelection`)
 
-Wraps `RowSelection` for tables and lists that need Shift-range extension/shrinking, Shift-range deselection, select-all/indeterminate state (`'none' | 'some' | 'all'`), disabled row skipping, controlled or uncontrolled ownership, and safe pruning (or `preserveHiddenSelection: true`) when rows change.
+Wraps `RowSelection` for tables and lists that need Shift-range extension/shrinking, Shift-range deselection, select-all/indeterminate state (`'none' | 'some' | 'all'`), disabled row skipping, controlled or uncontrolled ownership, and safe pruning (or `preserveHiddenSelection: true`) when rows change. `isSelected(key)` and `isDisabled(key)` are reactive in every framework, so a template can call them.
 
 #### Web Components and vanilla JavaScript
 
@@ -1059,7 +1060,7 @@ selection.toggle('row-4', { shiftKey: true }) // selects row-1, row-3, row-4
 
 #### React / Solid / Vue / Svelte / Remix / Angular
 
-- **React:** `const sel = useRowSelection({ keys, disabledKeys, selectedKeys, onSelectionChange })` -> `{ selectedKeys, selectAllState, isAllSelected, isIndeterminate, isSelected, toggle, toggleAll, selectRange, clear }`
+- **React:** `const sel = useRowSelection({ keys, disabledKeys, selectedKeys, onSelectionChange })` -> `{ selectedKeys, selectedCount, selectAllState, isAllSelected, isIndeterminate, isSelected, toggle, toggleAll, selectRange, clear }`
 - **Remix:** `const sel = useRowSelection(handle, () => ({ keys }))` -> accessors `sel.selectedKeys()`, `sel.selectAllState()`, `sel.toggle(key, { shiftKey })`, `sel.toggleAll()`
 - **Solid:** `const sel = useRowSelection(() => ({ keys: rows() }))` -> accessors `sel.selectedKeys()`, `sel.selectAllState()`, `sel.toggle(...)`
 - **Vue:** `const sel = useRowSelection(() => ({ keys: rows.value }))` -> refs `sel.selectedKeys`, `sel.selectAllState`, `sel.isIndeterminate`, `sel.toggle(...)`
@@ -1068,7 +1069,7 @@ selection.toggle('row-4', { shiftKey: true }) // selects row-1, row-3, row-4
 
 ### Roving focus (`useRovingFocus` / `injectRovingFocus`)
 
-Wraps `observeRovingFocus` so a group of controls occupies one Tab stop (`tabindex="0"` on the active item, `tabindex="-1"` on the rest) while arrow keys, `Home`, and `End` move focus. Supports `'horizontal'`, `'vertical'`, and `'both'` orientations (with optional `columns` for 2D grids), RTL via `inlineArrowStep`, disabled/hidden item skipping, nested group isolation, and dynamic DOM mutations.
+Wraps `observeRovingFocus` so a group of controls occupies one Tab stop (`tabindex="0"` on the active item, `tabindex="-1"` on the rest) while arrow keys, `Home`, and `End` move focus. Supports `'horizontal'`, `'vertical'`, and `'both'` orientations (with optional `columns` for 2D grids), RTL via `inlineArrowStep`, disabled/hidden item skipping, nested group isolation, and dynamic DOM mutations. The selected, checked, or current item is the first Tab stop, or else the first enabled item. Cleanup gives every item its original `tabindex` back.
 
 #### Web Components and vanilla JavaScript
 
@@ -1091,7 +1092,11 @@ export function mountToolbar(toolbar: HTMLElement) {
 
 ### Non-modal focus trap (`useFocusTrap` / `injectFocusTrap`)
 
-Wraps `trapFocus` (and `tabbableElements`) to confine `Tab` / `Shift+Tab` inside a non-modal region (such as a pinned drawer, popover, or tour step) and restore focus when deactivated. Supports stacked traps so only the topmost trap handles `Tab`, outside `focusin`, and `Escape`. For native modal dialogs, prefer `<dialog>.showModal()`.
+Wraps `trapFocus` (and `tabbableElements`) to confine `Tab` / `Shift+Tab` inside a non-modal region (such as a pinned drawer, popover, or tour step) and restore focus when deactivated. Supports stacked traps so only the topmost trap handles `Tab`, outside `focusin`, and `Escape`. Traps may close in any order. For native modal dialogs, prefer `<dialog>.showModal()`; a trap steps aside while such a dialog is open above it.
+
+- `Escape` is only handled when `onEscape` is set. A widget inside the trap, such as an open list, can keep the key for itself with `preventDefault()` or `stopPropagation()`.
+- Changing any option except `active` or the target neither restarts the trap nor moves focus.
+- The trap does not hide the page from a screen reader. Give the region a role and a name.
 
 #### Web Components and vanilla JavaScript
 
@@ -1116,7 +1121,14 @@ const release = trapFocus(panel, {
 
 ### Scroll lock (`useScrollLock` / `injectScrollLock`)
 
-Wraps `lockScroll` (and `isScrollLocked`) to freeze background scrolling without a horizontal layout jump by compensating the scrollbar gap with logical `padding-inline-end` and `--um-scrollbar-width`. Locks are reference-counted per `Document` so concurrent overlays stay locked until the last one releases. On iOS/iPadOS Safari (`strategy: 'auto'`), uses a fixed-body lock and restores scroll position cleanly on release.
+Wraps `lockScroll` (and `isScrollLocked`) to freeze background scrolling without a horizontal layout jump by compensating the scrollbar gap with logical `padding-inline-end` and `--um-scrollbar-width`. Give fixed elements at the inline end the same padding. Pages with `scrollbar-gutter: stable` get no padding, because their width does not change. Locks are reference-counted per `Document` so concurrent overlays stay locked until the last one releases. On iOS/iPadOS Safari (`strategy: 'auto'`), uses a fixed-body lock and restores scroll position cleanly on release.
+
+The lock stops the document. An application shell that scrolls an inner element follows it with its own rule:
+
+```css
+.app-main { overflow-y: auto; scrollbar-gutter: stable; }
+html[data-um-scroll-locked] .app-main { overflow-y: hidden; }
+```
 
 #### Web Components and vanilla JavaScript
 
@@ -1165,7 +1177,9 @@ const stop = observeVisualViewport(vp => {
 
 ### Long press (`useLongPress` / `injectLongPress`)
 
-Wraps `observeLongPress` to detect sustained presses (`delay` defaults to `500` ms) from mouse, touch, pen, or keyboard (holding `Space` or `Enter`). Cancels automatically when pointer travel exceeds `threshold` (defaults to `10` px), on early release, blur, or `Escape`, and suppresses the trailing `click` and touch `contextmenu` once fired.
+Wraps `observeLongPress` to detect sustained presses (`delay` defaults to `500` ms) from mouse, touch, pen, or keyboard (holding `Space` or `Enter`). Cancels automatically when pointer travel exceeds `threshold` (defaults to `10` px), on early release, blur, or `Escape`, and suppresses the trailing `click` and touch `contextmenu` once fired. A short press still clicks, also with `Enter` and `Space`. Text fields inside the element keep their own keys and touches.
+
+A long press is hard to discover, so offer the same action in a visible place too, for example in a menu. On iOS, add `-webkit-touch-callout: none; user-select: none` to the element to stop the system callout and text selection.
 
 #### Web Components and vanilla JavaScript
 
@@ -1190,6 +1204,8 @@ const stop = observeLongPress(button, {
 ### Swipe direction (`useSwipe` / `injectSwipe`)
 
 Wraps `observeSwipe` using passive pointer listeners so native scrolling stays smooth. Defaults to `axis: 'horizontal'`, yielding immediately to vertical page scrolling or nested scrollable containers.
+
+A browser ends a touch gesture as soon as it scrolls, so the helper sets inline `touch-action` (`pan-y` for a horizontal swipe) while it is active. It leaves the element alone when the page already sets `touch-action`. Offer buttons for the same action, because a swipe has no keyboard equivalent.
 
 #### Web Components and vanilla JavaScript
 
@@ -1216,6 +1232,11 @@ const stop = observeSwipe(card, {
 
 Wraps `observeDrag` for mouse, touch, and keyboard dragging with live-region announcements (`Announcer`). Pointer drags require `threshold` px movement (defaults to `5` px) and swallow the trailing `click`. Keyboard users press `Space` or `Enter` to lift, RTL-aware arrow keys (with `Shift` for 4x step) to move, `Space`/`Enter` to drop, and `Escape` to cancel.
 
+- The element must be focusable for keyboard dragging: use a button or add `tabindex="0"`.
+- `delta` counts from the start of the current drag. Add it to your own position in `onEnd`.
+- A finger on the element drags it and does not scroll the page. In a long list, pass `handle` so that the rest of the element still scrolls.
+- Announcements are in English by default. Translate them with `labels`.
+
 #### Web Components and vanilla JavaScript
 
 ```ts
@@ -1240,6 +1261,8 @@ const stop = observeDrag(card, {
 ### Page file drop (`usePageDrop` / `injectPageDrop`)
 
 Wraps `observePageDrop` to accept files dragged anywhere onto the page, ignoring non-file drags, validating files with `selectUploadFiles` (`accept`, `multiple`, `maxFiles`, `maxSize`), and reporting `dragging` so the UI can render a visible drop target overlay.
+
+A drop zone inside the page, such as `FileUpload`, keeps the files dropped on it, and the overlay still closes. Dragging needs a mouse, so always offer a file input too.
 
 #### Web Components and vanilla JavaScript
 
@@ -1266,7 +1289,7 @@ const stop = observePageDrop({
 
 ### Clipboard image paste (`usePasteImage` / `injectPasteImage`)
 
-Wraps `observePasteImage` (and `extractClipboardImages`) to extract pasted images from the clipboard and validate them with `accept`, `maxSize`, and `maxFiles`. Plain-text pastes pass through untouched without calling `preventDefault`.
+Wraps `observePasteImage` (and `extractClipboardImages`) to extract pasted images from the clipboard and validate them with `accept`, `maxSize`, and `maxFiles`. Plain-text pastes pass through untouched without calling `preventDefault`. Office apps copy text together with a picture of it: a text field receives the text, and an image is taken anywhere else on the page.
 
 #### Web Components and vanilla JavaScript
 
@@ -1290,20 +1313,33 @@ const stop = observePasteImage({
 
 ### Closing animation presence (`usePresence` / `injectPresence`)
 
-Wraps `PresenceController` to keep an element mounted until its closing CSS animation or transition finishes (`state: 'open' | 'closing' | 'closed'`). Immediately unmounts when `prefers-reduced-motion: reduce` is active or no closing animation runs, and cleanly cancels exit cleanup if `open` turns back to `true` mid-close.
+Wraps `PresenceController` to keep an element mounted until its closing CSS animation or transition finishes (`state: 'open' | 'closing' | 'closed'`). Unmounts at once when `prefers-reduced-motion: reduce` is active, two frames later when nothing animates, and cleanly cancels exit cleanup if `open` turns back to `true` mid-close.
+
+The hook waits for the finite animations and transitions of the element itself, not of its children, and needs the closing styles on that element:
+
+```css
+.notice[data-state='open'] { animation: var(--um-animation-appearance-in); }
+.notice[data-state='closing'] { animation: var(--um-animation-appearance-out); }
+```
 
 #### Web Components and vanilla JavaScript
 
 ```ts
 import { PresenceController } from '@umstack/core'
 
-const presence = new PresenceController({
-  open: false,
-  onChange: ({ present, state }) => {
-    notice.dataset.state = state
-    if (!present) notice.remove()
-  },
-})
+export function mountNotice(slot: HTMLElement, notice: HTMLElement) {
+  const presence = new PresenceController({
+    open: false,
+    onChange: ({ present, state }) => {
+      notice.dataset.state = state
+      if (present) slot.append(notice)
+      else notice.remove()
+    },
+  })
+  presence.setElement(notice)
+  // Call setOpen(true) or setOpen(false), and dispose() when the slot goes away.
+  return presence
+}
 ```
 
 #### Framework bindings
