@@ -178,4 +178,45 @@
   .card-header, .card-footer { flex-wrap: wrap; }
   .card-header, .card-body, .card-footer { min-inline-size: 0; box-sizing: border-box; }
   .card-header > *, .card-footer > * { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+
+  /*
+   * A card inside another card keeps its own radius and footer. The rules above reach every descendant, so an
+   * outer card would also style an inner one. Specificity equals theirs and the nearer scope wins. A card that is
+   * not nested matches nothing here, so the cascade of ordinary cards is unchanged.
+   * The limit needs `:scope`: a bare `.card` also matches the root and would empty the scope.
+   */
+  @scope (.card) to (:scope .card, :scope [data-um-scope-stop]) {
+    :where(.card) :scope:not([data-radius]) .card-header,
+    :where(.card) :scope[data-radius="lg"] .card-header {
+      border-start-start-radius: var(--um-radius-large);
+      border-start-end-radius: var(--um-radius-large);
+    }
+    :where(.card) :scope[data-radius="none"] .card-header { border-radius: 0; }
+    :where(.card) :scope[data-radius="sm"] .card-header {
+      border-start-start-radius: var(--um-radius-small);
+      border-start-end-radius: var(--um-radius-small);
+    }
+    :where(.card) :scope[data-radius="md"] .card-header {
+      border-start-start-radius: var(--um-radius-medium);
+      border-start-end-radius: var(--um-radius-medium);
+    }
+    :where(.card) :scope:not([data-radius]) .card-footer,
+    :where(.card) :scope[data-radius="lg"] .card-footer {
+      border-end-start-radius: var(--um-radius-large);
+      border-end-end-radius: var(--um-radius-large);
+    }
+    :where(.card) :scope[data-radius="none"] .card-footer { border-radius: 0; }
+    :where(.card) :scope[data-radius="sm"] .card-footer {
+      border-end-start-radius: var(--um-radius-small);
+      border-end-end-radius: var(--um-radius-small);
+    }
+    :where(.card) :scope[data-radius="md"] .card-footer {
+      border-end-start-radius: var(--um-radius-medium);
+      border-end-end-radius: var(--um-radius-medium);
+    }
+    :where(.card[data-footer-blurred]) :scope:not([data-footer-blurred]) .card-footer {
+      background-color: transparent;
+      backdrop-filter: none;
+    }
+  }
 }

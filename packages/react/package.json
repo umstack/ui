@@ -343,6 +343,10 @@
       "types": "./dist/file-viewer.d.ts",
       "import": "./dist/file-viewer.js"
     },
+    "./natural-date-input": {
+      "types": "./dist/natural-date-input.d.ts",
+      "import": "./dist/natural-date-input.js"
+    },
     "./text-editor": {
       "types": "./dist/text-editor.d.ts",
       "import": "./dist/text-editor.js"
@@ -370,6 +374,42 @@
     "./date-picker": {
       "types": "./dist/date-picker.d.ts",
       "import": "./dist/date-picker.js"
+    },
+    "./overflow-list": {
+      "types": "./dist/overflow-list.d.ts",
+      "import": "./dist/overflow-list.js"
+    },
+    "./container-visibility": {
+      "types": "./dist/container-visibility.d.ts",
+      "import": "./dist/container-visibility.js"
+    },
+    "./sticky-section": {
+      "types": "./dist/sticky-section.d.ts",
+      "import": "./dist/sticky-section.js"
+    },
+    "./masonry": {
+      "types": "./dist/masonry.d.ts",
+      "import": "./dist/masonry.js"
+    },
+    "./split-tabs": {
+      "types": "./dist/split-tabs.d.ts",
+      "import": "./dist/split-tabs.js"
+    },
+    "./snap-row": {
+      "types": "./dist/snap-row.d.ts",
+      "import": "./dist/snap-row.js"
+    },
+    "./auto-hide-header": {
+      "types": "./dist/auto-hide-header.d.ts",
+      "import": "./dist/auto-hide-header.js"
+    },
+    "./typography": {
+      "types": "./dist/typography.d.ts",
+      "import": "./dist/typography.js"
+    },
+    "./visually-hidden": {
+      "types": "./dist/visually-hidden.d.ts",
+      "import": "./dist/visually-hidden.js"
     }
   },
   "files": [

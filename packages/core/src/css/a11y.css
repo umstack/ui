@@ -11,7 +11,8 @@
     .search-input-wrapper, .select-wrapper, .sidebar-nav, .signature-pad, .skeleton, .slider, .snippet,
     .spacer, .sparkline, .spinner, .stat, .stepper, .switch, .table, .table-root, .tabs,
     .textarea-wrapper, .text-editor, .markdown-editor, .code-field, .form-wizard, .toast, .toast-region, .toggle-btn, .toggle-btn-group,
-    .tooltip, .tooltip-trigger, .transfer-list, .tree-select, .tree-view, .upload-wrapper, .user
+    .tooltip, .tooltip-trigger, .transfer-list, .tree-select, .tree-view, .upload-wrapper, .user,
+    .overflow-list, .sticky-section, .masonry, .split-tabs, .snap-row, .auto-hide-header, .visually-hidden
   ) {
     &:focus-visible,
     & :focus-visible {

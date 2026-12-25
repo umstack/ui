@@ -21,7 +21,7 @@ Modal, Drawer, and AlertDialog use the same native dialog controller across all 
 
 Open through the `open` attribute/property or `showModal()`. `close(value)` closes programmatically and preserves the supplied native return value. `requestClose()` requests an action close. Buttons with `data-dialog-close="value"` and native `method="dialog"` forms request closure with their action value; native form validation still runs before submission.
 
-`um-open-change` is a bubbling, composed, cancelable event with `{ open: false, reason, returnValue }`. Accepted requests remove the host's `open` attribute automatically. A listener can call `preventDefault()` to keep the dialog open. Existing listeners that remove `open` themselves continue to work. A prevented native `close` request reopens the dialog after the native close has occurred.
+`um-open-change` is a bubbling, composed, cancelable event with `{ open: false, reason, returnValue }`. A command button that opens the dialog sends `{ open: true, source }`. Accepted requests remove the host's `open` attribute automatically. A listener can call `preventDefault()` to keep the dialog open. Existing listeners that remove `open` themselves continue to work. A prevented native `close` request reopens the dialog after the native close has occurred.
 
 `um-close` reports an actual close with `{ reason, returnValue }`. Reasons are `escape`, `backdrop`, `action`, `native`, or `programmatic`. Programmatic closing does not emit a close request. Reopening clears the previous return value.
 
@@ -79,6 +79,32 @@ Appearance and dismissal options can be supplied in `setup` or as current props.
 All three accept `id`, `class`, root `mix`, `aria-label`, `aria-labelledby`, `aria-describedby`, and `initialFocus` as a selector or a callback returning an element inside the dialog. Headers/headings and bodies receive automatic accessible associations when explicit labels are absent. `restoreFocus={false}` disables the controller's extra focus restoration; the browser's native dialog behavior still applies.
 
 Bindings are released on unmount, including nested dialogs. Caller children, form values, and focus survive prop updates. The playground includes actual Remix examples with controlled requests, required forms, current callbacks, native closing, nested `defaultOpen` dialogs, and route cleanup.
+
+## Open from a button without a script
+
+A button with `commandfor` and `command="show-modal"` asks the dialog to open. Give the `<dialog>` an id first:
+
+| Adapter | Id of the `<dialog>` |
+| --- | --- |
+| Web | `dialog-id` attribute |
+| React, Remix, Solid, Svelte | `id` |
+| Vue | `id` attribute, passed through to the dialog |
+| Angular | `dialogId` input |
+
+```tsx
+import { connectCommandInvokerFallback, dialogCommandAttributes } from '@umstack/core'
+
+<button type="button" {...dialogCommandAttributes('course')}>Edit course</button>
+<Modal id="course" open={open} onOpenChange={setOpen}>…</Modal>
+```
+
+The request goes through the state of your application. `onOpenChange(true, details)` (`update:open`, `openChange`, `um-open-change`)
+reports it, and the dialog stays closed when a controlled owner keeps `open` false. The two-way models of Angular and Svelte's
+`bind:open` accept it on their own. `command="close"` asks to close, with the `value` of the button as the return value.
+
+- Call `connectCommandInvokerFallback(document)` once for browsers without command buttons. It does nothing in the others.
+- Prefer `command="close"` to `command="request-close"`: Chrome 135 to 138 do not know the second one. Both can be refused here.
+- If the HTML comes from the server, the button works before your scripts run. The dialog then asks its owner to accept the open state when they start.
 
 ## React, Vue, Svelte, Solid, and Angular
 

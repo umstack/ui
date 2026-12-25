@@ -1,5 +1,5 @@
 import type { ChatMessageLabels, ChatMessageListLabels, ChatMessageOptions } from '@umstack/core'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import './chat-example.css'
 
 export interface ChatExampleMessage extends ChatMessageOptions {
@@ -63,7 +63,7 @@ const texts = {
 }
 
 export type ChatExampleText = (typeof texts)['en']
-export function chatExampleText(): ChatExampleText { return texts[getLocale()] }
+export function chatExampleText(): ChatExampleText { return texts[getContentLocale()] }
 
 /** Letters for the avatar, without the photo that a real application would show. */
 export function chatExampleInitials(author: string): string {
@@ -175,7 +175,7 @@ export class ChatExample {
     return { id: `message-${++this.nextId}`, author, text, labels: this.text.message, ...options }
   }
 
-  private time(): string { return new Date().toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' }) }
+  private time(): string { return new Date().toLocaleTimeString(getContentLocale(), { hour: '2-digit', minute: '2-digit' }) }
 
   private later(delay: number, run: () => void): void {
     const timer = setTimeout(() => { this.timers.delete(timer); run() }, delay)

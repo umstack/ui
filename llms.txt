@@ -16,6 +16,7 @@ Read `AGENTS.md` and the relevant package's `AGENTS.md` before changing code. Fo
 ## Package guides
 
 - [`@umstack/core`](packages/core/AGENTS.md): Shared types, layered CSS, and framework-independent controllers.
+- [`@umstack/icons`](packages/icons/AGENTS.md): Tree-shakeable 24x24 icon set usable in all seven frameworks.
 - [`@umstack/web`](packages/web/AGENTS.md): Light-DOM `um-*` custom elements for vanilla HTML/JS.
 - [`@umstack/remix`](packages/remix/AGENTS.md): Remix 3 adapter (`@remix-run/component`; never import React).
 - [`@umstack/react`](packages/react/AGENTS.md): React 19 adapter.
@@ -50,6 +51,7 @@ Read `AGENTS.md` and the relevant package's `AGENTS.md` before changing code. Fo
 - [Accessibility contracts](docs/components/accessibility.md): Focus, forced colors, naming, and description merging.
 - [NextUI v2 style comparison](docs/nextui-v2-styles.md): Visual styling baseline and UMSystem recipes.
 - [Media query and reduced motion hooks](docs/hooks.md): Framework-native lifecycle hook examples.
+- [Strict Content Security Policy](docs/strict-csp.md): What works under a strict policy today, per package.
 - [Figma variables](docs/figma/README.md): Generated light/dark token files and the import steps.
 - [Domain logic atlas](docs/domain-logic/README.md): Subsystem inventory, invariants, and code anchors.
 

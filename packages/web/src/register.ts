@@ -61,6 +61,15 @@ import { UmListbox, UmListboxItem, UmListboxSection } from './elements/um-listbo
 import { UmMenu, UmMenuItem, UmMenuSection, UmMenuDivider } from './elements/um-menu.js'
 import { UmToastRegion, UmToast, UmToaster } from './elements/um-toast.js'
 import { UmForm } from './elements/um-form.js'
+import { UmOverflowList } from './elements/um-overflow-list.js'
+import { UmContainerVisibility } from './elements/um-container-visibility.js'
+import { UmStickySection } from './elements/um-sticky-section.js'
+import { UmMasonry } from './elements/um-masonry.js'
+import { UmSplitTabs } from './elements/um-split-tabs.js'
+import { UmSnapRow } from './elements/um-snap-row.js'
+import { UmAutoHideHeader } from './elements/um-auto-hide-header.js'
+import { UmText, UmHeading } from './elements/um-typography.js'
+import { UmVisuallyHidden } from './elements/um-visually-hidden.js'
 
 customElements.define('um-calendar', UmCalendar)
 customElements.define('um-color-picker', UmColorPicker)
@@ -182,11 +191,12 @@ import { UmTreeView } from './elements/um-tree-view.js'
 import { UmTransferList } from './elements/um-transfer-list.js'
 import { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
 import { UmDiffViewer } from './elements/um-diff-viewer.js'
-import { UmLineChart, UmBarChart, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
+import { UmLineChart, UmBarChart, UmAreaChart, UmComboChart, UmSmallMultiples, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
 import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
+import { UmNaturalDateInput } from './elements/um-natural-date-input.js'
 import { UmTextEditor } from './elements/um-text-editor.js'
 import { UmMarkdownEditor } from './elements/um-markdown-editor.js'
 import { UmCodeField } from './elements/um-code-field.js'
@@ -220,6 +230,9 @@ customElements.define('um-carousel-slide', UmCarouselSlide)
 customElements.define('um-diff-viewer', UmDiffViewer)
 customElements.define('um-line-chart', UmLineChart)
 customElements.define('um-bar-chart', UmBarChart)
+customElements.define('um-area-chart', UmAreaChart)
+customElements.define('um-combo-chart', UmComboChart)
+customElements.define('um-small-multiples', UmSmallMultiples)
 customElements.define('um-donut-chart', UmDonutChart)
 customElements.define('um-product-tour', UmProductTour)
 customElements.define('um-feature-hint', UmFeatureHint)
@@ -230,6 +243,17 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-natural-date-input', UmNaturalDateInput)
+customElements.define('um-overflow-list', UmOverflowList)
+customElements.define('um-container-visibility', UmContainerVisibility)
+customElements.define('um-sticky-section', UmStickySection)
+customElements.define('um-masonry', UmMasonry)
+customElements.define('um-split-tabs', UmSplitTabs)
+customElements.define('um-snap-row', UmSnapRow)
+customElements.define('um-auto-hide-header', UmAutoHideHeader)
+customElements.define('um-text', UmText)
+customElements.define('um-heading', UmHeading)
+customElements.define('um-visually-hidden', UmVisuallyHidden)
 customElements.define('um-text-editor', UmTextEditor)
 customElements.define('um-markdown-editor', UmMarkdownEditor)
 customElements.define('um-code-field', UmCodeField)

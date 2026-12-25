@@ -23,6 +23,7 @@ import {
   timelinePreview,
 } from './layout-previews'
 import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-previews'
+import { areaChartPreview, comboChartPreview, smallMultiplesPreview } from './charts-bars-previews'
 import { calendarHeatmapPreview, heatmapPreview, sparklinePreview } from './small-chart-previews'
 import { hooksPreview } from './hooks-preview'
 import { featureHintPreview, productTourPreview } from './product-tour-previews'
@@ -70,6 +71,28 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
+import { languagesPreview, naturalDateInputPreview } from './languages-previews'
+import { browserFeaturesPreview } from './browser-features-previews'
+import {
+  chartColorblindPreview,
+  densityPreview,
+  emailStylesPreview,
+  iconsPreview,
+  motionTokensPreview,
+  nativeTokensPreview,
+} from './themes-previews'
+import {
+  autoHideHeaderPreview,
+  containerVisibilityPreview,
+  headingPreview,
+  masonryPreview,
+  overflowListPreview,
+  snapRowPreview,
+  splitTabsPreview,
+  stickySectionPreview,
+  textPreview,
+  visuallyHiddenPreview,
+} from './layout-group-previews'
 import { codeFieldPreview, formWizardPreview, markdownEditorPreview, textEditorPreview } from './wizard-and-editors-previews'
 
 /* ── Preview registry ─────────────────────────── */
@@ -158,6 +181,9 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'floating-action': withCatalogPreview(floatingActionPreview, 'floating-action'),
   'line-chart': withCatalogPreview(lineChartPreview, 'line-chart'),
   'bar-chart': withCatalogPreview(barChartPreview, 'bar-chart'),
+  'area-chart': withCatalogPreview(areaChartPreview, 'area-chart'),
+  'combo-chart': withCatalogPreview(comboChartPreview, 'combo-chart'),
+  'small-multiples': withCatalogPreview(smallMultiplesPreview, 'small-multiples'),
   'donut-chart': withCatalogPreview(donutChartPreview, 'donut-chart'),
   sparkline: withCatalogPreview(sparklinePreview, 'sparkline'),
   heatmap: withCatalogPreview(heatmapPreview, 'heatmap'),
@@ -165,12 +191,31 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   tag: tagPreview,
   counter: counterPreview,
   hooks: withCatalogPreview(hooksPreview, 'hooks'),
+  'browser-features': browserFeaturesPreview,
   carousel: withCatalogPreview(carouselPreview, 'carousel'),
   'product-tour': withCatalogPreview(productTourPreview, 'product-tour'),
   'feature-hint': withCatalogPreview(featureHintPreview, 'feature-hint'),
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'natural-date-input': withCatalogPreview(naturalDateInputPreview, 'natural-date-input'),
+  languages: languagesPreview,
+  density: densityPreview,
+  'motion-tokens': motionTokensPreview,
+  'chart-colorblind': chartColorblindPreview,
+  icons: withCatalogPreview(iconsPreview, 'icons'),
+  'native-tokens': nativeTokensPreview,
+  'email-styles': emailStylesPreview,
+  'overflow-list': withCatalogPreview(overflowListPreview, 'overflow-list'),
+  'container-visibility': withCatalogPreview(containerVisibilityPreview, 'container-visibility'),
+  'sticky-section': withCatalogPreview(stickySectionPreview, 'sticky-section'),
+  masonry: withCatalogPreview(masonryPreview, 'masonry'),
+  'split-tabs': withCatalogPreview(splitTabsPreview, 'split-tabs'),
+  'snap-row': withCatalogPreview(snapRowPreview, 'snap-row'),
+  'auto-hide-header': withCatalogPreview(autoHideHeaderPreview, 'auto-hide-header'),
+  text: withCatalogPreview(textPreview, 'text'),
+  heading: withCatalogPreview(headingPreview, 'heading'),
+  'visually-hidden': withCatalogPreview(visuallyHiddenPreview, 'visually-hidden'),
   'text-editor': withCatalogPreview(textEditorPreview, 'text-editor'),
   'markdown-editor': withCatalogPreview(markdownEditorPreview, 'markdown-editor'),
   'code-field': withCatalogPreview(codeFieldPreview, 'code-field'),

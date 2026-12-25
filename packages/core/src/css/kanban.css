@@ -26,7 +26,7 @@
     border: 2px solid transparent;
     border-radius: var(--um-radius-large);
     background-color: var(--um-default-100);
-    transition: border-color 100ms, opacity 100ms;
+    transition: border-color var(--um-motion-instant), opacity var(--um-motion-instant);
 
     &[data-over="true"] { border-color: var(--um-primary); }
     &[data-blocked="true"] { opacity: var(--um-opacity-disabled); }

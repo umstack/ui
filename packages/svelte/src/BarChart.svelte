@@ -5,11 +5,12 @@
 
   let {
     label, description, hideLabel, locale, formatValue, labels,
-    categories, series, height,
+    categories, series, height, layout, min, max, targets, ranges, comparison, hideLegend,
     ...rest
   }: BarChartProps = $props()
   const create = (id: string, width?: number) => barChartView({
-    label, description, hideLabel, locale, formatValue, labels, categories, series, height,
+    label, description, hideLabel, locale, formatValue, labels,
+    categories, series, height, layout, min, max, targets, ranges, comparison, hideLegend,
   }, id, width)
 </script>
 

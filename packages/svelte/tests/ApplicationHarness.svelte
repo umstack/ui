@@ -16,7 +16,7 @@
 </script>
 
 <form>
-  <EmptyState title="No courses" description="Create a course" /><Stat
+  <EmptyState title="No courses" description="Create a course" illustration={options.emptyIllustration} /><Stat
     label="Courses"
     value="42"
     trend="5%"
