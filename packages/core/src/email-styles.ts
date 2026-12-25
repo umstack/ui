@@ -443,6 +443,7 @@ function safeHref(url: string): string {
  */
 export function renderEmailHtml(content: EmailTemplateContent, themeOrOptions?: EmailTheme | EmailThemeOptions): string {
   const styles = createEmailStyles(themeOrOptions)
+  // rtl: email HTML is rendered from explicit template direction without browser DOM.
   const dir = content.dir === 'rtl' ? 'rtl' : 'ltr'
   const lang = content.lang && /^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/.test(content.lang) ? content.lang : 'en'
 

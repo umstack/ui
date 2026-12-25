@@ -98,7 +98,7 @@ describe('user text size preference (item 678)', () => {
     const script = renderTextSizeInitScript('umstack.text-size')
     expect(script).toContain('localStorage.getItem("umstack.text-size")')
     expect(script).toContain('data-text-size')
-    expect(() => renderTextSizeInitScript('bad</script>key')).toThrow()
+    expect(() => renderTextSizeInitScript('bad</script>key')).toThrow(/Invalid text size storage key/)
 
     // Execute the generated script with a saved value and verify no-flash attribute sync
     window.localStorage.setItem('umstack.text-size', 'xl')

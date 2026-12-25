@@ -388,7 +388,7 @@ export function renderThemeBuilder(container: HTMLElement, encoded?: string): ()
   }
 
   function runtimeAndFigmaPanel(): HTMLElement[] {
-    const presets: Record<string, RuntimeThemeInput> = {
+    const presets: Record<'acme' | 'verdant', RuntimeThemeInput> = {
       acme: {
         id: 'acme-fintech',
         light: { primary: '#1d4ed8', 'primary-foreground': '#ffffff', secondary: '#0f766e', 'secondary-foreground': '#ffffff' },

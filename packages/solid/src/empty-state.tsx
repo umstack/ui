@@ -34,7 +34,7 @@ export function EmptyState(p: EmptyStateProps) {
       <Show when={illustration()}>
         {(item) => (
           <div class="empty-state-illustration" data-illustration={item().name} aria-hidden="true">
-            <svg viewBox={item().viewBox} fill="none" aria-hidden="true" focusable="false">
+            <svg viewBox={item().viewBox} fill="none" aria-hidden="true">
               <For each={item().shapes}>
                 {(shape) =>
                   shape.tag === 'path' ? <path {...shape.attrs} />

@@ -47,7 +47,7 @@ export function EmptyState(handle: Handle<EmptyStateProps & { setup?: EmptyState
       {icon != null && <div class="empty-state-icon" aria-hidden="true">{icon}</div>}
       {illustration && (
         <div class="empty-state-illustration" data-illustration={illustration.name} aria-hidden="true">
-          <svg viewBox={illustration.viewBox} fill="none" aria-hidden="true" focusable="false">
+          <svg viewBox={illustration.viewBox} fill="none" aria-hidden="true">
             {illustration.shapes.map((shape, index) =>
               shape.tag === 'path' ? <path key={index} {...shape.attrs} />
               : shape.tag === 'rect' ? <rect key={index} {...shape.attrs} />
