@@ -12,28 +12,9 @@ import type {
   ValidationBehavior,
 } from '@umstack/core'
 import { readStringArrayAttribute } from './attributes.js'
-import { setAttr, setData } from './dom.js'
+import { arrange, element, setAttr, setData, setText } from './dom.js'
 
 export type { TransferListItem, TransferListLabels }
-
-function element<Name extends keyof HTMLElementTagNameMap>(name: Name, className: string) {
-  const node = document.createElement(name)
-  node.className = className
-  return node
-}
-
-function setText(node: HTMLElement, text: string) {
-  if (node.textContent !== text) node.textContent = text
-}
-
-/** Puts nodes in order without moving the ones that are already in place. */
-function arrange(parent: HTMLElement, nodes: readonly HTMLElement[]) {
-  const keep = new Set<Element>(nodes)
-  for (const child of [...parent.children]) if (!keep.has(child)) child.remove()
-  nodes.forEach((node, index) => {
-    if (parent.children[index] !== node) parent.insertBefore(node, parent.children[index] ?? null)
-  })
-}
 
 /** Reads the JSON `items` attribute, dropping entries without a string `value`. */
 function readItems(source: string | null): TransferListItem[] {
