@@ -23,11 +23,15 @@ the Web Components and framework adapters.
 - `src/input-mask.ts`, `src/input-mask-controller.ts`, and `src/masked-input.ts`: the
   general mask rules (no DOM), their binding to a native input, and what MaskedInput
   derives from its props. Build other masked fields on the first two.
+- `src/chart.ts` (geometry, text, and table of a chart as plain data) and
+  `src/chart-controller.ts` (pointer, keyboard, and size). Adapters only render them.
+- `src/direction.ts`: `isRtl()` and `inlineArrowStep()`, the only places that read
+  the text direction. Use them for every horizontal arrow key.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains
   reusable contracts for adapter tests: Pagination, CheckboxGroup, application
-  components, media queries, Snippet copy, CommandPalette, TreeView, and disabled
+  components, media queries, Snippet copy, CommandPalette, TreeView, right-to-left behavior, and disabled
   Accordion items.
 - Core has no custom elements. The Web Components implementation is in
   `../web/src/elements/`.

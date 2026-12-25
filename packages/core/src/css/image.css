@@ -20,9 +20,9 @@
 				content: "";
 				position: absolute;
 				inset: 0;
-				translate: -100% 0;
+				translate: calc(var(--um-inline-sign) * -100%) 0;
 				border-top: 1px solid color-mix(in oklch, var(--um-content4) 30%, transparent);
-				background: linear-gradient(to right, transparent, var(--um-content4), transparent);
+				background: linear-gradient(to var(--um-side-end), transparent, var(--um-content4), transparent);
 				animation: var(--um-animation-shimmer);
 			}
 			&::after {

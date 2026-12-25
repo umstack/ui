@@ -154,6 +154,7 @@ export class UmBreadcrumbItem extends HTMLElement {
           this._sep.textContent = separator
         } else {
           const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+          svg.setAttribute('class', 'um-mirror-rtl')
           svg.setAttribute('viewBox', '0 0 24 24')
           svg.setAttribute('width', '1em')
           svg.setAttribute('height', '1em')

@@ -46,6 +46,7 @@ export interface HotkeyHint {
   ariaKeyShortcuts: string
 }
 
+// rtl: arrows are printed on the keys, so their labels never mirror.
 const keyNames: Record<string, [label: string, aria: string]> = {
   ' ': ['Space', 'Space'], '+': ['+', 'Plus'], escape: ['Esc', 'Escape'], enter: ['↵', 'Enter'], tab: ['Tab', 'Tab'],
   backspace: ['⌫', 'Backspace'], delete: ['Del', 'Delete'], home: ['Home', 'Home'], end: ['End', 'End'],

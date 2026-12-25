@@ -8,6 +8,7 @@ import {
   viewChild,
   afterNextRender,
 } from '@angular/core'
+import { scrollShadowState } from '@umstack/core'
 import type { Orientation, Size } from '@umstack/core'
 
 @Component({
@@ -46,27 +47,6 @@ export class UmScrollShadow {
   protected updateScroll() {
     const el = this.container()?.nativeElement
     if (!el) return
-
-    const isVertical = this.orientation() === 'vertical'
-    let atStart: boolean
-    let atEnd: boolean
-
-    if (isVertical) {
-      atStart = el.scrollTop <= 1
-      atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 1
-    } else {
-      atStart = el.scrollLeft <= 1
-      atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
-    }
-
-    if (atStart && atEnd) {
-      this.scrollState.set(undefined)
-    } else if (atStart) {
-      this.scrollState.set('end')
-    } else if (atEnd) {
-      this.scrollState.set('start')
-    } else {
-      this.scrollState.set('both')
-    }
+    this.scrollState.set(scrollShadowState(el, this.orientation()))
   }
 }

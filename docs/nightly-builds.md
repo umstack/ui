@@ -19,8 +19,8 @@ pnpm add @umstack/core@nightly @umstack/web@nightly
 
 Replace `@umstack/web` with `@umstack/remix`, `@umstack/react`, `@umstack/vue`,
 `@umstack/svelte`, `@umstack/solid`, or `@umstack/angular`, and install its declared
-framework peers. The CLI and MCP packages are available as `@umstack/cli@nightly`
-and `@umstack/mcp@nightly`.
+framework peers. The CLI, MCP and Oxlint packages are available as `@umstack/cli@nightly`,
+`@umstack/mcp@nightly` and `@umstack/oxlint-plugin@nightly`.
 
 For reproducible installs, use the exact version from the workflow summary for
 all selected umstack packages. Versions follow
@@ -42,7 +42,7 @@ Publishing uses the same isolated three-job pipeline as tagged releases (see
   `umstack-nightly-<version>` (retained for 14 days). Browser reports are retained for
   seven days.
 - `publish-npm` (`permissions: contents: read, id-token: write`) downloads the verified
-  tarballs and publishes all 10 packages to npm under `--tag nightly` using npm OIDC
+  tarballs and publishes all 11 packages to npm under `--tag nightly` using npm OIDC
   Trusted Publishing and `--provenance`. No static `NPM_TOKEN` secret is required once
   Trusted Publishing is configured for `nightly.yml` on npmjs.com. Unlike tagged releases,
   nightlies are not staged for approval. The job runs in the `npm-nightly` GitHub environment,

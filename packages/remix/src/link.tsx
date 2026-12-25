@@ -60,7 +60,7 @@ export function Link(handle: Handle<LinkProps & { setup?: LinkSetup }>) {
       {children}
       {external && showAnchorIcon !== false && (
         <span class="link-icon" aria-hidden="true">
-          <svg
+          <svg class="um-mirror-rtl"
             width="1em"
             height="1em"
             viewBox="0 0 24 24"

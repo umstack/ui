@@ -90,7 +90,12 @@ export class AvatarGroupController {
     children.forEach((child, index) => child.toggleAttribute('data-avatar-overflow', index >= visible))
     this.count.hidden = remaining === 0
     const text = `+${remaining}`
-    if (this.count.textContent !== text) this.count.textContent = text
+    if (this.count.textContent !== text) {
+      // `bdi` keeps "+3" in order on right-to-left pages.
+      const value = document.createElement('bdi')
+      value.textContent = text
+      this.count.replaceChildren(value)
+    }
     this.count.setAttribute('aria-label', options.countLabel?.(remaining) ?? `${remaining} more ${remaining === 1 ? 'user' : 'users'}`)
   }
 }

@@ -1281,6 +1281,110 @@
         "alpha": 1,
         "hex": "#000000"
       }
+    },
+    "chart-1": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.2,
+          0.549,
+          0.9294
+        ],
+        "alpha": 1,
+        "hex": "#338CED"
+      }
+    },
+    "chart-2": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9059,
+          0.4,
+          0.1411
+        ],
+        "alpha": 1,
+        "hex": "#E76624"
+      }
+    },
+    "chart-3": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0,
+          0.6588,
+          0.5333
+        ],
+        "alpha": 1,
+        "hex": "#00A888"
+      }
+    },
+    "chart-4": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8236,
+          0.5569,
+          0.0196
+        ],
+        "alpha": 1,
+        "hex": "#D28E05"
+      }
+    },
+    "chart-5": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8863,
+          0.3019,
+          0.5451
+        ],
+        "alpha": 1,
+        "hex": "#E24D8B"
+      }
+    },
+    "chart-6": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0392,
+          0.6746,
+          0.1373
+        ],
+        "alpha": 1,
+        "hex": "#0AAC23"
+      }
+    },
+    "chart-7": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.596,
+          0.5294,
+          0.9372
+        ],
+        "alpha": 1,
+        "hex": "#9887EF"
+      }
+    },
+    "chart-8": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9216,
+          0.3842,
+          0.3882
+        ],
+        "alpha": 1,
+        "hex": "#EB6263"
+      }
     }
   },
   "dimension": {

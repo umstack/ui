@@ -144,6 +144,7 @@ export function InputOTP(handle: Handle<InputOTPProps & { setup?: InputOTPSetup 
                   inputRefs[target]?.focus()
                   e.preventDefault()
                 } else if (e.key === 'ArrowLeft' && i > 0) {
+                  // rtl: codes are laid out left to right on every page, so arrows stay physical.
                   inputRefs[i - 1]?.focus()
                   e.preventDefault()
                 } else if (e.key === 'ArrowRight' && i < length - 1) {

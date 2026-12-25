@@ -24,16 +24,17 @@
 		max-height: 100dvb;
 		padding-block-start: max(1rem, env(safe-area-inset-top));
 		padding-block-end: max(1rem, env(safe-area-inset-bottom));
+		/* rtl: safe areas belong to the device, so these stay physical. */
 		padding-left: max(1rem, env(safe-area-inset-left));
 		padding-right: max(1rem, env(safe-area-inset-right));
 
 		&[data-placement="top-right"] {
 			top: 0;
-			right: 0;
+			inset-inline-end: 0;
 		}
 		&[data-placement="top-left"] {
 			top: 0;
-			left: 0;
+			inset-inline-start: 0;
 		}
 		&[data-placement="top-center"] {
 			top: 0;
@@ -43,11 +44,11 @@
 		&:not([data-placement]),
 		&[data-placement="bottom-right"] {
 			bottom: 0;
-			right: 0;
+			inset-inline-end: 0;
 		}
 		&[data-placement="bottom-left"] {
 			bottom: 0;
-			left: 0;
+			inset-inline-start: 0;
 		}
 		&[data-placement="bottom-center"] {
 			bottom: 0;
@@ -186,8 +187,7 @@
 		border-radius: 9999px;
 		position: absolute;
 		bottom: 0;
-		left: 0.5rem;
-		right: 0.5rem;
+		inset-inline: 0.5rem;
 		animation: toast-progress-shrink var(--toast-duration) linear forwards;
 		animation-delay: var(--toast-delay, 0ms);
 	}
