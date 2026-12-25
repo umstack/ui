@@ -44,9 +44,9 @@
     width: 100%;
     position: relative;
     transition:
-      border-color 200ms,
-      background-color 200ms,
-      box-shadow 200ms;
+      border-color var(--um-motion-normal),
+      background-color var(--um-motion-normal),
+      box-shadow var(--um-motion-normal);
   }
 
   /* ── Sizes ───────────────────────────────── */
@@ -247,7 +247,7 @@
     color: var(--um-default-400);
     cursor: pointer;
     border-radius: 9999px;
-    transition: color 150ms;
+    transition: color var(--um-motion-fast);
 
     & > svg {
       width: 1rem;
@@ -276,7 +276,7 @@
     color: var(--um-default-400);
     cursor: pointer;
     border-radius: 9999px;
-    transition: color 150ms;
+    transition: color var(--um-motion-fast);
 
     & > svg {
       width: 1rem;

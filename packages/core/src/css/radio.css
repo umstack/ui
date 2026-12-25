@@ -67,7 +67,7 @@
 		border: 2px solid var(--um-default);
 		border-radius: 9999px;
 		cursor: pointer;
-		transition: border-color 200ms;
+		transition: border-color var(--um-motion-normal);
 		flex-shrink: 0;
 		position: relative;
 
@@ -78,7 +78,7 @@
 			border-radius: 9999px;
 			background-color: var(--radio-color);
 			scale: 0;
-			transition: scale 200ms;
+			transition: scale var(--um-motion-normal);
 		}
 
 		&:checked {

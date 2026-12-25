@@ -1,7 +1,25 @@
+import {
+  applyRuntimeTheme,
+  applyTextSize,
+  createTextSizePreference,
+  formatGeneratedThemeCss,
+  generateThemeFromBrand,
+  previewFigmaTokenImport,
+  renderRuntimeThemeInitScript,
+  renderRuntimeThemeStyle,
+  textSizes,
+  validateRuntimeTheme,
+  type AppliedRuntimeThemeHandle,
+  type BrandHarmony,
+  type GeneratedTheme,
+  type RuntimeThemeInput,
+  type TextSize,
+  type ValidatedRuntimeTheme,
+} from '@umstack/core'
 import themeCss from '../../../packages/core/src/css/theme.css?raw'
 import preflightCss from '../../../packages/core/src/css/preflight.css?raw'
 import { copyTextToClipboard } from '../clipboard'
-import { normalizeHex } from '../theme-color'
+import { normalizeHex, parseColor, toHex } from '../theme-color'
 import {
   createDraft, isDefaultDraft, minimumContrast, parseFonts, schemes, ThemeModel,
   type ColorPair, type ResolvedColors, type Scheme, type SizeToken,
@@ -12,6 +30,11 @@ import { readDefaultFont, readThemeTokens } from '../theme-tokens'
 import { clear, el } from '../ui'
 import { themeText as t, tokenLabel } from './theme-builder-messages'
 import './theme-builder.css'
+
+function parseHslOrHex(value: string): string | null {
+  const rgb = parseColor(value)
+  return rgb ? toHex(rgb) : null
+}
 
 const model = new ThemeModel(readThemeTokens(themeCss))
 const defaultFont = readDefaultFont(preflightCss)
@@ -26,7 +49,11 @@ export function renderThemeBuilder(container: HTMLElement, encoded?: string): ()
   const opened = model.decode(encoded ?? readSavedTheme({ getStorage }))
   let draft = opened.draft
   let beforeReset: typeof draft | null = null
+  const textSizePref = createTextSizePreference({ storageKey: 'umstack.playground.text-size', target: null })
+  let activeTextSize: TextSize = textSizePref.get()
 
+  /** Lies over the draft in the previews and is not part of it. An edit ends it, so the edit is visible. */
+  let customerTheme: ValidatedRuntimeTheme | null = null
   const status = el('p', { className: 'theme-builder__status', role: 'status' })
 
   /** Each control registers how to show the current draft; `update` runs them all. */
@@ -39,6 +66,7 @@ export function renderThemeBuilder(container: HTMLElement, encoded?: string): ()
 
   function edit(change: () => void) {
     change()
+    customerTheme = null
     beforeReset = null
     status.textContent = ''
     update()
@@ -195,12 +223,17 @@ export function renderThemeBuilder(container: HTMLElement, encoded?: string): ()
     pane.prepend(el('h3', null, t(scheme)))
     pane.style.setProperty('--theme-preview-font', defaultFont)
     let applied: string[] = []
+    let customer: AppliedRuntimeThemeHandle | undefined
     views.push((colors) => {
+      customer?.dispose()
+      customer = undefined
       // setProperty takes one value, so nothing here can add another rule or property.
       const next = new Map([...model.sharedOverrides(draft), ...colors[scheme].overrides])
       for (const name of applied) if (!next.has(name)) pane.style.removeProperty(`--um-${name}`)
       for (const [name, value] of next) pane.style.setProperty(`--um-${name}`, value)
       applied = [...next.keys()]
+      applyTextSize(pane, activeTextSize)
+      if (customerTheme) customer = applyRuntimeTheme(customerTheme, { target: pane, scheme })
     })
     return pane
   }
@@ -261,16 +294,289 @@ export function renderThemeBuilder(container: HTMLElement, encoded?: string): ()
       status)
   }
 
+  function brandGeneratorCard(): HTMLElement {
+    let brandHex = '#0f766e'
+    let harmony: BrandHarmony = 'analogous'
+    const picker = el('input', {
+      type: 'color',
+      value: brandHex,
+      className: 'theme-builder__picker',
+      'aria-label': t('brandColorLabel'),
+      onInput: (event: Event) => {
+        brandHex = (event.target as HTMLInputElement).value
+        hexInput.value = brandHex
+      },
+    }) as HTMLInputElement
+    const hexInput = el('input', {
+      type: 'text',
+      value: brandHex,
+      maxLength: 7,
+      className: 'theme-builder__text-input',
+      'aria-label': `${t('brandColorLabel')} hex`,
+      onInput: (event: Event) => {
+        const normalized = normalizeHex((event.target as HTMLInputElement).value)
+        if (normalized) {
+          brandHex = normalized
+          picker.value = normalized
+        }
+      },
+    }) as HTMLInputElement
+    const harmonySelect = el('select', {
+      className: 'theme-builder__select',
+      'aria-label': t('harmonyLabel'),
+      onChange: (event: Event) => {
+        harmony = (event.target as HTMLSelectElement).value as BrandHarmony
+      },
+    },
+      el('option', { value: 'analogous' }, t('harmonyAnalogous')),
+      el('option', { value: 'complementary' }, t('harmonyComplementary')),
+      el('option', { value: 'triadic' }, t('harmonyTriadic')),
+    ) as HTMLSelectElement
+    const report = el('p', { className: 'theme-builder__contrast', role: 'status' })
+    let generatedTheme: GeneratedTheme | undefined
+    // The draft holds colour pairs and makes its own shades. This is the theme that was checked.
+    const copyGenerated = el('um-button', {
+      size: 'sm', variant: 'bordered', disabled: '',
+      onClick: async () => {
+        if (!generatedTheme) return
+        report.textContent = await copyTextToClipboard(formatGeneratedThemeCss(generatedTheme)) ? t('copiedCss') : t('copyFailed')
+      },
+    }, t('brandCopyCss'))
+    const generateBtn = el('um-button', {
+      size: 'sm',
+      color: 'primary',
+      onClick: () => {
+        const normalized = normalizeHex(hexInput.value) ?? brandHex
+        const generated = generateThemeFromBrand(normalized, { harmony })
+        edit(() => {
+          draft.shades = true
+          for (const scheme of schemes) {
+            const tokens = generated[scheme]
+            for (const pair of model.pairs) {
+              const bgVal = tokens[pair.name]
+              const fgVal = tokens[pair.text]
+              if (bgVal && !bgVal.startsWith('var(')) {
+                const parsed = parseHslOrHex(bgVal)
+                if (parsed) model.setColor(draft, scheme, pair.name, parsed)
+              }
+              if (fgVal && !fgVal.startsWith('var(')) {
+                const parsed = parseHslOrHex(fgVal)
+                if (parsed) model.setColor(draft, scheme, pair.text, parsed)
+              }
+            }
+          }
+        })
+        generatedTheme = generated
+        copyGenerated.removeAttribute('disabled')
+        const { audit } = generated
+        report.textContent = t(audit.passes ? 'brandGenerated' : 'brandGeneratedFail', {
+          color: generated.brand,
+          count: audit.passes ? audit.light.length + audit.dark.length : audit.failures.length,
+          ratio: (Math.floor(generated.audit.minRatio * 100) / 100).toFixed(2),
+        })
+      },
+    }, t('generateTheme'))
+    return el('section', { className: 'theme-builder__pair' },
+      el('h3', null, t('brandGenTitle')),
+      el('p', { className: 'theme-builder__hint' }, t('brandGenHint')),
+      el('div', { className: 'theme-builder__inline' }, picker, hexInput, harmonySelect, generateBtn, copyGenerated),
+      report,
+    )
+  }
+
+  function textSizeCard(): HTMLElement {
+    const labels: Record<TextSize, string> = {
+      sm: t('textSizeSm'),
+      md: t('textSizeMd'),
+      lg: t('textSizeLg'),
+      xl: t('textSizeXl'),
+    }
+    const select = el('select', {
+      className: 'theme-builder__select',
+      'aria-label': t('textSizeLabel'),
+      onChange: (event: Event) => {
+        activeTextSize = (event.target as HTMLSelectElement).value as TextSize
+        textSizePref.set(activeTextSize)
+        update()
+      },
+    }, ...textSizes.map(size => el('option', { value: size }, labels[size]))) as HTMLSelectElement
+    views.push(() => {
+      if (select.value !== activeTextSize) select.value = activeTextSize
+    })
+    return el('section', { className: 'theme-builder__pair' },
+      el('h3', null, t('textSizeTitle')),
+      el('p', { className: 'theme-builder__hint' }, t('textSizeHint')),
+      select,
+    )
+  }
+
+  function runtimeAndFigmaPanel(): HTMLElement[] {
+    const presets: Record<'acme' | 'verdant', RuntimeThemeInput> = {
+      acme: {
+        id: 'acme-fintech',
+        light: { primary: '#1d4ed8', 'primary-foreground': '#ffffff', secondary: '#0f766e', 'secondary-foreground': '#ffffff' },
+        dark: { primary: '#60a5fa', 'primary-foreground': '#000000', secondary: '#2dd4bf', 'secondary-foreground': '#000000' },
+        shared: { 'radius-small': '4px', 'radius-medium': '6px', 'radius-large': '8px' },
+        density: 'compact',
+      },
+      verdant: {
+        id: 'verdant-health',
+        light: { primary: '#047857', 'primary-foreground': '#ffffff', secondary: '#0369a1', 'secondary-foreground': '#ffffff' },
+        dark: { primary: '#34d399', 'primary-foreground': '#000000', secondary: '#38bdf8', 'secondary-foreground': '#000000' },
+        shared: { 'radius-small': '12px', 'radius-medium': '16px', 'radius-large': '20px' },
+        density: 'comfortable',
+      },
+    }
+    const tenantInput = el('textarea', {
+      className: 'theme-builder__textarea',
+      rows: '6',
+      'aria-label': t('tenantJsonLabel'),
+      value: JSON.stringify(presets.acme, null, 2),
+    }) as HTMLTextAreaElement
+    tenantInput.value = JSON.stringify(presets.acme, null, 2)
+    const tenantReport = el('p', { className: 'theme-builder__contrast', role: 'status' })
+    const ssrCode = el('code')
+    const removeTenant = el('um-button', {
+      size: 'sm', variant: 'bordered', disabled: '',
+      onClick: () => {
+        customerTheme = null
+        update()
+      },
+    }, t('tenantRemove'))
+    views.push(() => {
+      if (!customerTheme && !removeTenant.hasAttribute('disabled')) {
+        ssrCode.textContent = ''
+        tenantReport.textContent = t('tenantRemoved')
+      }
+      removeTenant.toggleAttribute('disabled', !customerTheme)
+    })
+    const applyTenant = (raw: RuntimeThemeInput) => {
+      const checked = validateRuntimeTheme(raw)
+      customerTheme = checked.theme
+      update()
+      ssrCode.textContent = `<style id="um-runtime-theme">\n${renderRuntimeThemeStyle(checked.theme, { scoped: true })}\n</style>\n<script>${renderRuntimeThemeInitScript()}</script>`
+      tenantReport.textContent = checked.errors.length
+        ? `${t('tenantApplied', { id: checked.theme.id ?? 'custom' })} ${t('tenantErrors', { count: checked.errors.length })}`
+        : t('tenantApplied', { id: checked.theme.id ?? 'custom' })
+    }
+    const tenantCard = el('section', { className: 'theme-builder__pair' },
+      el('h3', null, t('tenantTitle')),
+      el('p', { className: 'theme-builder__hint' }, t('tenantHint')),
+      el('div', { className: 'theme-builder__actions' },
+        el('um-button', {
+          size: 'sm', variant: 'bordered',
+          onClick: () => { tenantInput.value = JSON.stringify(presets.acme, null, 2); applyTenant(presets.acme) },
+        }, 'Acme FinTech'),
+        el('um-button', {
+          size: 'sm', variant: 'bordered',
+          onClick: () => { tenantInput.value = JSON.stringify(presets.verdant, null, 2); applyTenant(presets.verdant) },
+        }, 'Verdant Health'),
+      ),
+      tenantInput,
+      el('div', { className: 'theme-builder__actions' },
+        el('um-button', {
+          size: 'sm', color: 'primary',
+          onClick: () => {
+            try {
+              applyTenant(JSON.parse(tenantInput.value) as RuntimeThemeInput)
+            } catch {
+              tenantReport.textContent = t('figmaInvalidJson')
+            }
+          },
+        }, t('tenantApply')),
+        removeTenant,
+      ),
+      tenantReport,
+      el('div', { className: 'theme-builder__mini-code', role: 'region', tabindex: '0', 'aria-label': t('tenantSsrLabel') }, ssrCode),
+    )
+
+    // Item 683: Figma token import preview & validation
+    const sampleFigma = JSON.stringify({
+      color: {
+        primary: { $type: 'color', $value: { colorSpace: 'srgb', components: [0.0588, 0.4627, 0.4314], alpha: 1, hex: '#0F766E' } },
+      },
+      dimension: {
+        'radius-medium': { $type: 'dimension', $value: { value: 16, unit: 'px' } },
+      },
+    }, null, 2)
+    const figmaInput = el('textarea', {
+      className: 'theme-builder__textarea',
+      rows: '6',
+      'aria-label': t('figmaJsonLabel'),
+    }) as HTMLTextAreaElement
+    figmaInput.value = sampleFigma
+    const figmaSummary = el('p', { className: 'theme-builder__contrast', role: 'status' })
+    const figmaDiffList = el('ul', { className: 'theme-builder__diff-list' })
+    let lastPreview: ReturnType<typeof previewFigmaTokenImport> | null = null
+    // Changed text needs a new check before it can be applied.
+    figmaInput.addEventListener('input', () => { lastPreview = null })
+    const runFigmaPreview = () => {
+      try {
+        const parsed = JSON.parse(figmaInput.value) as unknown
+        lastPreview = previewFigmaTokenImport(themeCss, { light: parsed })
+        figmaSummary.textContent = lastPreview.changes.length === 0 && lastPreview.errors.length === 0
+          ? t('figmaNoChanges')
+          : t('figmaDiffSummary', {
+            changed: lastPreview.changes.length,
+            unchanged: lastPreview.unchangedCount,
+            errors: lastPreview.errors.length,
+            warnings: lastPreview.warnings.length,
+          })
+        figmaDiffList.replaceChildren(
+          ...lastPreview.changes.map(c => el('li', null, `${c.cssProperty}: ${c.previousValue} → ${c.nextValue}`)),
+          ...lastPreview.errors.map(e => el('li', { className: 'theme-builder__diff-error' }, `Error (${e.token}): ${e.message}`)),
+          ...lastPreview.warnings.map(w => el('li', null, `Warning (${w.token}): ${w.message}`)),
+        )
+      } catch {
+        lastPreview = null
+        figmaSummary.textContent = t('figmaInvalidJson')
+        figmaDiffList.replaceChildren()
+      }
+    }
+    const figmaCard = el('section', { className: 'theme-builder__pair' },
+      el('h3', null, t('figmaTitle')),
+      el('p', { className: 'theme-builder__hint' }, t('figmaHint')),
+      figmaInput,
+      el('div', { className: 'theme-builder__actions' },
+        el('um-button', {
+          size: 'sm', variant: 'bordered',
+          onClick: () => { figmaInput.value = sampleFigma; runFigmaPreview() },
+        }, t('figmaSample')),
+        el('um-button', { size: 'sm', variant: 'flat', onClick: runFigmaPreview }, t('figmaPreview')),
+        el('um-button', {
+          size: 'sm', color: 'primary',
+          onClick: () => {
+            if (!lastPreview) runFigmaPreview()
+            if (!lastPreview?.valid || lastPreview.changes.length === 0) return
+            let applied = 0
+            edit(() => {
+              for (const [name, val] of Object.entries(lastPreview!.lightOverrides)) {
+                const hex = parseHslOrHex(val)
+                if (hex ? model.setColor(draft, 'light', name, hex) : model.setSize(draft, name, parseFloat(val))) applied++
+              }
+            })
+            figmaSummary.textContent = t('figmaApplied', { count: applied, skipped: lastPreview.changes.length - applied })
+          },
+        }, t('figmaApply')),
+      ),
+      figmaSummary,
+      figmaDiffList,
+    )
+    return [tenantCard, figmaCard]
+  }
+
   const isSurface = (pair: ColorPair) => pair.name === 'background' || pair.name.startsWith('content')
   const tabs: [id: string, label: string, content: HTMLElement[]][] = [
-    ['brand', t('brand'), [shadesSwitch(), ...model.pairs.filter(pair => !isSurface(pair)).map(pairCard)]],
+    ['brand', t('brand'), [brandGeneratorCard(), shadesSwitch(), ...model.pairs.filter(pair => !isSurface(pair)).map(pairCard)]],
     ['surfaces', t('surfaces'), model.pairs.filter(isSurface).map(pairCard)],
     ['shape', t('shape'), [
+      textSizeCard(),
       ...model.sizeGroups.map(({ prefix, tokens }) => el('section', { className: 'theme-builder__pair' },
         el('h3', null, t(prefix)),
         ...tokens.map(token => sizeField(token, t(prefix), token.name.slice(prefix.length + 1))))),
       el('section', { className: 'theme-builder__pair' }, el('h3', null, t('font')), fontField()),
     ]],
+    ['runtime', t('runtime'), runtimeAndFigmaPanel()],
   ]
 
   container.append(el('article', { className: 'theme-builder' },

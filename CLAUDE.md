@@ -7,6 +7,7 @@ Read [AGENTS.md](AGENTS.md) and the relevant package's `AGENTS.md` first. This f
 pnpm workspace monorepo (see [docs/framework-support.md](docs/framework-support.md) for current peer baselines):
 
 - `packages/core/` — `@umstack/core`: shared types, CSS, theme tokens, and framework-independent state/controllers (`@internationalized/date` runtime dep; zero framework deps)
+- `packages/icons/` — `@umstack/icons`: tree-shakeable 24x24 icon set usable across all seven frameworks ([packages/icons/AGENTS.md](packages/icons/AGENTS.md))
 - `packages/web/` — `@umstack/web`: light-DOM Web Components (`um-*` custom elements)
 - `packages/react/` — `@umstack/react`: React 19 adapter (native HTML)
 - `packages/vue/` — `@umstack/vue`: Vue 3.5+ adapter (native HTML SFCs, `<script setup>`)
@@ -33,12 +34,14 @@ pnpm workspace monorepo (see [docs/framework-support.md](docs/framework-support.
 pnpm build                    # Build all packages + scripts/check-package-exports.mjs
 pnpm size                     # Check built component sizes; pnpm size:update rebuilds and records them
 pnpm typecheck                # Build @umstack/core first, then typecheck all packages
-pnpm test                     # Run test scripts across all 12 workspace packages
+pnpm test                     # Run test scripts across all 13 workspace packages
 pnpm lint                     # Oxlint: mistakes and import boundaries, no style rules (.oxlintrc.json)
 pnpm check:unused             # knip: unused files, exports and dependencies (knip.jsonc)
 pnpm check:published-types    # After a build: packs every package and checks that its types resolve for users
 pnpm docs:components --check  # Verify generated docs/components/<slug>/AGENTS.md guides
 pnpm tokens:figma --check     # Verify docs/figma/ against the --um-* CSS
+pnpm tokens:native --check    # Verify docs/native/ (Swift, Kotlin) against the --um-* CSS
+pnpm css:scales --check       # Verify density.css and text-size.css against the component stylesheets
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
 pnpm a11y:evidence --check    # After a build: prove keyboard tables and page status against the live previews
 pnpm peers check              # Verify declared peer dependency ranges

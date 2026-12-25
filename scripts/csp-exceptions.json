@@ -9,6 +9,10 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/auto-hide-header.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/autocomplete.component.ts": {
       "browser": 1,
       "server": 2,
@@ -53,8 +57,9 @@
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the position of the chart tooltip."
     },
     "packages/angular/src/chart.component.ts": {
-      "browser": 6,
-      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+      "browser": 9,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the smallest panel width of small multiples."
     },
     "packages/angular/src/chat-message.component.ts": {
       "browser": 1,
@@ -82,6 +87,10 @@
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the chosen color."
     },
     "packages/angular/src/command-palette.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/container-visibility.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
@@ -159,6 +168,11 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/masonry.component.ts": {
+      "browser": 1,
+      "server": 3,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/angular/src/menu.component.ts": {
       "browser": 4,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -172,6 +186,10 @@
       "server": 4,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
     },
+    "packages/angular/src/natural-date-input.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/nav-link.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -183,6 +201,11 @@
     "packages/angular/src/number-input.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/overflow-list.component.ts": {
+      "browser": 1,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
     },
     "packages/angular/src/pagination.component.ts": {
       "browser": 1,
@@ -247,6 +270,11 @@
       "server": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the current percentage."
     },
+    "packages/angular/src/snap-row.component.ts": {
+      "browser": 1,
+      "server": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/angular/src/snippet.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -260,6 +288,11 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/split-tabs.component.ts": {
+      "browser": 1,
+      "server": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/angular/src/stat.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -271,6 +304,11 @@
     "packages/angular/src/stepper.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/sticky-section.component.ts": {
+      "browser": 1,
+      "server": 4,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
     },
     "packages/angular/src/switch.component.ts": {
       "browser": 1,
@@ -317,11 +355,20 @@
       "server": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: list geometry (virtual rows, height limit or tree level)."
     },
+    "packages/angular/src/typography.component.ts": {
+      "browser": 2,
+      "server": 13,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/angular/src/upload.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/user.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/visually-hidden.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
@@ -334,8 +381,8 @@
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/react/src/chart.tsx": {
-      "server": 1,
-      "reason": "Set for each instance: the position of the chart tooltip."
+      "server": 3,
+      "reason": "Set for each instance: the position of the chart tooltip and the smallest panel width of small multiples. The style prop of the application."
     },
     "packages/react/src/color-picker.tsx": {
       "server": 3,
@@ -349,9 +396,17 @@
       "server": 3,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
+    "packages/react/src/masonry.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/react/src/multi-autocomplete.tsx": {
       "server": 3,
       "reason": "Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/react/src/overflow-list.tsx": {
+      "server": 2,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/react/src/progress.tsx": {
       "server": 1,
@@ -361,7 +416,19 @@
       "server": 1,
       "reason": "Set for each instance: the current percentage."
     },
+    "packages/react/src/snap-row.tsx": {
+      "server": 2,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/react/src/spacer.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/react/src/split-tabs.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/react/src/sticky-section.tsx": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
@@ -394,8 +461,8 @@
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/remix/src/chart.tsx": {
-      "server": 1,
-      "reason": "Set for each instance: the position of the chart tooltip."
+      "server": 2,
+      "reason": "Set for each instance: the position of the chart tooltip and the smallest panel width of small multiples."
     },
     "packages/remix/src/color-picker.tsx": {
       "server": 3,
@@ -407,6 +474,14 @@
     },
     "packages/remix/src/layout.tsx": {
       "server": 3,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/remix/src/masonry.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/remix/src/overflow-list.tsx": {
+      "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/remix/src/progress.tsx": {
@@ -421,7 +496,19 @@
       "server": 1,
       "reason": "Set for each instance: the current percentage."
     },
+    "packages/remix/src/snap-row.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/remix/src/spacer.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/remix/src/split-tabs.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/remix/src/sticky-section.tsx": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
@@ -454,8 +541,8 @@
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/solid/src/chart.tsx": {
-      "server": 1,
-      "reason": "Set for each instance: the position of the chart tooltip."
+      "server": 2,
+      "reason": "Set for each instance: the position of the chart tooltip and the smallest panel width of small multiples."
     },
     "packages/solid/src/color-picker.tsx": {
       "server": 3,
@@ -469,6 +556,14 @@
       "server": 3,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
+    "packages/solid/src/masonry.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/solid/src/overflow-list.tsx": {
+      "server": 2,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/solid/src/progress.tsx": {
       "server": 1,
       "reason": "Set for each instance: the current percentage."
@@ -477,7 +572,19 @@
       "server": 1,
       "reason": "Set for each instance: the current percentage."
     },
+    "packages/solid/src/snap-row.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/solid/src/spacer.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/solid/src/split-tabs.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/solid/src/sticky-section.tsx": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
@@ -525,9 +632,21 @@
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
+    "packages/svelte/src/Heading.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/svelte/src/Masonry.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/svelte/src/MultiAutocomplete.svelte": {
       "server": 3,
       "reason": "Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/svelte/src/OverflowList.svelte": {
+      "server": 2,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/svelte/src/Progress.svelte": {
       "server": 1,
@@ -537,11 +656,31 @@
       "server": 1,
       "reason": "Set for each instance: the current percentage."
     },
+    "packages/svelte/src/SmallMultiples.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: the smallest panel width of small multiples."
+    },
+    "packages/svelte/src/SnapRow.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/svelte/src/Spacer.svelte": {
       "server": 2,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
+    "packages/svelte/src/SplitTabs.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/svelte/src/Stack.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/svelte/src/StickySection.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/svelte/src/Text.svelte": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
@@ -589,9 +728,21 @@
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
+    "packages/vue/src/Heading.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/vue/src/Masonry.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/vue/src/MultiAutocomplete.vue": {
       "server": 3,
       "reason": "Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/vue/src/OverflowList.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/vue/src/Progress.vue": {
       "server": 1,
@@ -601,7 +752,19 @@
       "server": 1,
       "reason": "Set for each instance: the current percentage."
     },
+    "packages/vue/src/SmallMultiples.vue": {
+      "server": 1,
+      "reason": "Set for each instance: the smallest panel width of small multiples."
+    },
+    "packages/vue/src/SnapRow.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/vue/src/Spacer.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/vue/src/SplitTabs.vue": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
@@ -609,7 +772,15 @@
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
+    "packages/vue/src/StickySection.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
     "packages/vue/src/TableColumn.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/vue/src/Text.vue": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },

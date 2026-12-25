@@ -16,7 +16,7 @@ applicationComponentsContract('Vue', async (initial) => {
   const app = createApp({
     render: () =>
       h('form', [
-        h(EmptyState, { title: 'No courses', description: 'Create a course' }),
+        h(EmptyState, { title: 'No courses', description: 'Create a course', illustration: options.emptyIllustration }),
         h(Stat, {
           label: 'Courses',
           value: '42',

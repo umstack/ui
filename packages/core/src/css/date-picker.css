@@ -71,9 +71,9 @@
 		align-items: center;
 		width: 100%;
 		transition:
-			border-color 200ms,
-			background-color 200ms,
-			box-shadow 200ms;
+			border-color var(--um-motion-normal),
+			background-color var(--um-motion-normal),
+			box-shadow var(--um-motion-normal);
 
 		.date-picker-wrapper[data-size="sm"] & {
 			min-height: 2rem;

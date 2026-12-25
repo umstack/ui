@@ -41,6 +41,7 @@ the playground; `pnpm dev` alone does not build them.
 | `@umstack/svelte` | Svelte adapter | [Svelte](packages/svelte/AGENTS.md) |
 | `@umstack/solid` | Solid adapter | [Solid](packages/solid/AGENTS.md) |
 | `@umstack/angular` | Angular adapter | [Angular](packages/angular/AGENTS.md) |
+| `@umstack/icons` | 24x24 icon set for every framework, with recorded licenses | [Icons](packages/icons/README.md) |
 | `@umstack/cli` | Copies the Remix `counter` and `toggle` starter templates and migrates application code | [CLI](packages/cli/AGENTS.md) |
 | `@umstack/mcp` | Read-only component discovery, source, and integration guidance for agents | [MCP](packages/mcp/README.md) |
 | `@umstack/oxlint-plugin` | Oxlint rules for umstack mistakes TypeScript accepts, in React, Remix and Solid | [Oxlint plugin](packages/oxlint-plugin/README.md) |
