@@ -56,7 +56,7 @@ test('measures what a consumer loads for each public entry', async t => {
       name: '@umstack/demo',
       dependencies: { '@umstack/core': 'workspace:*' },
       peerDependencies: { react: '*' },
-      exports: { '.': script('index'), './button': script('button'), './card': script('card'), './badge': script('badge') },
+      exports: { '.': script('index'), './button': script('button'), './card': script('card'), './badge': script('badge'), './board': script('board'), './list': script('list') },
     }),
     target('cli', { name: '@umstack/cli', exports: { '.': script('index') } }),
   ]
@@ -72,14 +72,21 @@ test('measures what a consumer loads for each public entry', async t => {
   await write('demo/dist/card.js', `import '../../core/dist/card.css'\nimport { t } from './button-Ab12.js'\nexport const Card = props => [t(props), 'card']`)
   await write('demo/dist/badge.js', `export const Badge = () => 'badge'`)
 
+  // A facade that also passes on a helper from core, which other components load too.
+  await write('core/dist/index.js', `export const move = items => [...items].reverse()`)
+  await write('demo/dist/Board-Cd34.js', `export const Board = () => 'board'`)
+  await write('demo/dist/board.js', `export { Board } from './Board-Cd34.js'\nexport { move } from '../../core/dist/index.js'`)
+  await write('demo/dist/list.js', `import { move } from '../../core/dist/index.js'\nexport const List = items => move(items)`)
+
   const first = await measurePackages(targets)
   assert.deepEqual(await measurePackages(targets), first)
   assert.deepEqual(Object.keys(first['@umstack/core']), ['css/card'])
   const demo = first['@umstack/demo']
-  assert.deepEqual(Object.keys(demo), ['.', 'button', 'card', 'badge'])
+  assert.deepEqual(Object.keys(demo), ['.', 'button', 'card', 'badge', 'board', 'list'])
   assert.deepEqual(demo.card.loads, ['button', 'css/card'])
   assert.equal(demo.button.loads, undefined)
   assert.equal(demo.badge.loads, undefined)
+  assert.equal(demo.list.loads, undefined, 'sharing core code is not loading the component that re-exports it')
   assert.ok(demo.button.size < 150, `the framework must not be counted: ${demo.button.size} B`)
 
   const words = Array.from({ length: 80 }, (_, index) => (index * 7919 % 9973).toString(36)).join(' ')
