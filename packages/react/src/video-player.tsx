@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, type HTMLAttributes, type Ref } from 'react'
-import { cls, VideoPlayerController } from '@umstack/core'
+import { useLayoutEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
+import { cls, VideoPlayerController, videoPlayerView } from '@umstack/core'
 import type { VideoPlayerOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/video-player'
@@ -13,8 +13,9 @@ export interface VideoPlayerProps extends VideoPlayerOptions, Omit<HTMLAttribute
 export function VideoPlayer(props: VideoPlayerProps) {
   const {
     src, poster, title, label, tracks, captionsEnabled, defaultCaptionsEnabled, activeTrack, defaultActiveTrack,
-    duration, playbackRate, defaultPlaybackRate, playbackRates, preload, loop, muted, defaultMuted, playsInline,
-    showTranscript, onPlayChange, onTimeChange, onCaptionsChange, onPlaybackRateChange, onFullscreenChange, onError,
+    duration, playbackRate, defaultPlaybackRate, playbackRates, preload, loop, muted, defaultMuted, crossOrigin,
+    playsInline, showTranscript, onPlayChange, onTimeChange, onCaptionsChange, onPlaybackRateChange, onMutedChange,
+    onFullscreenChange, onError,
     labels, className, ref, ...rest
   } = props
   const root = useRef<HTMLElement>(null)
@@ -32,5 +33,28 @@ export function VideoPlayer(props: VideoPlayerProps) {
     return () => current.disconnect()
   }, [])
 
-  return <section aria-label={label ?? title} {...rest} ref={mergedRef} className={cls('video-player', className)} />
+  const view = videoPlayerView(props)
+  // The first render only, also on the server. After that the controller owns everything inside the root.
+  const [content] = useState(() => (
+    <div className="video-player-stage">
+      {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- the caption tracks come from the `tracks` option */}
+      <video
+        className="video-player-media"
+        controls
+        playsInline={playsInline ?? true}
+        preload={view.preload}
+        poster={view.poster}
+        crossOrigin={crossOrigin}
+        src={view.src}
+      >
+        {view.tracks.map((track, position) => <track key={position} {...track} />)}
+      </video>
+    </div>
+  ))
+
+  return (
+    <section aria-label={view.label} {...rest} ref={mergedRef} className={cls('video-player', className)}>
+      {content}
+    </section>
+  )
 }

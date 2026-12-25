@@ -80,13 +80,14 @@ class AudioHost {
   onPlayChange(p: boolean) { this.props().onPlayChange?.(p) }
   onTimeChange(t: number) { this.props().onTimeChange?.(t) }
   onPlaybackRateChange(r: number) { this.props().onPlaybackRateChange?.(r) }
+  onMutedChange(m: boolean) { this.props().onMutedChange?.(m) }
   onMarkerSelect(e: { marker: AudioMarker; index: number }) { this.props().onMarkerSelect?.(e.marker, e.index) }
   onError(m: string) { this.props().onError?.(m) }
 }
 Component({
   standalone: true,
   imports: [UmAudioPlayer],
-  template: `<um-audio-player [src]="props().src" [title]="props().title" [subtitle]="props().subtitle" [label]="props().label" [duration]="props().duration" [playbackRate]="props().playbackRate" [defaultPlaybackRate]="props().defaultPlaybackRate" [playbackRates]="props().playbackRates" [markers]="props().markers" [currentTime]="props().currentTime" [preload]="props().preload" [loop]="props().loop" [muted]="props().muted" [defaultMuted]="props().defaultMuted" [skipSeconds]="props().skipSeconds" [labels]="props().labels" (playChange)="onPlayChange($event)" (timeChange)="onTimeChange($event)" (playbackRateChange)="onPlaybackRateChange($event)" (markerSelect)="onMarkerSelect($event)" (mediaError)="onError($event)" />`,
+  template: `<um-audio-player [src]="props().src" [title]="props().title" [subtitle]="props().subtitle" [label]="props().label" [duration]="props().duration" [playbackRate]="props().playbackRate" [defaultPlaybackRate]="props().defaultPlaybackRate" [playbackRates]="props().playbackRates" [markers]="props().markers" [currentTime]="props().currentTime" [preload]="props().preload" [loop]="props().loop" [muted]="props().muted" [defaultMuted]="props().defaultMuted" [skipSeconds]="props().skipSeconds" [labels]="props().labels" (playChange)="onPlayChange($event)" (timeChange)="onTimeChange($event)" (playbackRateChange)="onPlaybackRateChange($event)" (mutedChange)="onMutedChange($event)" (markerSelect)="onMarkerSelect($event)" (mediaError)="onError($event)" />`,
 })(AudioHost)
 
 class VideoHost {
@@ -95,13 +96,14 @@ class VideoHost {
   onTimeChange(t: number) { this.props().onTimeChange?.(t) }
   onCaptionsChange(e: { enabled: boolean; track: VideoCaptionTrack | null }) { this.props().onCaptionsChange?.(e.enabled, e.track) }
   onPlaybackRateChange(r: number) { this.props().onPlaybackRateChange?.(r) }
+  onMutedChange(m: boolean) { this.props().onMutedChange?.(m) }
   onFullscreenChange(f: boolean) { this.props().onFullscreenChange?.(f) }
   onError(m: string) { this.props().onError?.(m) }
 }
 Component({
   standalone: true,
   imports: [UmVideoPlayer],
-  template: `<um-video-player [src]="props().src" [poster]="props().poster" [title]="props().title" [label]="props().label" [tracks]="props().tracks" [captionsEnabled]="props().captionsEnabled" [defaultCaptionsEnabled]="props().defaultCaptionsEnabled" [activeTrack]="props().activeTrack" [defaultActiveTrack]="props().defaultActiveTrack" [duration]="props().duration" [playbackRate]="props().playbackRate" [defaultPlaybackRate]="props().defaultPlaybackRate" [playbackRates]="props().playbackRates" [preload]="props().preload" [loop]="props().loop" [muted]="props().muted" [defaultMuted]="props().defaultMuted" [playsInline]="props().playsInline" [showTranscript]="props().showTranscript" [labels]="props().labels" (playChange)="onPlayChange($event)" (timeChange)="onTimeChange($event)" (captionsChange)="onCaptionsChange($event)" (playbackRateChange)="onPlaybackRateChange($event)" (fullscreenChange)="onFullscreenChange($event)" (mediaError)="onError($event)" />`,
+  template: `<um-video-player [src]="props().src" [poster]="props().poster" [title]="props().title" [label]="props().label" [tracks]="props().tracks" [captionsEnabled]="props().captionsEnabled" [defaultCaptionsEnabled]="props().defaultCaptionsEnabled" [activeTrack]="props().activeTrack" [defaultActiveTrack]="props().defaultActiveTrack" [duration]="props().duration" [playbackRate]="props().playbackRate" [defaultPlaybackRate]="props().defaultPlaybackRate" [playbackRates]="props().playbackRates" [preload]="props().preload" [loop]="props().loop" [muted]="props().muted" [defaultMuted]="props().defaultMuted" [crossOrigin]="props().crossOrigin" [playsInline]="props().playsInline" [showTranscript]="props().showTranscript" [labels]="props().labels" (playChange)="onPlayChange($event)" (timeChange)="onTimeChange($event)" (captionsChange)="onCaptionsChange($event)" (playbackRateChange)="onPlaybackRateChange($event)" (mutedChange)="onMutedChange($event)" (fullscreenChange)="onFullscreenChange($event)" (mediaError)="onError($event)" />`,
 })(VideoHost)
 
 qrCodeContract('Angular', initial => mountHost(QrHost, initial))

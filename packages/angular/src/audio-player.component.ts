@@ -12,7 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core'
-import { AudioPlayerController, cls } from '@umstack/core'
+import { AudioPlayerController, audioPlayerView, cls } from '@umstack/core'
 import type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions } from '@umstack/core'
 
 export type { AudioMarker, AudioPlayerLabels }
@@ -22,7 +22,22 @@ export type { AudioMarker, AudioPlayerLabels }
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
-  template: `<section #rootEl [class]="cls('audio-player', class())" [attr.aria-label]="(label() ?? title()) ?? null"></section>`,
+  template: `
+    <section #rootEl [class]="cls('audio-player', class())" [attr.aria-label]="view().label">
+      @let first = initial();
+      @if (first.title || first.subtitle) {
+        <div class="audio-player-header">
+          @if (first.title) {
+            <p class="audio-player-title">{{ first.title }}</p>
+          }
+          @if (first.subtitle) {
+            <p class="audio-player-subtitle">{{ first.subtitle }}</p>
+          }
+        </div>
+      }
+      <audio class="audio-player-media" controls [attr.preload]="first.preload" [attr.src]="first.src"></audio>
+    </section>
+  `,
 })
 export class UmAudioPlayer {
   readonly src = input.required<string>()
@@ -46,6 +61,7 @@ export class UmAudioPlayer {
   readonly playChange = output<boolean>()
   readonly timeChange = output<number>()
   readonly playbackRateChange = output<number>()
+  readonly mutedChange = output<boolean>()
   readonly markerSelect = output<{ marker: AudioMarker; index: number }>()
   readonly mediaError = output<string>()
 
@@ -71,9 +87,13 @@ export class UmAudioPlayer {
     onPlayChange: playing => this.playChange.emit(playing),
     onTimeChange: time => this.timeChange.emit(time),
     onPlaybackRateChange: rate => this.playbackRateChange.emit(rate),
+    onMutedChange: muted => this.mutedChange.emit(muted),
     onMarkerSelect: (marker, index) => this.markerSelect.emit({ marker, index }),
     onError: message => this.mediaError.emit(message),
   }))
+  protected readonly view = computed(() => audioPlayerView(this.options()))
+  // The first render only, also on the server. After that the controller owns everything inside the root.
+  protected readonly initial = computed(() => untracked(() => this.view()))
   private controller: AudioPlayerController | undefined
 
   constructor() {

@@ -1,6 +1,6 @@
 import { createEffect, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { VideoPlayerController } from '@umstack/core'
+import { VideoPlayerController, videoPlayerView } from '@umstack/core'
 import type { VideoPlayerOptions } from '@umstack/core'
 import '@umstack/core/css/video-player'
 
@@ -11,7 +11,9 @@ export interface VideoPlayerProps extends VideoPlayerOptions, Omit<JSX.HTMLAttri
 }
 
 export function VideoPlayer(props: VideoPlayerProps) {
-  const rest = omit(props, 'src', 'poster', 'title', 'label', 'tracks', 'captionsEnabled', 'defaultCaptionsEnabled', 'activeTrack', 'defaultActiveTrack', 'duration', 'playbackRate', 'defaultPlaybackRate', 'playbackRates', 'preload', 'loop', 'muted', 'defaultMuted', 'playsInline', 'showTranscript', 'onPlayChange', 'onTimeChange', 'onCaptionsChange', 'onPlaybackRateChange', 'onFullscreenChange', 'onError', 'labels', 'class', 'ref')
+  const rest = omit(props, 'src', 'poster', 'title', 'label', 'tracks', 'captionsEnabled', 'defaultCaptionsEnabled', 'activeTrack', 'defaultActiveTrack', 'duration', 'playbackRate', 'defaultPlaybackRate', 'playbackRates', 'preload', 'loop', 'muted', 'defaultMuted', 'crossOrigin', 'playsInline', 'showTranscript', 'onPlayChange', 'onTimeChange', 'onCaptionsChange', 'onPlaybackRateChange', 'onMutedChange', 'onFullscreenChange', 'onError', 'labels', 'class', 'ref')
+  // The first render only, also on the server. After that the controller owns everything inside the root.
+  const initial = untrack(() => ({ ...videoPlayerView(props), playsInline: props.playsInline, crossOrigin: props.crossOrigin }))
   let root!: HTMLElement
   let controller: VideoPlayerController | undefined
   onSettled(() => {
@@ -20,16 +22,33 @@ export function VideoPlayer(props: VideoPlayerProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.src, props.poster, props.title, props.label, props.tracks, props.captionsEnabled, props.activeTrack, props.duration, props.playbackRate, props.playbackRates, props.preload, props.loop, props.muted, props.playsInline, props.showTranscript, props.labels],
+    () => [props.src, props.poster, props.title, props.label, props.tracks, props.captionsEnabled, props.activeTrack, props.duration, props.playbackRate, props.playbackRates, props.preload, props.loop, props.muted, props.crossOrigin, props.playsInline, props.showTranscript, props.labels],
     () => { untrack(() => controller?.sync()) },
   )
 
   return (
     <section
-      aria-label={props.label ?? props.title}
+      aria-label={videoPlayerView(props).label}
       {...rest}
       ref={node => { root = node; untrack(() => props.ref?.(node)) }}
       class={['video-player', props.class]}
-    />
+    >
+      <div class="video-player-stage">
+        {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- the caption tracks come from the `tracks` option */}
+        <video
+          class="video-player-media"
+          controls
+          playsinline={initial.playsInline ?? true}
+          preload={initial.preload}
+          poster={initial.poster}
+          crossorigin={initial.crossOrigin}
+          src={initial.src}
+        >
+          {initial.tracks.map(track => (
+            <track kind={track.kind} srclang={track.srcLang} label={track.label} src={track.src} default={track.default} />
+          ))}
+        </video>
+      </div>
+    </section>
   )
 }

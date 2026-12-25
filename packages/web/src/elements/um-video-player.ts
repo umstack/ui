@@ -16,14 +16,15 @@ function parseBoolAttr(el: HTMLElement, name: string): boolean | undefined {
 }
 
 /**
- * Video player with WebVTT caption tracks, language switcher, transcript, speed, and fullscreen.
- * Fires `um-play-change`, `um-time-change`, `um-captions-change`, `um-playback-rate-change`, `um-fullscreen-change`, and `um-error`.
+ * Video player with WebVTT caption tracks, language switcher, transcript, speed, picture in picture, and fullscreen.
+ * Fires `um-play-change`, `um-time-change`, `um-captions-change`, `um-playback-rate-change`,
+ * `um-muted-change`, `um-fullscreen-change`, and `um-error`.
  */
 export class UmVideoPlayer extends HTMLElement {
   static observedAttributes = [
     'src', 'poster', 'title', 'label', 'tracks', 'captions-enabled', 'default-captions-enabled',
     'active-track', 'default-active-track', 'duration', 'playback-rate', 'default-playback-rate',
-    'playback-rates', 'preload', 'loop', 'muted', 'default-muted', 'plays-inline', 'show-transcript',
+    'playback-rates', 'preload', 'loop', 'muted', 'default-muted', 'crossorigin', 'plays-inline', 'show-transcript',
   ]
 
   private _tracks: readonly VideoCaptionTrack[] | undefined
@@ -122,6 +123,9 @@ export class UmVideoPlayer extends HTMLElement {
       loop: this.hasAttribute('loop'),
       muted: this.muted,
       defaultMuted: parseBoolAttr(this, 'default-muted'),
+      crossOrigin: this.hasAttribute('crossorigin')
+        ? this.getAttribute('crossorigin') === 'use-credentials' ? 'use-credentials' : 'anonymous'
+        : undefined,
       playsInline: parseBoolAttr(this, 'plays-inline'),
       showTranscript: this.hasAttribute('show-transcript'),
       labels: this._labels,
@@ -129,6 +133,7 @@ export class UmVideoPlayer extends HTMLElement {
       onTimeChange: time => this.emit('um-time-change', { time }),
       onCaptionsChange: (enabled, track) => this.emit('um-captions-change', { enabled, track }),
       onPlaybackRateChange: rate => this.emit('um-playback-rate-change', { rate }),
+      onMutedChange: muted => this.emit('um-muted-change', { muted }),
       onFullscreenChange: fullscreen => this.emit('um-fullscreen-change', { fullscreen }),
       onError: message => this.emit('um-error', { message }),
     }

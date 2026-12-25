@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { audioPlayerContract } from '../../core/test-support/audio-player-contract.js'
 import { imageCompareContract } from '../../core/test-support/image-compare-contract.js'
 import { imageGalleryContract } from '../../core/test-support/image-gallery-contract.js'
+import { expectServerViewers, serverViewers, trackServerViewers } from '../../core/test-support/media-server-contract.js'
 import { qrCodeContract } from '../../core/test-support/qr-code-contract.js'
 import { videoPlayerContract } from '../../core/test-support/video-player-contract.js'
 import { AudioPlayer } from '../src/audio-player.js'
@@ -48,29 +49,29 @@ videoPlayerContract('React', createHarness(VideoPlayer))
 
 afterEach(() => document.body.replaceChildren())
 
-it('hydrates media viewer containers cleanly from SSR without console errors', async () => {
+it('renders the viewers on the server and takes the same elements over without a difference', async () => {
   const ref = vi.fn()
   const tree = (
     <div>
-      <QrCode value="https://umstack.dev" label="Site QR" ref={ref} />
-      <ImageGallery items={[{ src: '/a.svg', alt: 'A' }]} label="Photos" />
-      <ImageCompare beforeSrc="/a.svg" beforeAlt="Before" afterSrc="/b.svg" afterAlt="After" label="Compare" />
-      <AudioPlayer src="/a.wav" title="Audio" />
-      <VideoPlayer src="/a.mp4" title="Video" />
+      <QrCode {...serverViewers.qrCode} ref={ref} />
+      <ImageGallery {...serverViewers.imageGallery} />
+      <ImageCompare {...serverViewers.imageCompare} />
+      <AudioPlayer {...serverViewers.audioPlayer} />
+      <VideoPlayer {...serverViewers.videoPlayer} aria-label="Named by the page" />
     </div>
   )
   const container = document.createElement('div')
   container.innerHTML = renderToString(tree)
   document.body.append(container)
+  expectServerViewers(container)
+  const expectSameElements = trackServerViewers(container)
   const error = vi.spyOn(console, 'error').mockImplementation(() => {})
   let root!: ReturnType<typeof hydrateRoot>
   await runAct(async () => { root = hydrateRoot(container, tree) })
   expect(error).not.toHaveBeenCalled()
   expect(ref).toHaveBeenCalled()
-  expect(container.querySelector('svg.qr-code-svg')).not.toBeNull()
-  expect(container.querySelector('input.image-compare-range')).not.toBeNull()
-  expect(container.querySelector('audio.audio-player-media')).not.toBeNull()
-  expect(container.querySelector('video.video-player-media')).not.toBeNull()
+  expectSameElements()
+  expect(container.querySelector('.video-player')!.getAttribute('aria-label')).toBe('Named by the page')
   error.mockRestore()
   await runAct(async () => { root.unmount() })
 })

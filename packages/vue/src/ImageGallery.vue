@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ImageGalleryController } from '@umstack/core'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ImageGalleryController, imageGalleryStyle, imageGalleryView } from '@umstack/core'
 import type { ImageGalleryProps } from './image-gallery-types.js'
 import '@umstack/core/css/image-gallery'
 
@@ -16,6 +16,9 @@ const emit = defineEmits<{
   'update:open': [open: boolean]
   openChange: [open: boolean]
 }>()
+const view = computed(() => imageGalleryView(props))
+// `v-once`: the first render only, also on the server. After that the controller owns everything inside the root.
+const initial = view.value
 const root = ref<HTMLElement>()
 let controller: ImageGalleryController | undefined
 
@@ -38,5 +41,23 @@ onBeforeUnmount(() => controller?.disconnect())
 </script>
 
 <template>
-  <section ref="root" class="image-gallery" :aria-label="label"></section>
+  <section ref="root" class="image-gallery" :style="imageGalleryStyle(props)" :aria-label="view.label">
+    <ul v-once class="image-gallery-grid" role="list" :hidden="view.thumbs.length === 0">
+      <li v-for="(thumb, position) in view.thumbs" :key="position" class="image-gallery-item">
+        <button type="button" class="image-gallery-thumb" :aria-label="thumb.name">
+          <img
+            class="image-gallery-thumb-img"
+            loading="lazy"
+            decoding="async"
+            :src="thumb.src"
+            :alt="thumb.alt"
+            :width="thumb.width"
+            :height="thumb.height"
+          />
+          <span v-if="thumb.caption" class="image-gallery-thumb-caption">{{ thumb.caption }}</span>
+        </button>
+      </li>
+    </ul>
+    <p v-if="initial.thumbs.length === 0" class="image-gallery-empty">{{ initial.empty }}</p>
+  </section>
 </template>

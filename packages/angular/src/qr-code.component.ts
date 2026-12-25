@@ -12,7 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core'
-import { cls, QrCodeController } from '@umstack/core'
+import { cls, QrCodeController, qrCodeStyle, qrCodeView } from '@umstack/core'
 import type { QrCodeEncoded, QrCodeError, QrCodeLabels, QrCodeLevel, QrCodeOptions, QrCodeResult } from '@umstack/core'
 
 export type { QrCodeEncoded, QrCodeError, QrCodeLabels, QrCodeLevel, QrCodeResult }
@@ -22,7 +22,39 @@ export type { QrCodeEncoded, QrCodeError, QrCodeLabels, QrCodeLevel, QrCodeResul
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
-  template: `<figure #rootEl [class]="cls('qr-code', class())"></figure>`,
+  template: `
+    <figure
+      #rootEl
+      [class]="cls('qr-code', class())"
+      [style]="style()"
+      [attr.data-status]="view().status"
+      [attr.data-level]="view().level"
+      [attr.data-version]="view().version"
+    >
+      @let first = initial();
+      <div class="qr-code-frame">
+        @if (first.path) {
+          <svg
+            class="qr-code-svg"
+            role="img"
+            [attr.aria-label]="first.label"
+            [attr.width]="first.size"
+            [attr.height]="first.size"
+            [attr.viewBox]="'0 0 ' + first.modules + ' ' + first.modules"
+            shape-rendering="crispEdges"
+          >
+            <rect class="qr-code-bg" [attr.width]="first.modules" [attr.height]="first.modules" />
+            <path class="qr-code-modules" [attr.d]="first.path" />
+          </svg>
+        } @else {
+          <p class="qr-code-message">{{ first.message }}</p>
+        }
+      </div>
+      @if (first.caption) {
+        <figcaption class="qr-code-caption">{{ first.caption }}</figcaption>
+      }
+    </figure>
+  `,
 })
 export class UmQrCode {
   readonly value = input.required<string>()
@@ -52,6 +84,10 @@ export class UmQrCode {
     labels: this.labels(),
     onDownload: svg => this.download.emit(svg),
   }))
+  protected readonly style = computed(() => qrCodeStyle(this.options()))
+  protected readonly view = computed(() => qrCodeView(this.options()))
+  // The first render only, also on the server. After that the controller owns everything inside the root.
+  protected readonly initial = computed(() => untracked(() => this.view()))
   private controller: QrCodeController | undefined
 
   constructor() {

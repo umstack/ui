@@ -140,6 +140,7 @@ audioPlayerContract('Web', async initial => {
   el.addEventListener('um-play-change', e => current.onPlayChange?.((e as CustomEvent<{ playing: boolean }>).detail.playing))
   el.addEventListener('um-time-change', e => current.onTimeChange?.((e as CustomEvent<{ time: number }>).detail.time))
   el.addEventListener('um-playback-rate-change', e => current.onPlaybackRateChange?.((e as CustomEvent<{ rate: number }>).detail.rate))
+  el.addEventListener('um-muted-change', e => current.onMutedChange?.((e as CustomEvent<{ muted: boolean }>).detail.muted))
   el.addEventListener('um-marker-select', e => {
     const { marker, index } = (e as CustomEvent<{ marker: AudioMarker; index: number }>).detail
     current.onMarkerSelect?.(marker, index)
@@ -180,6 +181,7 @@ videoPlayerContract('Web', async initial => {
     setAttr(el, 'loop', props.loop)
     el.muted = props.muted
     setAttr(el, 'default-muted', props.defaultMuted)
+    setAttr(el, 'crossorigin', props.crossOrigin)
     setAttr(el, 'show-transcript', props.showTranscript)
     el.labels = props.labels
   }
@@ -190,6 +192,7 @@ videoPlayerContract('Web', async initial => {
     current.onCaptionsChange?.(enabled, track)
   })
   el.addEventListener('um-playback-rate-change', e => current.onPlaybackRateChange?.((e as CustomEvent<{ rate: number }>).detail.rate))
+  el.addEventListener('um-muted-change', e => current.onMutedChange?.((e as CustomEvent<{ muted: boolean }>).detail.muted))
   el.addEventListener('um-fullscreen-change', e => current.onFullscreenChange?.((e as CustomEvent<{ fullscreen: boolean }>).detail.fullscreen))
   el.addEventListener('um-error', e => current.onError?.((e as CustomEvent<{ message: string }>).detail.message))
   apply(current)

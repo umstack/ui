@@ -1,6 +1,6 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
-import { cls, VideoPlayerController } from '@umstack/core'
+import { cls, VideoPlayerController, videoPlayerView } from '@umstack/core'
 import type { VideoPlayerOptions } from '@umstack/core'
 import '@umstack/core/css/video-player'
 
@@ -20,9 +20,33 @@ export function VideoPlayer(handle: Handle<VideoPlayerProps>) {
     signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
   })
 
+  // The first render only, also on the server. After that the controller owns everything inside the root.
+  const initialProps = { ...handle.props }
+  const initial = videoPlayerView(initialProps)
+
   return () => {
-    const { id, label, title, class: className, mix } = handle.props
+    const { id, class: className, mix } = handle.props
+    const view = videoPlayerView(handle.props)
     handle.queueTask(() => controller?.sync())
-    return <section id={id} class={cls('video-player', className)} aria-label={label ?? title} mix={[bind, mix]} />
+    return (
+      <section id={id} class={cls('video-player', className)} aria-label={view.label} mix={[bind, mix]}>
+        <div class="video-player-stage">
+          {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- the caption tracks come from the `tracks` option */}
+          <video
+            class="video-player-media"
+            controls
+            playsInline={initialProps.playsInline ?? true}
+            preload={initial.preload}
+            poster={initial.poster}
+            crossOrigin={initialProps.crossOrigin}
+            src={initial.src}
+          >
+            {initial.tracks.map((track, position) => (
+              <track key={position} kind={track.kind} srcLang={track.srcLang} label={track.label} src={track.src} default={track.default} />
+            ))}
+          </video>
+        </div>
+      </section>
+    )
   }
 }

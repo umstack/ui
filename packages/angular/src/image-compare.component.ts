@@ -12,8 +12,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core'
-import { cls, ImageCompareController } from '@umstack/core'
-import type { ImageCompareLabels, ImageCompareOptions, ImageCompareOrientation } from '@umstack/core'
+import { cls, ImageCompareController, imageCompareView } from '@umstack/core'
+import type { ImageCompareLabels, ImageCompareOptions, ImageCompareOrientation, ImageCompareView } from '@umstack/core'
 
 export type { ImageCompareLabels, ImageCompareOrientation }
 
@@ -22,7 +22,45 @@ export type { ImageCompareLabels, ImageCompareOrientation }
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
-  template: `<section #rootEl [class]="cls('image-compare', class())" [attr.aria-label]="label() ?? null"></section>`,
+  template: `
+    <section
+      #rootEl
+      [class]="cls('image-compare', class())"
+      [attr.aria-label]="view().label"
+      [attr.data-orientation]="view().orientation"
+      [attr.data-disabled]="disabled() ? 'true' : null"
+      [attr.data-readonly]="readOnly() ? 'true' : null"
+    >
+      @let first = initial();
+      <div class="image-compare-stage" [style.--image-compare-position]="first.position + '%'">
+        <img class="image-compare-after" [attr.src]="first.after.src" [attr.alt]="first.after.alt" />
+        <div class="image-compare-before-layer">
+          <img class="image-compare-before" [attr.src]="first.before.src" [attr.alt]="first.before.alt" />
+        </div>
+        @if (first.before.badge) {
+          <span class="image-compare-badge image-compare-badge-before" aria-hidden="true">{{ first.before.badge }}</span>
+        }
+        @if (first.after.badge) {
+          <span class="image-compare-badge image-compare-badge-after" aria-hidden="true">{{ first.after.badge }}</span>
+        }
+        <div class="image-compare-divider" aria-hidden="true"><span class="image-compare-handle"></span></div>
+        <input
+          class="image-compare-range"
+          type="range"
+          min="0"
+          max="100"
+          [attr.step]="first.step"
+          [attr.value]="first.position"
+          [attr.name]="first.name"
+          [attr.disabled]="first.disabled ? '' : null"
+          [attr.aria-readonly]="first.readOnly ? 'true' : null"
+          [attr.aria-orientation]="first.orientation"
+          [attr.aria-label]="first.sliderLabel"
+          [attr.aria-valuetext]="first.valueText"
+        />
+      </div>
+    </section>
+  `,
 })
 export class UmImageCompare {
   readonly beforeSrc = input.required<string>()
@@ -64,6 +102,9 @@ export class UmImageCompare {
     labels: this.labels(),
     onPositionChange: position => this.positionChange.emit(position),
   }))
+  protected readonly view = computed(() => imageCompareView(this.options()))
+  // The first render only, also on the server. After that the controller owns everything inside the root.
+  protected readonly initial = computed<ImageCompareView & Pick<ImageCompareOptions, 'name' | 'disabled' | 'readOnly'>>(() => untracked(() => ({ ...this.view(), name: this.name(), disabled: this.disabled(), readOnly: this.readOnly() })))
   private controller: ImageCompareController | undefined
 
   constructor() {

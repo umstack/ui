@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { ImageCompareController } from '@umstack/core'
+  import { ImageCompareController, imageCompareView } from '@umstack/core'
   import type { ImageCompareOptions } from '@umstack/core'
   import type { ImageCompareProps } from './image-compare.js'
   import '@umstack/core/css/image-compare'
@@ -16,6 +16,9 @@
     beforeSrc, beforeAlt, afterSrc, afterAlt, beforeLabel, afterLabel, label, position, defaultPosition, step,
     orientation, disabled, readOnly, name, onPositionChange, labels,
   })
+  const view = $derived(imageCompareView(options))
+  // The first render only, also on the server. After that the controller owns everything inside the root.
+  const initial = untrack(() => ({ ...view, name, disabled, readOnly }))
 
   onMount(() => {
     controller = new ImageCompareController(root, () => options)
@@ -28,4 +31,36 @@
   })
 </script>
 
-<section aria-label={label} {...rest} bind:this={root} class={['image-compare', className]}></section>
+<section
+  aria-label={view.label}
+  data-orientation={view.orientation}
+  data-disabled={disabled ? 'true' : undefined}
+  data-readonly={readOnly ? 'true' : undefined}
+  {...rest}
+  bind:this={root}
+  class={['image-compare', className]}
+>
+  <div class="image-compare-stage" style:--image-compare-position={`${initial.position}%`}>
+    <img class="image-compare-after" src={initial.after.src} alt={initial.after.alt} />
+    <div class="image-compare-before-layer">
+      <img class="image-compare-before" src={initial.before.src} alt={initial.before.alt} />
+    </div>
+    {#if initial.before.badge}<span class="image-compare-badge image-compare-badge-before" aria-hidden="true">{initial.before.badge}</span>{/if}
+    {#if initial.after.badge}<span class="image-compare-badge image-compare-badge-after" aria-hidden="true">{initial.after.badge}</span>{/if}
+    <div class="image-compare-divider" aria-hidden="true"><span class="image-compare-handle"></span></div>
+    <input
+      class="image-compare-range"
+      type="range"
+      min="0"
+      max="100"
+      step={initial.step}
+      value={initial.position}
+      name={initial.name}
+      disabled={initial.disabled}
+      aria-readonly={initial.readOnly ? 'true' : undefined}
+      aria-orientation={initial.orientation}
+      aria-label={initial.sliderLabel}
+      aria-valuetext={initial.valueText}
+    />
+  </div>
+</section>

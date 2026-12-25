@@ -17,7 +17,8 @@ function parseBoolAttr(el: HTMLElement, name: string): boolean | undefined {
 
 /**
  * Audio player with playback speed control and clickable time marks.
- * Fires `um-play-change`, `um-time-change`, `um-playback-rate-change`, `um-marker-select`, and `um-error`.
+ * Fires `um-play-change`, `um-time-change`, `um-playback-rate-change`,
+ * `um-muted-change`, `um-marker-select`, and `um-error`.
  */
 export class UmAudioPlayer extends HTMLElement {
   static observedAttributes = [
@@ -118,6 +119,7 @@ export class UmAudioPlayer extends HTMLElement {
       onPlayChange: playing => this.emit('um-play-change', { playing }),
       onTimeChange: time => this.emit('um-time-change', { time }),
       onPlaybackRateChange: rate => this.emit('um-playback-rate-change', { rate }),
+      onMutedChange: muted => this.emit('um-muted-change', { muted }),
       onMarkerSelect: (marker, index) => this.emit('um-marker-select', { marker, index }),
       onError: message => this.emit('um-error', { message }),
     }

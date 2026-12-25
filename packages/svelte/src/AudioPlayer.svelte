@@ -1,23 +1,26 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { AudioPlayerController } from '@umstack/core'
+  import { AudioPlayerController, audioPlayerView } from '@umstack/core'
   import type { AudioPlayerOptions } from '@umstack/core'
   import type { AudioPlayerProps } from './audio-player.js'
   import '@umstack/core/css/audio-player'
 
   let {
     src, title, subtitle, label, duration, playbackRate, defaultPlaybackRate, playbackRates, markers, currentTime,
-    preload, loop, muted, defaultMuted, skipSeconds, onPlayChange, onTimeChange, onPlaybackRateChange, onMarkerSelect,
-    onError, labels, class: className, ...rest
+    preload, loop, muted, defaultMuted, skipSeconds, onPlayChange, onTimeChange, onPlaybackRateChange, onMutedChange,
+    onMarkerSelect, onError, labels, class: className, ...rest
   }: AudioPlayerProps = $props()
 
   let root: HTMLElement
   let controller: AudioPlayerController | undefined
   const options: AudioPlayerOptions = $derived({
     src, title, subtitle, label, duration, playbackRate, defaultPlaybackRate, playbackRates, markers, currentTime,
-    preload, loop, muted, defaultMuted, skipSeconds, onPlayChange, onTimeChange, onPlaybackRateChange, onMarkerSelect,
-    onError, labels,
+    preload, loop, muted, defaultMuted, skipSeconds, onPlayChange, onTimeChange, onPlaybackRateChange, onMutedChange,
+    onMarkerSelect, onError, labels,
   })
+  const view = $derived(audioPlayerView(options))
+  // The first render only, also on the server. After that the controller owns everything inside the root.
+  const initial = untrack(() => view)
 
   onMount(() => {
     controller = new AudioPlayerController(root, () => options)
@@ -30,4 +33,12 @@
   })
 </script>
 
-<section aria-label={label ?? title} {...rest} bind:this={root} class={['audio-player', className]}></section>
+<section aria-label={view.label} {...rest} bind:this={root} class={['audio-player', className]}>
+  {#if initial.title || initial.subtitle}
+    <div class="audio-player-header">
+      {#if initial.title}<p class="audio-player-title">{initial.title}</p>{/if}
+      {#if initial.subtitle}<p class="audio-player-subtitle">{initial.subtitle}</p>{/if}
+    </div>
+  {/if}
+  <audio class="audio-player-media" controls preload={initial.preload} src={initial.src}></audio>
+</section>

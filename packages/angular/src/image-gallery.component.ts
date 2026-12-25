@@ -12,7 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core'
-import { cls, ImageGalleryController } from '@umstack/core'
+import { cls, ImageGalleryController, imageGalleryStyle, imageGalleryView } from '@umstack/core'
 import type { ImageGalleryItem, ImageGalleryLabels, ImageGalleryOptions } from '@umstack/core'
 
 export type { ImageGalleryItem, ImageGalleryLabels }
@@ -22,7 +22,34 @@ export type { ImageGalleryItem, ImageGalleryLabels }
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
-  template: `<section #rootEl [class]="cls('image-gallery', class())" [attr.aria-label]="label() ?? null"></section>`,
+  template: `
+    <section #rootEl [class]="cls('image-gallery', class())" [style]="style()" [attr.aria-label]="view().label">
+      @let first = initial();
+      <ul class="image-gallery-grid" role="list" [hidden]="first.thumbs.length === 0">
+        @for (thumb of first.thumbs; track $index) {
+          <li class="image-gallery-item">
+            <button type="button" class="image-gallery-thumb" [attr.aria-label]="thumb.name">
+              <img
+                class="image-gallery-thumb-img"
+                loading="lazy"
+                decoding="async"
+                [attr.src]="thumb.src"
+                [attr.alt]="thumb.alt"
+                [attr.width]="thumb.width"
+                [attr.height]="thumb.height"
+              />
+              @if (thumb.caption) {
+                <span class="image-gallery-thumb-caption">{{ thumb.caption }}</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+      @if (first.thumbs.length === 0) {
+        <p class="image-gallery-empty">{{ first.empty }}</p>
+      }
+    </section>
+  `,
 })
 export class UmImageGallery {
   readonly items = input.required<readonly ImageGalleryItem[]>()
@@ -56,6 +83,10 @@ export class UmImageGallery {
     onIndexChange: index => this.indexChange.emit(index),
     onOpenChange: open => this.openChange.emit(open),
   }))
+  protected readonly style = computed(() => imageGalleryStyle(this.options()))
+  protected readonly view = computed(() => imageGalleryView(this.options()))
+  // The first render only, also on the server. After that the controller owns everything inside the root.
+  protected readonly initial = computed(() => untracked(() => this.view()))
   private controller: ImageGalleryController | undefined
 
   constructor() {
