@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Use ResultPage for done, failed, waiting, warning, or info outcomes with clear next-step actions. Set live when the result updates dynamically for screen readers.
+Use ResultPage for done, failed, waiting, warning, or info outcomes with clear next-step actions. Set live when the result changes in place, or focusTitle when the page replaces a form.
 
 ## Web Components
 

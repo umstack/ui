@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Computes remaining time from wall-clock difference so it recovers accurately after sleep or hidden tabs. Announces completion once via a polite live region instead of every second. Customize unit pluralization via labels using Intl.PluralRules.
+Computes the remaining time from the clock, so it is right again after sleep or in a hidden tab. Screen readers hear only the end, once. Unit words and plural forms follow locale; labels replaces them. onComplete runs once for each deadline. The browser clock can be wrong, so check the deadline on the server too.
 
 ## Web Components
 

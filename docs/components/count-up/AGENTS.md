@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Animates numeric transitions with requestAnimationFrame and stays completely still whenever prefers-reduced-motion: reduce or disableAnimation is active. Formats numbers with Intl.NumberFormat.
+Animates numeric transitions with requestAnimationFrame and stays completely still whenever prefers-reduced-motion: reduce or disableAnimation is active. Screen readers get the final number at once.
 
 ## Web Components
 

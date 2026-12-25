@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Renders native toggle buttons with aria-pressed, RTL-aware arrow navigation, polite live announcements, and an accessible add-reaction picker that restores focus on Escape.
+Renders native toggle buttons with aria-pressed, RTL-aware arrow navigation, an add-reaction picker, and announcements after the owner accepts a change. Pass names to show who reacted. Translate all labels together for another language.
 
 ## Web Components
 

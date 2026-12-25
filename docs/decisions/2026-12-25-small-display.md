@@ -18,11 +18,34 @@ Implemented group `small-display` (items 550–554, 561, 563, 564, 566, 567) acr
 - **`SettingsList` (566, `./settings-list`):** Shared `SettingsListController` renders semantic list rows with label, description, display value (`value` or `checkedValue`/`uncheckedValue`), and native `<input type="checkbox" role="switch">` controls supporting HTML form submission, native form reset, `readOnly` guards, and controlled/uncontrolled ownership.
 - **`Watermark` (567, `./watermark`):** Generates an XML-escaped staggered SVG tile applied via CSS `mask-image` + `var(--um-foreground)` so it adapts automatically to light/dark themes and `forced-colors` without `<canvas>`, stays `aria-hidden` and `pointer-events: none`, and optionally restores removed overlays via `MutationObserver` (`protect`).
 
-## Reasoning and trade-offs
+## Decisions after the review (2026-12-25)
 
-- **No new runtime dependencies:** All formatting, pluralization, and SVG generation use standard Web / ECMAScript APIs (`Intl.RelativeTimeFormat`, `Intl.DateTimeFormat`, `Intl.PluralRules`, `Intl.NumberFormat`, native `<time>`, `<meter>`, `<input type="checkbox" role="switch">`).
-- **Native templates vs DOM controllers:** Declarative/slot-bearing components (`RelativeTime`, `Countdown`, `CountUp`, `Meter`, `StatusDot`, `ResultPage`, `ErrorPage`, `Watermark`) render native HTML directly in each adapter for complete SSR output and framework slot ergonomics. Highly stateful DOM-managed widgets without JSX slots (`ReactionBar`, `SettingsList`) delegate to core controllers (mirroring `DiffViewer` and `TransferList`) to guarantee identical keyboard, focus, RTL, and native form-reset behavior across all seven adapters, including idempotent teardown/reconnect under React `StrictMode`.
-- **Parallel group coordination:** Ukrainian plural helpers owned by group `languages` are not in this branch; `Intl.RelativeTimeFormat` and `Intl.PluralRules` are used directly with customizable `labels` callbacks so consumers and playground demos get accurate Ukrainian forms today without duplicating `languages` helpers.
+These replace the statements above where they differ.
+
+- **Real markup for `ReactionBar` and `SettingsList`.** The first version filled an empty element from a core controller,
+  as DiffViewer does, so the server sent nothing and every update replaced the focused button. TransferList, named as the
+  model, does not work that way: it has a state with a `view`, and every adapter renders that view. Both components now do
+  the same (`ReactionBarState`, `SettingsListState`), so the server HTML holds the settings and the reactions.
+- **The first render does not read the machine.** The server and the browser can differ in clock, time zone and language.
+  `initialRelativeTime` writes the exact date in UTC and `initialCountdown` writes dashes, unless `now` is given; the live
+  value follows on mount. Numbers and dates use `en-US` unless `locale` is set.
+- **The exact date is said once.** With the tooltip there is no `title`. `RelativeTime` stays a tab stop, because the
+  owner asked for the exact date on focus. In a long table `disableTooltip` removes the tab stop and keeps the date as a
+  `title`.
+- **Texts are props with English defaults,** as in the rest of the library. `Countdown` takes unit words from `Intl`, so
+  their plural forms are right in every language. For `ReactionBar` the application translates `labels`; `formatPlural`
+  from the languages group helps with that.
+- **A watermark is not a security feature.** `protect` puts back an overlay that a script removed or hid, at most ten
+  times a second. Whoever controls the browser can stop it. Content that must carry a mark needs it in the file itself.
+- **A reaction is announced after the owner accepts it,** so a rejected change is not reported as done.
+- **`ResultPage` and `ErrorPage`** got `focusTitle`, and the offline page `onReconnect`. The browser only knows that a
+  network is there, so the handler should repeat the request.
+
+## Reasoning and boundaries
+
+- **No new runtime dependencies:** formatting, plural forms and SVG use standard Web and ECMAScript APIs.
+- `styleFormat` is the name of the wording option of `RelativeTime` in every adapter, because `style` is taken by HTML.
+- An uncontrolled reset of a form does not call the change callbacks, as in TransferList.
 
 ## Verification limits
 

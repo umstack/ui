@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Provides ready HTTP 403, 404, 500, and offline error screens built on ResultPage styling, with optional referenceId and localized labels.
+Provides ready HTTP 403, 404, 500, and offline error screens built on ResultPage styling, with optional referenceId and localized labels. onReconnect runs when the browser is online again on the offline page; repeat the request there, because the network can be back before your server is.
 
 ## Web Components
 

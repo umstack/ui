@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Renders a focusable native <time> element using Intl.RelativeTimeFormat and reveals the exact date from Intl.DateTimeFormat on focus and hover. Pressing Escape dismisses the tooltip while focused. Pass now for deterministic server rendering.
+Renders a native <time> that follows the clock and shows the exact date on focus and hover; Escape hides it. Every one is a tab stop, so set disableTooltip in long tables: the exact date stays as a title. The server and the first render write the exact date in UTC, and the browser changes it to relative text after mounting. Set locale, because the default is en-US everywhere.
 
 ## Web Components
 

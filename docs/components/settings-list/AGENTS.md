@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pairs each setting label, description, and visible value with a native switch input that participates in HTML form submission and reset, and respects readOnly guards.
+Pairs each setting label, description, and visible value with a native switch input that participates in HTML form submission and reset, and respects readOnly guards. The server renders the full list. Use values with onValuesChange to accept or reject a change.
 
 ## Web Components
 

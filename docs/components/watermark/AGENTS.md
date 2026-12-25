@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Renders an aria-hidden, pointer-events-none repeating SVG watermark over content, images, or the full viewport. Text is XML-escaped before embedding in SVG and adapts automatically to light and dark themes.
+Renders an aria-hidden, pointer-events-none repeating SVG watermark over content, images, or the full viewport. It is a reminder, not a security feature: anyone can remove it in the browser, also with protect, so put the mark into the file on the server when it matters. Text is escaped and works in light and dark themes and in print.
 
 ## Web Components
 
