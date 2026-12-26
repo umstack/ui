@@ -86,3 +86,75 @@ test('unknown persisted values fall back to the OS preference', async () => {
   assert.equal(theme.getTheme(), 'system')
   assert.equal(root.dataset.theme, 'dark')
 })
+
+test('toggleTheme flips resolved dark OS system preference to light, persists, and notifies', async () => {
+  const { theme, root, themeColorMeta, classes, writes } = await loadTheme({ dark: true })
+  let notifications = 0
+  theme.subscribeTheme(() => { notifications++ })
+
+  assert.equal(theme.getTheme(), 'system')
+  assert.equal(theme.getResolvedTheme(), 'dark')
+
+  const next = theme.toggleTheme()
+  assert.equal(next, 'light')
+  assert.equal(theme.getTheme(), 'light')
+  assert.equal(theme.getResolvedTheme(), 'light')
+  assert.equal(root.dataset.theme, 'light')
+  assert.equal(root.style.colorScheme, 'light')
+  assert.equal(themeColorMeta.content, '#f6f4f0')
+  assert.deepEqual([...classes], ['light'])
+  assert.deepEqual(writes, [['umstack.playground.theme', 'light']])
+  assert.equal(notifications, 1)
+})
+
+test('toggleTheme flips resolved light OS system preference to dark and alternates explicit light/dark', async () => {
+  const { theme, root, themeColorMeta, classes, writes } = await loadTheme({ dark: false })
+  let notifications = 0
+  theme.subscribeTheme(() => { notifications++ })
+
+  assert.equal(theme.getTheme(), 'system')
+  assert.equal(theme.getResolvedTheme(), 'light')
+
+  assert.equal(theme.toggleTheme(), 'dark')
+  assert.equal(theme.getTheme(), 'dark')
+  assert.equal(root.dataset.theme, 'dark')
+  assert.equal(themeColorMeta.content, '#11100f')
+  assert.deepEqual([...classes], ['dark'])
+
+  assert.equal(theme.toggleTheme(), 'light')
+  assert.equal(theme.getTheme(), 'light')
+  assert.equal(root.dataset.theme, 'light')
+  assert.equal(themeColorMeta.content, '#f6f4f0')
+  assert.deepEqual([...classes], ['light'])
+
+  assert.equal(theme.toggleTheme(), 'dark')
+  assert.equal(theme.getTheme(), 'dark')
+  assert.deepEqual(writes, [
+    ['umstack.playground.theme', 'dark'],
+    ['umstack.playground.theme', 'light'],
+    ['umstack.playground.theme', 'dark'],
+  ])
+  assert.equal(notifications, 3)
+})
+
+test('toggleTheme works when storage is blocked', async () => {
+  const { theme, root, classes } = await loadTheme({ dark: false, blocked: true })
+  let notifications = 0
+  theme.subscribeTheme(() => { notifications++ })
+
+  assert.doesNotThrow(() => {
+    assert.equal(theme.toggleTheme(), 'dark')
+  })
+  assert.equal(theme.getTheme(), 'dark')
+  assert.equal(root.dataset.theme, 'dark')
+  assert.deepEqual([...classes], ['dark'])
+  assert.equal(notifications, 1)
+
+  assert.doesNotThrow(() => {
+    assert.equal(theme.toggleTheme(), 'light')
+  })
+  assert.equal(theme.getTheme(), 'light')
+  assert.equal(root.dataset.theme, 'light')
+  assert.deepEqual([...classes], ['light'])
+  assert.equal(notifications, 2)
+})

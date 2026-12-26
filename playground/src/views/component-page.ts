@@ -30,6 +30,12 @@ import {
   buildSectionHref,
   createSectionSlugger,
 } from '../section-anchors'
+import {
+  applyPreviewTheme,
+  createPreviewThemeSwitch,
+  previewThemeAnnouncement,
+  type PreviewTheme,
+} from '../theme-switch'
 import './component-page.css'
 
 interface TocItem {
@@ -42,6 +48,8 @@ const COPY_FEEDBACK_MS = 2200
 let activePageCleanup: (() => void) | undefined
 /** Kept while browsing, so every component can be checked right to left in one pass. */
 let previewIsRtl = false
+/** Kept while browsing, so every component can be checked in a fixed light/dark canvas. */
+let previewTheme: PreviewTheme = 'inherit'
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' &&
@@ -449,6 +457,18 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       t('preview.rtl'),
     )
 
+    const previewContainer = el('div', { className: 'preview__container' }, viewport)
+    applyPreviewTheme(previewContainer, previewTheme)
+
+    const previewThemeSwitch = createPreviewThemeSwitch({
+      value: previewTheme,
+      onChange(next) {
+        previewTheme = next
+        applyPreviewTheme(previewContainer, previewTheme)
+        feedback.textContent = previewThemeAnnouncement(previewTheme)
+      },
+    })
+
     const toolbar = el(
       'div',
       { className: 'preview__toolbar' },
@@ -458,6 +478,12 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
         { className: 'preview__control preview__control--compact' },
         el('span', { className: 'preview__control-label', 'aria-hidden': 'true' }, t('preview.direction')),
         rtlButton,
+      ),
+      el(
+        'div',
+        { className: 'preview__control preview__control--compact' },
+        el('span', { className: 'preview__control-label', 'aria-hidden': 'true' }, t('preview.theme')),
+        previewThemeSwitch.element,
       ),
       el(
         'button',
@@ -479,7 +505,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       el('h2', { className: 'section__title' }, t('preview.title')),
       toolbar,
       el('p', { className: 'preview__hint', id: 'preview-width-hint' }, t('preview.widthHint')),
-      el('div', { className: 'preview__container' }, viewport),
+      previewContainer,
       feedback,
     )
     pageContent.appendChild(previewSection)
