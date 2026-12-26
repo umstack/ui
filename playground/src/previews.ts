@@ -1,197 +1,295 @@
-import { withFrameworkPreview } from './framework-application-components'
-import { withCatalogPreview } from './framework-catalog'
-import { withDialogFrameworkPreview } from './framework-dialogs'
 import '@umstack/web'
-import { workflowPreview } from './workflow-example'
-import { settingsShowcasePreview } from './settings-showcase'
-import { dashboardShowcasePreview } from './dashboard-showcase'
-import { workbenchShowcasePreview } from './workbench-showcase'
-import { copyButtonPreview, emptyStatePreview, navLinkPreview, searchInputPreview, statPreview, stepperPreview } from './umsystem-examples'
-import { fileViewerPreview } from './file-viewer-previews'
-import {
-  aspectRatioPreview,
-  bannerPreview,
-  carouselPreview,
-  containerPreview,
-  counterPreview,
-  dividerPreview,
-  floatingActionPreview,
-  gridPreview,
-  keyValuePreview,
-  scrollAreaPreview,
-  sidebarNavPreview,
-  spacerPreview,
-  stackPreview,
-  tagPreview,
-  timelinePreview,
-} from './layout-previews'
-import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-previews'
-import { calendarHeatmapPreview, heatmapPreview, sparklinePreview } from './small-chart-previews'
-import { hooksPreview } from './hooks-preview'
-import { featureHintPreview, productTourPreview } from './product-tour-previews'
-import { chatMessagePreview } from './chat-message-previews'
-import { buttonGroupPreview, buttonPreview, iconButtonPreview, togglePreview } from './action-previews'
-import {
-  checkboxGroupPreview,
-  checkboxPreview,
-  colorPickerPreview,
-  fileUploadPreview,
-  formPreview,
-  inputOtpPreview,
-  inputPreview,
-  numberInputPreview,
-  radioPreview,
-  selectPreview,
-  sliderPreview,
-  switchPreview,
-  textareaPreview,
-  toggleButtonPreview,
-} from './form-previews'
-import { maskedInputPreview } from './masked-input-previews'
-import { signaturePadPreview } from './signature-pad-previews'
-import { phoneFieldPreview } from './phone-field-previews'
-import { moneyFieldPreview } from './money-field-previews'
-import { autocompletePreview, multiAutocompletePreview } from './autocomplete-previews'
-import { calendarPreview, dateInputPreview, datePickerPreview } from './date-previews'
-import {
-  avatarPreview,
-  badgePreview,
-  cardPreview,
-  chipPreview,
-  codePreview,
-  imagePreview,
-  kbdPreview,
-  snippetPreview,
-  tablePreview,
-  userPreview,
-} from './data-display-previews'
-import { listPreview, menuPreview, treeViewPreview } from './collection-previews'
-import { treeSelectPreview } from './tree-select-previews'
-import { kanbanPreview } from './kanban-previews'
-import { diffViewerPreview } from './diff-viewer-previews'
-import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, spinnerPreview, toastPreview } from './feedback-previews'
-import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
-import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
-import { transferListPreview } from './transfer-list-previews'
+import type { CatalogKind } from './catalog-example-data'
+
+export type PreviewCleanup = () => void
+export type PreviewRenderer = (container: HTMLElement) => void | PreviewCleanup
+export type PreviewLoader = () => Promise<PreviewRenderer>
+
+export interface PreviewManager {
+  hasPreview(slug: string): boolean
+  renderPreview(slug: string, container: HTMLElement, onMounted?: () => void): boolean
+  disposePreview(): void
+}
+
+function memoizeModule<T>(load: () => Promise<T>): () => Promise<T> {
+  let cached: Promise<T> | undefined
+  return () => {
+    if (!cached) {
+      cached = load().catch((error: unknown) => {
+        cached = undefined
+        throw error
+      })
+    }
+    return cached
+  }
+}
+
+export function createPreviewManager(loaders: Readonly<Record<string, PreviewLoader>>): PreviewManager {
+  const resolved = new Map<string, PreviewRenderer>()
+  const inflight = new Map<string, Promise<PreviewRenderer>>()
+  let activeCleanup: PreviewCleanup | undefined
+  let loadingContainer: HTMLElement | undefined
+  let loadToken = 0
+
+  function disposePreview() {
+    loadToken++
+    activeCleanup?.()
+    activeCleanup = undefined
+    if (loadingContainer) {
+      loadingContainer.removeAttribute('aria-busy')
+      loadingContainer = undefined
+    }
+  }
+
+  function hasPreview(slug: string): boolean {
+    return Object.hasOwn(loaders, slug)
+  }
+
+  function renderPreview(slug: string, container: HTMLElement, onMounted?: () => void): boolean {
+    disposePreview()
+    if (!Object.hasOwn(loaders, slug)) return false
+
+    const cached = resolved.get(slug)
+    if (cached) {
+      const cleanup = cached(container)
+      activeCleanup = typeof cleanup === 'function' ? cleanup : undefined
+      onMounted?.()
+      return true
+    }
+
+    const token = loadToken
+    loadingContainer = container
+    container.setAttribute('aria-busy', 'true')
+
+    let pending = inflight.get(slug)
+    if (!pending) {
+      pending = loaders[slug]!().then(
+        (renderer) => {
+          resolved.set(slug, renderer)
+          inflight.delete(slug)
+          return renderer
+        },
+        (error: unknown) => {
+          inflight.delete(slug)
+          throw error
+        },
+      )
+      inflight.set(slug, pending)
+    }
+
+    void pending.then(
+      (renderer) => {
+        if (token !== loadToken) return
+        if (loadingContainer === container) {
+          container.removeAttribute('aria-busy')
+          loadingContainer = undefined
+        }
+        const cleanup = renderer(container)
+        if (token !== loadToken) {
+          if (typeof cleanup === 'function') cleanup()
+          return
+        }
+        activeCleanup = typeof cleanup === 'function' ? cleanup : undefined
+        onMounted?.()
+      },
+      () => {
+        if (token !== loadToken) return
+        if (loadingContainer === container) {
+          container.removeAttribute('aria-busy')
+          loadingContainer = undefined
+        }
+      },
+    )
+
+    return true
+  }
+
+  return { hasPreview, renderPreview, disposePreview }
+}
+
+/* ── Lazy module chunk loaders ────────────────── */
+
+const loadFrameworkApplication = memoizeModule(() => import('./framework-application-components'))
+const loadFrameworkCatalog = memoizeModule(() => import('./framework-catalog'))
+const loadFrameworkDialogs = memoizeModule(() => import('./framework-dialogs'))
+
+const loadWorkflow = memoizeModule(() => import('./workflow-example'))
+const loadSettingsShowcase = memoizeModule(() => import('./settings-showcase'))
+const loadDashboardShowcase = memoizeModule(() => import('./dashboard-showcase'))
+const loadWorkbenchShowcase = memoizeModule(() => import('./workbench-showcase'))
+const loadUmsystem = memoizeModule(() => import('./umsystem-examples'))
+const loadFileViewer = memoizeModule(() => import('./file-viewer-previews'))
+const loadLayout = memoizeModule(() => import('./layout-previews'))
+const loadCharts = memoizeModule(() => import('./chart-previews'))
+const loadSmallCharts = memoizeModule(() => import('./small-chart-previews'))
+const loadHooks = memoizeModule(() => import('./hooks-preview'))
+const loadProductTour = memoizeModule(() => import('./product-tour-previews'))
+const loadChatMessage = memoizeModule(() => import('./chat-message-previews'))
+const loadActions = memoizeModule(() => import('./action-previews'))
+const loadForms = memoizeModule(() => import('./form-previews'))
+const loadMaskedInput = memoizeModule(() => import('./masked-input-previews'))
+const loadSignaturePad = memoizeModule(() => import('./signature-pad-previews'))
+const loadPhoneField = memoizeModule(() => import('./phone-field-previews'))
+const loadMoneyField = memoizeModule(() => import('./money-field-previews'))
+const loadAutocomplete = memoizeModule(() => import('./autocomplete-previews'))
+const loadDates = memoizeModule(() => import('./date-previews'))
+const loadDataDisplay = memoizeModule(() => import('./data-display-previews'))
+const loadCollection = memoizeModule(() => import('./collection-previews'))
+const loadTreeSelect = memoizeModule(() => import('./tree-select-previews'))
+const loadKanban = memoizeModule(() => import('./kanban-previews'))
+const loadDiffViewer = memoizeModule(() => import('./diff-viewer-previews'))
+const loadFeedback = memoizeModule(() => import('./feedback-previews'))
+const loadNavigation = memoizeModule(() => import('./navigation-previews'))
+const loadOverlay = memoizeModule(() => import('./overlay-previews'))
+const loadTransferList = memoizeModule(() => import('./transfer-list-previews'))
+
+function lazyCatalog<M>(
+  loadModule: () => Promise<M>,
+  pick: (mod: M) => PreviewRenderer,
+  kind: CatalogKind,
+): PreviewLoader {
+  return async () => {
+    const [{ withCatalogPreview }, mod] = await Promise.all([loadFrameworkCatalog(), loadModule()])
+    return withCatalogPreview(pick(mod), kind)
+  }
+}
+
+function lazyFramework<M>(
+  loadModule: () => Promise<M>,
+  pick: (mod: M) => PreviewRenderer,
+  kind: string,
+): PreviewLoader {
+  return async () => {
+    const [{ withFrameworkPreview }, mod] = await Promise.all([loadFrameworkApplication(), loadModule()])
+    return withFrameworkPreview(pick(mod), kind)
+  }
+}
+
+function lazyDialog<M>(
+  loadModule: () => Promise<M>,
+  pick: (mod: M) => (container: HTMLElement) => () => void,
+  kind: 'modal' | 'drawer' | 'alert-dialog',
+): PreviewLoader {
+  return async () => {
+    const [{ withDialogFrameworkPreview }, mod] = await Promise.all([loadFrameworkDialogs(), loadModule()])
+    return withDialogFrameworkPreview(pick(mod), kind)
+  }
+}
 
 /* ── Preview registry ─────────────────────────── */
 
-const previews: Record<string, (container: HTMLElement) => void | (() => void)> = {
-  'umsystem-workflow': workflowPreview,
-  'settings-showcase': settingsShowcasePreview,
-  'dashboard-showcase': dashboardShowcasePreview,
-  'data-workbench': workbenchShowcasePreview,
-  'copy-button': withFrameworkPreview(copyButtonPreview, 'copy-button'),
-  'empty-state': withFrameworkPreview(emptyStatePreview, 'empty-state'),
-  'search-input': withFrameworkPreview(searchInputPreview, 'search-input'),
-  stat: withFrameworkPreview(statPreview, 'stat'),
-  stepper: withFrameworkPreview(stepperPreview, 'stepper'),
-  'nav-link': withFrameworkPreview(navLinkPreview, 'nav-link'),
-  autocomplete: autocompletePreview,
-  'multi-autocomplete': withCatalogPreview(multiAutocompletePreview, 'multi-autocomplete'),
-  calendar: withCatalogPreview(calendarPreview, 'calendar'),
-  'color-picker': withCatalogPreview(colorPickerPreview, 'color-picker'),
-  'masked-input': withCatalogPreview(maskedInputPreview, 'masked-input'),
-  'signature-pad': withCatalogPreview(signaturePadPreview, 'signature-pad'),
-  'tree-select': withCatalogPreview(treeSelectPreview, 'tree-select'),
-  'phone-field': withCatalogPreview(phoneFieldPreview, 'phone-field'),
-  'money-field': withCatalogPreview(moneyFieldPreview, 'money-field'),
-  'date-input': withCatalogPreview(dateInputPreview, 'date-input'),
-  'checkbox-group': withCatalogPreview(checkboxGroupPreview, 'checkbox-group'),
-  pagination: withCatalogPreview(paginationPreview, 'pagination'),
-  form: formPreview,
-  button: withCatalogPreview(buttonPreview, 'button'),
-  input: withCatalogPreview(inputPreview, 'input'),
-  textarea: textareaPreview,
-  checkbox: checkboxPreview,
-  radio: radioPreview,
-  switch: withCatalogPreview(switchPreview, 'switch'),
-  select: withCatalogPreview(selectPreview, 'select'),
-  'number-input': numberInputPreview,
-  slider: withCatalogPreview(sliderPreview, 'slider'),
-  'toggle-button': toggleButtonPreview,
-  'input-otp': inputOtpPreview,
-  card: cardPreview,
-  avatar: avatarPreview,
-  user: userPreview,
-  badge: withCatalogPreview(badgePreview, 'badge'),
-  chip: chipPreview,
-  table: tablePreview,
-  divider: dividerPreview,
-  skeleton: skeletonPreview,
-  code: codePreview,
-  kbd: kbdPreview,
-  snippet: snippetPreview,
-  image: imagePreview,
-  tabs: withCatalogPreview(tabsPreview, 'tabs'),
-  accordion: withCatalogPreview(accordionPreview, 'accordion'),
-  breadcrumb: breadcrumbPreview,
-  navbar: navbarPreview,
-  link: linkPreview,
-  alert: withCatalogPreview(alertPreview, 'alert'),
-  spinner: spinnerPreview,
-  progress: withCatalogPreview(progressPreview, 'progress'),
-  'progress-circle': progressCirclePreview,
-  modal: withDialogFrameworkPreview(modalPreview, 'modal'),
-  'alert-dialog': withDialogFrameworkPreview(alertDialogPreview, 'alert-dialog'),
-  drawer: withDialogFrameworkPreview(drawerPreview, 'drawer'),
-  'command-palette': withCatalogPreview(commandPalettePreview, 'command-palette'),
-  popover: popoverPreview,
-  tooltip: tooltipPreview,
-  dropdown: dropdownPreview,
-  'icon-button': iconButtonPreview,
-  toast: toastPreview,
-  toggle: togglePreview,
-  'button-group': buttonGroupPreview,
-  'date-picker': datePickerPreview,
-  'file-upload': fileUploadPreview,
-  spacer: spacerPreview,
-  list: listPreview,
-  menu: menuPreview,
-  'tree-view': withCatalogPreview(treeViewPreview, 'tree-view'),
-  'transfer-list': withCatalogPreview(transferListPreview, 'transfer-list'),
-  kanban: withCatalogPreview(kanbanPreview, 'kanban'),
-  'scroll-area': scrollAreaPreview,
-  stack: withCatalogPreview(stackPreview, 'stack'),
-  grid: withCatalogPreview(gridPreview, 'grid'),
-  container: withCatalogPreview(containerPreview, 'container'),
-  'aspect-ratio': withCatalogPreview(aspectRatioPreview, 'aspect-ratio'),
-  timeline: withCatalogPreview(timelinePreview, 'timeline'),
-  'key-value': withCatalogPreview(keyValuePreview, 'key-value'),
-  banner: withCatalogPreview(bannerPreview, 'banner'),
-  'sidebar-nav': withCatalogPreview(sidebarNavPreview, 'sidebar-nav'),
-  'floating-action': withCatalogPreview(floatingActionPreview, 'floating-action'),
-  'line-chart': withCatalogPreview(lineChartPreview, 'line-chart'),
-  'bar-chart': withCatalogPreview(barChartPreview, 'bar-chart'),
-  'donut-chart': withCatalogPreview(donutChartPreview, 'donut-chart'),
-  sparkline: withCatalogPreview(sparklinePreview, 'sparkline'),
-  heatmap: withCatalogPreview(heatmapPreview, 'heatmap'),
-  'calendar-heatmap': withCatalogPreview(calendarHeatmapPreview, 'calendar-heatmap'),
-  tag: tagPreview,
-  counter: counterPreview,
-  hooks: withCatalogPreview(hooksPreview, 'hooks'),
-  carousel: withCatalogPreview(carouselPreview, 'carousel'),
-  'product-tour': withCatalogPreview(productTourPreview, 'product-tour'),
-  'feature-hint': withCatalogPreview(featureHintPreview, 'feature-hint'),
-  'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
-  'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
-  'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+const previewLoaders: Record<string, PreviewLoader> = {
+  'umsystem-workflow': () => loadWorkflow().then((m) => m.workflowPreview),
+  'settings-showcase': () => loadSettingsShowcase().then((m) => m.settingsShowcasePreview),
+  'dashboard-showcase': () => loadDashboardShowcase().then((m) => m.dashboardShowcasePreview),
+  'data-workbench': () => loadWorkbenchShowcase().then((m) => m.workbenchShowcasePreview),
+  'copy-button': lazyFramework(loadUmsystem, (m) => m.copyButtonPreview, 'copy-button'),
+  'empty-state': lazyFramework(loadUmsystem, (m) => m.emptyStatePreview, 'empty-state'),
+  'search-input': lazyFramework(loadUmsystem, (m) => m.searchInputPreview, 'search-input'),
+  stat: lazyFramework(loadUmsystem, (m) => m.statPreview, 'stat'),
+  stepper: lazyFramework(loadUmsystem, (m) => m.stepperPreview, 'stepper'),
+  'nav-link': lazyFramework(loadUmsystem, (m) => m.navLinkPreview, 'nav-link'),
+  autocomplete: () => loadAutocomplete().then((m) => m.autocompletePreview),
+  'multi-autocomplete': lazyCatalog(loadAutocomplete, (m) => m.multiAutocompletePreview, 'multi-autocomplete'),
+  calendar: lazyCatalog(loadDates, (m) => m.calendarPreview, 'calendar'),
+  'color-picker': lazyCatalog(loadForms, (m) => m.colorPickerPreview, 'color-picker'),
+  'masked-input': lazyCatalog(loadMaskedInput, (m) => m.maskedInputPreview, 'masked-input'),
+  'signature-pad': lazyCatalog(loadSignaturePad, (m) => m.signaturePadPreview, 'signature-pad'),
+  'tree-select': lazyCatalog(loadTreeSelect, (m) => m.treeSelectPreview, 'tree-select'),
+  'phone-field': lazyCatalog(loadPhoneField, (m) => m.phoneFieldPreview, 'phone-field'),
+  'money-field': lazyCatalog(loadMoneyField, (m) => m.moneyFieldPreview, 'money-field'),
+  'date-input': lazyCatalog(loadDates, (m) => m.dateInputPreview, 'date-input'),
+  'checkbox-group': lazyCatalog(loadForms, (m) => m.checkboxGroupPreview, 'checkbox-group'),
+  pagination: lazyCatalog(loadNavigation, (m) => m.paginationPreview, 'pagination'),
+  form: () => loadForms().then((m) => m.formPreview),
+  button: lazyCatalog(loadActions, (m) => m.buttonPreview, 'button'),
+  input: lazyCatalog(loadForms, (m) => m.inputPreview, 'input'),
+  textarea: () => loadForms().then((m) => m.textareaPreview),
+  checkbox: () => loadForms().then((m) => m.checkboxPreview),
+  radio: () => loadForms().then((m) => m.radioPreview),
+  switch: lazyCatalog(loadForms, (m) => m.switchPreview, 'switch'),
+  select: lazyCatalog(loadForms, (m) => m.selectPreview, 'select'),
+  'number-input': () => loadForms().then((m) => m.numberInputPreview),
+  slider: lazyCatalog(loadForms, (m) => m.sliderPreview, 'slider'),
+  'toggle-button': () => loadForms().then((m) => m.toggleButtonPreview),
+  'input-otp': () => loadForms().then((m) => m.inputOtpPreview),
+  card: () => loadDataDisplay().then((m) => m.cardPreview),
+  avatar: () => loadDataDisplay().then((m) => m.avatarPreview),
+  user: () => loadDataDisplay().then((m) => m.userPreview),
+  badge: lazyCatalog(loadDataDisplay, (m) => m.badgePreview, 'badge'),
+  chip: () => loadDataDisplay().then((m) => m.chipPreview),
+  table: () => loadDataDisplay().then((m) => m.tablePreview),
+  divider: () => loadLayout().then((m) => m.dividerPreview),
+  skeleton: () => loadFeedback().then((m) => m.skeletonPreview),
+  code: () => loadDataDisplay().then((m) => m.codePreview),
+  kbd: () => loadDataDisplay().then((m) => m.kbdPreview),
+  snippet: () => loadDataDisplay().then((m) => m.snippetPreview),
+  image: () => loadDataDisplay().then((m) => m.imagePreview),
+  tabs: lazyCatalog(loadNavigation, (m) => m.tabsPreview, 'tabs'),
+  accordion: lazyCatalog(loadNavigation, (m) => m.accordionPreview, 'accordion'),
+  breadcrumb: () => loadNavigation().then((m) => m.breadcrumbPreview),
+  navbar: () => loadNavigation().then((m) => m.navbarPreview),
+  link: () => loadNavigation().then((m) => m.linkPreview),
+  alert: lazyCatalog(loadFeedback, (m) => m.alertPreview, 'alert'),
+  spinner: () => loadFeedback().then((m) => m.spinnerPreview),
+  progress: lazyCatalog(loadFeedback, (m) => m.progressPreview, 'progress'),
+  'progress-circle': () => loadFeedback().then((m) => m.progressCirclePreview),
+  modal: lazyDialog(loadOverlay, (m) => m.modalPreview, 'modal'),
+  'alert-dialog': lazyDialog(loadOverlay, (m) => m.alertDialogPreview, 'alert-dialog'),
+  drawer: lazyDialog(loadOverlay, (m) => m.drawerPreview, 'drawer'),
+  'command-palette': lazyCatalog(loadOverlay, (m) => m.commandPalettePreview, 'command-palette'),
+  popover: () => loadOverlay().then((m) => m.popoverPreview),
+  tooltip: () => loadOverlay().then((m) => m.tooltipPreview),
+  dropdown: () => loadOverlay().then((m) => m.dropdownPreview),
+  'icon-button': () => loadActions().then((m) => m.iconButtonPreview),
+  toast: () => loadFeedback().then((m) => m.toastPreview),
+  toggle: () => loadActions().then((m) => m.togglePreview),
+  'button-group': () => loadActions().then((m) => m.buttonGroupPreview),
+  'date-picker': () => loadDates().then((m) => m.datePickerPreview),
+  'file-upload': () => loadForms().then((m) => m.fileUploadPreview),
+  spacer: () => loadLayout().then((m) => m.spacerPreview),
+  list: () => loadCollection().then((m) => m.listPreview),
+  menu: () => loadCollection().then((m) => m.menuPreview),
+  'tree-view': lazyCatalog(loadCollection, (m) => m.treeViewPreview, 'tree-view'),
+  'transfer-list': lazyCatalog(loadTransferList, (m) => m.transferListPreview, 'transfer-list'),
+  kanban: lazyCatalog(loadKanban, (m) => m.kanbanPreview, 'kanban'),
+  'scroll-area': () => loadLayout().then((m) => m.scrollAreaPreview),
+  stack: lazyCatalog(loadLayout, (m) => m.stackPreview, 'stack'),
+  grid: lazyCatalog(loadLayout, (m) => m.gridPreview, 'grid'),
+  container: lazyCatalog(loadLayout, (m) => m.containerPreview, 'container'),
+  'aspect-ratio': lazyCatalog(loadLayout, (m) => m.aspectRatioPreview, 'aspect-ratio'),
+  timeline: lazyCatalog(loadLayout, (m) => m.timelinePreview, 'timeline'),
+  'key-value': lazyCatalog(loadLayout, (m) => m.keyValuePreview, 'key-value'),
+  banner: lazyCatalog(loadLayout, (m) => m.bannerPreview, 'banner'),
+  'sidebar-nav': lazyCatalog(loadLayout, (m) => m.sidebarNavPreview, 'sidebar-nav'),
+  'floating-action': lazyCatalog(loadLayout, (m) => m.floatingActionPreview, 'floating-action'),
+  'line-chart': lazyCatalog(loadCharts, (m) => m.lineChartPreview, 'line-chart'),
+  'bar-chart': lazyCatalog(loadCharts, (m) => m.barChartPreview, 'bar-chart'),
+  'donut-chart': lazyCatalog(loadCharts, (m) => m.donutChartPreview, 'donut-chart'),
+  sparkline: lazyCatalog(loadSmallCharts, (m) => m.sparklinePreview, 'sparkline'),
+  heatmap: lazyCatalog(loadSmallCharts, (m) => m.heatmapPreview, 'heatmap'),
+  'calendar-heatmap': lazyCatalog(loadSmallCharts, (m) => m.calendarHeatmapPreview, 'calendar-heatmap'),
+  tag: () => loadLayout().then((m) => m.tagPreview),
+  counter: () => loadLayout().then((m) => m.counterPreview),
+  hooks: lazyCatalog(loadHooks, (m) => m.hooksPreview, 'hooks'),
+  carousel: lazyCatalog(loadLayout, (m) => m.carouselPreview, 'carousel'),
+  'product-tour': lazyCatalog(loadProductTour, (m) => m.productTourPreview, 'product-tour'),
+  'feature-hint': lazyCatalog(loadProductTour, (m) => m.featureHintPreview, 'feature-hint'),
+  'chat-message': lazyCatalog(loadChatMessage, (m) => m.chatMessagePreview, 'chat-message'),
+  'diff-viewer': lazyCatalog(loadDiffViewer, (m) => m.diffViewerPreview, 'diff-viewer'),
+  'file-viewer': lazyCatalog(loadFileViewer, (m) => m.fileViewerPreview, 'file-viewer'),
 }
 
-let activeCleanup: (() => void) | undefined
+const defaultManager = createPreviewManager(previewLoaders)
+
 export function disposePreview() {
-  activeCleanup?.()
-  activeCleanup = undefined
+  defaultManager.disposePreview()
 }
 
-export function renderPreview(slug: string, container: HTMLElement): boolean {
-  disposePreview()
-  const render = previews[slug]
-  if (!render) return false
-  activeCleanup = render(container) || undefined
-  return true
+export function renderPreview(slug: string, container: HTMLElement, onMounted?: () => void): boolean {
+  return defaultManager.renderPreview(slug, container, onMounted)
 }
 
 export function hasPreview(slug: string): boolean {
-  return slug in previews
+  return defaultManager.hasPreview(slug)
 }

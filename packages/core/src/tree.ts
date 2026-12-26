@@ -153,12 +153,43 @@ export class TreeState {
     }
     this.matches = matches
     this.active = undefined
-    this.index()
-    if (!matches) return
-    this.expanded = new Set(this.matchedKeys.flatMap(key => this.ancestors(key)))
-    const first = this.matchedKeys[0]
+    if (!matches) {
+      this.index(true)
+      return
+    }
+    this.index(false)
+    const expanded = new Set<string>()
+    for (const key of this.matchedKeys) {
+      let parent = this.nodes.get(key)?.parent
+      while (parent !== undefined && !expanded.has(parent)) {
+        expanded.add(parent)
+        parent = this.nodes.get(parent)?.parent
+      }
+    }
+    this.expanded = expanded
     this.refresh()
-    if (first !== undefined) this.setActive(itemKey(first))
+    const first = this.matchedKeys[0]
+    if (first !== undefined) this.setActiveMatched(first)
+  }
+
+  private setActiveMatched(value: string) {
+    const expandedKeys = this.expandedSet()
+    let focusableIndex = 0
+    for (const visible of this.visibleValues(this.roots, expandedKeys)) {
+      if (visible === value) {
+        this.active = {
+          key: itemKey(value),
+          ancestors: this.ancestors(value).map(itemKey),
+          index: focusableIndex,
+        }
+        return
+      }
+      focusableIndex++
+      const node = this.nodes.get(visible)!
+      if (node.pending && expandedKeys.has(visible) && this.branches.get(visible)?.status === 'error') {
+        focusableIndex++
+      }
+    }
   }
 
   protected ancestors(value: string): string[] {
@@ -168,23 +199,32 @@ export class TreeState {
     return keys
   }
 
-  private index() {
+  private expandedSet(): ReadonlySet<string> {
+    return this.options.expandedKeys ? new Set(this.options.expandedKeys) : this.expanded
+  }
+
+  private index(shouldRefresh = true) {
     this.nodes = new Map()
     this.roots = this.indexLevel(this.options.items ?? [], undefined, 1)
     this.matchedKeys = []
     if (this.matches) this.roots = this.filterLevel(this.roots, this.matches, false)
-    this.refresh()
+    if (shouldRefresh) this.refresh()
   }
 
   private filterLevel(values: readonly string[], matches: (item: TreeItem) => boolean, insideMatch: boolean): string[] {
-    const shown = values.filter(value => {
+    const shown: string[] = []
+    for (const value of values) {
       const node = this.nodes.get(value)!
       const matched = matches(node.item)
       if (matched) this.matchedKeys.push(value)
       node.children = this.filterLevel(node.branch, matches, insideMatch || matched)
-      return insideMatch || matched || node.children.length > 0
-    })
-    shown.forEach((value, index) => Object.assign(this.nodes.get(value)!, { position: index + 1, setSize: shown.length }))
+      if (insideMatch || matched || node.children.length > 0) shown.push(value)
+    }
+    for (let index = 0; index < shown.length; index++) {
+      const node = this.nodes.get(shown[index]!)!
+      node.position = index + 1
+      node.setSize = shown.length
+    }
     return shown
   }
 
@@ -211,10 +251,13 @@ export class TreeState {
   /** Recompute what depends on expansion: the visible rows, and which items a range may touch. */
   protected refresh() {
     this.cachedRows = undefined
-    const visible = new Set(this.visibleValues())
-    const items = [...this.nodes].map(([key, node]) => ({
-      key, textValue: node.item.textValue ?? node.item.label, disabled: this.isItemDisabled(node), hidden: !visible.has(key),
-    }))
+    const visible = new Set(this.visibleValues(this.roots, this.expandedSet()))
+    const items: { key: string; textValue: string; disabled: boolean; hidden: boolean }[] = []
+    for (const [key, node] of this.nodes) {
+      items.push({
+        key, textValue: node.item.textValue ?? node.item.label, disabled: this.isItemDisabled(node), hidden: !visible.has(key),
+      })
+    }
     const selectedKeys = this.chosenKeys()
     // A branch that is not loaded yet must not lose its selected keys on the next gesture.
     for (const key of selectedKeys) if (!this.nodes.has(key)) items.push({ key, textValue: '', disabled: false, hidden: true })
@@ -224,7 +267,7 @@ export class TreeState {
 
   private isExpandable(node: TreeNode) { return node.children.length > 0 || node.pending }
 
-  protected *visibleValues(values = this.roots, expanded = new Set(this.expandedKeys)): Generator<string> {
+  protected *visibleValues(values = this.roots, expanded: ReadonlySet<string> = this.expandedSet()): Generator<string> {
     for (const value of values) {
       yield value
       if (expanded.has(value)) yield* this.visibleValues(this.nodes.get(value)!.children, expanded)
@@ -234,10 +277,10 @@ export class TreeState {
   get rows(): TreeRow[] { return this.cachedRows ??= this.createRows() }
 
   private createRows(): TreeRow[] {
-    const expandedKeys = new Set(this.expandedKeys)
+    const expandedKeys = this.expandedSet()
     const selectedKeys = new Set(this.selectedKeys)
     const rows: TreeRow[] = []
-    for (const value of this.visibleValues()) {
+    for (const value of this.visibleValues(this.roots, expandedKeys)) {
       const node = this.nodes.get(value)!
       const { item, level } = node
       const expandable = this.isExpandable(node)
@@ -294,16 +337,29 @@ export class TreeState {
   /** The active row, or the closest one left after it was collapsed away or removed. */
   private tabStop(rows: readonly TreeRow[]): TreeRow | undefined {
     if (this.options.disabled) return
-    const focusable = rows.filter(row => row.kind !== 'loading')
-    if (this.active) {
-      const byKey = new Map(focusable.map(row => [row.key, row]))
-      for (const key of [this.active.key, ...this.active.ancestors]) {
-        const row = byKey.get(key)
-        if (row) return row
+    if (!this.active) {
+      let first: TreeRow | undefined
+      for (const row of rows) {
+        if (row.kind === 'loading') continue
+        if (row.selected && !row.disabled) return row
+        first ??= row
       }
-      return focusable[Math.min(this.active.index, focusable.length - 1)]
+      return first
     }
-    return focusable.find(row => row.selected && !row.disabled) ?? focusable[0]
+    const activeKey = this.active.key
+    const focusable: TreeRow[] = []
+    for (const row of rows) {
+      if (row.kind === 'loading') continue
+      if (row.key === activeKey) return row
+      focusable.push(row)
+    }
+    const byKey = new Map<string, TreeRow>()
+    for (const row of focusable) byKey.set(row.key, row)
+    for (const key of this.active.ancestors) {
+      const row = byKey.get(key)
+      if (row) return row
+    }
+    return focusable[Math.min(this.active.index, focusable.length - 1)]
   }
 
   row(key: string | undefined) { return this.rows.find(row => row.key === key) }
@@ -311,13 +367,16 @@ export class TreeState {
 
   /** Returns whether the tab stop moved. */
   setActive(key: string): boolean {
-    const index = this.rows.findIndex(row => row.key === key)
+    const rows = this.rows
+    const index = rows.findIndex(row => row.key === key)
     if (index < 0) return false
-    const row = this.rows[index]!
+    const row = rows[index]!
     const moved = row.tabIndex !== 0
     const ancestors = this.ancestors(row.item.value)
     if (row.kind !== 'item') ancestors.unshift(row.item.value)
-    this.active = { key, ancestors: ancestors.map(itemKey), index: this.rows.slice(0, index).filter(row => row.kind !== 'loading').length }
+    let focusableIndex = 0
+    for (let i = 0; i < index; i++) if (rows[i]!.kind !== 'loading') focusableIndex++
+    this.active = { key, ancestors: ancestors.map(itemKey), index: focusableIndex }
     if (moved) this.cachedRows = undefined
     return moved
   }
@@ -329,7 +388,7 @@ export class TreeState {
 
   /** Every change request returns the next keys, or `undefined` when nothing changed. */
   private expand(values: readonly string[], open: boolean): string[] | undefined {
-    const next = new Set(this.expandedKeys)
+    const next = new Set(this.expandedSet())
     let changed = false
     for (const value of values) {
       const node = this.nodes.get(value)
@@ -375,7 +434,7 @@ export class TreeState {
    */
   load(changed: () => void): boolean {
     this.unread = []
-    const expanded = new Set(this.expandedKeys)
+    const expanded = this.expandedSet()
     for (const [value, branch] of this.branches) {
       if (branch.status === 'loaded' && this.nodes.has(value)) continue
       const node = this.nodes.get(value)
@@ -600,14 +659,16 @@ export class TreeController {
       else this.focus(this.state.parentRow(row)?.key ?? row.key)
       return
     }
+    const isNavKey = event.key === 'Home' || event.key === 'End' || event.key === 'ArrowDown' || event.key === 'ArrowUp'
+    if (!isNavKey && event.key.length !== 1) return
     const rows = this.state.rows.filter(({ kind }) => kind !== 'loading')
-    const index = rows.findIndex(({ key }) => key === row.key)
     let next: TreeRow | undefined
     if (event.key === 'Home') next = rows[0]
     else if (event.key === 'End') next = rows.at(-1)
-    else if (event.key === 'ArrowDown') next = rows[Math.min(index + 1, rows.length - 1)]
-    else if (event.key === 'ArrowUp') next = rows[Math.max(index - 1, 0)]
-    else if (event.key.length === 1) {
+    else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const index = rows.findIndex(({ key }) => key === row.key)
+      next = event.key === 'ArrowDown' ? rows[Math.min(index + 1, rows.length - 1)] : rows[Math.max(index - 1, 0)]
+    } else {
       const items = rows.filter(({ kind }) => kind === 'item').map(({ key, item }) => ({ key, textValue: item.textValue ?? item.label }))
       // An error row is not searchable, so its parent holds the place.
       const match = this.typeahead.search(items, itemKey(row.item.value), event.key)

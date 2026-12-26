@@ -84,33 +84,70 @@ export interface CommandPaletteElements {
 
 const queryWords = (query: string, locale?: string) => foldSearchText(query, locale).split(/\s+/).filter(Boolean)
 
+const wordChar = /[\p{L}\p{N}]/u
+
 /** 3 for a match at the start of the text, 2 at the start of a word, 1 inside a word, 0 for none. */
 function matchPosition(text: string, word: string): number {
   let best = 0
   for (let index = text.indexOf(word); index >= 0; index = text.indexOf(word, index + 1)) {
     if (index === 0) return 3
-    if (!/[\p{L}\p{N}]/u.test(text[index - 1]!)) best = 2
-    else best ||= 1
+    if (!wordChar.test(text[index - 1]!)) return 2
+    best = 1
   }
   return best
 }
 
 /** Every word must match somewhere. Labels outrank keywords, which outrank descriptions. */
 function scoreCommand(item: CommandItem, words: readonly string[], locale?: string): number {
-  const fields: [weight: number, text: string][] = [
-    [6, foldSearchText(item.label, locale)],
-    ...(item.keywords ?? []).map((keyword): [number, string] => [3, foldSearchText(keyword, locale)]),
-    [0, foldSearchText(item.description ?? '', locale)],
-  ]
+  const label = foldSearchText(item.label, locale)
+  const keywords = item.keywords
+  const description = item.description
+  let foldedKeywords: string[] | undefined
+  let foldedDescription: string | undefined
   let total = 0
   for (const word of words) {
-    let best = 0
-    for (const [weight, text] of fields) {
-      const position = matchPosition(text, word)
-      if (position) best = Math.max(best, weight + position)
+    // Label (7..9) strictly outranks keywords (4..6), which strictly outrank descriptions (1..3).
+    const labelPos = matchPosition(label, word)
+    if (labelPos) {
+      total += 6 + labelPos
+      continue
     }
-    if (!best) return 0
-    total += best
+    let bestKeyword = 0
+    if (keywords?.length) {
+      if (words.length === 1) {
+        for (const keyword of keywords) {
+          if (!keyword) continue
+          const pos = matchPosition(foldSearchText(keyword, locale), word)
+          if (pos > bestKeyword) {
+            bestKeyword = pos
+            if (bestKeyword === 3) break
+          }
+        }
+      } else {
+        if (!foldedKeywords) {
+          foldedKeywords = []
+          for (const keyword of keywords) {
+            if (keyword) foldedKeywords.push(foldSearchText(keyword, locale))
+          }
+        }
+        for (const text of foldedKeywords) {
+          const pos = matchPosition(text, word)
+          if (pos > bestKeyword) {
+            bestKeyword = pos
+            if (bestKeyword === 3) break
+          }
+        }
+      }
+    }
+    if (bestKeyword) {
+      total += 3 + bestKeyword
+      continue
+    }
+    if (!description) return 0
+    foldedDescription ??= foldSearchText(description, locale)
+    const descPos = matchPosition(foldedDescription, word)
+    if (!descPos) return 0
+    total += descPos
   }
   return total
 }
@@ -121,23 +158,47 @@ export function commandMatches(item: CommandItem, query: string, locale?: string
   return !words.length || scoreCommand(item, words, locale) > 0
 }
 
+function deduplicateCommands(source: readonly CommandItem[] | undefined): CommandItem[] {
+  if (!source?.length) return []
+  const items: CommandItem[] = []
+  const positions = new Map<string, number>()
+  for (const item of source) {
+    const existing = positions.get(item.value)
+    if (existing !== undefined) {
+      items[existing] = item
+    } else {
+      positions.set(item.value, items.length)
+      items.push(item)
+    }
+  }
+  return items
+}
+
 function filterCommands(options: CommandPaletteOptions, query: string): CommandItem[] {
-  const items = [...new Map(options.items?.map(item => [item.value, item])).values()]
+  const items = deduplicateCommands(options.items)
   const { filter, locale } = options
   if (filter === false || !query.trim()) return items
   if (filter) return items.filter(item => filter(item, query))
   const words = queryWords(query, locale)
   if (!words.length) return items
   // Stable sort: equally good matches keep the order the application chose.
-  return items.map(item => ({ item, score: scoreCommand(item, words, locale) }))
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score)
-    .map(({ item }) => item)
+  const scored: { item: CommandItem; score: number }[] = []
+  for (const item of items) {
+    const score = scoreCommand(item, words, locale)
+    if (score > 0) scored.push({ item, score })
+  }
+  scored.sort((a, b) => b.score - a.score)
+  const result = new Array<CommandItem>(scored.length)
+  for (let i = 0; i < scored.length; i++) result[i] = scored[i]!.item
+  return result
 }
 
 interface CachedView {
   options: CommandPaletteOptions
-  key: string
+  query: string
+  activeValue: string | undefined
+  opened: boolean
+  started: boolean
   view: CommandPaletteView
 }
 
@@ -155,9 +216,27 @@ export class CommandPaletteState {
 
   /** Pass a new options object when an option or item changed. Repeated calls with the same one are cheap. */
   view(options: CommandPaletteOptions): CommandPaletteView {
-    const key = JSON.stringify([this.query, this.activeValue, this.opened, this.started])
-    if (this.cached?.options !== options || this.cached.key !== key) this.cached = { options, key, view: this.compute(options) }
-    return this.cached.view
+    const cached = this.cached
+    if (
+      cached &&
+      cached.options === options &&
+      cached.query === this.query &&
+      cached.activeValue === this.activeValue &&
+      cached.opened === this.opened &&
+      cached.started === this.started
+    ) {
+      return cached.view
+    }
+    const view = this.compute(options)
+    this.cached = {
+      options,
+      query: this.query,
+      activeValue: this.activeValue,
+      opened: this.opened,
+      started: this.started,
+      view,
+    }
+    return view
   }
 
   private compute(options: CommandPaletteOptions): CommandPaletteView {
@@ -180,11 +259,22 @@ export class CommandPaletteState {
       // Sections move together, so this is the order on screen and for the arrow keys.
       for (const group of groups.values()) entries.push(...group)
     }
-    const enabled = entries.filter(entry => !entry.disabled)
     // Results still answer the previous query while the owner loads the next ones, so Enter must not run them.
     const stale = Boolean(options.loading && options.filter === false)
-    const active = enabled.find(entry => entry.item.value === this.activeValue) ?? (stale ? undefined : enabled[0])
+    let firstEnabled: CommandPaletteEntry | undefined
+    let active: CommandPaletteEntry | undefined
+    for (const entry of entries) {
+      if (entry.disabled) continue
+      firstEnabled ??= entry
+      if (entry.item.value === this.activeValue) {
+        active = entry
+        break
+      }
+    }
+    active ??= stale ? undefined : firstEnabled
     if (active) active.active = true
+    const groupList: CommandPaletteGroup[] = []
+    for (const [section, group] of groups) groupList.push({ section, entries: group })
     const total = entries.length
     return {
       open: options.open ?? this.opened,
@@ -193,7 +283,7 @@ export class CommandPaletteState {
       placeholder: options.placeholder ?? 'Search commands…',
       closeLabel: options.closeLabel || 'Close',
       loading: Boolean(options.loading),
-      groups: [...groups].map(([section, group]) => ({ section, entries: group })),
+      groups: groupList,
       total,
       active,
       status: !this.started ? ''
@@ -272,7 +362,7 @@ export class CommandPaletteController {
     if (this.revealActive && active) {
       this.revealActive = false
       // The first command also brings its heading back into view.
-      if (this.entries[0]?.id === active.id) list.scrollTop = 0
+      if (this.view.groups[0]?.entries[0]?.id === active.id) list.scrollTop = 0
       else list.ownerDocument.getElementById(active.id)?.scrollIntoView?.({ block: 'nearest' })
     }
     if (input.value !== this.state.query) input.value = this.state.query
@@ -287,7 +377,6 @@ export class CommandPaletteController {
   }
 
   private get view() { return this.state.view(this.options) }
-  private get entries() { return this.view.groups.flatMap(group => group.entries) }
 
   private syncDialog(open: boolean, label: string) {
     this.dialogController.update({
@@ -313,7 +402,13 @@ export class CommandPaletteController {
 
   private entryAt(target: EventTarget | null) {
     const id = target instanceof Element ? target.closest('[role="option"]')?.id : undefined
-    return id ? this.entries.find(entry => entry.id === id) : undefined
+    if (!id) return undefined
+    for (const group of this.view.groups) {
+      for (const entry of group.entries) {
+        if (entry.id === id) return entry
+      }
+    }
+    return undefined
   }
 
   private highlight(entry: CommandPaletteEntry | undefined) {
@@ -326,18 +421,34 @@ export class CommandPaletteController {
     // Safari reports the Enter that commits an IME composition only through keyCode 229.
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229
       || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
-    const { active } = this.view
-    if (event.key === 'Enter') {
+    const { key } = event
+    if (key === 'Enter') {
+      const { active } = this.view
       event.preventDefault()
       // The key that pressed the opener may still be held down.
       if (active && !event.repeat) this.run(active.item)
       return
     }
-    const enabled = this.entries.filter(entry => !entry.disabled)
+    if (
+      key !== 'ArrowDown' &&
+      key !== 'ArrowUp' &&
+      key !== 'PageDown' &&
+      key !== 'PageUp' &&
+      key !== 'Home' &&
+      key !== 'End'
+    ) return
+    const enabled: CommandPaletteEntry[] = []
+    let index = -1
+    for (const group of this.view.groups) {
+      for (const entry of group.entries) {
+        if (entry.disabled) continue
+        if (entry.active) index = enabled.length
+        enabled.push(entry)
+      }
+    }
     const last = enabled.length - 1
-    const index = enabled.findIndex(entry => entry.active)
     let next: number
-    switch (event.key) {
+    switch (key) {
       case 'ArrowDown': next = index >= last ? 0 : index + 1; break
       case 'ArrowUp': next = index <= 0 ? last : index - 1; break
       case 'PageDown': next = Math.min(last, index + 10); break

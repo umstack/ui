@@ -416,8 +416,9 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       // Release framework roots and global listeners before removing their DOM.
       disposePreview()
       clear(previewMount)
-      renderPreview(entry.slug, previewMount)
-      enhancePreviewSections()
+      renderPreview(entry.slug, previewMount, () => {
+        if (!disposed) enhancePreviewSections()
+      })
     }
 
     const widthSelect = el(
@@ -909,8 +910,9 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
   container.appendChild(article)
 
   if (previewMount) {
-    renderPreview(entry.slug, previewMount)
-    enhancePreviewSections()
+    renderPreview(entry.slug, previewMount, () => {
+      if (!disposed) enhancePreviewSections()
+    })
   } else {
     updateToc()
   }

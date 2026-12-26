@@ -191,11 +191,18 @@ function backtrack(history: Int32Array[], n: number, m: number, a0: number, b0: 
   return matches
 }
 
+function isAscii(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) > 127) return false
+  }
+  return true
+}
+
 /** Equal text gets an equal number. A letter with a separate combining mark equals the single-character one. */
 function createIds(): (text: string) => number {
   const ids = new Map<string, number>()
   return text => {
-    const key = text.normalize('NFC')
+    const key = isAscii(text) ? text : text.normalize('NFC')
     let id = ids.get(key)
     if (id === undefined) ids.set(key, id = ids.size)
     return id
@@ -230,7 +237,8 @@ function countWords(line: string): { words: Map<string, number>; total: number }
   const words = new Map<string, number>()
   let total = 0
   if (line.length <= maxWordLine) {
-    for (const token of tokenize(line.normalize('NFC'))) {
+    const normalized = isAscii(line) ? line : line.normalize('NFC')
+    for (const token of tokenize(normalized)) {
       if (!wordStart.test(token)) continue
       words.set(token, (words.get(token) ?? 0) + 1)
       total++
@@ -256,11 +264,20 @@ function* alignLines(oldLines: string[], newLines: string[], a0: number, a1: num
   const score = Array.from({ length: n + 1 }, () => new Float64Array(m + 1))
   const similar = Array.from({ length: n }, () => new Float64Array(m))
   for (let i = n - 1; i >= 0; i--) {
+    const left = oldWords[i]!
     for (let j = m - 1; j >= 0; j--) {
-      const left = oldWords[i]!, right = newWords[j]!
-      let common = 0
-      for (const [word, count] of left.words) common += Math.min(count, right.words.get(word) ?? 0)
-      const similarity = left.total + right.total ? 2 * common / (left.total + right.total) : 0
+      const right = newWords[j]!
+      const totalWords = left.total + right.total
+      let similarity = 0
+      if (left.total > 0 && right.total > 0 && 2 * Math.min(left.total, right.total) / totalWords >= minSimilarity) {
+        let common = 0
+        const [smaller, larger] = left.words.size <= right.words.size ? [left.words, right.words] : [right.words, left.words]
+        for (const [word, count] of smaller) {
+          const otherCount = larger.get(word)
+          if (otherCount !== undefined) common += Math.min(count, otherCount)
+        }
+        similarity = 2 * common / totalWords
+      }
       similar[i]![j] = similarity >= minSimilarity ? similarity : 0
       score[i]![j] = Math.max(score[i + 1]![j]!, score[i]![j + 1]!, similar[i]![j]! && similar[i]![j]! + score[i + 1]![j + 1]!)
     }
@@ -297,9 +314,10 @@ export function* compareTextsInSteps(before: string, after: string, options: Com
     if (index % 256 === 0) yield
   }
   const matches = yield* matchSequences(a, b, true)
+  matches.push([a.length, b.length, 0])
   const diff: ComparedTexts = { status: 'compared', changes: 0, removed: 0, added: 0, oldLines, newLines, blocks: [] }
   let old = 0, next = 0
-  for (const [oldStart, newStart, count] of [...matches, [a.length, b.length, 0] as Match]) {
+  for (const [oldStart, newStart, count] of matches) {
     if (old < oldStart || next < newStart) {
       diff.changes++
       diff.removed += oldStart - old
@@ -327,13 +345,26 @@ export interface TextDiffPart {
   changed: boolean
 }
 
+function joinRange(tokens: readonly string[], start: number, end: number): string {
+  if (start >= end) return ''
+  let text = ''
+  for (let i = start; i < end; i++) text += tokens[i]!
+  return text
+}
+
+function trimmedLength(tokens: readonly string[], start: number, end: number): number {
+  let sum = 0
+  for (let i = start; i < end; i++) sum += tokens[i]!.trim().length
+  return sum
+}
+
 /** Marks the words that differ between two lines. Undefined when the lines have too little in common, or are too long. */
 export function compareWords(before: string, after: string): { old: TextDiffPart[]; new: TextDiffPart[] } | undefined {
   if (before.length > maxWordLine || after.length > maxWordLine) return undefined
   const oldTokens = tokenize(before), newTokens = tokenize(after)
   const id = createIds()
   const matches = finish(matchSequences(oldTokens.map(id), newTokens.map(id), false))
-  const length = (tokens: string[]) => tokens.reduce((sum, token) => sum + token.trim().length, 0)
+  matches.push([oldTokens.length, newTokens.length, 0])
   const result = { old: [] as TextDiffPart[], new: [] as TextDiffPart[] }
   const add = (parts: TextDiffPart[], text: string, changed: boolean) => {
     const last = parts.at(-1)
@@ -341,21 +372,21 @@ export function compareWords(before: string, after: string): { old: TextDiffPart
     else if (text) parts.push({ text, changed })
   }
   let old = 0, next = 0, common = 0
-  for (const [oldStart, newStart, count] of [...matches, [oldTokens.length, newTokens.length, 0] as Match]) {
-    add(result.old, oldTokens.slice(old, oldStart).join(''), true)
-    add(result.new, newTokens.slice(next, newStart).join(''), true)
+  for (const [oldStart, newStart, count] of matches) {
+    add(result.old, joinRange(oldTokens, old, oldStart), true)
+    add(result.new, joinRange(newTokens, next, newStart), true)
     old = oldStart + count
     next = newStart + count
-    const oldText = oldTokens.slice(oldStart, old).join('')
-    const inside = oldStart > 0 && newStart > 0 && old < oldTokens.length && next < newTokens.length
-    // A space between two changed words belongs to the change.
-    const changed = inside && oldText.trim() === ''
     if (count) {
+      const oldText = joinRange(oldTokens, oldStart, old)
+      const inside = oldStart > 0 && newStart > 0 && old < oldTokens.length && next < newTokens.length
+      // A space between two changed words belongs to the change.
+      const changed = inside && oldText.trim() === ''
       add(result.old, oldText, changed)
-      add(result.new, newTokens.slice(newStart, next).join(''), changed)
-      common += length(oldTokens.slice(oldStart, old))
+      add(result.new, joinRange(newTokens, newStart, next), changed)
+      common += trimmedLength(oldTokens, oldStart, old)
     }
   }
-  const total = length(oldTokens) + length(newTokens)
+  const total = trimmedLength(oldTokens, 0, oldTokens.length) + trimmedLength(newTokens, 0, newTokens.length)
   return total > 0 && 2 * common / total >= minSimilarity ? result : undefined
 }

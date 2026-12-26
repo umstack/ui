@@ -96,6 +96,20 @@ function scoreSingleToken(item: SearchIndexItem, query: string): number {
   return 0
 }
 
+function scorePreparedQuery(item: SearchIndexItem, query: string, tokens: readonly string[]): number {
+  const directScore = scoreSingleToken(item, query)
+  if (directScore > 0) return directScore
+  if (tokens.length <= 1) return 0
+
+  let total = 0
+  for (const token of tokens) {
+    const tokenScore = scoreSingleToken(item, token)
+    if (tokenScore === 0) return 0
+    total += tokenScore
+  }
+  return Math.round(total / tokens.length)
+}
+
 export function scoreSearchItem(item: SearchIndexItem, rawQuery: string): number {
   const query = normalize(rawQuery)
   if (!query) return 1
@@ -124,10 +138,11 @@ export function searchComponents<T extends SearchableComponent>(
     return index.map((item) => ({ entry: item.entry, score: 1 }))
   }
 
+  const tokens = query.split(/\s+/).filter(Boolean)
   const matches: { match: SearchMatch<T>; order: number }[] = []
   for (let i = 0; i < index.length; i++) {
     const item = index[i]!
-    const score = scoreSearchItem(item, query)
+    const score = scorePreparedQuery(item, query, tokens)
     if (score > 0) {
       matches.push({ match: { entry: item.entry, score }, order: i })
     }
@@ -142,8 +157,8 @@ function editDistance(a: string, b: string): number {
   if (!a.length) return b.length
   if (!b.length) return a.length
 
-  const prev = new Array<number>(b.length + 1)
-  const curr = new Array<number>(b.length + 1)
+  let prev = new Array<number>(b.length + 1)
+  let curr = new Array<number>(b.length + 1)
   for (let j = 0; j <= b.length; j++) prev[j] = j
 
   for (let i = 1; i <= a.length; i++) {
@@ -152,7 +167,9 @@ function editDistance(a: string, b: string): number {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1
       curr[j] = Math.min(prev[j]! + 1, curr[j - 1]! + 1, prev[j - 1]! + cost)
     }
-    for (let j = 0; j <= b.length; j++) prev[j] = curr[j]!
+    const swap = prev
+    prev = curr
+    curr = swap
   }
   return prev[b.length]!
 }
@@ -170,26 +187,44 @@ export function suggestSimilarComponents<T extends SearchableComponent>(
 
   const seen = new Set(direct.map((item) => item.entry.slug))
   const results = direct.map((item) => item.entry)
-  const queryTokens = splitWords(query)
+  const matchableTokens = splitWords(query).filter((token) => token.length >= 2)
   const candidates: { entry: T; rank: number; order: number }[] = []
 
   for (let i = 0; i < index.length; i++) {
     const item = index[i]!
     if (seen.has(item.entry.slug)) continue
 
-    const slugDist = editDistance(query, item.slugLower)
-    const nameDist = editDistance(query, item.nameLower)
-    const bestDist = Math.min(slugDist, nameDist)
-    const maxLen = Math.max(query.length, Math.min(item.slugLower.length, item.nameLower.length))
-    const tokenHits = queryTokens.filter(
-      (token) => token.length >= 2 && (item.slugLower.includes(token) || item.nameLower.includes(token)),
-    ).length
-
-    const threshold = Math.max(2, Math.floor(maxLen * 0.45))
-    if (tokenHits > 0 || bestDist <= threshold) {
-      const rank = tokenHits * 100 - bestDist * 10
-      candidates.push({ entry: item.entry, rank, order: i })
+    let tokenHits = 0
+    for (const token of matchableTokens) {
+      if (item.slugLower.includes(token) || item.nameLower.includes(token)) tokenHits++
     }
+
+    const maxLen = Math.max(query.length, Math.min(item.slugLower.length, item.nameLower.length))
+    const threshold = Math.max(2, Math.floor(maxLen * 0.45))
+    const slugLenDiff = Math.abs(query.length - item.slugLower.length)
+    const nameLenDiff = Math.abs(query.length - item.nameLower.length)
+
+    if (tokenHits === 0) {
+      if (slugLenDiff > threshold && nameLenDiff > threshold) continue
+      let bestDist = Infinity
+      if (slugLenDiff <= threshold) {
+        bestDist = editDistance(query, item.slugLower)
+      }
+      if (item.nameLower !== item.slugLower && nameLenDiff <= threshold && nameLenDiff < bestDist) {
+        bestDist = Math.min(bestDist, editDistance(query, item.nameLower))
+      }
+      if (bestDist <= threshold) {
+        candidates.push({ entry: item.entry, rank: -bestDist * 10, order: i })
+      }
+      continue
+    }
+
+    let bestDist = editDistance(query, item.slugLower)
+    if (item.nameLower !== item.slugLower && nameLenDiff < bestDist) {
+      bestDist = Math.min(bestDist, editDistance(query, item.nameLower))
+    }
+    const rank = tokenHits * 100 - bestDist * 10
+    candidates.push({ entry: item.entry, rank, order: i })
   }
 
   candidates.sort((a, b) => b.rank - a.rank || a.order - b.order)

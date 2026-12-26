@@ -75,8 +75,7 @@ export class CollectionState {
     } else this.current.delete(key)
   }
 
-  private accept(next: Set<string>): string[] | undefined {
-    const previous = this.selectedKeys
+  private accept(next: Set<string>, previous = this.selectedKeys): string[] | undefined {
     if (this.options.disallowEmptySelection && !next.size) return
     if (previous.length === next.size && previous.every(key => next.has(key))) return
     if (this.options.selectedKeys === undefined) this.current = next
@@ -85,37 +84,43 @@ export class CollectionState {
 
   toggle(key: string): string[] | undefined {
     if (this.mode === 'none' || !this.items.has(key) || this.isDisabled(key)) return
-    const next = new Set(this.selectedKeys)
+    const previous = this.selectedKeys
+    const next = new Set(previous)
     if (next.has(key)) next.delete(key)
     else {
       if (this.mode === 'single') next.clear()
       next.add(key)
     }
-    return this.accept(next)
+    return this.accept(next, previous)
   }
 
-  selectRange(from: string, to: string, baseline: Iterable<string> = this.selectedKeys): string[] | undefined {
+  selectRange(from: string, to: string, baseline?: Iterable<string>): string[] | undefined {
     if (this.mode !== 'multiple' || this.options.disabled) return
     const start = this.positions.get(from)
     const end = this.positions.get(to)
     if (start === undefined || end === undefined) return
+    const previous = this.selectedKeys
     const next = new Set<string>()
-    for (const key of baseline) { if (this.items.has(key)) next.add(key) }
-    for (const key of this.selectedKeys) { if (this.isDisabled(key)) next.add(key) }
+    for (const key of baseline ?? previous) { if (this.items.has(key)) next.add(key) }
+    for (const key of previous) { if (this.isDisabled(key)) next.add(key) }
     for (let index = Math.min(start, end); index <= Math.max(start, end); index++) {
       const key = this.orderedKeys[index]!
       if (!this.isDisabled(key) && !this.items.get(key)!.hidden) next.add(key)
     }
-    return this.accept(next)
+    return this.accept(next, previous)
   }
 
   toggleAll(): string[] | undefined {
     if (this.mode !== 'multiple' || this.options.disabled) return
-    const keys = this.orderedKeys.filter(key => !this.isDisabled(key) && !this.items.get(key)!.hidden)
-    const next = new Set(this.selectedKeys)
+    const previous = this.selectedKeys
+    const keys: string[] = []
+    for (const key of this.orderedKeys) {
+      if (!this.isDisabled(key) && !this.items.get(key)!.hidden) keys.push(key)
+    }
+    const next = new Set(previous)
     const clear = keys.every(key => next.has(key)) && !this.options.disallowEmptySelection
     for (const key of keys) { if (clear) next.delete(key); else next.add(key) }
-    return this.accept(next)
+    return this.accept(next, previous)
   }
 }
 
@@ -142,11 +147,18 @@ export class CollectionTypeahead {
     if (time - this.lastTime > 500) this.query = ''
     this.lastTime = time
     this.query += normalizeTypeahead(character)
-    const repeated = [...this.query].every(letter => letter === this.query[0])
-    const query = repeated ? this.query[0]! : this.query
-    const start = items.findIndex(item => item.key === current)
-    for (let offset = repeated || this.query.length === 1 ? 1 : 0; offset <= items.length; offset++) {
-      const item = items[(start + offset + items.length) % items.length]
+    if (!items.length) return undefined
+    let firstLetter: string | undefined
+    let repeated = true
+    for (const letter of this.query) {
+      if (firstLetter === undefined) firstLetter = letter
+      else if (letter !== firstLetter) { repeated = false; break }
+    }
+    const query = repeated ? firstLetter! : this.query
+    const start = current === undefined ? -1 : items.findIndex(item => item.key === current)
+    const initialOffset = repeated || this.query.length === 1 ? 1 : 0
+    for (let count = 0; count < items.length; count++) {
+      const item = items[(start + initialOffset + count + items.length) % items.length]
       if (item && normalizeTypeahead(item.textValue.trim()).startsWith(query)) return item.key
     }
     return undefined
@@ -185,13 +197,16 @@ export class CollectionController {
       if (defaultSelected && node.getAttribute('data-selected-prop') === 'true') defaultSelected.push(key)
     }
     this.state.update({ ...options, defaultSelectedKeys: options.defaultSelectedKeys ?? defaultSelected }, items)
+    const nextSeeds = new Map<HTMLElement, { key: string; selected: string | null }>()
     for (const node of nodes) {
+      const key = node.dataset.key!
       const selected = node.getAttribute('data-selected-prop')
       const previous = this.seeds.get(node)
-      if (selected !== null && ((previous && (previous.selected !== selected || previous.key !== node.dataset.key))
-        || (!previous && selected === 'true' && options.defaultSelectedKeys === undefined))) this.state.setSelected(node.dataset.key!, selected === 'true')
+      if (selected !== null && ((previous && (previous.selected !== selected || previous.key !== key))
+        || (!previous && selected === 'true' && options.defaultSelectedKeys === undefined))) this.state.setSelected(key, selected === 'true')
+      nextSeeds.set(node, { key, selected })
     }
-    this.seeds = new Map(nodes.map(node => [node, { key: node.dataset.key!, selected: node.getAttribute('data-selected-prop') }]))
+    this.seeds = nextSeeds
     this.candidateKeys = []
     this.candidateIndex = new Map()
     if (!this.options.disabled) {
@@ -327,10 +342,14 @@ export class CollectionController {
   }
 
   focus(key?: string, options?: FocusOptions) {
-    const node = key !== undefined
+    let node = key !== undefined
       ? this.nodes.get(key)
       : (this.activeKey !== undefined ? this.nodes.get(this.activeKey) : undefined)
-        ?? [...this.nodes.values()].find(item => item.tabIndex === 0)
+    if (!node && key === undefined) {
+      for (const item of this.nodes.values()) {
+        if (item.tabIndex === 0) { node = item; break }
+      }
+    }
     const target = node ?? this.root
     target.focus(options)
     if (!options?.preventScroll) node?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })

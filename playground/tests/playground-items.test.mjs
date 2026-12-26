@@ -50,8 +50,8 @@ test('the 3 new showcase screens are registered with Ukrainian translations and 
     assert.notEqual(catalogUk[entry.description], entry.description)
     assert.equal(resolveDocSlug(slug), null)
     assert.ok(
-      previewsSource.includes(`'${slug}': ${previewFn}`),
-      `Expected previews.ts to map '${slug}' to ${previewFn}`,
+      previewsSource.includes(`'${slug}':`) && previewsSource.includes(`m.${previewFn}`),
+      `Expected previews.ts to lazily map '${slug}' to ${previewFn}`,
     )
   }
 })
@@ -67,8 +67,8 @@ test('all 10 foundational CatalogKind entries are wired across previews and all 
   for (const kind of NEW_CATALOG_KINDS) {
     assert.ok(catalogDataSource.includes(`'${kind}'`), `Missing CatalogKind '${kind}' in catalog-example-data.ts`)
     assert.ok(
-      previewsSource.includes(`withCatalogPreview(${kind}Preview, '${kind}')`),
-      `Expected previews.ts to wrap ${kind}Preview with withCatalogPreview`,
+      previewsSource.includes(`(m) => m.${kind}Preview, '${kind}'`),
+      `Expected previews.ts to lazily wrap ${kind}Preview with lazyCatalog`,
     )
     assert.ok(angularKinds.includes(kind), `Missing Angular catalog kind: ${kind}`)
     assert.ok(reactSource.includes(`case '${kind}':`), `Missing React catalog kind: ${kind}`)

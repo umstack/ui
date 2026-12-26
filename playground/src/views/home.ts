@@ -1,4 +1,4 @@
-import { categories, registry } from '../registry'
+import { categories, registry, type ComponentEntry } from '../registry'
 import { gettingStartedLabel } from './getting-started'
 import { themeBuilderLabel } from './theme-builder-messages'
 import { hasPreview } from '../previews'
@@ -13,15 +13,27 @@ export interface HomeOptions {
 export function renderHome(container: HTMLElement, options: HomeOptions = {}) {
   clear(container)
 
-  const stableCount = registry.filter((entry) => entry.status === 'stable').length
-  const plannedCount = registry.filter((entry) => entry.status === 'planned').length
-  const liveCount = registry.filter((entry) => hasPreview(entry.slug)).length
-  const populatedCategories = categories
-    .map((category) => ({
-      category,
-      items: registry.filter((entry) => entry.category === category),
-    }))
-    .filter((group) => group.items.length > 0)
+  let stableCount = 0
+  let plannedCount = 0
+  let liveCount = 0
+  const byCategory = new Map<string, ComponentEntry[]>()
+  const liveSlugs = new Set<string>()
+  for (const entry of registry) {
+    if (entry.status === 'stable') stableCount++
+    else if (entry.status === 'planned') plannedCount++
+    if (hasPreview(entry.slug)) {
+      liveCount++
+      liveSlugs.add(entry.slug)
+    }
+    const items = byCategory.get(entry.category)
+    if (items) items.push(entry)
+    else byCategory.set(entry.category, [entry])
+  }
+  const populatedCategories: { category: string; items: ComponentEntry[] }[] = []
+  for (const category of categories) {
+    const items = byCategory.get(category)
+    if (items && items.length > 0) populatedCategories.push({ category, items })
+  }
 
   const actions = el(
     'div',
@@ -142,7 +154,7 @@ export function renderHome(container: HTMLElement, options: HomeOptions = {}) {
           statusBadge(item.status),
         ),
         el('p', { className: 'home__card-desc' }, translateDescription(item.description)),
-        el('span', { className: 'home__card-availability' }, t(hasPreview(item.slug) ? 'home.liveDemo' : 'home.referenceOnly')),
+        el('span', { className: 'home__card-availability' }, t(liveSlugs.has(item.slug) ? 'home.liveDemo' : 'home.referenceOnly')),
       ))
     }
     const section = el(
