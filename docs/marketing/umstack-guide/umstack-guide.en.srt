@@ -1,0 +1,96 @@
+1
+00:00:00,267 --> 00:00:10,317
+Imagine a course registration screen. You need form fields, a table and a confirmation
+dialog. First, find the umstack components available for your application.
+
+2
+00:00:10,983 --> 00:00:20,167
+From the repository root, check the required tool versions. Run the three commands in
+order. Building the packages makes their exports available to the playground.
+
+3
+00:00:20,500 --> 00:00:21,800
+Open Getting started.
+
+4
+00:00:22,400 --> 00:00:28,317
+Pick the adapter for your application. For React, use the core package and the React
+adapter shown here.
+
+5
+00:00:28,650 --> 00:00:33,633
+Check the supported versions and verify that the adapter exports each component you
+need.
+
+6
+00:00:34,233 --> 00:00:44,900
+Find Button in the catalog and select your adapter. Compare variants, sizes and the saving
+state. Before using the example, check the properties available for that specific adapter.
+
+7
+00:00:45,567 --> 00:00:53,433
+The registration form needs one home city, several possible destinations and a date.
+Choose a control for each kind of answer.
+
+8
+00:00:54,100 --> 00:01:04,467
+For the home city, open the autocomplete example. Type part of a name, move to the
+desired option with the arrow keys and confirm it. Check that the field label stays visible.
+
+9
+00:01:05,067 --> 00:01:15,350
+For destinations, use the multiple selection example. Choose two cities. Each appears as a
+separate tag. Remove one and verify that the other city stays selected.
+
+10
+00:01:15,950 --> 00:01:23,650
+Compare the filled, invalid and disabled states of the date picker. Include a message
+explaining how to correct an invalid value.
+
+11
+00:01:23,983 --> 00:01:26,667
+The color alone cannot tell someone what to enter.
+
+12
+00:01:27,333 --> 00:01:36,417
+Now consider the course list. Try three tasks in the component examples. Select a row,
+move to another results page and open the schedule panel.
+
+13
+00:01:37,083 --> 00:01:46,000
+Open the table example. Find the highlighted course and read the student count on that
+row. The arrow beside the column heading indicates the sort direction.
+
+14
+00:01:46,600 --> 00:01:57,300
+Compare full and compact pagination. Find the current page, move forward one page and
+come back. Check that the selected page is still easy to identify at a narrow width.
+
+15
+00:01:57,900 --> 00:02:04,767
+To separate a course summary from its schedule, try the tabs example. Switch to Schedule
+and check which panel appears.
+
+16
+00:02:05,100 --> 00:02:08,517
+Make sure you can identify the disabled tab in the dark theme.
+
+17
+00:02:09,183 --> 00:02:17,533
+Enrolling in a course and removing a draft have different consequences. Compare two
+dialogs and check whether each choice makes its outcome clear.
+
+18
+00:02:18,200 --> 00:02:28,667
+Open the enrollment dialog example. Read the deadline and locate both choices. Cancel
+the action, then check that focus returns to the control that opened the dialog.
+
+19
+00:02:29,267 --> 00:02:39,583
+Look at the alert dialog for removing a draft. It explains that the content will be lost. Read
+both button labels. They tell you exactly how to keep or remove the draft.
+
+20
+00:02:40,183 --> 00:02:50,283
+Repeat the check in the dark theme. Move with the keyboard and watch the focus ring.
+Verify that focus stays in the open dialog and returns to the page when you close it.

@@ -1,0 +1,19 @@
+1
+00:00:00,267 --> 00:00:08,617
+Enrolling in a course and removing a draft have different consequences. Compare two
+dialogs and check whether each choice makes its outcome clear.
+
+2
+00:00:09,283 --> 00:00:19,750
+Open the enrollment dialog example. Read the deadline and locate both choices. Cancel
+the action, then check that focus returns to the control that opened the dialog.
+
+3
+00:00:20,350 --> 00:00:30,667
+Look at the alert dialog for removing a draft. It explains that the content will be lost. Read
+both button labels. They tell you exactly how to keep or remove the draft.
+
+4
+00:00:31,267 --> 00:00:41,367
+Repeat the check in the dark theme. Move with the keyboard and watch the focus ring.
+Verify that focus stays in the open dialog and returns to the page when you close it.
