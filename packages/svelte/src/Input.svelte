@@ -2,7 +2,7 @@
   import '@umstack/core/css/input'
   import { mergeAriaIds, xIcon } from '@umstack/core'
   import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core/types'
-  import type { Snippet } from 'svelte'
+  import { onMount, untrack, type Snippet } from 'svelte'
   import type { HTMLInputAttributes } from 'svelte/elements'
 
   const fieldId = $props.id()
@@ -71,9 +71,23 @@
     onClear,
   }: Props = $props()
 
+  const initial = untrack(() => value)
   let inputRef: HTMLInputElement | undefined = $state(undefined)
   let isInside = $derived(labelPlacement === 'inside')
   let isInvalid = $derived(!!errorMessage)
+
+  onMount(() => {
+    const form = inputRef?.form
+    if (!form) return
+    let active = true
+    const reset = (event: Event) => queueMicrotask(() => {
+      if (!active || event.defaultPrevented) return
+      value = initial
+      if (inputRef) inputRef.value = initial
+    })
+    form.addEventListener('reset', reset)
+    return () => { active = false; form.removeEventListener('reset', reset) }
+  })
 
   function onInput(event: Event) {
     value = (event.target as HTMLInputElement).value

@@ -1,7 +1,7 @@
 import '@umstack/core/css/radio'
 import { cls } from '@umstack/core'
 import type { SemanticColor, Size, Orientation } from '@umstack/core'
-import { omit, createContext, createUniqueId, onSettled, untrack, useContext, Show } from 'solid-js'
+import { omit, createContext, createEffect, createUniqueId, onSettled, untrack, useContext, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 
 interface RadioGroupContextValue {
@@ -13,6 +13,8 @@ interface RadioGroupContextValue {
   disabled?: boolean
   required?: boolean
   onChange?: (value: string) => void
+  register?: (sync: () => void) => () => void
+  syncAll?: () => void
 }
 
 const RadioGroupContext = createContext<RadioGroupContextValue>({})
@@ -51,6 +53,16 @@ export function RadioGroup(props: RadioGroupProps) {
     'children'
   )
   const generatedName = `radio-group-${createUniqueId()}`
+  const syncers = new Set<() => void>()
+
+  const register = (sync: () => void) => {
+    syncers.add(sync)
+    return () => { syncers.delete(sync) }
+  }
+
+  const syncAll = () => {
+    for (const sync of syncers) sync()
+  }
 
   const handleChange = (value: string) => {
     props.onChange?.(value)
@@ -68,6 +80,8 @@ export function RadioGroup(props: RadioGroupProps) {
         get disabled() { return props.disabled },
         get required() { return props.required },
         onChange: handleChange,
+        register,
+        syncAll,
       }}
     >
       <div
@@ -114,13 +128,28 @@ export function Radio(props: RadioProps) {
       ? group.defaultValue === props.value
       : undefined
 
-  // The `checked` property stays unset for an uncontrolled group, so apply its default once.
   let input: HTMLInputElement | undefined
-  onSettled(() => untrack(() => {
-    if (!input || !resolvedDefaultChecked()) return
-    input.defaultChecked = true
-    input.checked = true
-  }))
+
+  function sync() {
+    if (!input) return
+    const next = resolvedChecked()
+    if (next !== undefined && input.checked !== next) input.checked = next
+  }
+
+  createEffect(resolvedChecked, () => untrack(() => sync()))
+
+  onSettled(() => {
+    untrack(() => {
+      if (input) {
+        if (resolvedDefaultChecked()) {
+          input.defaultChecked = true
+          input.checked = true
+        }
+        sync()
+      }
+    })
+    return group.register?.(sync)
+  })
 
   return (
     <label
@@ -137,10 +166,12 @@ export function Radio(props: RadioProps) {
         type="radio"
         name={resolvedName()}
         value={props.value}
-        checked={resolvedChecked()}
         disabled={resolvedDisabled()}
         required={resolvedRequired()}
-        onChange={() => group.onChange?.(props.value)}
+        onChange={() => {
+          group.onChange?.(props.value)
+          if (group.value !== undefined) group.syncAll?.()
+        }}
       />
       <span class="radio-label-wrapper">
         <span class="radio-label">{props.children}</span>

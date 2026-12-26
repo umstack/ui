@@ -2,7 +2,7 @@
 import '@umstack/core/css/input'
 import { mergeAriaIds, xIcon } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core/types'
-import { computed, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId, watchEffect } from 'vue'
 
 const fieldId = useId()
 
@@ -45,19 +45,40 @@ const emit = defineEmits<{
 }>()
 
 const inputRef = ref<HTMLInputElement | null>(null)
+const initial = model.value ?? ''
 
 const isInside = computed(() => props.labelPlacement === 'inside')
 const isInvalid = computed(() => !!props.errorMessage)
 
+function syncValue() {
+  const el = inputRef.value
+  const next = model.value ?? ''
+  if (el && el.value !== next) el.value = next
+}
+
 function onInput(event: Event) {
   model.value = (event.target as HTMLInputElement).value
+  void nextTick(syncValue)
 }
 
 function clear() {
   model.value = ''
+  void nextTick(syncValue)
   inputRef.value?.focus()
   emit('clear')
 }
+
+watchEffect((onCleanup) => {
+  const form = inputRef.value?.form
+  if (!form) return
+  const reset = (event: Event) => queueMicrotask(() => {
+    if (!inputRef.value || event.defaultPrevented) return
+    model.value = initial
+    void nextTick(syncValue)
+  })
+  form.addEventListener('reset', reset)
+  onCleanup(() => form.removeEventListener('reset', reset))
+})
 </script>
 
 <template>

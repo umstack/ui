@@ -2,7 +2,7 @@
   import '@umstack/core/css/textarea'
   import { mergeAriaIds, xIcon } from '@umstack/core'
   import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core/types'
-  import type { Snippet } from 'svelte'
+  import { onMount, untrack, type Snippet } from 'svelte'
 
   const fieldId = $props.id()
 
@@ -58,9 +58,23 @@
     end,
   }: Props = $props()
 
+  const initial = untrack(() => value)
   let textareaRef: HTMLTextAreaElement | undefined = $state(undefined)
   let isInside = $derived(labelPlacement === 'inside')
   let isInvalid = $derived(!!errorMessage)
+
+  onMount(() => {
+    const form = textareaRef?.form
+    if (!form) return
+    let active = true
+    const reset = (event: Event) => queueMicrotask(() => {
+      if (!active || event.defaultPrevented) return
+      value = initial
+      if (textareaRef) textareaRef.value = initial
+    })
+    form.addEventListener('reset', reset)
+    return () => { active = false; form.removeEventListener('reset', reset) }
+  })
 
   function onInput(event: Event) {
     value = (event.target as HTMLTextAreaElement).value

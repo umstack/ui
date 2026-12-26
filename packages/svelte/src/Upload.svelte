@@ -1,7 +1,7 @@
 <script lang="ts">
   import { formatFileSize, mergeAriaIds, selectUploadFiles, syncUploadInput, uploadRejectionMessage } from '@umstack/core'
   import '@umstack/core/css/upload'
-  import type { Snippet } from 'svelte'
+  import { onMount, type Snippet } from 'svelte'
 
   const fieldId = $props.id()
 
@@ -42,8 +42,21 @@
     required,
   }: Props = $props()
 
+  let inputRef: HTMLInputElement | undefined = $state(undefined)
   let rejection = $state('')
   const error = $derived(errorMessage || rejection)
+
+  onMount(() => {
+    const form = inputRef?.form
+    if (!form) return
+    let active = true
+    const reset = (event: Event) => queueMicrotask(() => {
+      if (!active || event.defaultPrevented) return
+      rejection = ''
+    })
+    form.addEventListener('reset', reset)
+    return () => { active = false; form.removeEventListener('reset', reset) }
+  })
 
   function applyLimits(event: Event & { currentTarget: HTMLInputElement }) {
     const input = event.currentTarget
@@ -68,6 +81,7 @@
     data-disabled={disabled ? 'true' : undefined}
   >
     <input
+        bind:this={inputRef}
         id={fieldId}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledby}
