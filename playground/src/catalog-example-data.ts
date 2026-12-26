@@ -1,7 +1,8 @@
-import type { AutocompleteItem, CalendarHeatmapItem, CommandItem, DonutChartItem, SemanticColor, TourStep, TreeItem } from '@umstack/core'
+import type { AutocompleteItem, CalendarHeatmapItem, CommandItem, DonutChartItem, SelectOption, SemanticColor, TourStep, TreeItem } from '@umstack/core'
 
 /** Components that every framework mounts from its `*-catalog-examples` module. */
 export type CatalogKind =
+  | 'button' | 'input' | 'select' | 'switch' | 'tabs' | 'accordion' | 'alert' | 'badge' | 'slider' | 'progress'
   | 'stack' | 'grid' | 'container' | 'aspect-ratio' | 'timeline' | 'key-value' | 'banner'
   | 'floating-action' | 'sidebar-nav' | 'calendar' | 'color-picker' | 'signature-pad' | 'phone-field' | 'money-field' | 'masked-input' | 'date-input' | 'multi-autocomplete'
   | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-select' | 'tree-view' | 'transfer-list' | 'hooks' | 'carousel' | 'line-chart' | 'bar-chart' | 'donut-chart' | 'kanban'
@@ -179,3 +180,29 @@ export const libraryVisits: { label: string; description: string; year: number; 
     return { date: day, value: closed ? 0 : 20 + ((index * 37) % 61) + (date.getUTCDay() === 6 ? 0 : 60) }
   }),
 }
+
+export const campusOptions: SelectOption[] = [
+  { value: 'kyiv', label: 'Kyiv Central Campus' },
+  { value: 'lviv', label: 'Lviv Innovation Hub' },
+  { value: 'odesa', label: 'Odesa Maritime Campus' },
+  { value: 'remote', label: 'Remote / Online' },
+]
+
+export const courseTabItems = [
+  { id: 'overview', label: 'Overview', body: 'Covers core data structures, asymptotic analysis, and practical coding labs.' },
+  { id: 'syllabus', label: 'Syllabus', body: '12 weekly modules including trees, graphs, dynamic programming, and testing.' },
+  { id: 'schedule', label: 'Schedule', body: 'Lectures on Tuesdays and Thursdays at 10:20; office hours on Friday.' },
+] as const
+
+export const courseFaqItems = [
+  { key: 'dates', title: 'Course dates', subtitle: 'Autumn semester', body: 'Classes begin on September 8 and conclude with project demos on December 18.' },
+  { key: 'assessment', title: 'Assessment criteria', subtitle: '100-point scale', body: 'Weekly labs account for 60%, midterm review 15%, and the final project 25%.' },
+  { key: 'prerequisites', title: 'Prerequisites', subtitle: 'Recommended background', body: 'Familiarity with one programming language and basic discrete mathematics.' },
+] as const
+
+export const alertTones: readonly { color: SemanticColor; label: string; title: string; body: string }[] = [
+  { color: 'primary', label: 'Info', title: 'Schedule published', body: 'Autumn semester lab sessions are now available in your calendar.' },
+  { color: 'success', label: 'Success', title: 'Draft saved', body: 'All course syllabus updates have been stored.' },
+  { color: 'warning', label: 'Warning', title: 'Enrollment closing soon', body: 'Only 4 seats remain for the Friday workshop group.' },
+  { color: 'danger', label: 'Danger', title: 'Sync interrupted', body: 'Check your network connection and retry saving the gradebook.' },
+]

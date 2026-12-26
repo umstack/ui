@@ -97,6 +97,49 @@ form.addEventListener('submit', event => {
   console.log(values.get('courseName'), values.get('credits'))
 })`,
   },
+  {
+    name: 'Workspace Settings Showcase',
+    slug: 'settings-showcase',
+    category: 'Forms',
+    description: 'Interactive workspace settings workflow combining tabs, switches, selects, inputs, slider, dirty-state badge, inline alert, and reset.',
+    status: 'stable',
+    example: `import '@umstack/web'
+
+// Combine tabs, form controls, a dirty-state badge, and an inline save confirmation alert.
+const root = document.querySelector('[data-testid="settings-showcase"]')!
+root.addEventListener('um-value-change', event => {
+  console.log('Field edited:', (event as CustomEvent<{ value: string }>).detail.value)
+})`,
+  },
+  {
+    name: 'Analytics Dashboard Showcase',
+    slug: 'dashboard-showcase',
+    category: 'Forms',
+    description: 'Interactive analytics dashboard combining KPI stat cards, sparklines, line, bar, and donut charts, progress bars, chips, and a period switcher.',
+    status: 'stable',
+    example: `import '@umstack/web'
+
+// Update KPI stats, sparklines, and charts dynamically when the reporting period changes.
+const chart = document.querySelector('um-line-chart')!
+Object.assign(chart, {
+  categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+  series: [{ name: 'Active users', values: [1120, 1240, 1210, 1340, 1390] }],
+})`,
+  },
+  {
+    name: 'Data Management Workbench',
+    slug: 'data-workbench',
+    category: 'Forms',
+    description: 'Interactive data management workbench combining live search, status filtering, row selection with bulk archive, pagination, and empty-state recovery.',
+    status: 'stable',
+    example: `import '@umstack/web'
+
+// Filter rows with um-search-input and um-select, track selection with um-checkbox, and paginate with um-pagination.
+const pagination = document.querySelector('um-pagination')!
+pagination.addEventListener('um-change', event => {
+  console.log('Page:', (event as CustomEvent<{ page: number }>).detail.page)
+})`,
+  },
   // ── Actions ──────────────────────────────────────────────
   {
     name: 'Button',

@@ -1,6 +1,16 @@
 /** @jsxImportSource react */
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Button } from '@umstack/react/button'
+import { Input } from '@umstack/react/input'
+import { Select } from '@umstack/react/select'
+import { Switch } from '@umstack/react/switch'
+import { Tabs, TabList, Tab, TabPanel } from '@umstack/react/tabs'
+import { Accordion, AccordionItem } from '@umstack/react/accordion'
+import { Alert } from '@umstack/react/alert'
+import { Badge } from '@umstack/react/badge'
+import { Slider } from '@umstack/react/slider'
+import { Progress } from '@umstack/react/progress'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/react/layout'
 import { Timeline, TimelineItem } from '@umstack/react/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/react/key-value'
@@ -45,12 +55,16 @@ import {
 } from '@umstack/react/hooks'
 import {
   accentSwatches,
+  alertTones,
   calendarRange,
+  campusOptions,
   cities,
   commands,
   defaultAccent,
   courseDetails,
+  courseFaqItems,
   courses,
+  courseTabItems,
   courseTree,
   createArchiveLoader,
   createGroupLoader,
@@ -1053,8 +1067,306 @@ function HooksDemo() {
   )
 }
 
+function ButtonDemo() {
+  const [clicks, setClicks] = useState(0)
+  const [loading, setLoading] = useState(false)
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <Button type="button" color="primary" variant="solid" onClick={() => setClicks(n => n + 1)}>
+          Save draft ({clicks})
+        </Button>
+        <Button type="button" color="secondary" variant="bordered" loading={loading} onClick={() => setLoading(v => !v)}>
+          {loading ? 'Syncing' : 'Toggle loading'}
+        </Button>
+        <Button
+          type="button"
+          color="default"
+          variant="flat"
+          onClick={() => {
+            setClicks(0)
+            setLoading(false)
+          }}
+        >
+          Reset
+        </Button>
+      </div>
+      <output aria-live="polite">
+        React clicks: {clicks} · Loading: {loading ? 'active' : 'idle'}
+      </output>
+    </div>
+  )
+}
+
+function InputDemo() {
+  const [value, setValue] = useState('Algorithms & Data Structures')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '24rem' }}>
+      <Input
+        label="React course title"
+        placeholder="Enter a course title"
+        description="Visible in the student syllabus."
+        variant="bordered"
+        value={value}
+        onValueChange={setValue}
+        onClear={() => setValue('')}
+      />
+      <output aria-live="polite">
+        Value: {value || 'empty'} ({value.length} chars)
+      </output>
+    </div>
+  )
+}
+
+function SelectDemo() {
+  const [campus, setCampus] = useState('kyiv')
+  const [campusLabel, setCampusLabel] = useState(campusOptions[0]!.label)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '22rem' }}>
+      <Select
+        label="React campus"
+        placeholder="Choose a campus"
+        variant="bordered"
+        options={campusOptions}
+        value={campus}
+        clearable
+        onSelectionChange={(nextValue, nextLabel) => {
+          setCampus(nextValue)
+          setCampusLabel(nextLabel)
+        }}
+      />
+      <output aria-live="polite">
+        Selected campus: {campus ? `${campusLabel} (${campus})` : 'none'}
+      </output>
+    </div>
+  )
+}
+
+function SwitchDemo() {
+  const [enabled, setEnabled] = useState(true)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <Switch
+        color="success"
+        name="reactNotifications"
+        checked={enabled}
+        onChange={event => setEnabled(event.target.checked)}
+      >
+        Enable React course notifications
+      </Switch>
+      <output aria-live="polite">
+        Notifications: {enabled ? 'enabled' : 'paused'}
+      </output>
+    </div>
+  )
+}
+
+function TabsDemo() {
+  const [selectedKey, setSelectedKey] = useState<string>(courseTabItems[0].id)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '32rem' }}>
+      <Tabs variant="underlined" color="primary" selectedKey={selectedKey} onSelectionChange={setSelectedKey}>
+        <TabList ariaLabel="React course sections">
+          {courseTabItems.map(item => (
+            <Tab key={item.id} id={item.id}>{item.label}</Tab>
+          ))}
+        </TabList>
+        {courseTabItems.map(item => (
+          <TabPanel key={item.id} id={item.id}>
+            <p style={{ margin: '0.75rem 0 0' }}>{item.body}</p>
+          </TabPanel>
+        ))}
+      </Tabs>
+      <output aria-live="polite">Active React tab: {selectedKey}</output>
+    </div>
+  )
+}
+
+function AccordionDemo() {
+  const [compact, setCompact] = useState(false)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '32rem' }}>
+      <div>
+        <Button type="button" size="sm" variant="bordered" onClick={() => setCompact(v => !v)}>
+          {compact ? 'Standard spacing' : 'Compact spacing'}
+        </Button>
+      </div>
+      <Accordion variant="splitted" selectionMode="single" compact={compact}>
+        {courseFaqItems.map((faq, index) => (
+          <AccordionItem
+            key={faq.key}
+            itemKey={faq.key}
+            title={faq.title}
+            subtitle={faq.subtitle}
+            defaultOpen={index === 0}
+          >
+            {faq.body}
+          </AccordionItem>
+        ))}
+      </Accordion>
+      <output aria-live="polite">
+        React accordion density: {compact ? 'compact' : 'standard'} ({courseFaqItems.length} items)
+      </output>
+    </div>
+  )
+}
+
+function AlertDemo() {
+  const [toneIndex, setToneIndex] = useState(0)
+  const [alertKey, setAlertKey] = useState(0)
+  const [dismissed, setDismissed] = useState(false)
+  const tone = alertTones[toneIndex]!
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '34rem' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        {alertTones.map((item, index) => (
+          <Button
+            key={item.color}
+            type="button"
+            size="sm"
+            color={item.color}
+            variant={index === toneIndex ? 'solid' : 'bordered'}
+            onClick={() => {
+              setToneIndex(index)
+              if (dismissed) {
+                setDismissed(false)
+                setAlertKey(k => k + 1)
+              }
+            }}
+          >
+            {item.label}
+          </Button>
+        ))}
+      </div>
+      {!dismissed ? (
+        <Alert
+          key={alertKey}
+          color={tone.color}
+          variant="flat"
+          title={tone.title}
+          dismissible
+          onDismiss={() => setDismissed(true)}
+        >
+          {tone.body}
+        </Alert>
+      ) : (
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            variant="flat"
+            onClick={() => {
+              setDismissed(false)
+              setAlertKey(k => k + 1)
+            }}
+          >
+            Restore alert
+          </Button>
+        </div>
+      )}
+      <output aria-live="polite">
+        React alert: {dismissed ? 'dismissed' : `${tone.label} (${tone.title})`}
+      </output>
+    </div>
+  )
+}
+
+function BadgeDemo() {
+  const [unread, setUnread] = useState(3)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <Badge content={unread} color="danger" invisible={unread === 0}>
+          <Button type="button" variant="flat" onClick={() => setUnread(n => n + 1)}>
+            Inbox
+          </Button>
+        </Badge>
+        <Badge dot color="success">
+          <span style={tileStyle}>Live status</span>
+        </Badge>
+        <Button type="button" size="sm" variant="bordered" onClick={() => setUnread(n => n + 1)}>
+          +1 unread
+        </Button>
+        <Button type="button" size="sm" variant="light" onClick={() => setUnread(0)}>
+          Mark read
+        </Button>
+      </div>
+      <output aria-live="polite">React unread notifications: {unread}</output>
+    </div>
+  )
+}
+
+function SliderDemo() {
+  const [hours, setHours] = useState(8)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '24rem' }}>
+      <Slider
+        label="React study hours per week"
+        min={1}
+        max={20}
+        step={1}
+        color="primary"
+        showValue
+        value={hours}
+        onChange={setHours}
+      />
+      <output aria-live="polite">Target workload: {hours} hours/week</output>
+    </div>
+  )
+}
+
+function ProgressDemo() {
+  const [value, setValue] = useState(60)
+  const [striped, setStriped] = useState(false)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '28rem' }}>
+      <Progress
+        label="React course completion"
+        value={value}
+        color={value >= 100 ? 'success' : 'primary'}
+        striped={striped}
+        showValueLabel
+      />
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <Button type="button" size="sm" variant="bordered" onClick={() => setValue(v => Math.max(0, v - 10))}>
+          -10%
+        </Button>
+        <Button type="button" size="sm" color="primary" variant="flat" onClick={() => setValue(v => Math.min(100, v + 10))}>
+          +10%
+        </Button>
+        <Button type="button" size="sm" variant="light" onClick={() => setStriped(s => !s)}>
+          {striped ? 'Solid bar' : 'Striped bar'}
+        </Button>
+      </div>
+      <output aria-live="polite">
+        React progress: {value}% ({striped ? 'striped' : 'solid'})
+      </output>
+    </div>
+  )
+}
+
 function Example({ kind }: { kind: CatalogKind }) {
   switch (kind) {
+    case 'button': return <ButtonDemo />
+    case 'input': return <InputDemo />
+    case 'select': return <SelectDemo />
+    case 'switch': return <SwitchDemo />
+    case 'tabs': return <TabsDemo />
+    case 'accordion': return <AccordionDemo />
+    case 'alert': return <AlertDemo />
+    case 'badge': return <BadgeDemo />
+    case 'slider': return <SliderDemo />
+    case 'progress': return <ProgressDemo />
     case 'stack': return <StackDemo />
     case 'grid': return <GridDemo />
     case 'container': return <ContainerDemo />

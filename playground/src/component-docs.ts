@@ -22,6 +22,9 @@ const DOC_SLUG_ALIASES: Record<string, string | null> = {
   radio: 'radio-group',
   hooks: null,
   'umsystem-workflow': null,
+  'settings-showcase': null,
+  'dashboard-showcase': null,
+  'data-workbench': null,
 }
 
 const SUBPATH_ALIASES: Record<string, string | null> = {
@@ -39,6 +42,9 @@ const SUBPATH_ALIASES: Record<string, string | null> = {
   container: './layout',
   'aspect-ratio': './layout',
   'umsystem-workflow': null,
+  'settings-showcase': null,
+  'dashboard-showcase': null,
+  'data-workbench': null,
 }
 
 const HEADING_TO_FRAMEWORK: Record<string, FrameworkId> = {
@@ -297,6 +303,21 @@ export function buildImportSnippet(
 
   if (slug === 'umsystem-workflow') {
     const names = ['Form', 'Input', 'Button', 'Tabs', 'Card'].map(name => framework === 'angular' ? `Um${name}` : name)
+    return `import '@umstack/core/css'\nimport { ${names.join(', ')} } from '${packageName}'`
+  }
+
+  if (slug === 'settings-showcase') {
+    const names = ['Tabs', 'Switch', 'Select', 'Input', 'Slider', 'Alert', 'Badge', 'Button'].map(name => framework === 'angular' ? `Um${name}` : name)
+    return `import '@umstack/core/css'\nimport { ${names.join(', ')} } from '${packageName}'`
+  }
+
+  if (slug === 'dashboard-showcase') {
+    const names = ['Stat', 'LineChart', 'BarChart', 'DonutChart', 'Sparkline', 'Progress', 'Chip', 'Button'].map(name => framework === 'angular' ? `Um${name}` : name)
+    return `import '@umstack/core/css'\nimport { ${names.join(', ')} } from '${packageName}'`
+  }
+
+  if (slug === 'data-workbench') {
+    const names = ['SearchInput', 'Select', 'Checkbox', 'Table', 'Pagination', 'EmptyState', 'Badge', 'Button'].map(name => framework === 'angular' ? `Um${name}` : name)
     return `import '@umstack/core/css'\nimport { ${names.join(', ')} } from '${packageName}'`
   }
 

@@ -709,7 +709,10 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Announce screen-reader status messages, relocating into open modal dialogs.": "Оголошує статусні повідомлення для читачів екрана, переміщуючи область у відкритий модальний діалог.",
   "Track CSS media queries and prefers-reduced-motion safely during SSR.": "Безпечно відстежує CSS медіазапити та prefers-reduced-motion під час SSR.",
   "Multiple checkbox selection with shared labels, validation, and native form support.": "Множинний вибір прапорців зі спільними назвами, перевіркою та підтримкою нативних форм.",
-  "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом."
+  "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом.",
+  "Interactive workspace settings workflow combining tabs, switches, selects, inputs, slider, dirty-state badge, inline alert, and reset.": "Інтерактивний екран налаштувань робочого простору, що поєднує вкладки, перемикачі, списки вибору, поля введення, повзунок, індикатор незбережених змін, вбудоване сповіщення та скидання.",
+  "Interactive analytics dashboard combining KPI stat cards, sparklines, line, bar, and donut charts, progress bars, chips, and a period switcher.": "Інтерактивна аналітична панель, що поєднує картки показників KPI, спарклайни, лінійну, стовпчикову й кільцеву діаграми, індикатори прогресу, чипи та перемикач періоду.",
+  "Interactive data management workbench combining live search, status filtering, row selection with bulk archive, pagination, and empty-state recovery.": "Інтерактивне робоче середовище керування даними, що поєднує миттєвий пошук, фільтрацію за статусом, вибір рядків із масовим архівуванням, пагінацію та відновлення з порожнього стану."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */

@@ -3,6 +3,9 @@ import { withCatalogPreview } from './framework-catalog'
 import { withDialogFrameworkPreview } from './framework-dialogs'
 import '@umstack/web'
 import { workflowPreview } from './workflow-example'
+import { settingsShowcasePreview } from './settings-showcase'
+import { dashboardShowcasePreview } from './dashboard-showcase'
+import { workbenchShowcasePreview } from './workbench-showcase'
 import { copyButtonPreview, emptyStatePreview, navLinkPreview, searchInputPreview, statPreview, stepperPreview } from './umsystem-examples'
 import { fileViewerPreview } from './file-viewer-previews'
 import {
@@ -75,6 +78,9 @@ import { transferListPreview } from './transfer-list-previews'
 
 const previews: Record<string, (container: HTMLElement) => void | (() => void)> = {
   'umsystem-workflow': workflowPreview,
+  'settings-showcase': settingsShowcasePreview,
+  'dashboard-showcase': dashboardShowcasePreview,
+  'data-workbench': workbenchShowcasePreview,
   'copy-button': withFrameworkPreview(copyButtonPreview, 'copy-button'),
   'empty-state': withFrameworkPreview(emptyStatePreview, 'empty-state'),
   'search-input': withFrameworkPreview(searchInputPreview, 'search-input'),
@@ -94,21 +100,21 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'checkbox-group': withCatalogPreview(checkboxGroupPreview, 'checkbox-group'),
   pagination: withCatalogPreview(paginationPreview, 'pagination'),
   form: formPreview,
-  button: buttonPreview,
-  input: inputPreview,
+  button: withCatalogPreview(buttonPreview, 'button'),
+  input: withCatalogPreview(inputPreview, 'input'),
   textarea: textareaPreview,
   checkbox: checkboxPreview,
   radio: radioPreview,
-  switch: switchPreview,
-  select: selectPreview,
+  switch: withCatalogPreview(switchPreview, 'switch'),
+  select: withCatalogPreview(selectPreview, 'select'),
   'number-input': numberInputPreview,
-  slider: sliderPreview,
+  slider: withCatalogPreview(sliderPreview, 'slider'),
   'toggle-button': toggleButtonPreview,
   'input-otp': inputOtpPreview,
   card: cardPreview,
   avatar: avatarPreview,
   user: userPreview,
-  badge: badgePreview,
+  badge: withCatalogPreview(badgePreview, 'badge'),
   chip: chipPreview,
   table: tablePreview,
   divider: dividerPreview,
@@ -117,14 +123,14 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   kbd: kbdPreview,
   snippet: snippetPreview,
   image: imagePreview,
-  tabs: tabsPreview,
-  accordion: accordionPreview,
+  tabs: withCatalogPreview(tabsPreview, 'tabs'),
+  accordion: withCatalogPreview(accordionPreview, 'accordion'),
   breadcrumb: breadcrumbPreview,
   navbar: navbarPreview,
   link: linkPreview,
-  alert: alertPreview,
+  alert: withCatalogPreview(alertPreview, 'alert'),
   spinner: spinnerPreview,
-  progress: progressPreview,
+  progress: withCatalogPreview(progressPreview, 'progress'),
   'progress-circle': progressCirclePreview,
   modal: withDialogFrameworkPreview(modalPreview, 'modal'),
   'alert-dialog': withDialogFrameworkPreview(alertDialogPreview, 'alert-dialog'),
