@@ -1,5 +1,7 @@
 import '@umstack/core/css/nav-link'
 
+const SIZES = new Set(['sm', 'md', 'lg'])
+
 /** Slots: icon (decorative), start, end; unassigned children form the label. */
 export class UmNavLink extends HTMLElement {
   static observedAttributes = ['href', 'active', 'disabled', 'title', 'aria-label', 'size', 'disable-animation']
@@ -59,11 +61,11 @@ export class UmNavLink extends HTMLElement {
 
   private patch() {
     const anchor = this.anchor!
-    const containers: Node[] = [anchor, this.icon, this.start, this.label, this.end]
+    const containers = new Set<Node>([anchor, this.icon, this.start, this.label, this.end])
     const nodes = [...this.childNodes, ...anchor.childNodes, ...this.icon.childNodes,
       ...this.start.childNodes, ...this.label.childNodes, ...this.end.childNodes]
     for (const node of nodes) {
-      if (containers.includes(node)) continue
+      if (containers.has(node)) continue
       const slot = node instanceof Element ? node.getAttribute('slot') : null
       const target = slot === 'icon' ? this.icon : slot === 'start' ? this.start
         : slot === 'end' ? this.end : this.label
@@ -101,7 +103,7 @@ export class UmNavLink extends HTMLElement {
       else anchor.removeAttribute(attribute)
     }
     const size = this.getAttribute('size')
-    if (size && ['sm', 'md', 'lg'].includes(size)) anchor.dataset.size = size
+    if (size && SIZES.has(size)) anchor.dataset.size = size
     else delete anchor.dataset.size
     if (this.hasAttribute('disable-animation')) anchor.dataset.disableAnimation = ''
     else delete anchor.dataset.disableAnimation

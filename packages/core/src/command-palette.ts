@@ -97,13 +97,28 @@ function matchPosition(text: string, word: string): number {
   return best
 }
 
+interface FoldedCommandCache {
+  locale: string | undefined
+  label?: string
+  foldedLabel?: string
+  description?: string
+  foldedDescription?: string
+  keywords?: string[]
+  foldedKeywords?: string[]
+}
+
+const foldedCommandCache = new WeakMap<CommandItem, FoldedCommandCache>()
+
 /** Every word must match somewhere. Labels outrank keywords, which outrank descriptions. */
 function scoreCommand(item: CommandItem, words: readonly string[], locale?: string): number {
-  const label = foldSearchText(item.label, locale)
-  const keywords = item.keywords
-  const description = item.description
-  let foldedKeywords: string[] | undefined
-  let foldedDescription: string | undefined
+  let cached = foldedCommandCache.get(item)
+  if (!cached || cached.locale !== locale) foldedCommandCache.set(item, cached = { locale })
+  if (cached.label !== item.label) {
+    cached.label = item.label
+    cached.foldedLabel = foldSearchText(item.label, locale)
+  }
+  const label = cached.foldedLabel!
+  const { keywords, description } = item
   let total = 0
   for (const word of words) {
     // Label (7..9) strictly outranks keywords (4..6), which strictly outrank descriptions (1..3).
@@ -114,28 +129,15 @@ function scoreCommand(item: CommandItem, words: readonly string[], locale?: stri
     }
     let bestKeyword = 0
     if (keywords?.length) {
-      if (words.length === 1) {
-        for (const keyword of keywords) {
-          if (!keyword) continue
-          const pos = matchPosition(foldSearchText(keyword, locale), word)
-          if (pos > bestKeyword) {
-            bestKeyword = pos
-            if (bestKeyword === 3) break
-          }
-        }
-      } else {
-        if (!foldedKeywords) {
-          foldedKeywords = []
-          for (const keyword of keywords) {
-            if (keyword) foldedKeywords.push(foldSearchText(keyword, locale))
-          }
-        }
-        for (const text of foldedKeywords) {
-          const pos = matchPosition(text, word)
-          if (pos > bestKeyword) {
-            bestKeyword = pos
-            if (bestKeyword === 3) break
-          }
+      if (!cached.keywords || cached.keywords.length !== keywords.length || cached.keywords.some((v, i) => v !== keywords[i])) {
+        cached.keywords = [...keywords]
+        cached.foldedKeywords = keywords.filter(Boolean).map(keyword => foldSearchText(keyword, locale))
+      }
+      for (const text of cached.foldedKeywords!) {
+        const pos = matchPosition(text, word)
+        if (pos > bestKeyword) {
+          bestKeyword = pos
+          if (bestKeyword === 3) break
         }
       }
     }
@@ -144,8 +146,11 @@ function scoreCommand(item: CommandItem, words: readonly string[], locale?: stri
       continue
     }
     if (!description) return 0
-    foldedDescription ??= foldSearchText(description, locale)
-    const descPos = matchPosition(foldedDescription, word)
+    if (cached.description !== description) {
+      cached.description = description
+      cached.foldedDescription = foldSearchText(description, locale)
+    }
+    const descPos = matchPosition(cached.foldedDescription!, word)
     if (!descPos) return 0
     total += descPos
   }
@@ -188,9 +193,7 @@ function filterCommands(options: CommandPaletteOptions, query: string): CommandI
     if (score > 0) scored.push({ item, score })
   }
   scored.sort((a, b) => b.score - a.score)
-  const result = new Array<CommandItem>(scored.length)
-  for (let i = 0; i < scored.length; i++) result[i] = scored[i]!.item
-  return result
+  return scored.map(entry => entry.item)
 }
 
 interface CachedView {

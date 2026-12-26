@@ -35,7 +35,7 @@ function dialogTabStops(dialog: HTMLDialogElement): HTMLElement[] {
     if (!(node instanceof HTMLInputElement) || node.type !== 'radio' || !node.name) continue
     let formGroups = groups.get(node.form)
     if (!formGroups) groups.set(node.form, formGroups = new Map())
-    if (!formGroups.has(node.name) || node.checked) formGroups.set(node.name, node)
+    if (node.checked || formGroups.get(node.name) === undefined) formGroups.set(node.name, node)
   }
   return candidates.filter(node => !(node instanceof HTMLInputElement)
     || node.type !== 'radio' || !node.name || groups.get(node.form)?.get(node.name) === node)

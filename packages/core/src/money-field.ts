@@ -161,10 +161,26 @@ export class MoneyFieldState {
   }
 
   /** Offered codes without repeats. The current one is always among them, so the select can show it. */
-  private get currencies(): string[] {
-    const codes = (this.options.currencies ?? []).map(currencyCode).filter(code => code !== undefined)
-    return [...new Set(codes.includes(this.currency) ? codes : [this.currency, ...codes])]
+  private currencySet(): Set<string> {
+    const current = this.currency
+    const set = new Set<string>()
+    const raw = this.options.currencies
+    if (raw) {
+      let hasCurrent = false
+      for (const item of raw) {
+        const code = currencyCode(item)
+        if (code === undefined) continue
+        if (code === current) hasCurrent = true
+        set.add(code)
+      }
+      if (hasCurrent) return set
+    }
+    const ordered = new Set<string>([current])
+    for (const code of set) ordered.add(code)
+    return ordered
   }
+
+  private get currencies(): string[] { return [...this.currencySet()] }
 
   /** Canonical owner value, or `undefined` when the owner supplied something the currency cannot hold. */
   private get accepted(): string | undefined {
@@ -230,7 +246,7 @@ export class MoneyFieldState {
   /** Changes the currency and keeps the amount. Decimal places that do not fit are reported, not rounded. */
   selectCurrency(currency: string): MoneyFieldChange {
     const next = currencyCode(currency)
-    if (this.locked || !next || next === this.currency || !this.currencies.includes(next)) return {}
+    if (this.locked || !next || next === this.currency || !this.currencySet().has(next)) return {}
     this.commit()
     // An amount that does not suit the new currency is explained at once; an empty field is not blamed yet.
     if (this.text.trim()) this.touched = true

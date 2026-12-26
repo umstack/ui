@@ -140,8 +140,9 @@ export class UmButton extends HTMLElement {
     const spinner = isLoading ? this._spinnerNodes() : []
     const next = placement === 'start' ? [...spinner, ...content] : [...content, ...spinner]
     // Ripples are transient children owned by triggerRipple; keep them across patches.
-    const ripples = Array.from(el.children).filter((n) => n.classList.contains('ripple'))
-    const current = Array.from(el.childNodes).filter((n) => !ripples.includes(n as Element))
+    const ripples = new Set<Node>()
+    for (const child of el.children) if (child.classList.contains('ripple')) ripples.add(child)
+    const current = Array.from(el.childNodes).filter((n) => !ripples.has(n))
     if (current.length === next.length && current.every((n, i) => n === next[i])) return
     el.replaceChildren(...next, ...ripples)
   }

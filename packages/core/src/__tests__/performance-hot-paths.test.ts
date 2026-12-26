@@ -1,13 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mergeAriaIds } from '../a11y.js'
+import { AutocompleteState } from '../autocomplete.js'
+import { ChatMessageListController } from '../chat-message.js'
 import { CollectionState, CollectionTypeahead } from '../collection.js'
 import { CommandPaletteState, commandMatches } from '../command-palette.js'
 import type { CommandItem, CommandPaletteOptions } from '../command-palette.js'
+import { FileViewerController, fileViewerKind } from '../file-viewer.js'
+import { observeInteractOutside } from '../interact-outside.js'
 import { compareTexts, compareWords } from '../text-diff.js'
 import { TransferListState } from '../transfer-list.js'
+import { TreeSelectState } from '../tree-select.js'
 import { TreeState } from '../tree.js'
 import type { TreeItem } from '../tree.js'
+import { stubChatLayout } from './chat-message-layout.js'
 
 afterEach(() => {
+  document.body.replaceChildren()
   vi.restoreAllMocks()
 })
 
@@ -102,6 +110,102 @@ describe('CommandPaletteState hot paths', () => {
     state.query = 'updated palette'
     const multiView = state.view({ items })
     expect(multiView.groups.flatMap(g => g.entries.map(e => e.item.value))).toEqual(['a'])
+  })
+
+  it('reuses WeakMap folded text across repeated queries and invalidates immediately on in-place mutation or locale change', () => {
+    const keywords = ['appearance', 'dark']
+    const items: CommandItem[] = [
+      { value: 'a', label: 'Theme Settings', keywords, description: 'Adjust colors' },
+      { value: 'b', label: 'Istanbul Report', description: 'City metrics' },
+    ]
+    const state = new CommandPaletteState('perf-weakmap-cp')
+    state.started = true
+
+    // Prime cache with a query that misses labels & keywords and inspects descriptions too.
+    state.query = 'adjust'
+    expect(state.view({ items }).groups.flatMap(g => g.entries.map(e => e.item.value))).toEqual(['a'])
+
+    // Repeated queries over unchanged items must only fold the query itself, never re-fold item fields.
+    const lowerSpy = vi.spyOn(String.prototype, 'toLocaleLowerCase')
+    state.query = 'dark'
+    expect(state.view({ items }).groups.flatMap(g => g.entries.map(e => e.item.value))).toEqual(['a'])
+    expect(lowerSpy).toHaveBeenCalledTimes(1)
+
+    lowerSpy.mockClear()
+    state.query = 'metrics'
+    expect(state.view({ items }).groups.flatMap(g => g.entries.map(e => e.item.value))).toEqual(['b'])
+    expect(lowerSpy).toHaveBeenCalledTimes(1)
+
+    // In-place mutation of label, description, and keywords (element replacement & push) must invalidate immediately.
+    items[0]!.label = 'Renamed Command'
+    state.query = 'renamed'
+    expect(state.view({ items }).groups.flatMap(g => g.entries.map(e => e.item.value))).toEqual(['a'])
+
+    items[0]!.description = 'Fresh summary'
+    state.query = 'fresh'
+    expect(state.view({ items }).groups.flatMap(g => g.entries.map(e => e.item.value))).toEqual(['a'])
+
+    keywords[0] = 'palette'
+    state.query = 'palette'
+    expect(state.view({ items }).groups.flatMap(g => g.entries.map(e => e.item.value))).toEqual(['a'])
+
+    keywords.push('contrast')
+    state.query = 'contrast'
+    expect(state.view({ items }).groups.flatMap(g => g.entries.map(e => e.item.value))).toEqual(['a'])
+
+    // Locale change must invalidate cached folds for Turkish dotted/dotless I.
+    state.query = 'ıstanbul'
+    expect(state.view({ items, locale: 'en' }).total).toBe(0)
+    expect(state.view({ items, locale: 'tr' }).groups.flatMap(g => g.entries.map(e => e.item.value))).toEqual(['b'])
+  })
+})
+
+describe('AutocompleteState WeakMap & Set hot paths', () => {
+  it('reuses WeakMap folded labels across repeated keystrokes and reacts immediately to in-place mutations and locale changes', () => {
+    const items = Array.from({ length: 100 }, (_, i) => ({
+      value: `item-${i}`,
+      label: i === 0 ? 'Istanbul' : `Option ${i}`,
+      textValue: undefined as string | undefined,
+    }))
+    const state = new AutocompleteState({ items, selectionMode: 'multiple', defaultInputValue: 'opt' })
+    expect(state.filteredItems).toHaveLength(99)
+
+    // Subsequent keystrokes fold only the query (1 call), never re-folding the 100 cached items.
+    const lowerSpy = vi.spyOn(String.prototype, 'toLocaleLowerCase')
+    state.input('option 4')
+    expect(state.filteredItems.map(item => item.value)).toContain('item-42')
+    expect(lowerSpy).toHaveBeenCalledTimes(1)
+
+    lowerSpy.mockClear()
+    state.input('option 42')
+    expect(state.filteredItems.map(item => item.value)).toEqual(['item-42'])
+    expect(lowerSpy).toHaveBeenCalledTimes(1)
+
+    // In-place mutation of label and textValue immediately invalidates the WeakMap entry.
+    items[42]!.label = 'Updated Choice'
+    state.input('updated')
+    expect(state.filteredItems.map(item => item.value)).toEqual(['item-42'])
+
+    items[42]!.textValue = 'Custom Alias'
+    state.input('alias')
+    expect(state.filteredItems.map(item => item.value)).toEqual(['item-42'])
+
+    // Locale switch invalidates Turkish I folding immediately.
+    state.input('ıstanbul')
+    state.sync({ ...state.options, locale: 'en' })
+    expect(state.filteredItems).toHaveLength(0)
+    state.sync({ ...state.options, locale: 'tr' })
+    expect(state.filteredItems.map(item => item.value)).toEqual(['item-0'])
+
+    // Set-backed selection removal and clear preserve disabled items cleanly.
+    state.sync({ ...state.options, locale: 'en', disabledKeys: ['item-0'], defaultSelectedKeys: undefined })
+    state.setSelectedKeys(['item-0', 'item-1', 'item-2'])
+    state.remove('item-999')
+    expect(state.selectedKeys).toEqual(['item-0', 'item-1', 'item-2'])
+    state.remove('item-1')
+    expect(state.selectedKeys).toEqual(['item-0', 'item-2'])
+    state.clear()
+    expect(state.selectedKeys).toEqual(['item-0'])
   })
 })
 
@@ -243,5 +347,194 @@ describe('text-diff ASCII normalization fast path', () => {
     expect(unicodeDiff.status).toBe('compared')
     if (unicodeDiff.status === 'compared') expect(unicodeDiff.changes).toBe(0)
     expect(normalizeSpy).toHaveBeenCalled()
+  })
+
+  it('aligns multi-line hunks using flat Float64Array buffers and diffs words using Int32Array token IDs', () => {
+    const before = [
+      'alpha beta gamma delta',
+      'completely removed line one',
+      'epsilon zeta eta theta',
+      'iota kappa lambda mu',
+    ].join('\n')
+    const after = [
+      'brand new intro unrelated words',
+      'alpha beta gamma UPDATED',
+      'epsilon zeta eta CHANGED',
+      'iota kappa lambda mu',
+    ].join('\n')
+
+    const diff = compareTexts(before, after)
+    expect(diff.status).toBe('compared')
+    if (diff.status === 'compared') {
+      const changeBlocks = diff.blocks.filter(block => block.kind === 'change')
+      expect(changeBlocks).toHaveLength(1)
+      expect(changeBlocks[0]!.pairs).toEqual([
+        { old: undefined, new: 0 },
+        { old: 0, new: 1 },
+        { old: 1, new: undefined },
+        { old: 2, new: 2 },
+      ])
+    }
+
+    const words = compareWords('alpha beta gamma delta', 'alpha beta gamma UPDATED')
+    expect(words).toBeDefined()
+    expect(words!.old.filter(p => p.changed).map(p => p.text)).toEqual(['delta'])
+    expect(words!.new.filter(p => p.changed).map(p => p.text)).toEqual(['UPDATED'])
+  })
+})
+
+describe('TreeSelect disabled-ancestor Set and single-pass checks', () => {
+  it('propagates disabled ancestors via Set lookup and maintains cascading selection across deep branches', () => {
+    const items: TreeItem[] = [
+      {
+        value: 'root-a',
+        label: 'Root A',
+        children: [
+          {
+            value: 'branch-disabled',
+            label: 'Disabled Branch',
+            children: [
+              { value: 'deep-1', label: 'Deep 1', children: [{ value: 'deep-1a', label: 'Deep 1A' }] },
+            ],
+          },
+          { value: 'leaf-open', label: 'Open Leaf' },
+        ],
+      },
+      { value: 'root-b', label: 'Root B' },
+    ]
+    const disabledKeys = ['branch-disabled', ...Array.from({ length: 100 }, (_, i) => `other-${i}`)]
+    const state = new TreeSelectState('ts-perf', {
+      items,
+      selectionMode: 'multiple',
+      disabledKeys,
+      defaultSelectedKeys: ['deep-1a'],
+    })
+
+    // Ancestor in disabledKeys disables all descendants without scanning disabledKeys per node.
+    expect(state.tree.toggleSelected('deep-1a')).toBeUndefined()
+    expect(state.tree.toggleSelected('deep-1')).toBeUndefined()
+    expect(state.tree.toggleSelected('root-a')).toEqual(['root-a'])
+    expect(state.tree.toggleSelected('root-a')).toEqual(['branch-disabled'])
+    state.tree.toggleSelected('root-b')
+    expect(state.clear()).toEqual(['branch-disabled'])
+  })
+})
+
+describe('observeInteractOutside Set-based composedPath matching', () => {
+  it('converts composedPath once per pointer event and ignores presses inside watched elements', () => {
+    const trigger = document.createElement('button')
+    const panel = document.createElement('div')
+    const insideChild = document.createElement('span')
+    const outside = document.createElement('div')
+    panel.append(insideChild)
+    document.body.append(trigger, panel, outside)
+
+    const onOutsideA = vi.fn()
+    const onOutsideB = vi.fn()
+    const stopA = observeInteractOutside(() => [trigger, panel], onOutsideA)
+    const stopB = observeInteractOutside(() => [panel], onOutsideB)
+
+    try {
+      const dispatchPointer = (target: Element, type: string) => {
+        const event = new Event(type, { bubbles: true, composed: true })
+        const spy = vi.spyOn(event, 'composedPath').mockReturnValue([target, target.parentElement!, document.body, document])
+        target.dispatchEvent(event)
+        return spy
+      }
+
+      // Click inside panel: neither listener fires, composedPath called once per event.
+      const downInside = dispatchPointer(insideChild, 'pointerdown')
+      const upInside = dispatchPointer(insideChild, 'pointerup')
+      expect(downInside).toHaveBeenCalledTimes(1)
+      expect(upInside).toHaveBeenCalledTimes(1)
+      expect(onOutsideA).not.toHaveBeenCalled()
+      expect(onOutsideB).not.toHaveBeenCalled()
+
+      // Click on trigger: A owns trigger so A does not fire; B does not own trigger so B fires.
+      dispatchPointer(trigger, 'pointerdown')
+      dispatchPointer(trigger, 'pointerup')
+      expect(onOutsideA).not.toHaveBeenCalled()
+      expect(onOutsideB).toHaveBeenCalledTimes(1)
+
+      // Click outside both: both fire and composedPath is still read once per event.
+      const downOutside = dispatchPointer(outside, 'pointerdown')
+      const upOutside = dispatchPointer(outside, 'pointerup')
+      expect(downOutside).toHaveBeenCalledTimes(1)
+      expect(upOutside).toHaveBeenCalledTimes(1)
+      expect(onOutsideA).toHaveBeenCalledTimes(1)
+      expect(onOutsideB).toHaveBeenCalledTimes(2)
+    } finally {
+      stopA()
+      stopB()
+    }
+  })
+})
+
+describe('FileViewer hoisted Set lookups and mergeAriaIds', () => {
+  it('classifies known image types and enforces allowed/blocked URL schemes', async () => {
+    expect(fileViewerKind('photo', 'image/webp')).toBe('image')
+    expect(fileViewerKind('vector', 'image/svg+xml')).toBe('image')
+    expect(fileViewerKind('evil', 'image/x-unknown')).toBe('other')
+
+    document.body.innerHTML = '<section><div class="file-viewer-stage"></div></section>'
+    const root = document.querySelector('section')!
+    const onFileError = vi.fn()
+    const controller = new FileViewerController({ files: ['javascript:alert(1)'] })
+    const disconnect = controller.connect(root, { onIndexChange() {}, onFileError, render() {} })
+    try {
+      await vi.waitFor(() => expect(controller.view.status).toBe('error'), { interval: 1, timeout: 2000 })
+      expect(onFileError).toHaveBeenCalledWith({ index: 0, reason: 'blocked' })
+    } finally {
+      disconnect()
+    }
+
+    expect(mergeAriaIds(undefined, '  ', 'a b', 'b', 'c')).toBe('a b c')
+    expect(mergeAriaIds(undefined, null, '   ')).toBeUndefined()
+  })
+})
+
+describe('ChatMessageListController disconnect cleanup & single-lookup tracking', () => {
+  it('clears retained DOM collections on disconnect and announces status transitions accurately', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const layout = stubChatLayout()
+    try {
+      document.body.innerHTML = `<section class="chat-message-list">
+        <div class="chat-message-list-viewport" tabindex="0"><button class="chat-message-list-older" hidden></button><div class="chat-message-list-items"></div></div>
+        <button class="chat-message-list-latest" hidden><span></span></button><div class="chat-message-list-status"></div></section>`
+      const root = document.querySelector('section')!
+      const items = root.querySelector('.chat-message-list-items')!
+      const status = root.querySelector('.chat-message-list-status')!
+
+      const msg = document.createElement('article')
+      msg.className = 'chat-message'
+      msg.innerHTML = '<span class="chat-message-author">Ada</span><div class="chat-message-body">Hello</div><span class="chat-message-status">Failed to send</span>'
+      items.append(msg)
+
+      const controller = new ChatMessageListController(root, () => ({ label: 'Chat' }))
+      controller.connect()
+      await Promise.resolve()
+
+      // Status transition from undefined -> streaming -> undefined -> failed.
+      msg.dataset.status = 'streaming'
+      controller.sync()
+      expect([...status.children].map(el => el.textContent)).toEqual(['Ada is writing'])
+
+      delete msg.dataset.status
+      controller.sync()
+      expect([...status.children].map(el => el.textContent)).toEqual(['Ada is writing', 'Ada: Hello'])
+
+      msg.dataset.status = 'failed'
+      controller.sync()
+      expect([...status.children].map(el => el.textContent)).toEqual(['Ada is writing', 'Ada: Hello', 'Ada: Failed to send'])
+
+      controller.disconnect()
+      const internal = controller as unknown as { known: Map<HTMLElement, unknown>; unseen: Set<HTMLElement>; messages: HTMLElement[] }
+      expect(internal.known.size).toBe(0)
+      expect(internal.unseen.size).toBe(0)
+      expect(internal.messages).toHaveLength(0)
+    } finally {
+      layout.restore()
+      vi.useRealTimers()
+    }
   })
 })

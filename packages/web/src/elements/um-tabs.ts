@@ -147,10 +147,11 @@ export class UmTabs extends HTMLElement {
     const key = this._effectiveKey(enabled)
     const selected = enabled.find(tab => tab.dataset.key === key)
     if (!this._isControlled()) this._selectedKey = selected?.dataset.key
-    const recoverFocus = this._focusedTab !== null && !enabled.includes(this._focusedTab)
+    const focusedEnabled = this._focusedTab !== null && enabled.includes(this._focusedTab)
+    const recoverFocus = this._focusedTab !== null && !focusedEnabled
       && (document.activeElement === this._focusedTab || document.activeElement === document.body)
-    const focusTarget = enabled.includes(this._focusedTab!) ? this._focusedTab : selected ?? enabled[0]
-    if (this._focusedTab && !enabled.includes(this._focusedTab)) this._focusedTab = null
+    const focusTarget = focusedEnabled ? this._focusedTab : selected ?? enabled[0]
+    if (!focusedEnabled) this._focusedTab = null
 
     for (const tab of tabs) {
       const active = tab === selected

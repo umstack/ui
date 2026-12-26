@@ -103,6 +103,32 @@ test('suggestSimilarComponents prunes edit-distance DP via length lower bound wh
   )
 })
 
+test('suggestSimilarComponents reuses and grows Int32Array scratch buffers across varying string lengths without stale cells', () => {
+  const longSlugA = `${'very-long-component-name-'.repeat(4)}alpha`
+  const longSlugB = `${'very-long-component-name-'.repeat(4)}beta`
+  const variedIndex = search.buildSearchIndex([
+    { name: 'Long Alpha', slug: longSlugA, category: 'Actions', description: 'Long slug A', status: 'stable' },
+    { name: 'Long Beta', slug: longSlugB, category: 'Actions', description: 'Long slug B', status: 'stable' },
+    { name: 'Button', slug: 'button', category: 'Actions', description: 'Short slug', status: 'stable' },
+    { name: 'Modal', slug: 'modal', category: 'Overlays', description: 'Short slug', status: 'stable' },
+    { name: 'Tabs', slug: 'tabs', category: 'Navigation', description: 'Short slug', status: 'stable' },
+  ])
+
+  // Start with a short typo (fits inside initial 64-element Int32Array buffer).
+  assert.equal(search.suggestSimilarComponents(variedIndex, 'buton', 3)[0]?.slug, 'button')
+
+  // Trigger buffer growth (> 64 chars, > 128 chars) with a long query near longSlugA.
+  const longTypo = `${'very-long-component-name-'.repeat(4)}alpa`
+  const longResults = search.suggestSimilarComponents(variedIndex, longTypo, 3)
+  assert.equal(longResults[0]?.slug, longSlugA)
+  assert.equal(longResults[1]?.slug, longSlugB)
+
+  // Shrink back to very short queries immediately after growth to prove no stale cells leak.
+  assert.equal(search.suggestSimilarComponents(variedIndex, 'modla', 3)[0]?.slug, 'modal')
+  assert.equal(search.suggestSimilarComponents(variedIndex, 'tabz', 3)[0]?.slug, 'tabs')
+  assert.equal(search.suggestSimilarComponents(variedIndex, 'buton', 3)[0]?.slug, 'button')
+})
+
 test('lazy preview manager loads on demand, caches for synchronous re-render, and cancels stale loads on rapid navigation', async () => {
   const firstPending = deferred()
   const secondPending = deferred()

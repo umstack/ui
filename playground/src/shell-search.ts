@@ -152,19 +152,31 @@ export function searchComponents<T extends SearchableComponent>(
   return matches.map((item) => item.match)
 }
 
+let editPrev = new Int32Array(64)
+let editCurr = new Int32Array(64)
+
 function editDistance(a: string, b: string): number {
   if (a === b) return 0
   if (!a.length) return b.length
   if (!b.length) return a.length
 
-  let prev = new Array<number>(b.length + 1)
-  let curr = new Array<number>(b.length + 1)
+  const needed = b.length + 1
+  if (needed > editPrev.length) {
+    let capacity = editPrev.length
+    while (capacity < needed) capacity *= 2
+    editPrev = new Int32Array(capacity)
+    editCurr = new Int32Array(capacity)
+  }
+
+  let prev = editPrev
+  let curr = editCurr
   for (let j = 0; j <= b.length; j++) prev[j] = j
 
   for (let i = 1; i <= a.length; i++) {
     curr[0] = i
+    const aChar = a.charCodeAt(i - 1)
     for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      const cost = aChar === b.charCodeAt(j - 1) ? 0 : 1
       curr[j] = Math.min(prev[j]! + 1, curr[j - 1]! + 1, prev[j - 1]! + cost)
     }
     const swap = prev

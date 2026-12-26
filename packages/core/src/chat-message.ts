@@ -208,7 +208,7 @@ export class ChatMessageListController {
   /** Where a smooth scroll to the end is heading. New text ends it early with a jump. */
   private glideTo: number | undefined
   private messages: HTMLElement[] = []
-  private known = new Map<HTMLElement, string | undefined>()
+  private known = new Map<HTMLElement, string | null>()
   private readonly unseen = new Set<HTMLElement>()
   /** Messages found while connecting are history, not news. */
   private connecting = false
@@ -263,6 +263,9 @@ export class ChatMessageListController {
     this.cleanup.splice(0).forEach(run => run())
     this.timers.forEach(clearTimeout)
     this.timers.clear()
+    this.known.clear()
+    this.unseen.clear()
+    this.messages = []
     this.status.replaceChildren()
     // Moving the element in the document resets its scroll position, which is not the reader either.
     this.height = 0
@@ -286,8 +289,10 @@ export class ChatMessageListController {
     const labels = chatMessageListLabels(overrides)
     const previous = this.known
     const messages = this.messages = [...this.items.querySelectorAll<HTMLElement>('.chat-message')]
-    this.known = new Map(messages.map(message => [message, message.dataset.status]))
-    for (const message of this.unseen) if (!this.known.has(message)) this.unseen.delete(message)
+    const known = new Map<HTMLElement, string | null>()
+    for (const message of messages) known.set(message, message.dataset.status ?? null)
+    this.known = known
+    for (const message of this.unseen) if (!known.has(message)) this.unseen.delete(message)
 
     if (this.connecting) return
     let lastKept = messages.length - 1
@@ -301,19 +306,22 @@ export class ChatMessageListController {
     let older = 0
     messages.forEach((message, index) => {
       const status = message.dataset.status
-      if (previous.has(message)) {
-        const before = previous.get(message)
-        if (before !== status) this.announceStatus(message, before, status, labels)
+      const before = previous.get(message)
+      if (before !== undefined) {
+        const prevStatus = before ?? undefined
+        if (prevStatus !== status) this.announceStatus(message, prevStatus, status, labels)
       } else if (index < lastKept) {
         older++
-      } else if (message.dataset.side === 'end') {
-        if (followOwn) this.following = true
       } else {
-        if (!this.following) this.unseen.add(message)
-        if (status === 'streaming') this.announce(labels.writing(this.author(message)))
-        else this.announceMessage(message, labels)
+        if (message.dataset.side === 'end') {
+          if (followOwn) this.following = true
+        } else {
+          if (!this.following) this.unseen.add(message)
+          if (status === 'streaming') this.announce(labels.writing(this.author(message)))
+          else this.announceMessage(message, labels)
+        }
+        if (status === 'failed') this.announceFailure(message, labels)
       }
-      if (status === 'failed' && !previous.has(message) && index > lastKept) this.announceFailure(message, labels)
     })
     if (!older) return
     this.announce(labels.olderLoaded(older))

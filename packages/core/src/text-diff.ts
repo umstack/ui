@@ -261,10 +261,14 @@ function* alignLines(oldLines: string[], newLines: string[], a0: number, a1: num
   const oldWords = [], newWords = []
   for (let index = a0; index < a1; index++) { oldWords.push(countWords(oldLines[index]!)); yield }
   for (let index = b0; index < b1; index++) { newWords.push(countWords(newLines[index]!)); yield }
-  const score = Array.from({ length: n + 1 }, () => new Float64Array(m + 1))
-  const similar = Array.from({ length: n }, () => new Float64Array(m))
+  const scoreStride = m + 1
+  const score = new Float64Array((n + 1) * scoreStride)
+  const similar = new Float64Array(n * m)
   for (let i = n - 1; i >= 0; i--) {
     const left = oldWords[i]!
+    const scoreRow = i * scoreStride
+    const nextScoreRow = scoreRow + scoreStride
+    const simRow = i * m
     for (let j = m - 1; j >= 0; j--) {
       const right = newWords[j]!
       const totalWords = left.total + right.total
@@ -278,19 +282,26 @@ function* alignLines(oldLines: string[], newLines: string[], a0: number, a1: num
         }
         similarity = 2 * common / totalWords
       }
-      similar[i]![j] = similarity >= minSimilarity ? similarity : 0
-      score[i]![j] = Math.max(score[i + 1]![j]!, score[i]![j + 1]!, similar[i]![j]! && similar[i]![j]! + score[i + 1]![j + 1]!)
+      const sim = similarity >= minSimilarity ? similarity : 0
+      similar[simRow + j] = sim
+      score[scoreRow + j] = Math.max(
+        score[nextScoreRow + j]!,
+        score[scoreRow + j + 1]!,
+        sim && sim + score[nextScoreRow + j + 1]!,
+      )
     }
     yield
   }
   let i = 0, j = 0, a = a0, b = b0
   while (i < n && j < m) {
-    if (similar[i]![j] && score[i]![j] === similar[i]![j]! + score[i + 1]![j + 1]!) {
+    const sim = similar[i * m + j]!
+    const scoreIndex = i * scoreStride + j
+    if (sim && score[scoreIndex] === sim + score[scoreIndex + scoreStride + 1]!) {
       pairByPosition(a, a0 + i, b, b0 + j)
       pairs.push({ old: a0 + i, new: b0 + j })
       i++; j++
       a = a0 + i; b = b0 + j
-    } else if (score[i + 1]![j]! >= score[i]![j + 1]!) i++
+    } else if (score[scoreIndex + scoreStride]! >= score[scoreIndex + 1]!) i++
     else j++
   }
   pairByPosition(a, a1, b, b1)
@@ -363,7 +374,11 @@ export function compareWords(before: string, after: string): { old: TextDiffPart
   if (before.length > maxWordLine || after.length > maxWordLine) return undefined
   const oldTokens = tokenize(before), newTokens = tokenize(after)
   const id = createIds()
-  const matches = finish(matchSequences(oldTokens.map(id), newTokens.map(id), false))
+  const a = new Int32Array(oldTokens.length)
+  for (let i = 0; i < oldTokens.length; i++) a[i] = id(oldTokens[i]!)
+  const b = new Int32Array(newTokens.length)
+  for (let i = 0; i < newTokens.length; i++) b[i] = id(newTokens[i]!)
+  const matches = finish(matchSequences(a, b, false))
   matches.push([oldTokens.length, newTokens.length, 0])
   const result = { old: [] as TextDiffPart[], new: [] as TextDiffPart[] }
   const add = (parts: TextDiffPart[], text: string, changed: boolean) => {

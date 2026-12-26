@@ -186,7 +186,8 @@ const imageTypes: Readonly<Record<string, string>> = {
   webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', ico: 'image/x-icon', svg: svgType,
   heic: 'image/heic', heif: 'image/heif', tif: 'image/tiff', tiff: 'image/tiff',
 }
-const isKnownImage = (type: string) => Object.values(imageTypes).includes(type)
+const KNOWN_IMAGE_TYPES: ReadonlySet<string> = /* @__PURE__ */ new Set(/* @__PURE__ */ Object.values(imageTypes))
+const isKnownImage = (type: string) => KNOWN_IMAGE_TYPES.has(type)
 /** Only some browsers can decode these. */
 const rareImage = /^image\/(?:heic|heif|tiff)$/
 // Literals, not sets built at load time: those would stay in every bundle that uses any core helper.
@@ -228,8 +229,14 @@ function schemeOf(url: string): string {
   return /^([a-z][a-z0-9+.-]*):/i.exec(url.replace(/[\u0000-\u0020]/g, ''))?.[1]?.toLowerCase() ?? ''
 }
 
-const isWebUrl = (url: string) => ['', 'http', 'https'].includes(schemeOf(url))
-const isAllowedUrl = (url: string) => isWebUrl(url) || ['blob', 'data'].includes(schemeOf(url))
+const WEB_SCHEMES: ReadonlySet<string> = /* @__PURE__ */ new Set(['', 'http', 'https'])
+const EXTRA_ALLOWED_SCHEMES: ReadonlySet<string> = /* @__PURE__ */ new Set(['blob', 'data'])
+
+const isWebUrl = (url: string) => WEB_SCHEMES.has(schemeOf(url))
+const isAllowedUrl = (url: string) => {
+  const scheme = schemeOf(url)
+  return WEB_SCHEMES.has(scheme) || EXTRA_ALLOWED_SCHEMES.has(scheme)
+}
 
 function nameOfUrl(url: string): string {
   if (!isWebUrl(url)) return ''

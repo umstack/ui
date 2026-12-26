@@ -27,7 +27,7 @@ export interface DateSegment {
   placeholder?: string
   valueText?: string
 }
-const numericParts = ['year', 'month', 'day', 'hour', 'minute', 'second'] as const
+const numericParts: ReadonlySet<string> = /* @__PURE__ */ new Set(['year', 'month', 'day', 'hour', 'minute', 'second'])
 interface LocaleFormatting {
   locale: string
   integer: Intl.NumberFormat
@@ -162,7 +162,7 @@ export class DateFieldState {
     const nativeDate = this.nativeDate(candidate)
     let periods: [am: string, pm: string] | undefined
     return formatter.formatToParts(nativeDate).map(part => {
-      if (!numericParts.includes(part.type as typeof numericParts[number]) && part.type !== 'dayPeriod') return { type: part.type, text: part.value, editable: false }
+      if (!numericParts.has(part.type) && part.type !== 'dayPeriod') return { type: part.type, text: part.value, editable: false }
       const type = part.type as DateSegmentType
       let value = this.parts.get(type === 'dayPeriod' ? 'hour' : type)
       if (type === 'dayPeriod' && value !== undefined) value = value >= 12 ? 1 : 0
