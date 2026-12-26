@@ -1,6 +1,6 @@
-import type { JSXAttribute, JSXOpeningElement } from '@babel/types'
+import type { JSXAttribute, JSXOpeningElement } from 'oxc-parser'
 import type { Migration, MigrationResult } from './index'
-import { importsOf, isRedeclared, located, parseSource, walk } from '../syntax'
+import { importsOf, isRedeclared, parseSource, walk } from '../syntax'
 
 const PACKAGE = /^@umstack\/(?:react|solid)(?:\/input)?$/
 const CHANGE_HANDLERS = ['onValueChange', 'onChange', 'onInput']
@@ -32,11 +32,11 @@ function migrateJsx(path: string, source: string): MigrationResult {
     return result
   }
 
-  let { file } = parsed
-  let { names, namespaces } = importsOf(file, PACKAGE, 'Input')
-  let ambiguous = new Set([...names, ...namespaces].filter((name) => isRedeclared(file, name)))
+  let { program } = parsed
+  let { names, namespaces } = importsOf(program, PACKAGE, 'Input')
+  let ambiguous = new Set([...names, ...namespaces].filter((name) => isRedeclared(program, name)))
 
-  walk(file, (node) => {
+  walk(program, (node) => {
     if (node.type !== 'JSXOpeningElement') return
     let local = localName(node, names, namespaces)
     if (local === undefined) return
@@ -46,7 +46,7 @@ function migrateJsx(path: string, source: string): MigrationResult {
     if (CHANGE_HANDLERS.some((name) => attribute(node, name))) return
     if (LOCKED.some((name) => isAlwaysTrue(attribute(node, name)))) return
 
-    let { start, end } = located(value.name)
+    let { start, end } = value.name
     if (ambiguous.has(local)) {
       result.manual.push({ offset: start, message: `\`${local}\` is declared more than once in this file; check whether this is the umstack Input. If it is, \`value\` without a change handler now blocks typing.` })
     } else if (node.attributes.some((item) => item.type === 'JSXSpreadAttribute')) {
@@ -70,13 +70,13 @@ function localName(element: JSXOpeningElement, names: Set<string>, namespaces: S
 }
 
 function attribute(element: JSXOpeningElement, name: string): JSXAttribute | undefined {
-  return element.attributes.find((item): item is JSXAttribute => item.type === 'JSXAttribute' && item.name.name === name)
+  return element.attributes.find((item): item is JSXAttribute => item.type === 'JSXAttribute' && item.name.type === 'JSXIdentifier' && item.name.name === name)
 }
 
 function isLiteral({ value }: JSXAttribute): boolean {
-  if (value?.type === 'StringLiteral') return true
+  if (value?.type === 'Literal' && typeof value.value === 'string') return true
   if (value?.type !== 'JSXExpressionContainer') return false
-  return value.expression.type === 'StringLiteral'
+  return (value.expression.type === 'Literal' && typeof value.expression.value === 'string')
     || (value.expression.type === 'TemplateLiteral' && value.expression.expressions.length === 0)
 }
 
@@ -89,7 +89,7 @@ function isAlwaysTrue(item: JSXAttribute | undefined): boolean {
   if (!item) return false
   if (!item.value) return true
   return item.value.type === 'JSXExpressionContainer'
-    && item.value.expression.type === 'BooleanLiteral' && item.value.expression.value
+    && item.value.expression.type === 'Literal' && item.value.expression.value === true
 }
 
 /**

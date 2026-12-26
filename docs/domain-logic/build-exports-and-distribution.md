@@ -109,7 +109,7 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
 
 ### `@umstack/cli` (`packages/cli/`)
 - Exposes binary `library` (`packages/cli/package.json:7-8`), bundling a Node ESM
-  executable that externalizes `node:` imports and its one dependency, `@babel/parser`.
+  executable that externalizes `node:` imports and its one dependency, `oxc-parser`.
 - Scoped strictly to **2 Remix 3 starter templates** (`counter`, `toggle`;
   `packages/cli/src/registry.ts:8-93`) — **not** an installer for the full component catalog.
 - **Atomic & non-destructive `add` (`packages/cli/src/index.ts:37-109`):** Resolves and
@@ -134,8 +134,9 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
 - `playground/src/registry.ts` is the shared catalog metadata source consumed by both the site
   and `@umstack/mcp`.
 - Mounts real adapter roots lazily via `playground/src/previews.ts` with mandatory navigation
-  disposal guards; preserves `:dir()` via `build.cssTarget: 'esnext'`
-  (`playground/vite.config.ts:17`).
+  disposal guards; uses Lightning CSS (`css.transformer: 'lightningcss'`, `build.cssMinify: 'lightningcss'`)
+  and preserves `:dir()` via `css.lightningcss.exclude: Features.DirSelector` and `build.cssTarget: 'esnext'`
+  (`playground/vite.config.ts`).
 - Runs Node unit tests (`playground/package.json:9`: `node --test tests/*.test.mjs` covering
   `i18n` and `theme`) during `pnpm test`.
 

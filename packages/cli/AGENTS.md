@@ -6,9 +6,9 @@ This guide covers `packages/cli/`, published as `@umstack/cli` with the `library
 
 - [src/index.ts](src/index.ts) parses `add`, `list`, and `-o`/`--output`, copies files, and prints required peer dependencies. It loads `migrate` on demand.
 - [src/migrate.ts](src/migrate.ts) runs `library migrate`: options, the Git check, file selection, the preview, and writing.
-- [src/migrations/](src/migrations/index.ts) holds one file per migration and their ordered list. [src/syntax.ts](src/syntax.ts) wraps `@babel/parser`; [src/edits.ts](src/edits.ts) applies and prints text edits.
+- [src/migrations/](src/migrations/index.ts) holds one file per migration and their ordered list. [src/syntax.ts](src/syntax.ts) wraps `oxc-parser`; [src/edits.ts](src/edits.ts) applies and prints text edits.
 - [src/registry.ts](src/registry.ts) defines `RegistryEntry` and embeds the component source templates. The registry currently contains `counter` and `toggle`; it is not the full adapter catalog.
-- [vite.config.ts](vite.config.ts) builds an ES module Node executable, externalizing `node:` imports and the `@babel/parser` runtime dependency. Preserve the executable shebang in the entry source.
+- [vite.config.ts](vite.config.ts) builds an ES module Node executable, externalizing `node:` imports and the `oxc-parser` runtime dependency. Preserve the executable shebang in the entry source.
 - [package.json](package.json) declares the binary, build/check scripts, and published `dist` files.
 
 ## Adding or changing templates

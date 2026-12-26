@@ -243,3 +243,39 @@ test('asks for the runtime upgrade when the application is still on Remix 0.x', 
   assert.equal(text, manifest)
   assert.match(output, /package\.json:2 \(remix-component-props\)\n\s+Upgrade @remix-run\/component to the 1\.x version/)
 })
+
+test('preserves UTF-16 offsets after multi-byte Unicode and emoji characters', (t) => {
+  const inputSource = "// Привіт 🚀 Київ\nimport { Input } from '@umstack/react'\nexport const City = () => <Input label=\"Місто 🏙️\" value=\"Київ\" />\n"
+  const migratedInput = migrateOne(t, 'city.tsx', inputSource)
+  assert.equal(
+    migratedInput.text,
+    "// Привіт 🚀 Київ\nimport { Input } from '@umstack/react'\nexport const City = () => <Input label=\"Місто 🏙️\" defaultValue=\"Київ\" />\n",
+  )
+
+  const broken = "// Привіт 🚀\nimport { Input } from '@umstack/react'\n// Ще один рядок 🎉\nexport const City = () => <Input value= />\n"
+  const brokenResult = migrateOne(t, 'broken.tsx', broken)
+  assert.equal(brokenResult.text, broken)
+  assert.match(brokenResult.output, /broken\.tsx:4 \(input-default-value\)\n\s+This file could not be parsed/)
+})
+
+test('handles parenthesized arrow render bodies and block directives', (t) => {
+  const parenthesized = `${remix}export function Card(handle: Handle) {\n  return ({ title }: { title: string }) => (\n    <section>{title}</section>\n  )\n}\n`
+  assert.equal(
+    migrateOne(t, 'card.tsx', parenthesized).text,
+    `${remix}export function Card(handle: Handle<{ title: string }>) {\n  return () => {\n    let { title } = handle.props\n    return (\n    <section>{title}</section>\n  )\n  }\n}\n`,
+  )
+
+  const withDirectives = "import type { Handle } from '@remix-run/component';\nexport function StrictRow(handle: Handle, setup: string) {\n  'use strict';\n  return ({ id }: { id: string }) => {\n    'use strict';\n    return <li>{setup}:{id}</li>;\n  };\n}\n"
+  assert.equal(
+    migrateOne(t, 'strict-row.tsx', withDirectives).text,
+    "import type { Handle } from '@remix-run/component';\nexport function StrictRow(handle: Handle<{ id: string } & { setup: string }>) {\n  'use strict';\n  let { setup } = handle.props;\n  return () => {\n    'use strict';\n    let { id } = handle.props;\n    return <li>{setup}:{id}</li>;\n  };\n}\n",
+  )
+})
+
+test('parses angle-bracket type assertions in plain .ts files without JSX', (t) => {
+  const source = `${remix}export function Text(handle: Handle, setup: unknown) {\n  const label = <string>setup\n  return () => label\n}\n`
+  assert.equal(
+    migrateOne(t, 'text.ts', source).text,
+    `${remix}export function Text(handle: Handle<{ setup: unknown }>) {\n  let { setup } = handle.props\n  const label = <string>setup\n  return () => label\n}\n`,
+  )
+})

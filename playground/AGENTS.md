@@ -22,7 +22,7 @@ This guide covers `playground/`, the Vite documentation and demo site. Read the 
 - Use the real package/runtime in framework demos. Remix examples must use `@remix-run/component` handles and its lifecycle, with no React APIs. Solid examples must retain the filename pattern selected by Vite.
 - Return a cleanup callback from previews that mount framework roots, observers, timers, or listeners. Guard asynchronous imports against navigation away before they resolve; follow the disposed flag pattern in `navigation-previews.ts`.
 - Preserve native form submit/reset/validation, keyboard behavior, focus return, and controlled-owner acceptance/rejection in interactive examples. Keep labels and selectors specific enough to distinguish Web and framework versions on the same page.
-- Shared visual changes belong in core CSS. Scope playground styles and preserve cascade layers so site resets do not override component styles. Keep the `cssTarget: 'esnext'` setting that preserves native direction selectors for RTL demos.
+- Shared visual changes belong in core CSS. Scope playground styles and preserve cascade layers so site resets do not override component styles. Keep the `css.lightningcss` (`targets: {}`, `exclude: Features.DirSelector`) and `cssTarget: 'esnext'` settings that preserve native direction selectors for RTL demos.
 - Prefer checked-in assets such as [public/avatar-demo.svg](public/avatar-demo.svg) for deterministic image demos.
 
 ## Usage instructions

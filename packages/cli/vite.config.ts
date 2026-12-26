@@ -9,7 +9,7 @@ export default defineConfig({
       fileName: 'index',
     },
     rolldownOptions: {
-      external: [/^node:/, '@babel/parser'],
+      external: [/^node:/, 'oxc-parser'],
     },
   },
 })

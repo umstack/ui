@@ -1,9 +1,15 @@
 import type {
-  ArrowFunctionExpression, BlockStatement, File, Function as FunctionNode, FunctionExpression, Node, TSTypeReference,
-} from '@babel/types'
+  Directive,
+  FunctionBody,
+  Node,
+  Program,
+  Statement,
+  TSTypeReference,
+} from 'oxc-parser'
 import type { Migration, MigrationResult } from './index'
 import type { Edit } from '../edits'
-import { importsOf, isFunction, located, parseSource, walk } from '../syntax'
+import { importsOf, isFunction, parseSource, walk } from '../syntax'
+import type { FunctionNode } from '../syntax'
 
 const RUNTIME = '@remix-run/component'
 
@@ -29,15 +35,15 @@ export const remixComponentProps: Migration = {
       result.manual.push(parsed)
       return result
     }
-    let handles = importsOf(parsed.file, /^@remix-run\/component$/, 'Handle').names
+    let handles = importsOf(parsed.program, /^@remix-run\/component$/, 'Handle').names
     if (handles.size === 0) return result
 
-    for (let component of findComponents(parsed.file, handles)) {
+    for (let component of findComponents(parsed.program, handles)) {
       let outcome = migrateComponent(source, component)
       if (outcome.kind === 'edits') result.edits.push(...outcome.edits)
       if (outcome.kind === 'manual') {
         let label = component.name ?? 'This component'
-        result.manual.push({ offset: located(component.node).start, message: `${label} uses the Remix 0.x signature, but ${outcome.reason}. Read \`setup\` and props from \`handle.props\` by hand.` })
+        result.manual.push({ offset: component.node.start, message: `${label} uses the Remix 0.x signature, but ${outcome.reason}. Read \`setup\` and props from \`handle.props\` by hand.` })
       }
     }
     return result
@@ -62,11 +68,11 @@ type Outcome =
   | { kind: 'edits'; edits: Edit[] }
   | { kind: 'manual'; reason: string }
 
-type Render = ArrowFunctionExpression | FunctionExpression
+type Render = FunctionNode
 
-function findComponents(file: File, handles: Set<string>): Component[] {
+function findComponents(program: Program, handles: Set<string>): Component[] {
   let components: Component[] = []
-  walk(file, (node, parent) => {
+  walk(program, (node, parent) => {
     if (node.type !== 'FunctionDeclaration' && node.type !== 'FunctionExpression' && node.type !== 'ArrowFunctionExpression') return
     let [first] = node.params
     if (first?.type !== 'Identifier' || first.typeAnnotation?.type !== 'TSTypeAnnotation') return
@@ -125,27 +131,32 @@ function migrateComponent(source: string, component: Component): Outcome {
   }
 
   if (setup) {
-    if (node.body.type !== 'BlockStatement') return { kind: 'manual', reason: 'it has no function body to read `setup` in' }
+    if (node.body?.type !== 'BlockStatement') return { kind: 'manual', reason: 'it has no function body to read `setup` in' }
     let binding = readParameter(source, setup)
     if (!binding) return { kind: 'manual', reason: '`setup` has no type' }
-    let handleEnd = located(node.params[0]!).end
-    let setupStart = located(setup).start
+    let handleEnd = node.params[0]!.end
+    let setupStart = setup.start
     if (/[^\s,]/.test(source.slice(handleEnd, setupStart))) return { kind: 'manual', reason: 'its parameters contain comments' }
     let fallback = binding.fallback === undefined ? '' : ` = ${binding.fallback}`
     let target = binding.pattern === 'setup' ? `setup${fallback}` : `setup: ${binding.pattern}${fallback}`
     let optional = binding.optional || binding.fallback !== undefined
     types.push(`{ setup${optional ? '?' : ''}: ${binding.type} }`)
-    edits.push({ start: handleEnd, end: located(setup).end, text: '' })
+    edits.push({ start: handleEnd, end: setup.end, text: '' })
     edits.push(declareInBlock(source, node, node.body, `let { ${target} } = ${handleName}.props`))
   }
 
   let context = typeArguments[0] ? `, ${textOf(source, typeArguments[0])}` : ''
   edits.push({
-    start: located(handleType).start,
-    end: located(handleType).end,
+    start: handleType.start,
+    end: handleType.end,
     text: `${textOf(source, handleType.typeName)}<${types.join(' & ')}${context}>`,
   })
   return { kind: 'edits', edits }
+}
+
+function unwrapParens(node: Node): Node {
+  while (node.type === 'ParenthesizedExpression') node = node.expression
+  return node
 }
 
 function isRender(node: Node | undefined): node is Render {
@@ -153,29 +164,32 @@ function isRender(node: Node | undefined): node is Render {
 }
 
 function returnedValues(node: FunctionNode): Node[] {
-  if (node.body.type !== 'BlockStatement') return [node.body]
+  if (!node.body) return []
+  if (node.body.type !== 'BlockStatement') return [unwrapParens(node.body)]
   let values: Node[] = []
   walk(node.body, (child) => {
     if (isFunction(child) || child.type === 'ClassDeclaration' || child.type === 'ClassExpression') return false
-    if (child.type === 'ReturnStatement' && child.argument) values.push(child.argument)
+    if (child.type === 'ReturnStatement' && child.argument) values.push(unwrapParens(child.argument))
     return true
   })
   return values
 }
 
 function localFunction(component: FunctionNode, value: Node): FunctionNode | undefined {
-  if (value.type !== 'Identifier' || component.body.type !== 'BlockStatement') return undefined
+  if (value.type !== 'Identifier' || component.body?.type !== 'BlockStatement') return undefined
   for (let statement of component.body.body) {
     if (statement.type === 'FunctionDeclaration' && statement.id?.name === value.name) return statement
     if (statement.type !== 'VariableDeclaration') continue
     for (let { id, init } of statement.declarations) {
-      if (id.type === 'Identifier' && id.name === value.name && init && isRender(init)) return init
+      let target = init ? unwrapParens(init) : undefined
+      if (id.type === 'Identifier' && id.name === value.name && target && isRender(target)) return target
     }
   }
   return undefined
 }
 
 function setsContext(component: FunctionNode, handleName: string): boolean {
+  if (!component.body) return false
   let found = false
   walk(component.body, (node) => {
     if (node.type !== 'CallExpression' || node.callee.type !== 'MemberExpression') return
@@ -189,7 +203,7 @@ function setsContext(component: FunctionNode, handleName: string): boolean {
 
 function forwardsProps(render: Render, props: Node): boolean {
   if (props.type === 'ObjectPattern') return props.properties.some((property) => property.type === 'RestElement')
-  if (props.type !== 'Identifier') return false
+  if (props.type !== 'Identifier' || !render.body) return false
   let found = false
   walk(render.body, (node) => {
     let spread = node.type === 'SpreadElement' || node.type === 'JSXSpreadAttribute' ? node.argument : undefined
@@ -219,7 +233,7 @@ function readParameter(source: string, param: Node): Parameter | undefined {
   return {
     pattern: target.type === 'Identifier'
       ? target.name
-      : source.slice(located(target).start, located(target.typeAnnotation).start).trimEnd(),
+      : source.slice(target.start, target.typeAnnotation.start).trimEnd(),
     type: LOOSE_TYPES.has(type.type) ? `(${textOf(source, type)})` : textOf(source, type),
     optional,
     fallback: param.type === 'AssignmentPattern' ? textOf(source, param.right) : undefined,
@@ -228,7 +242,7 @@ function readParameter(source: string, param: Node): Parameter | undefined {
 
 /** The text between the parentheses around a single parameter, or nothing when it holds comments. */
 function parameterList(source: string, param: Node): { start: number; end: number } | undefined {
-  let { start, end } = located(param)
+  let { start, end } = param
   while (/\s/.test(source[start - 1] ?? '')) start--
   while (/[\s,]/.test(source[end] ?? '')) end++
   return source[start - 1] === '(' && source[end] === ')' ? { start, end } : undefined
@@ -236,14 +250,15 @@ function parameterList(source: string, param: Node): { start: number; end: numbe
 
 function declareInRender(source: string, render: Render, declaration: string): Edit[] {
   let { body } = render
+  if (!body) return []
   if (body.type === 'BlockStatement') return [declareInBlock(source, render, body, declaration)]
 
   let eol = lineEnding(source)
-  let outer = indentAt(source, located(render).start)
+  let outer = indentAt(source, render.start)
   let inner = outer + (outer.includes('\t') ? '\t' : '  ')
-  let bodyStart = typeof body.extra?.parenStart === 'number' ? body.extra.parenStart : located(body).start
+  let bodyStart = body.start
   let arrow = source.lastIndexOf('=>', bodyStart) + 2
-  let end = located(render).end
+  let end = render.end
   // A line break directly after `return` would end the statement.
   let wrap = source[bodyStart] !== '(' && source.slice(arrow, bodyStart).includes('\n')
   let returned = source[bodyStart] === '(' ? bodyStart : arrow
@@ -253,17 +268,23 @@ function declareInRender(source: string, render: Render, declaration: string): E
   ]
 }
 
-function declareInBlock(source: string, owner: Node, body: BlockStatement, declaration: string): Edit {
+function isDirective(statement: Directive | Statement): statement is Directive {
+  return statement.type === 'ExpressionStatement' && typeof statement.directive === 'string'
+}
+
+function declareInBlock(source: string, owner: Node, body: FunctionBody, declaration: string): Edit {
   let eol = lineEnding(source)
-  let first = body.body[0]
-  let last = body.directives.at(-1)
-  let position = last ? located(last).end : located(body).start + 1
-  let outer = indentAt(source, located(owner).start)
+  let directiveCount = 0
+  while (directiveCount < body.body.length && isDirective(body.body[directiveCount]!)) directiveCount++
+  let last = directiveCount > 0 ? body.body[directiveCount - 1] : undefined
+  let first = body.body[directiveCount]
+  let position = last ? last.end : body.start + 1
+  let outer = indentAt(source, owner.start)
   let inner = outer + (outer.includes('\t') ? '\t' : '  ')
-  if (first && source.slice(position, located(first).start).includes('\n')) inner = indentAt(source, located(first).start)
-  let next = first ? source[located(first).start] : undefined
+  if (first && source.slice(position, first.start).includes('\n')) inner = indentAt(source, first.start)
+  let next = first ? source[first.start] : undefined
   let end = next !== undefined && '([`+-/'.includes(next) ? ';' : terminator(source)
-  let sameLine = first && !source.slice(position, located(first).start).includes('\n')
+  let sameLine = first && !source.slice(position, first.start).includes('\n')
   return { start: position, end: position, text: `${eol}${inner}${declaration}${end}${sameLine ? eol + inner : ''}` }
 }
 
@@ -281,6 +302,5 @@ function indentAt(source: string, offset: number): string {
 }
 
 function textOf(source: string, node: Node): string {
-  let { start, end } = located(node)
-  return source.slice(start, end)
+  return source.slice(node.start, node.end)
 }

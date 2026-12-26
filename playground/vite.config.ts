@@ -1,4 +1,5 @@
 import { resolve } from 'node:path'
+import { Features } from 'lightningcss'
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import solid from '@solidjs/vite-plugin'
@@ -17,7 +18,17 @@ export default defineConfig({
   // browser tests.
   optimizeDeps: { include: ['react/jsx-dev-runtime', '@remix-run/component/jsx-dev-runtime'] },
   // Keep native direction selectors: lowering :dir() to language selectors breaks dir="rtl" demos.
-  build: { cssTarget: 'esnext' },
+  css: {
+    transformer: 'lightningcss',
+    lightningcss: {
+      targets: {},
+      exclude: Features.DirSelector,
+    },
+  },
+  build: {
+    cssTarget: 'esnext',
+    cssMinify: 'lightningcss',
+  },
   resolve: {
     alias: [
       { find: /^@umstack\/core\/css\/(.+)$/, replacement: cssAlias('$1') },
