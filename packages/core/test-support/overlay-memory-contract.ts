@@ -20,6 +20,13 @@ const button = (container: HTMLElement, text: string) =>
 const press = (container: HTMLElement, text: string) => click(button(container, text), text)
 const escape = () => pressKey(document.activeElement ?? document.body, 'Escape')
 
+/** Starts a wait of the component without its length: 100 real waits would take a minute. */
+function withoutDelay(action: () => void) {
+  const start = globalThis.setTimeout
+  const timers = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((handler: () => void) => start(handler)) as typeof setTimeout)
+  try { action() } finally { timers.mockRestore() }
+}
+
 /** Every documented component that opens something above the page. */
 const overlays: Record<string, Overlay> = {
   modal: {
@@ -49,6 +56,17 @@ const overlays: Record<string, Overlay> = {
   tooltip: {
     open: container => button(container, 'Export roster').focus(),
     close: container => button(container, 'Export roster').blur(),
+  },
+  'hover-card': {
+    open: container => withoutDelay(() => container.querySelector('a')!.focus()),
+    close: (container, _flush, turn) => {
+      if (turn % 2) escape()
+      withoutDelay(() => container.querySelector('a')!.blur())
+    },
+  },
+  'context-menu': {
+    open: container => container.querySelector('a')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, button: 2, clientX: 20, clientY: 20 })),
+    close: escape,
   },
   // Not only the pointer: F4 and Escape are how a person without a mouse uses the calendar.
   'date-picker-keyboard': {

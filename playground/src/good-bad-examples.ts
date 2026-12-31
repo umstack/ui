@@ -164,6 +164,14 @@ export const goodBadExamples: Readonly<Record<string, GoodBadExample>> = {
     `<um-select name="online" label="Is the course online?" options='[{"value":"yes","label":"Yes"},{"value":"no","label":"No"}]'></um-select>`,
   ),
 
+  'range-slider': pair(
+    'Show both values, and give the scale round limits', 'Показуйте обидва значення та задавайте круглі межі шкали',
+    'People see what they chose without counting along the line.', 'Людина бачить, що вибрала, і не вгадує за довжиною лінії.',
+    `<um-range-slider label="Tuition fee, EUR" max="5000" step="100" default-value="[1000,3000]" show-value></um-range-slider>`,
+    'Ask for exact values', 'Питати точні значення',
+    'Nobody hits minute 437 with a finger. Two number or time fields are faster.', 'Пальцем не влучити у 437-му хвилину. Два поля для чисел або часу швидші.',
+    `<um-range-slider label="Minutes of the day" max="1440" default-value="[437,1012]"></um-range-slider>`,
+  ),
   'rich-select': pair(
     'Help people tell similar options apart', 'Допоможіть розрізнити схожі варіанти',
     'Two teachers can have the same name. A second line and a picture show who is who.', 'Двоє викладачів можуть мати однакове ім’я. Другий рядок і фото показують, хто є хто.',
@@ -1870,6 +1878,32 @@ if (response.ok) skeleton.toggleAttribute('loaded', true)`,
 </um-tooltip>`,
   ),
 
+  'hover-card': pair(
+    'Show a preview of the page behind the link', 'Показуйте короткий огляд сторінки за посиланням',
+    'On a phone the link opens the same details, so nobody loses anything.', 'На телефоні посилання відкриває ті самі подробиці, тож ніхто нічого не втрачає.',
+    `<um-hover-card label="About Olena Kovalenko">
+  <a href="#teacher">Olena Kovalenko</a>
+  <span slot="content">Professor, Computer Science. Room 214.</span>
+</um-hover-card>`,
+    'Hide something that people need', 'Ховати те, що потрібне людині',
+    'A finger cannot open the card, so the deadline is lost on a phone.', 'Дотиком картку не відкрити, тож на телефоні про строк не дізнатися.',
+    `<um-hover-card label="Deadline">
+  <a href="#homework">Homework 3</a>
+  <span slot="content">Send it before Friday, 18:00, or you get no points.</span>
+</um-hover-card>`,
+  ),
+  'context-menu': pair(
+    'Offer the same actions with a visible button', 'Дублюйте дії видимою кнопкою',
+    'Many people never try a right click. The menu is a shortcut for those who do.', 'Багато хто ніколи не натискає праву кнопку. Меню — швидкий шлях для тих, хто це робить.',
+    `<um-context-menu label="Actions with the file" items='[{"key":"open","label":"Open"},{"key":"delete","label":"Delete","danger":true,"separator":true}]'>
+  <a href="#file">Syllabus.pdf</a> <button type="button">More actions</button>
+</um-context-menu>`,
+    'Take over the menu on ordinary text', 'Перехоплювати меню на звичайному тексті',
+    'People lose copying, translation, and search of the browser and get one action of the site.', 'Людина втрачає копіювання, переклад і пошук браузера, а отримує одну дію сайту.',
+    `<um-context-menu label="Actions with the article" items='[{"key":"share","label":"Share"}]'>
+  <p>The course starts in September. Lectures are on Monday at 9:00 in the main building.</p>
+</um-context-menu>`,
+  ),
   dropdown: pair(
     'Collect less common actions behind one button', 'Зберіть рідші дії за однією кнопкою',
     'The button says what the actions are about, and arrow keys move between them.', 'Кнопка пояснює, чого стосуються дії, а стрілки переміщують між ними.',
@@ -2496,6 +2530,20 @@ stop()`,
 </um-snap-row>`,
   ),
 
+  splitter: pair(
+    'Name what the border resizes', 'Називайте, що змінює межа',
+    'A screen reader says the name and the size, so people know what the arrow keys do.', 'Зчитувач екрана озвучує назву й розмір, тож зрозуміло, що роблять стрілки.',
+    `<um-splitter label="Size of the course list" default-size="35" min-size="20" collapsible>
+  <p>Algorithms, Databases, Geometry</p>
+  <p slot="end">Lectures on Monday at 9:00.</p>
+</um-splitter>`,
+    'Split a page that has one main part', 'Ділити сторінку з однією головною частиною',
+    'The text gets half of the width, and nobody needs the other half. Use a normal column.', 'Текст отримує половину ширини, а друга половина нікому не потрібна. Досить звичайної колонки.',
+    `<um-splitter label="Panel size">
+  <p>The course starts in September. Lectures are on Monday, and seminars are on Wednesday and Friday.</p>
+  <p slot="end">Welcome!</p>
+</um-splitter>`,
+  ),
   'split-tabs': pair(
     'Pair two things that are used together', 'Поєднуйте те, чим користуються разом',
     'The task stays next to the answer, and on a phone the typed text is not lost between the tabs.', 'Завдання стоїть поруч із відповіддю, а на телефоні введений текст не зникає між вкладками.',

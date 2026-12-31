@@ -175,6 +175,14 @@ export const examples = [
     },
   },
   {
+    components: ['range-slider'],
+    notes: 'Use it for a rough lower and upper value on one scale. For exact values use two NumberInput fields. The handles are native range inputs, so the arrow keys work, and one handle never passes the other. startName and endName send both values with the form. Load results from onValueCommit, because onValueChange runs for every pixel of a drag. formatOptions decides how values are shown and spoken. See the [range slider contract](../range-slider.md).',
+    markup: `<RangeSlider label="Price" startName="priceFrom" endName="priceTo" max={5000} step={100} defaultValue={[1000, 3000]} showValue></RangeSlider>`,
+    variants: {
+      web: `<RangeSlider label="Price" start-name="priceFrom" end-name="priceTo" max="5000" step="100" default-value="[1000,3000]" show-value></RangeSlider>`,
+    },
+  },
+  {
     components: ['rich-select'],
     notes: 'Use it when a picture, a second line, or groups help to tell options apart, or when several options can be chosen. For a short plain list use Select, which opens the system list. The picture is decoration, so the label has to say the same. With selectionMode="multiple" the form gets one entry per value. A stored value that is not in options stays and is submitted. errorMessage also stops the form. Search covers names, second lines, and keywords. There is no slot for custom content: options are data. Built-in texts follow the localization provider; labels replace single texts. See the [rich select contract](../rich-select.md).',
     markup: `<RichSelect label="Course teacher" name="teacher" searchable required

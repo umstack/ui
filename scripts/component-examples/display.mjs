@@ -753,6 +753,29 @@ export const examples = [
 </Masonry>`,
   },
   {
+    components: ['splitter'],
+    notes: 'Sizes are percent of the first panel. Give the border a label that says what it resizes. Save the size from onSizeCommit, not from onSizeChange, which runs while the border is dragged. A press without a drag goes on to the next size, or closes a collapsible panel, so nobody has to drag. A vertical splitter needs a height; it has 24rem by default. For three panels put one splitter into another. See the [splitter contract](../splitter.md).',
+    markup: `<Splitter label="Size of the course list" defaultSize={35} minSize={20} collapsible start={<ul><li>Algorithms</li><li>Databases</li></ul>} end={<p>Lectures on Monday at 9:00.</p>} />`,
+    variants: {
+      web: `<Splitter label="Size of the course list" default-size="35" min-size="20" collapsible>
+  <ul><li>Algorithms</li><li>Databases</li></ul>
+  <p slot="end">Lectures on Monday at 9:00.</p>
+</Splitter>`,
+      vue: `<Splitter label="Size of the course list" :defaultSize="35" :minSize="20" collapsible>
+  <template #start><ul><li>Algorithms</li><li>Databases</li></ul></template>
+  <template #end><p>Lectures on Monday at 9:00.</p></template>
+</Splitter>`,
+      svelte: `<Splitter label="Size of the course list" defaultSize={35} minSize={20} collapsible>
+  {#snippet start()}<ul><li>Algorithms</li><li>Databases</li></ul>{/snippet}
+  {#snippet end()}<p>Lectures on Monday at 9:00.</p>{/snippet}
+</Splitter>`,
+      angular: `<Splitter label="Size of the course list" [defaultSize]="35" [minSize]="20" [collapsible]="true">
+  <ul start><li>Algorithms</li><li>Databases</li></ul>
+  <p end>Lectures on Monday at 9:00.</p>
+</Splitter>`,
+    },
+  },
+  {
     components: ['split-tabs'],
     notes: 'Displays two side-by-side columns above the container breakpoint and switches to WAI-ARIA tabs below it. Both panels always stay mounted, so inputs and local state survive switching and resizing, and the side with focus stays on screen when the columns become tabs. Named breakpoints need no script for the first paint; a pixel breakpoint uses the nearest named one until the script runs.',
     markup: `<SplitTabs startLabel="Notes" endLabel="Checklist" breakpoint="md" start="Notes panel" end="Checklist panel" />`,

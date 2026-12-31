@@ -152,6 +152,19 @@
       "drag": null,
       "reflowException": false
     },
+    "range-slider": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "A press on the line moves the nearest handle there.",
+        "alternativeUk": "Натискання на лінію переносить туди найближчий повзунок.",
+        "test": "packages/core/test-support/area-controls-contract.ts: moves the nearest handle to a press and drags it, also from right to left"
+      },
+      "reflowException": false
+    },
     "checkbox-group": {
       "keyboard": [],
       "structure": [
@@ -1341,6 +1354,40 @@
       "drag": null,
       "reflowException": false
     },
+    "hover-card": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "context-menu": {
+      "keyboard": [
+        "area:Shift + F10",
+        "area:ContextMenu",
+        "menu:ArrowDown",
+        "menu:ArrowUp",
+        "menu:Home",
+        "menu:End",
+        "menu:A–Z",
+        "menu:ArrowRight",
+        "menu:ArrowLeft",
+        "menu:Enter",
+        "menu:Space",
+        "menu:Escape",
+        "menu:Tab"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
     "dropdown": {
       "keyboard": [
         "button:ArrowDown",
@@ -1529,6 +1576,27 @@
         "uk"
       ],
       "drag": null,
+      "reflowException": false
+    },
+    "splitter": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "Enter"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "A press on the border goes on to the next size, or closes and opens a collapsible panel.",
+        "alternativeUk": "Натискання на межу вмикає наступний розмір або закриває й відкриває згортувану панель.",
+        "test": "packages/core/test-support/area-controls-contract.ts: needs no drag: a press goes on to the next size"
+      },
       "reflowException": false
     },
     "split-tabs": {

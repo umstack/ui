@@ -236,6 +236,42 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
     },
   },
   {
+    components: ['hover-card'],
+    notes: 'Put a link inside, and only extras into the card: a finger follows the link and never sees the card. In a paragraph use inline elements in the card, because HTML does not allow blocks there. Keyboard focus opens it too, and Escape closes it. For content that people need, use Popover. See the [hover card contract](../hover-card.md).',
+    markup: `<HoverCard label="About Olena Kovalenko" content={<span>Professor, Computer Science. Room 214.</span>}><a href="/teachers/olena">Olena Kovalenko</a></HoverCard>`,
+    variants: {
+      web: `<HoverCard label="About Olena Kovalenko">
+  <a href="/teachers/olena">Olena Kovalenko</a>
+  <span slot="content">Professor, Computer Science. Room 214.</span>
+</HoverCard>`,
+      vue: `<HoverCard label="About Olena Kovalenko">
+  <a href="/teachers/olena">Olena Kovalenko</a>
+  <template #content><span>Professor, Computer Science. Room 214.</span></template>
+</HoverCard>`,
+      svelte: `<HoverCard label="About Olena Kovalenko">
+  <a href="/teachers/olena">Olena Kovalenko</a>
+  {#snippet content()}<span>Professor, Computer Science. Room 214.</span>{/snippet}
+</HoverCard>`,
+      angular: `<HoverCard label="About Olena Kovalenko">
+  <a href="/teachers/olena">Olena Kovalenko</a>
+  <span content>Professor, Computer Science. Room 214.</span>
+</HoverCard>`,
+    },
+  },
+  {
+    components: ['context-menu'],
+    notes: 'Wrap the whole list or table once and find the row from target.closest(…) in onAction. Repeat every action with a visible button, because many people never try a right click. The area needs something that takes focus, or the keyboard cannot open the menu. Text fields keep the menu of the browser. Keys are unique in the whole menu, also in submenus. See the [context menu contract](../context-menu.md).',
+    markup: `<ContextMenu label="Actions with the file" items={[{ key: 'open', label: 'Open' }, { key: 'delete', label: 'Delete', danger: true, separator: true }]}>
+  <a href="/files/syllabus.pdf">Syllabus.pdf</a>
+</ContextMenu>`,
+    variants: {
+      web: `<ContextMenu label="Actions with the file"
+  items='[{"key":"open","label":"Open"},{"key":"delete","label":"Delete","danger":true,"separator":true}]'>
+  <a href="/files/syllabus.pdf">Syllabus.pdf</a>
+</ContextMenu>`,
+    },
+  },
+  {
     components: ['dropdown', 'dropdown-item'],
     notes: 'Use a named trigger and keep each action in its own DropdownItem. Connect enabled items to application actions and use disabled for unavailable actions. React, Solid, and Vue reuse a Button or native button passed as the trigger. In Angular, mark it with the trigger attribute: <um-button trigger>Open</um-button>. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. closeOnSelect={false} keeps the menu open after a choice (:close-on-select="false" in Vue, [closeOnSelect]="false" in Angular).',
     markup: `<Dropdown trigger="Course actions">

@@ -20,9 +20,10 @@ export function connectView<Options>(
   options: Signal<Options>,
   Controller: new (root: HTMLElement | undefined, readOptions: () => Options) => Controller,
   createView: (options: Options) => View = first => firstView(Controller, first),
+  writeOnServer: (element: HTMLElement, view: View) => void = renderView,
 ): () => void {
   if (isPlatformServer(inject(PLATFORM_ID))) {
-    return () => renderView(root().nativeElement, createView(options()))
+    return () => writeOnServer(root().nativeElement, createView(options()))
   }
   let controller: Controller | undefined
   afterRenderEffect(() => {
@@ -36,4 +37,15 @@ export function connectView<Options>(
   })
   inject(DestroyRef).onDestroy(() => controller?.disconnect())
   return () => {}
+}
+
+/** The same for a controller that only adds behavior to content that Angular renders. */
+export function connectSlots<Options>(
+  root: Signal<ElementRef<HTMLElement>>,
+  options: Signal<Options>,
+  Controller: new (root: HTMLElement | undefined, readOptions: () => Options) => Controller,
+): () => void {
+  return connectView(root, options, Controller, undefined, (element, { attributes }) => {
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value))
+  })
 }

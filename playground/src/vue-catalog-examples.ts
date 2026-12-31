@@ -62,6 +62,10 @@ import { OrgChart } from '@umstack/vue/org-chart'
 import { FlowDiagram } from '@umstack/vue/flow-diagram'
 import { ComparisonTable } from '@umstack/vue/comparison-table'
 import { PivotTable } from '@umstack/vue/pivot-table'
+import { ContextMenu } from '@umstack/vue/context-menu'
+import { HoverCard } from '@umstack/vue/hover-card'
+import { RangeSlider } from '@umstack/vue/range-slider'
+import { Splitter } from '@umstack/vue/splitter'
 import { RichSelect } from '@umstack/vue/rich-select'
 import { VirtualTable } from '@umstack/vue/virtual-table'
 import { CommentThread } from '@umstack/vue/comment-thread'
@@ -248,6 +252,7 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
+import { areaControlsData } from './area-controls-data'
 import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
 import { overlayDemoData } from './overlays-example-data'
 
@@ -2260,6 +2265,10 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
       if (kind === 'comparison-table') { const d = comparisonTableData[getContentLocale()]; return h(ComparisonTable, { label: d.label, labels: d.labels, columns: d.columns, rows: d.rows, collapsibleGroups: true }) }
       if (kind === 'pivot-table') { const d = pivotTableData[getContentLocale()]; return h(PivotTable, { label: d.label, labels: d.labels, data: d.data, rows: d.rows, columns: d.columns, valueField: d.valueField, locale: d.locale }) }
       if (kind === 'virtual-table') { const d = virtualTableData(getContentLocale()); return h(VirtualTable, { label: d.label, columns: d.columns, rows: d.rows, selectionMode: 'multiple', maxHeight: 320 }) }
+      if (kind === 'context-menu') { const d = areaControlsData[getContentLocale()]; return h(ContextMenu, { label: d.menu.label, items: d.menu.items }, { default: () => [h('p', d.menu.hint), h('button', { type: 'button' }, d.menu.files[0])] }) }
+      if (kind === 'hover-card') { const d = areaControlsData[getContentLocale()]; return h('p', [`${d.card.before} `, h(HoverCard, { label: d.card.label }, { default: () => h('a', { href: '#hover-card' }, d.card.name), content: () => h('span', `${d.card.role}. ${d.card.place}.`) })]) }
+      if (kind === 'range-slider') { const d = areaControlsData[getContentLocale()]; return h(RangeSlider, { ...d.range, max: 5000, step: 100, defaultValue: [1000, 3000], showValue: true }) }
+      if (kind === 'splitter') { const d = areaControlsData[getContentLocale()]; return h(Splitter, { label: d.splitter.label, defaultSize: 35, collapsible: true }, { start: () => h('strong', d.splitter.courses.join(', ')), end: () => h('p', d.splitter.text) }) }
       if (kind === 'rich-select') { const d = richSelectData[getContentLocale()]; return h(RichSelect, { label: d.label, description: d.description, placeholder: d.placeholder, options: d.options, searchable: true, clearable: true }) }
       if (kind === 'comment-thread') return h(CommentExample)
       if (kind === 'activity-feed') { const d = activityFeedData[getContentLocale()]; return h(ActivityFeed, { label: d.label, labels: d.labels, items: d.items, filterable: true, typeLabels: d.typeLabels }) }

@@ -148,6 +148,10 @@
 @import './flow-diagram.css';
 @import './comparison-table.css';
 @import './pivot-table.css';
+@import './context-menu.css';
+@import './hover-card.css';
+@import './range-slider.css';
+@import './splitter.css';
 @import './rich-select.css';
 @import './virtual-table.css';
 @import './comment-thread.css';

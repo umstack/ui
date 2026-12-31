@@ -16,6 +16,7 @@ import type { MarkdownViewerOptions } from '../src/markdown-viewer.js'
 import type { OrgChartOptions } from '../src/org-chart.js'
 import type { PivotTableOptions } from '../src/pivot-table.js'
 import type { ResourcePlannerOptions } from '../src/resource-planner.js'
+import type { RangeSliderOptions } from '../src/range-slider.js'
 import type { RichSelectOptions } from '../src/rich-select.js'
 import type { SeatMapOptions } from '../src/seat-map.js'
 import type { TimetableOptions } from '../src/timetable.js'
@@ -40,6 +41,7 @@ export interface ViewComponents {
   OrgChart: OrgChartOptions
   PivotTable: PivotTableOptions
   ResourcePlanner: ResourcePlannerOptions
+  RangeSlider: RangeSliderOptions
   RichSelect: RichSelectOptions
   SeatMap: SeatMapOptions
   Timetable: TimetableOptions
@@ -92,6 +94,7 @@ const samples: ViewComponents = {
   OrgChart: { label: 'Team', searchable: true, items: [{ value: 'o', label: attack, children: [{ value: 'p', label: 'Taras' }] }] },
   PivotTable: { label: 'Students', data: [{ faculty: attack, term: '1', count: 3 }], rows: ['faculty'], columns: ['term'], valueField: 'count', aggregator: 'avg' },
   ResourcePlanner: planner,
+  RangeSlider: { label: 'Price', description: attack, showValue: true, defaultValue: [20, 80], startName: 'from', endName: 'to', locale: 'en-US' },
   RichSelect: {
     label: 'Person', name: 'person', required: true, clearable: true, selectionMode: 'multiple', defaultSelectedKeys: ['a', 'b'],
     options: [{ value: 'a', label: attack, description: attack, group: 'Staff' }, { value: 'b', label: 'Taras', badge: 'T' }],

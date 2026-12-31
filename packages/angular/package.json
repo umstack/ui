@@ -557,6 +557,22 @@
       "types": "./dist/pivot-table.component.d.ts",
       "import": "./dist/pivot-table.js"
     },
+    "./splitter": {
+      "types": "./dist/splitter.component.d.ts",
+      "import": "./dist/splitter.js"
+    },
+    "./hover-card": {
+      "types": "./dist/hover-card.component.d.ts",
+      "import": "./dist/hover-card.js"
+    },
+    "./context-menu": {
+      "types": "./dist/context-menu.component.d.ts",
+      "import": "./dist/context-menu.js"
+    },
+    "./range-slider": {
+      "types": "./dist/range-slider.component.d.ts",
+      "import": "./dist/range-slider.js"
+    },
     "./rich-select": {
       "types": "./dist/rich-select.component.d.ts",
       "import": "./dist/rich-select.js"

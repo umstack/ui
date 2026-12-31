@@ -14,6 +14,7 @@ import { MarkdownViewer } from '../src/markdown-viewer.js'
 import { OrgChart } from '../src/org-chart.js'
 import { PivotTable } from '../src/pivot-table.js'
 import { ResourcePlanner } from '../src/resource-planner.js'
+import { RangeSlider } from '../src/range-slider.js'
 import { RichSelect } from '../src/rich-select.js'
 import { SeatMap } from '../src/seat-map.js'
 import { Timetable } from '../src/timetable.js'
@@ -36,6 +37,7 @@ export const views = {
   OrgChart,
   PivotTable,
   ResourcePlanner,
+  RangeSlider,
   RichSelect,
   SeatMap,
   Timetable,

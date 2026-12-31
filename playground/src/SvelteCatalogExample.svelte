@@ -58,6 +58,10 @@
   import { FlowDiagram } from '@umstack/svelte/flow-diagram'
   import { ComparisonTable } from '@umstack/svelte/comparison-table'
   import { PivotTable } from '@umstack/svelte/pivot-table'
+  import { ContextMenu } from '@umstack/svelte/context-menu'
+  import { HoverCard } from '@umstack/svelte/hover-card'
+  import { RangeSlider } from '@umstack/svelte/range-slider'
+  import { Splitter } from '@umstack/svelte/splitter'
   import { RichSelect } from '@umstack/svelte/rich-select'
   import { VirtualTable } from '@umstack/svelte/virtual-table'
   import { CommentThread } from '@umstack/svelte/comment-thread'
@@ -233,6 +237,7 @@
     removeComment,
     seatMapData,
   } from './diagrams-and-tables-data'
+  import { areaControlsData } from './area-controls-data'
   import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
   import { overlayDemoData } from './overlays-example-data'
 
@@ -247,6 +252,7 @@
   const compDemo = comparisonTableData[locale]
   const pivotDemo = pivotTableData[locale]
   const richDemo = richSelectData[locale]
+  const areaDemo = areaControlsData[locale]
   const commentDemo = commentThreadData[locale]
   let comments = $state.raw(commentDemo.comments)
   const activityDemo = activityFeedData[locale]
@@ -917,6 +923,17 @@
   <PivotTable label={pivotDemo.label} labels={pivotDemo.labels} data={pivotDemo.data} rows={pivotDemo.rows} columns={pivotDemo.columns} valueField={pivotDemo.valueField} locale={pivotDemo.locale} />
 {:else if kind === 'virtual-table'}
   <VirtualTable {...virtualTableData(locale)} selectionMode="multiple" maxHeight={320} />
+{:else if kind === 'context-menu'}
+  <ContextMenu label={areaDemo.menu.label} items={areaDemo.menu.items}><p>{areaDemo.menu.hint}</p><button type="button">{areaDemo.menu.files[0]}</button></ContextMenu>
+{:else if kind === 'hover-card'}
+  <p>{areaDemo.card.before} <HoverCard label={areaDemo.card.label}><a href="#hover-card">{areaDemo.card.name}</a>{#snippet content()}<span>{areaDemo.card.role}. {areaDemo.card.place}.</span>{/snippet}</HoverCard></p>
+{:else if kind === 'range-slider'}
+  <RangeSlider {...areaDemo.range} max={5000} step={100} defaultValue={[1000, 3000]} showValue />
+{:else if kind === 'splitter'}
+  <Splitter label={areaDemo.splitter.label} defaultSize={35} collapsible>
+    {#snippet start()}<strong>{areaDemo.splitter.courses.join(', ')}</strong>{/snippet}
+    {#snippet end()}<p>{areaDemo.splitter.text}</p>{/snippet}
+  </Splitter>
 {:else if kind === 'rich-select'}
   <RichSelect label={richDemo.label} description={richDemo.description} placeholder={richDemo.placeholder} options={richDemo.options} searchable clearable />
 {:else if kind === 'comment-thread'}

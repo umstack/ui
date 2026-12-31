@@ -6,10 +6,12 @@ import { createSignal, flush as flushSolid } from 'solid-js'
 import { createServer, type ViteDevServer } from 'vite'
 import { afterAll, beforeAll } from 'vitest'
 import { viewContract } from '../../core/test-support/view-contract.js'
+import { areaServerContract } from '../../core/test-support/area-controls-contract.js'
 import * as views from './views.js'
 
 let server: ViteDevServer
 let renderViewComponent: typeof import('./views-server.jsx').renderViewComponent
+let renderSlotted: typeof import('./views-server.jsx').renderSlotted
 beforeAll(async () => {
   server = await createServer({
     root: resolve(import.meta.dirname, '..'),
@@ -25,7 +27,7 @@ beforeAll(async () => {
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true },
   })
-  ;({ renderViewComponent } = await server.ssrLoadModule('/tests/views-server.tsx') as typeof import('./views-server.jsx'))
+  ;({ renderViewComponent, renderSlotted } = await server.ssrLoadModule('/tests/views-server.tsx') as typeof import('./views-server.jsx'))
 }, 60_000)
 afterAll(() => server.close())
 
@@ -48,3 +50,5 @@ viewContract('Solid', {
   },
   render: (name, props) => renderViewComponent(name, props),
 })
+
+areaServerContract('Solid', { render: (name, props) => renderSlotted(name, props) })

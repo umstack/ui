@@ -1,5 +1,5 @@
 import { h, inject, onBeforeUnmount, onMounted, ssrContextKey, watch } from 'vue'
-import type { VNode } from 'vue'
+import type { SetupContext, VNode } from 'vue'
 import { firstView } from '@umstack/core'
 import type { I18nContextValue, View, ViewNode } from '@umstack/core'
 import { useI18n } from './i18n.js'
@@ -23,10 +23,10 @@ const vueNodes = (nodes: readonly ViewNode[]): (VNode | string)[] =>
 /**
  * The element whose content a core controller owns. Vue writes that content only on a server. In a browser it knows
  * nothing about it, so it neither compares what the server sent, which can be in another time zone, nor touches what the
- * controller changes.
+ * controller changes. With a slot, Vue owns the content and the controller only the attributes.
  */
-export const ViewRoot = ({ binding: { first, setRoot }, tag = 'section' }: { binding: Binding; tag?: string }) =>
-  first ? h(tag, first.attributes, vueNodes(first.children)) : h(tag, { ref: setRoot })
+export const ViewRoot = ({ binding: { first, setRoot }, tag = 'section' }: { binding: Binding; tag?: string }, { slots }: SetupContext) =>
+  h(tag, first ? first.attributes : { ref: setRoot }, slots.default?.() ?? (first && vueNodes(first.children)))
 ViewRoot.props = ['binding', 'tag']
 
 /** Connects a core controller to the element of `ViewRoot`. */

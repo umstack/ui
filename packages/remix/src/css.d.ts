@@ -143,6 +143,10 @@ declare module '@umstack/core/css/org-chart' {}
 declare module '@umstack/core/css/flow-diagram' {}
 declare module '@umstack/core/css/comparison-table' {}
 declare module '@umstack/core/css/pivot-table' {}
+declare module '@umstack/core/css/splitter' {}
+declare module '@umstack/core/css/hover-card' {}
+declare module '@umstack/core/css/context-menu' {}
+declare module '@umstack/core/css/range-slider' {}
 declare module '@umstack/core/css/rich-select' {}
 declare module '@umstack/core/css/virtual-table' {}
 declare module '@umstack/core/css/comment-thread' {}

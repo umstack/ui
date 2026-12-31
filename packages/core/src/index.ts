@@ -1474,6 +1474,14 @@ export type {
   NormalizedComparisonCell,
 } from './comparison-table.js'
 
+export { ContextMenuController } from './context-menu.js'
+export type { ContextMenuAction, ContextMenuItem, ContextMenuLabels, ContextMenuOptions } from './context-menu.js'
+export { HoverCardController } from './hover-card.js'
+export type { HoverCardLabels, HoverCardOptions, HoverCardPlacement } from './hover-card.js'
+export { RangeSliderController, clampRange, moveRangeHandle } from './range-slider.js'
+export type { RangeSliderLabels, RangeSliderOptions, RangeSliderScale, RangeSliderValue } from './range-slider.js'
+export { SplitterController, clampSplitterSize } from './splitter.js'
+export type { SplitterLabels, SplitterLimits, SplitterOptions, SplitterOrientation } from './splitter.js'
 export { RichSelectController } from './rich-select.js'
 export type { RichSelectLabels, RichSelectOption, RichSelectOptions } from './rich-select.js'
 export { VirtualTableController } from './virtual-table.js'

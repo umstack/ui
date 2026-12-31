@@ -67,6 +67,10 @@ import { UmOrgChart } from '@umstack/angular/org-chart'
 import { UmFlowDiagram } from '@umstack/angular/flow-diagram'
 import { UmComparisonTable } from '@umstack/angular/comparison-table'
 import { UmPivotTable } from '@umstack/angular/pivot-table'
+import { UmContextMenu } from '@umstack/angular/context-menu'
+import { UmHoverCard } from '@umstack/angular/hover-card'
+import { UmRangeSlider } from '@umstack/angular/range-slider'
+import { UmSplitter } from '@umstack/angular/splitter'
 import { UmRichSelect } from '@umstack/angular/rich-select'
 import { UmVirtualTable } from '@umstack/angular/virtual-table'
 import { UmCommentThread } from '@umstack/angular/comment-thread'
@@ -263,6 +267,7 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
+import { areaControlsData } from './area-controls-data'
 import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
 import { overlayDemoData } from './overlays-example-data'
 
@@ -872,6 +877,18 @@ Component({ standalone: true, imports: [UmPivotTable], template: `<um-pivot-tabl
 
 class VirtualTableHost { readonly d = virtualTableData(getContentLocale()) }
 Component({ standalone: true, imports: [UmVirtualTable], template: `<um-virtual-table [label]="d.label" [columns]="d.columns" [rows]="d.rows" selectionMode="multiple" [maxHeight]="320" />` })(VirtualTableHost)
+
+class RangeSliderHost { readonly d = areaControlsData[getContentLocale()].range }
+Component({ standalone: true, imports: [UmRangeSlider], template: `<um-range-slider [label]="d.label" [description]="d.description" [max]="5000" [step]="100" [defaultValue]="[1000, 3000]" [showValue]="true" />` })(RangeSliderHost)
+
+class SplitterHost { readonly d = areaControlsData[getContentLocale()].splitter }
+Component({ standalone: true, imports: [UmSplitter], template: `<um-splitter [label]="d.label" [defaultSize]="35" [collapsible]="true"><strong start>{{ d.courses.join(', ') }}</strong><p end>{{ d.text }}</p></um-splitter>` })(SplitterHost)
+
+class HoverCardHost { readonly d = areaControlsData[getContentLocale()].card }
+Component({ standalone: true, imports: [UmHoverCard], template: `<p>{{ d.before }} <um-hover-card [label]="d.label"><a href="#hover-card">{{ d.name }}</a><span content>{{ d.role }}. {{ d.place }}.</span></um-hover-card></p>` })(HoverCardHost)
+
+class ContextMenuHost { readonly d = areaControlsData[getContentLocale()].menu }
+Component({ standalone: true, imports: [UmContextMenu], template: `<um-context-menu [label]="d.label" [items]="d.items"><p>{{ d.hint }}</p><button type="button">{{ d.files[0] }}</button></um-context-menu>` })(ContextMenuHost)
 
 class RichSelectHost { readonly d = richSelectData[getContentLocale()] }
 Component({ standalone: true, imports: [UmRichSelect], template: `<um-rich-select [label]="d.label" [description]="d.description" [placeholder]="d.placeholder" [options]="d.options" [searchable]="true" [clearable]="true" />` })(RichSelectHost)
@@ -3204,6 +3221,10 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'comparison-table': ComparisonTableHost,
   'pivot-table': PivotTableHost,
   'virtual-table': VirtualTableHost,
+  'context-menu': ContextMenuHost,
+  'hover-card': HoverCardHost,
+  'range-slider': RangeSliderHost,
+  splitter: SplitterHost,
   'rich-select': RichSelectHost,
   'comment-thread': CommentThreadHost,
   'activity-feed': ActivityFeedHost,

@@ -150,6 +150,7 @@ const loadThemes = memoizeModule(() => import('./themes-previews'))
 const loadLayoutGroup = memoizeModule(() => import('./layout-group-previews'))
 const loadMediaViewers = memoizeModule(() => import('./media-viewers-previews'))
 const loadFrameworks = memoizeModule(() => import('./frameworks-previews'))
+const loadAreaControls = memoizeModule(() => import('./area-controls-previews'))
 const loadRichSelectAndVirtualTable = memoizeModule(() => import('./rich-select-and-virtual-table-previews'))
 const loadDiagramsAndTables = memoizeModule(() => import('./diagrams-and-tables-previews'))
 const loadCodeAndText = memoizeModule(() => import('./code-and-text-previews'))
@@ -361,6 +362,10 @@ const previewLoaders: Record<string, PreviewLoader> = {
   'flow-diagram': lazyCatalog(loadDiagramsAndTables, (m) => m.flowDiagramPreview, 'flow-diagram'),
   'comparison-table': lazyCatalog(loadDiagramsAndTables, (m) => m.comparisonTablePreview, 'comparison-table'),
   'pivot-table': lazyCatalog(loadDiagramsAndTables, (m) => m.pivotTablePreview, 'pivot-table'),
+  'context-menu': lazyCatalog(loadAreaControls, (m) => m.contextMenuPreview, 'context-menu'),
+  'hover-card': lazyCatalog(loadAreaControls, (m) => m.hoverCardPreview, 'hover-card'),
+  'range-slider': lazyCatalog(loadAreaControls, (m) => m.rangeSliderPreview, 'range-slider'),
+  splitter: lazyCatalog(loadAreaControls, (m) => m.splitterPreview, 'splitter'),
   'virtual-table': lazyCatalog(loadRichSelectAndVirtualTable, (m) => m.virtualTablePreview, 'virtual-table'),
   'rich-select': lazyCatalog(loadRichSelectAndVirtualTable, (m) => m.richSelectPreview, 'rich-select'),
   'comment-thread': lazyCatalog(loadDiagramsAndTables, (m) => m.commentThreadPreview, 'comment-thread'),

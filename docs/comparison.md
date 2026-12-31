@@ -96,14 +96,11 @@ gzip -9 -c out/file.js | wc -c
 
 ## What umstack does not have
 
-Found by comparing the lists above with the umstack exports. The first four are in several of the libraries.
+Found by comparing the lists above with the umstack exports. The first one is in several of the libraries. Context menu, splitter, preview card, and the slider with two handles were on this list too and are now in umstack.
 
 | Missing | Who has it |
 | --- | --- |
-| Context menu (right click) and menubar | Base UI, shadcn/ui, Radix; Mantine has a menubar, React Aria a context menu hook |
-| Splitter with a movable border | Ark UI, Mantine, shadcn/ui, Web Awesome |
-| Preview card that opens on hover | Ark UI, Base UI, Mantine, shadcn/ui |
-| Slider with two handles for a range | Ark UI, Base UI, Mantine, React Aria, MUI |
+| Menubar | Base UI, shadcn/ui, Radix, Mantine |
 | Text that turns into a field when pressed | Ark UI |
 | Floating window that can be moved | Ark UI, Mantine |
 | Radar, Sankey, candlestick and sunburst charts | Mantine; Web Awesome Pro has radar |

@@ -683,6 +683,26 @@
       "svelte": "./dist/pivot-table.js",
       "import": "./dist/pivot-table.js"
     },
+    "./splitter": {
+      "types": "./dist/splitter.d.ts",
+      "svelte": "./dist/splitter.js",
+      "import": "./dist/splitter.js"
+    },
+    "./hover-card": {
+      "types": "./dist/hover-card.d.ts",
+      "svelte": "./dist/hover-card.js",
+      "import": "./dist/hover-card.js"
+    },
+    "./context-menu": {
+      "types": "./dist/context-menu.d.ts",
+      "svelte": "./dist/context-menu.js",
+      "import": "./dist/context-menu.js"
+    },
+    "./range-slider": {
+      "types": "./dist/range-slider.d.ts",
+      "svelte": "./dist/range-slider.js",
+      "import": "./dist/range-slider.js"
+    },
     "./rich-select": {
       "types": "./dist/rich-select.d.ts",
       "svelte": "./dist/rich-select.js",

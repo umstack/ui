@@ -96,6 +96,7 @@ Names present only in Umstack relative to that local reference:
 - `text-editor`, `markdown-editor`, `code-field`, `form-wizard` (exported by all seven adapters; [editors](components/editors.md), [wizard](components/form-wizard.md), [decision](decisions/2026-12-25-wizard-and-editors.md)); HeroUI has no counterparts
 - `progress-circle`
 - `rich-select`, `virtual-table` (exported by all seven adapters; [decision](decisions/2026-12-31-rich-select-and-virtual-table.md))
+- `context-menu`, `hover-card`, `range-slider`, `splitter` (exported by all seven adapters; [decision](decisions/2026-12-31-area-controls.md))
 - `signature-pad`
 - `image-cropper` (exported by all seven adapters)
 - `camera-capture` (exported by all seven adapters)
@@ -141,7 +142,7 @@ The originally identified missing families are implemented in Web and Remix. Fin
 | `autocomplete` | shared Web/Remix state, seven demos, and six MultiAutocomplete demos, including native auto-save | scroll-indicator customization, richer overlay placement |
 | `table` | local preview has 3 sections vs HeroUI 26 examples | sorting, controlled selection, row actions, async pagination, load-more, virtualization, wrapper/header variants |
 | `date-picker` | Web/Remix now compose Calendar and DateInput; six preview sections | presets, range selection, custom calendar slots, controlled popup state, propagation to other adapters |
-| `slider` | local preview has 2 sections vs HeroUI 27 examples | range mode, vertical mode, marks, tooltips, formatting, visible steps, hide thumb/value |
+| `slider` | local preview has 2 sections vs HeroUI 27 examples | range mode (see `range-slider`), vertical mode, marks, tooltips, formatting, visible steps, hide thumb/value |
 | `input` | local preview has 6 sections vs HeroUI 22 examples | start/end content, richer validation states, built-in and server validation flows, password affordances |
 | `number-input` | local preview has 8 sections vs HeroUI 24 examples | clear button, formatted values, wheel behavior, validation lifecycle, start/end content parity |
 | `accordion` | local preview has 4 sections vs HeroUI 17 examples | custom indicators and start content; Web/Remix now support controlled/default expanded keys, disabled keys, and empty-selection guards |

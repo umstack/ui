@@ -824,6 +824,14 @@ export interface LocalizedMessages {
   readonly 'virtualTable.selected': PluralMessage
   readonly 'virtualTable.sortedAscending': string
   readonly 'virtualTable.sortedDescending': string
+  readonly 'contextMenu.menu': string
+  readonly 'hoverCard.card': string
+  readonly 'rangeSlider.field': string
+  readonly 'rangeSlider.start': string
+  readonly 'rangeSlider.end': string
+  readonly 'rangeSlider.range': string
+  readonly 'splitter.handle': string
+  readonly 'splitter.value': string
   readonly 'pivotTable.table': string
   readonly 'pivotTable.rowsHeader': string
   readonly 'pivotTable.valueHeader': string

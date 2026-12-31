@@ -304,6 +304,13 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
     ),
     typeahead,
   ),
+  'range-slider': rtlKeys(
+    tab('Move between the two handles.', 'Переходити між двома ручками.'),
+    browser(['ArrowRight', 'ArrowUp'], 'Raise the value of the handle by one step.', 'Збільшити значення ручки на один крок.'),
+    browser(['ArrowLeft', 'ArrowDown'], 'Lower the value of the handle by one step.', 'Зменшити значення ручки на один крок.'),
+    browser(['PageUp', 'PageDown'], 'Raise or lower the value by a larger step.', 'Збільшити або зменшити значення на більший крок.'),
+    browser(['Home', 'End'], 'Move the handle as far as the other handle or the end of the scale allows.', 'Посунути ручку так далеко, як дозволяє інша ручка або кінець шкали.'),
+  ),
   'rich-select': keys(
     own(['ArrowDown', 'ArrowUp'], 'Open the list from the button.', 'Відкрити список із кнопки.', 'button'),
     browser(['Enter', 'Space'], 'Open or close the list from the button.', 'Відкрити або закрити список кнопкою.'),
@@ -671,6 +678,22 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
     tab('Move focus to the control. Its tooltip appears.', 'Перейти до елемента. З’явиться його підказка.'),
     own(['Escape'], 'Hide the tooltip. Focus stays.', 'Сховати підказку. Фокус лишається.'),
   ),
+  'hover-card': keys(
+    tab('Focus on the link opens the card after a moment. Tab again moves into it.', 'Фокус на посиланні за мить відкриває картку. Ще один Tab переходить у неї.'),
+    follow,
+    own(['Escape'], 'Close the card and stay on the link.', 'Закрити картку й залишитися на посиланні.'),
+  ),
+  'context-menu': rtlKeys(
+    own(['Shift + F10', 'ContextMenu'], 'Open the menu for the focused element.', 'Відкрити меню для елемента у фокусі.', 'area'),
+    own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous item and wrap around at the ends.', 'Перейти до наступного або попереднього пункту, з переходом по колу.', 'menu'),
+    own(['Home', 'End'], 'Move to the first or last item.', 'Перейти до першого або останнього пункту.', 'menu'),
+    own(['A–Z'], 'Move to the next item that starts with the letter.', 'Перейти до наступного пункту на цю літеру.', 'menu'),
+    own(['ArrowRight'], 'Open the submenu.', 'Відкрити підменю.', 'menu'),
+    own(['ArrowLeft'], 'Close the submenu.', 'Закрити підменю.', 'menu'),
+    own(['Enter', 'Space'], 'Run the action or open the submenu.', 'Виконати дію або відкрити підменю.', 'menu'),
+    own(['Escape'], 'Close the submenu, or the menu, and go back.', 'Закрити підменю або меню й повернутися.', 'menu'),
+    own(['Tab'], 'Close the menu.', 'Закрити меню.', 'menu'),
+  ),
   dropdown: keys(
     press('Open or close the menu from its button.', 'Відкрити або закрити меню його кнопкою.'),
     own(['ArrowDown', 'ArrowUp'], 'Open the menu from its button.', 'Відкрити меню з його кнопки.', 'button'),
@@ -716,6 +739,13 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
     keys(tab('Move between the controls of the section.', 'Переходити між елементами керування розділу.')),
   ),
   masonry: staticLayout,
+  splitter: rtlKeys(
+    tab('Move focus to the border between the panels.', 'Перейти до межі між панелями.'),
+    own(['ArrowLeft', 'ArrowRight'], 'Move the border by one step when the panels stand side by side.', 'Посунути межу на один крок, коли панелі стоять поруч.'),
+    own(['ArrowUp', 'ArrowDown'], 'Move the border by one step when one panel is above the other.', 'Посунути межу на один крок, коли панелі стоять одна над одною.'),
+    own(['Home', 'End'], 'Make the first panel as small or as large as it can be.', 'Зробити першу панель найменшою або найбільшою.'),
+    own(['Enter'], 'Close or open the first panel, when it can be closed.', 'Закрити або відкрити першу панель, якщо її можна закрити.'),
+  ),
   'split-tabs': described(
     'On a narrow container the two sides are tabs. On a wide one both are visible and there are no tab keys.',
     'У вузькому контейнері дві сторони — це вкладки. У широкому видно обидві, і клавіш вкладок немає.',

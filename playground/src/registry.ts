@@ -406,6 +406,35 @@ pagination.addEventListener('um-change', event => {
 />`,
   },
   {
+    name: 'RangeSlider',
+    slug: 'range-slider',
+    category: 'Forms',
+    description: 'Slider with two handles for a lower and an upper value, such as a price filter.',
+    status: 'stable',
+    props: [
+      { name: 'value / defaultValue', type: 'readonly [number, number]', default: '[min, max]', description: 'Lower and upper value, controlled or initial. Web: read or assign value; default-value is JSON.' },
+      { name: 'min / max / step', type: 'number', default: '0 / 100 / 1', description: 'The scale and the size of one step.' },
+      { name: 'minDistance', type: 'number', default: '0', description: 'The handles never come closer than this.' },
+      { name: 'startName / endName', type: 'string', description: 'Names of the two values in the form.' },
+      { name: 'label / description', type: 'string', description: 'Name of the group and help below it. Each handle also says “From” or “To”.' },
+      { name: 'showValue / formatOptions / locale', type: 'boolean / Intl.NumberFormatOptions / string', description: 'Show both values, and how they are written and spoken, for example as money.' },
+      { name: 'color / size / disabled', type: 'SemanticColor / Size / boolean', default: "'primary' / 'md' / false", description: 'The same look as Slider.' },
+      { name: 'onValueChange / onValueCommit', type: '(value: [number, number]) => void', description: 'Every change, and the end of a drag or key press. Load results from the second one (Web: um-value-change, um-value-commit).' },
+    ],
+    example: `import { RangeSlider } from '@umstack/react/range-slider'
+
+<RangeSlider
+  label="Price"
+  max={5000}
+  step={100}
+  defaultValue={[1000, 3000]}
+  startName="priceFrom"
+  endName="priceTo"
+  showValue
+  formatOptions={{ style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }}
+/>`,
+  },
+  {
     name: 'CheckboxGroup',
     slug: 'checkbox-group',
     category: 'Forms',
@@ -3499,6 +3528,53 @@ await downloadChartPng(svgElement, 'scores.png', { scale: 2 })`,
 // </um-tooltip>`,
   },
   {
+    name: 'HoverCard',
+    slug: 'hover-card',
+    category: 'Overlay',
+    description: 'Card with a preview that opens when the pointer or the keyboard focus rests on a link.',
+    status: 'stable',
+    props: [
+      { name: 'children / content', type: 'slot content', description: 'The link, and what the card shows. A finger follows the link, so the card holds only extras.' },
+      { name: 'open / defaultOpen', type: 'boolean', description: 'Controlled or initial state.' },
+      { name: 'placement', type: 'HoverCardPlacement', default: "'bottom'", description: 'Side of the link. The card flips when there is no room.' },
+      { name: 'openDelay / closeDelay', type: 'number', default: '500 / 250', description: 'Milliseconds before the card opens and closes.' },
+      { name: 'label', type: 'string', description: 'Accessible name of the card.' },
+      { name: 'onOpenChange', type: '(open: boolean) => void', description: 'The card opened or closed (Web: um-open-change).' },
+    ],
+    example: `import { HoverCard } from '@umstack/react/hover-card'
+
+<HoverCard label="About Olena Kovalenko" content={<TeacherSummary id="olena" />}>
+  <a href="/teachers/olena">Olena Kovalenko</a>
+</HoverCard>`,
+  },
+  {
+    name: 'ContextMenu',
+    slug: 'context-menu',
+    category: 'Overlay',
+    description: 'Menu for a right click, a long press of a finger, or Shift+F10 on an area, with submenus and check marks.',
+    status: 'stable',
+    props: [
+      { name: 'children', type: 'slot content', description: 'The area, for example a whole table. One menu serves all its rows.' },
+      { name: 'items', type: 'readonly ContextMenuItem[]', description: 'A unique key and a label, and optionally icon, shortcut, checked, danger, disabled, separator, and items of a submenu. Web: also a JSON attribute.' },
+      { name: 'label', type: 'string', description: 'Accessible name of the menu.' },
+      { name: 'disabled', type: 'boolean', default: 'false', description: 'Leave the menu of the browser in place.' },
+      { name: 'onAction', type: '({ key, target }) => void', description: 'The chosen item and the element that was pressed. Find the row with target.closest() (Web: um-action).' },
+      { name: 'onOpenChange', type: '(open: boolean) => void', description: 'The menu opened or closed (Web: um-open-change).' },
+    ],
+    example: `import { ContextMenu } from '@umstack/react/context-menu'
+
+<ContextMenu
+  label="Actions with the file"
+  items={[
+    { key: 'open', label: 'Open' },
+    { key: 'delete', label: 'Delete', danger: true, separator: true },
+  ]}
+  onAction={({ key, target }) => run(key, target.closest('tr')?.id)}
+>
+  <FileTable />
+</ContextMenu>`,
+  },
+  {
     name: 'Dropdown',
     slug: 'dropdown',
     category: 'Overlay',
@@ -4237,6 +4313,33 @@ const html = renderEmailHtml({ title: 'Welcome', heading: 'Hello', paragraphs: [
   <article>Longer card with multiple paragraphs</article>
   <article>Third card kept in Tab order</article>
 </Masonry>`,
+  },
+  {
+    name: 'Splitter',
+    slug: 'splitter',
+    category: 'Layout',
+    description: 'Two panels with a border that people drag or move with the arrow keys.',
+    status: 'stable',
+    props: [
+      { name: 'start / end', type: 'slot content', description: 'Content of the two panels. Web: slot="end" marks the second one.' },
+      { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'", description: 'Side by side, or one above the other.' },
+      { name: 'size / defaultSize', type: 'number', default: '50', description: 'Size of the first panel in percent, controlled or initial.' },
+      { name: 'minSize / maxSize', type: 'number', default: '10 / 90', description: 'Limits of the first panel in percent.' },
+      { name: 'step', type: 'number', default: '5', description: 'Percent for one press of an arrow key.' },
+      { name: 'collapsible', type: 'boolean', default: 'false', description: 'Let people close the first panel. Its size is then 0.' },
+      { name: 'label', type: 'string', description: 'Accessible name of the border. Say what it resizes.' },
+      { name: 'onSizeChange / onSizeCommit', type: '(size: number) => void', description: 'Every change, and the end of a drag or key press. Save the size from the second one (Web: um-size-change, um-size-commit).' },
+    ],
+    example: `import { Splitter } from '@umstack/react/splitter'
+
+<Splitter
+  label="Size of the course list"
+  defaultSize={30}
+  minSize={20}
+  collapsible
+  start={<CourseList />}
+  end={<CourseDetails />}
+/>`,
   },
   {
     name: 'SplitTabs',

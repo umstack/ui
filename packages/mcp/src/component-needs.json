@@ -146,6 +146,11 @@
     "en": ["show a block only when there is enough space", "hide a column in a narrow panel", "different content for narrow and wide places"],
     "uk": ["показати блок лише коли достатньо місця", "сховати частину у вузькій панелі", "різний вміст для вузького й широкого місця"]
   },
+  "context-menu": {
+    "en": ["right click menu", "menu on right click", "context menu for rows or files", "long press menu on a phone", "menu with submenus"],
+    "uk": ["меню правої кнопки миші", "контекстне меню", "меню після довгого натискання", "дії з файлом правою кнопкою", "меню з підменю"],
+    "note": "Repeat the actions with a visible Dropdown button, because many people never try a right click."
+  },
   "copy-button": {
     "en": ["copy to clipboard", "copy a link or token", "copied feedback", "api key or account number to paste elsewhere"],
     "uk": ["скопіювати в буфер обміну", "копіювання посилання", "скопійовано", "ключ або номер рахунку, щоб вставити деінде"]
@@ -231,6 +236,11 @@
   "heatmap": {
     "en": ["matrix colored by value", "room load by day and hour", "timetable density", "correlation table", "which hours are busiest", "colour grid of rooms and lessons"],
     "uk": ["матриця з кольором за значенням", "завантаженість аудиторій за днями й годинами", "теплова карта", "які години найбільш завантажені", "сітка аудиторій і пар із кольором"]
+  },
+  "hover-card": {
+    "en": ["preview card on hover", "profile card when the mouse is over a name", "link preview", "show details without opening the page"],
+    "uk": ["картка при наведенні", "картка профілю під час наведення на ім’я", "попередній перегляд посилання", "подробиці без переходу на сторінку"],
+    "note": "Use Tooltip for a few words and Popover when people have to open the panel on a phone."
   },
   "image": {
     "en": ["picture with a fallback", "photo that may fail to load", "lazy loaded picture", "cover or logo"],
@@ -382,6 +392,10 @@
     "choice": { "count": "one", "size": "few" },
     "note": "Use RadioGroup for 2-5 visible choices, Select for about 6-20, or Autocomplete for a long searchable list."
   },
+  "range-slider": {
+    "en": ["price range", "from and to with one slider", "slider with two handles", "filter by minimum and maximum", "double slider"],
+    "uk": ["діапазон від і до", "повзунок із двома ручками", "фільтр за ціною від і до", "найменше та найбільше значення", "подвійний повзунок"]
+  },
   "resource-planner": {
     "en": ["who or which room is free", "book rooms without conflicts"],
     "uk": ["яка аудиторія вільна", "бронювання кімнат без накладок"]
@@ -417,8 +431,8 @@
     "uk": ["заглушка, поки вантажиться вміст", "сірі блоки до появи даних", "скелет сторінки", "сторінка ще вантажиться", "поки немає даних"]
   },
   "slider": {
-    "en": ["volume or brightness", "drag to set a value", "price range", "choose a value between minimum and maximum", "zoom level", "radius or distance", "opacity"],
-    "uk": ["повзунок", "гучність або яскравість", "перетягнути, щоб задати значення", "діапазон від і до", "масштаб", "радіус або відстань", "прозорість"]
+    "en": ["volume or brightness", "drag to set a value", "choose a value between minimum and maximum", "zoom level", "radius or distance", "opacity"],
+    "uk": ["повзунок", "гучність або яскравість", "перетягнути, щоб задати значення", "масштаб", "радіус або відстань", "прозорість"]
   },
   "small-multiples": {
     "en": ["many small charts side by side", "the same chart for every department"],
@@ -447,6 +461,11 @@
   "split-tabs": {
     "en": ["two panels next to each other that become tabs on a phone", "list and details on a small screen"],
     "uk": ["дві панелі поруч, які на телефоні стають вкладками", "список і подробиці на малому екрані"]
+  },
+  "splitter": {
+    "en": ["resizable panels", "drag the border between two columns", "split view", "resize the sidebar", "collapsible side panel"],
+    "uk": ["панелі, ширину яких можна змінювати", "перетягнути межу між колонками", "розділений екран", "змінити ширину бічної панелі", "роздільник панелей"],
+    "note": "Use SplitTabs when a phone has room for only one of the two parts."
   },
   "stack": {
     "en": ["place items in a row or column with equal gaps", "vertical spacing of fields"],

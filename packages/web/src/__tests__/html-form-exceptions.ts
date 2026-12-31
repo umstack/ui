@@ -18,6 +18,7 @@ export const FIELDS_WITHOUT_ERROR_TEXT: Readonly<Record<string, string>> = {
   'um-input-otp': 'Has no helper text in any adapter.',
   'um-radio': 'One option of `um-radio-group`.',
   'um-radio-group': 'Has no helper text in any adapter.',
+  'um-range-slider': 'Always holds two numbers inside its range, so it has no invalid state.',
   'um-slider': 'Always holds a number inside its range, so it has no invalid state.',
   'um-switch': 'Has no helper text in any adapter.',
 }
@@ -26,5 +27,6 @@ export const FIELDS_WITHOUT_ERROR_TEXT: Readonly<Record<string, string>> = {
 export const FIELDS_WITHOUT_REQUIRED: Readonly<Record<string, string>> = {
   'um-image-compare': 'Always has a value. HTML ignores `required` on a range input too.',
   'um-input-otp': 'No adapter has `required` here. The server has to check the length of the code.',
+  'um-range-slider': 'Always has both values. HTML ignores `required` on a range input too.',
   'um-slider': 'Always has a value. HTML ignores `required` on a range input too.',
 }

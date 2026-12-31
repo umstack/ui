@@ -1,0 +1,60 @@
+@import './dropdown.css';
+
+@layer components {
+  um-context-menu { display: block; }
+
+  /* A long press opens this menu, and not the selection or the preview of the phone. */
+  .context-menu { -webkit-touch-callout: none; }
+  @media (pointer: coarse) {
+    .context-menu { user-select: none; }
+  }
+
+  .context-menu-popup {
+    outline: none;
+    position-area: none;
+    /* rtl: the controller has already chosen the side of the pointer. */
+    left: var(--context-menu-x, 0);
+    top: var(--context-menu-y, 0);
+    scrollbar-gutter: auto;
+
+    &.context-menu-sub {
+      inset: unset;
+      position-area: var(--um-side-end) span-bottom;
+    }
+  }
+
+  .context-menu-item {
+    &:focus, &:focus-visible {
+      outline: none;
+      background-color: var(--um-default-200);
+    }
+    &[aria-expanded="true"] { background-color: var(--um-default-100); }
+    &[data-danger="true"] { color: var(--um-danger); }
+    &[data-danger="true"]:focus { background-color: color-mix(in oklch, var(--um-danger) 15%, transparent); }
+
+    @media (forced-colors: active) {
+      &:focus { outline: 2px solid Highlight; outline-offset: -2px; }
+    }
+  }
+
+  .context-menu-icon, .context-menu-check { flex: none; inline-size: 1.25rem; text-align: center; }
+  .context-menu-item[aria-checked="true"] .context-menu-check::before { content: "✓"; }
+  .context-menu-label { flex: 1 1 auto; min-inline-size: 0; }
+  .context-menu-shortcut {
+    flex: none;
+    margin-inline-start: 1rem;
+    font: inherit;
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-default-500);
+    unicode-bidi: plaintext;
+  }
+  .context-menu-arrow {
+    flex: none;
+    inline-size: 0.4rem;
+    block-size: 0.4rem;
+    margin-inline-start: 1rem;
+    border-block-start: 1.5px solid currentColor;
+    border-inline-end: 1.5px solid currentColor;
+    rotate: calc(var(--um-inline-sign) * 45deg);
+  }
+}

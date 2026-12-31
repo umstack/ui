@@ -75,6 +75,10 @@ import { OrgChart } from '@umstack/solid/org-chart'
 import { FlowDiagram } from '@umstack/solid/flow-diagram'
 import { ComparisonTable } from '@umstack/solid/comparison-table'
 import { PivotTable } from '@umstack/solid/pivot-table'
+import { ContextMenu } from '@umstack/solid/context-menu'
+import { HoverCard } from '@umstack/solid/hover-card'
+import { RangeSlider } from '@umstack/solid/range-slider'
+import { Splitter } from '@umstack/solid/splitter'
 import { RichSelect } from '@umstack/solid/rich-select'
 import { VirtualTable } from '@umstack/solid/virtual-table'
 import { CommentThread } from '@umstack/solid/comment-thread'
@@ -260,6 +264,7 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
+import { areaControlsData } from './area-controls-data'
 import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
 import { overlayDemoData } from './overlays-example-data'
 
@@ -2341,6 +2346,10 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'comparison-table'}><ComparisonTable label={comparisonTableData[getContentLocale()].label} labels={comparisonTableData[getContentLocale()].labels} columns={comparisonTableData[getContentLocale()].columns} rows={comparisonTableData[getContentLocale()].rows} collapsibleGroups /></Match>
       <Match when={props.kind === 'pivot-table'}><PivotTable label={pivotTableData[getContentLocale()].label} labels={pivotTableData[getContentLocale()].labels} data={pivotTableData[getContentLocale()].data} rows={pivotTableData[getContentLocale()].rows} columns={pivotTableData[getContentLocale()].columns} valueField={pivotTableData[getContentLocale()].valueField} locale={pivotTableData[getContentLocale()].locale} /></Match>
       <Match when={props.kind === 'virtual-table'}><VirtualTable {...virtualTableData(getContentLocale())} selectionMode="multiple" maxHeight={320} /></Match>
+      <Match when={props.kind === 'context-menu'}><ContextMenu label={areaControlsData[getContentLocale()].menu.label} items={areaControlsData[getContentLocale()].menu.items}><p>{areaControlsData[getContentLocale()].menu.hint}</p><button type="button">{areaControlsData[getContentLocale()].menu.files[0]}</button></ContextMenu></Match>
+      <Match when={props.kind === 'hover-card'}><p>{areaControlsData[getContentLocale()].card.before} <HoverCard label={areaControlsData[getContentLocale()].card.label} content={<span>{areaControlsData[getContentLocale()].card.role}. {areaControlsData[getContentLocale()].card.place}.</span>}><a href="#hover-card">{areaControlsData[getContentLocale()].card.name}</a></HoverCard></p></Match>
+      <Match when={props.kind === 'range-slider'}><RangeSlider {...areaControlsData[getContentLocale()].range} max={5000} step={100} defaultValue={[1000, 3000]} showValue /></Match>
+      <Match when={props.kind === 'splitter'}><Splitter label={areaControlsData[getContentLocale()].splitter.label} defaultSize={35} collapsible start={<strong>{areaControlsData[getContentLocale()].splitter.courses.join(', ')}</strong>} end={<p>{areaControlsData[getContentLocale()].splitter.text}</p>} /></Match>
       <Match when={props.kind === 'rich-select'}><RichSelect label={richSelectData[getContentLocale()].label} description={richSelectData[getContentLocale()].description} placeholder={richSelectData[getContentLocale()].placeholder} options={richSelectData[getContentLocale()].options} searchable clearable /></Match>
       <Match when={props.kind === 'comment-thread'}><CommentExample /></Match>
       <Match when={props.kind === 'activity-feed'}><ActivityFeed label={activityFeedData[getContentLocale()].label} labels={activityFeedData[getContentLocale()].labels} items={activityFeedData[getContentLocale()].items} filterable typeLabels={activityFeedData[getContentLocale()].typeLabels} /></Match>

@@ -138,6 +138,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         next: {
           choices: [
             choice('dropdown', 'The list opens from a button.', 'Список відкривається з кнопки.'),
+            choice('context-menu', 'People expect a right click, for example on files. It repeats actions that are also visible.', 'Люди очікують праву кнопку миші, наприклад на файлах. Меню повторює видимі дії.'),
             choice('menu', 'The list is always visible or stands inside your own panel.', 'Список видно завжди або він стоїть у вашій власній панелі.'),
             choice('swipe-actions', 'People use a list on a phone and expect to swipe a row.', 'Списком користуються на телефоні, де рядок звично змахують.'),
           ],
@@ -522,6 +523,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         next: {
           choices: [
             choice('slider', 'A rough value is enough.', 'Досить приблизного значення.'),
+            choice('range-slider', 'People set a lower and an upper value, such as a price from and to.', 'Задають найменше й найбільше значення, наприклад ціну від і до.'),
             choice('number-input', 'The value must be exact.', 'Значення має бути точним.'),
           ],
         },
@@ -944,6 +946,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('tooltip', 'The text is short, and people can work without it.', 'Текст короткий, і без нього можна обійтися.'),
             choice('popover', 'The text is important or has a link.', 'Текст важливий або містить посилання.'),
+            choice('hover-card', 'It is a link to a person or a page, and a short preview saves a visit.', 'Це посилання на людину чи сторінку, і короткий огляд заощадить перехід.'),
           ],
         },
       },
@@ -1126,6 +1129,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('card', 'The group should look like one object.', 'Група має виглядати як один об’єкт.'),
             choice('split-tabs', 'Two parts are used together, but a phone has room for only one.', 'Двома частинами користуються разом, але на телефоні вміщається лише одна.'),
+            choice('splitter', 'People decide themselves how wide each of two parts is.', 'Людина сама вирішує, яка ширина у двох частин.'),
           ],
         },
       },

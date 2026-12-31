@@ -188,6 +188,16 @@ const fieldScenarios: FieldScenario[] = [
     disabledMarkup: '<um-slider name="volume" value="40" disabled></um-slider>',
   },
   {
+    tag: 'um-range-slider',
+    markup: '<um-range-slider start-name="from" end-name="to" label="Ціна" default-value="[20,80]"></um-range-slider>',
+    expectedInitial: { from: '20', to: '80' },
+    edit(form) {
+      setNativeValue(form.querySelector<HTMLInputElement>('input[type="range"]')!, '35')
+    },
+    expectedAfterEdit: { from: '35', to: '80' },
+    disabledMarkup: '<um-range-slider start-name="from" end-name="to" disabled></um-range-slider>',
+  },
+  {
     tag: 'um-number-input',
     markup: '<um-number-input name="credits" label="Кредити" min="1" max="30" value="6"></um-number-input>',
     expectedInitial: { credits: '6' },
@@ -875,9 +885,10 @@ function resetForm(form: HTMLFormElement) {
 }
 
 describe('plain HTML <form> participation for um-* fields', () => {
-  const namedTags = discoverRegisteredTags().filter(tag => observes(tag, 'name'))
+  // A range sends two values, so it has two names.
+  const namedTags = discoverRegisteredTags().filter(tag => observes(tag, 'name') || observes(tag, 'start-name'))
 
-  it('covers every registered um-* element that has a `name` attribute', () => {
+  it('covers every registered um-* element that has a `name` or `start-name` attribute', () => {
     const covered = [...fieldScenarios.map(item => item.tag), ...Object.keys(NOT_FORM_FIELDS)]
     expect(covered.sort()).toEqual(namedTags)
   })

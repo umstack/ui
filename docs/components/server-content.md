@@ -1,11 +1,11 @@
 # Content that core builds
 
-Core builds the whole content of 20 components, and each adapter renders only the outer element:
+Core builds the whole content of 21 components, and each adapter renders only the outer element:
 
 - [code and text](code-and-text.md): JsonViewer, LogViewer, CodeBlock, MarkdownViewer, FormulaViewer, ExpandableText;
 - diagrams and tables: OrgChart, FlowDiagram, ComparisonTable, PivotTable, VirtualTable, CommentThread, ActivityFeed, SeatMap;
 - schedules: EventCalendar, Timetable, AgendaList, GanttChart, ResourcePlanner;
-- fields: RichSelect.
+- fields: RichSelect, RangeSlider.
 
 Core describes the content as plain data. Every adapter makes elements and text from it, never HTML from a string. So text in your data stays text, and the components work with `require-trusted-types-for 'script'`; see [strict CSP](../strict-csp.md).
 

@@ -878,6 +878,15 @@
       ]
     }
   },
+  "hover-card": {
+    "angular": {
+      "reason": "The attribute names the part that the content belongs to. Angular has no other way to do it, and the attribute has no effect.",
+      "lines": [
+        "- <span>",
+        "+ <span content=\"\">"
+      ]
+    }
+  },
   "image-cropper": {
     "angular": {
       "reason": "Only in jsdom: Angular writes value before max, and jsdom does not lower the value when max changes. Browsers do.",
@@ -1310,6 +1319,17 @@
         "+ </div>",
         "+ <div>",
         "+ </div>"
+      ]
+    }
+  },
+  "splitter": {
+    "angular": {
+      "reason": "The attribute names the part that the content belongs to. Angular has no other way to do it, and the attribute has no effect.",
+      "lines": [
+        "- <ul>",
+        "+ <ul start=\"\">",
+        "- <p>",
+        "+ <p end=\"\">"
       ]
     }
   },

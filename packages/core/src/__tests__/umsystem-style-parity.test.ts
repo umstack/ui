@@ -78,7 +78,9 @@ describe('UMSystem style parity: self-contained custom properties', () => {
     const missing: string[] = []
     for (const filename of componentFiles) {
       const source = readCss(filename)
-      const local = new Set([...source.matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1]))
+      // A stylesheet that imports another one builds on its element.
+      const imported = [...source.matchAll(/@import '\.\/([\w-]+\.css)'/g)].map(match => readCss(match[1]!)).join('\n')
+      const local = new Set([...`${imported}\n${source}`.matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1]))
       for (const reference of source.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)) {
         if (!shared.has(reference[1]) && !local.has(reference[1])) missing.push(`${filename}: ${reference[1]}`)
       }

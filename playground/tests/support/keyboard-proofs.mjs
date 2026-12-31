@@ -323,6 +323,48 @@ export const keyboardProofs = {
     await keys.sets('Alt + ArrowUp', chosenList, order, [locked, second, third].join())
   },
 
+  async splitter(keys) {
+    const [columns, closable, rows] = keys.all('.splitter-handle')
+    const size = handle => () => Number(handle.getAttribute('aria-valuenow'))
+    await keys.sets('ArrowRight', columns, size(columns), 40)
+    await keys.sets('ArrowLeft', columns, size(columns), 35)
+    await keys.sets('End', columns, size(columns), 70)
+    await keys.sets('Home', columns, size(columns), 20)
+    await keys.sets('Enter', closable, size(closable), 0)
+    await keys.sets('ArrowUp', rows, size(rows), 45)
+    await keys.sets('ArrowDown', rows, size(rows), 50)
+  },
+
+  async 'hover-card'(keys) {
+    const link = keys.one('[open-delay="0"] a')
+    const panel = keys.one('[open-delay="0"] .hover-card-panel')
+    keys.one('[open-delay="0"] .hover-card').dispatchEvent(new window.Event('pointerenter'))
+    await new Promise(resolve => setTimeout(resolve, 5))
+    await keys.sets('Escape', link, () => isOpen(panel), false)
+  },
+
+  async 'context-menu'(keys) {
+    const area = keys.one('um-context-menu')
+    const file = keys.one('[data-file]', area)
+    const menu = keys.one('.context-menu-popup', area)
+    const item = name => keys.one(`[data-key="${name}"]`, menu)
+    await keys.sets('area:ContextMenu', file, () => isOpen(menu), true)
+    await keys.sets('menu:Escape', item('open'), () => !isOpen(menu) && document.activeElement === file, true)
+    await keys.sets('area:Shift + F10', file, () => isOpen(menu), true)
+    await keys.moves('menu:ArrowDown', item('open'), item('copy'))
+    await keys.moves('menu:ArrowUp', item('copy'), item('open'))
+    await keys.moves('menu:End', item('open'), item('delete'))
+    await keys.moves('menu:Home', item('delete'), item('open'))
+    await keys.moves('menu:A–Z', item('open'), item('move'), item('move').querySelector('.context-menu-label').textContent[0])
+    const isExpanded = () => item('move').getAttribute('aria-expanded')
+    await keys.sets('menu:ArrowRight', item('move'), isExpanded, 'true')
+    await keys.sets('menu:ArrowLeft', item('archive'), isExpanded, 'false')
+    await keys.sets('menu:Space', item('move'), isExpanded, 'true')
+    await keys.sets('menu:Enter', item('archive'), () => isOpen(menu), false)
+    await keys.sets('area:Shift + F10', file, () => isOpen(menu), true)
+    await keys.sets('menu:Tab', item('open'), () => isOpen(menu), false)
+  },
+
   async 'rich-select'(keys) {
     // The second example has no search field, so the list itself has the focus.
     const field = keys.one('[data-slot="several"]')

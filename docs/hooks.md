@@ -1390,7 +1390,7 @@ const stop = observeVisualViewport(vp => {
 
 ### Long press (`useLongPress` / `injectLongPress`)
 
-Wraps `observeLongPress` to detect sustained presses (`delay` defaults to `500` ms) from mouse, touch, pen, or keyboard (holding `Space` or `Enter`). Cancels automatically when pointer travel exceeds `threshold` (defaults to `10` px), on early release, blur, or `Escape`, and suppresses the trailing `click` and touch `contextmenu` once fired. A short press still clicks, also with `Enter` and `Space`. Text fields inside the element keep their own keys and touches.
+Wraps `observeLongPress` to detect sustained presses (`delay` defaults to `500` ms) from mouse, touch, pen, or keyboard (holding `Space` or `Enter`). Cancels automatically when pointer travel exceeds `threshold` (defaults to `10` px), on early release, blur, or `Escape`, and suppresses the trailing `click` and touch `contextmenu` once fired. A short press still clicks, also with `Enter` and `Space`. Text fields inside the element keep their own keys and touches. `touchOnly` ignores a held mouse button.
 
 A long press is hard to discover, so offer the same action in a visible place too, for example in a menu. On iOS, add `-webkit-touch-callout: none; user-select: none` to the element to stop the system callout and text selection.
 

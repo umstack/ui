@@ -1,0 +1,100 @@
+@import './slider.css';
+
+@layer components {
+  um-range-slider { display: block; }
+
+  .range-slider-group {
+    display: flex;
+    align-items: center;
+    /* Half a handle on each side, so that the track is exactly as long as the way of a handle. */
+    padding-inline: calc(var(--slider-thumb-size) / 2);
+    min-block-size: var(--slider-thumb-size);
+  }
+
+  .range-slider-track {
+    position: relative;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    block-size: var(--slider-thumb-size);
+    cursor: pointer;
+    user-select: none;
+    touch-action: pan-y pinch-zoom;
+
+    /* The line, and a press area as long as the handles need. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: calc((100% - var(--slider-track-height)) / 2);
+      inset-inline: calc(var(--slider-thumb-size) / -2);
+      border-radius: 9999px;
+      background: var(--um-default-200);
+    }
+  }
+
+  .range-slider-fill {
+    position: absolute;
+    inset-block: calc((100% - var(--slider-track-height)) / 2);
+    inset-inline-start: var(--range-start, 0%);
+    inset-inline-end: calc(100% - var(--range-end, 100%));
+    background: var(--slider-color);
+  }
+
+  .range-slider-input {
+    appearance: none;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--slider-thumb-size) / -2);
+    inline-size: calc(100% + var(--slider-thumb-size));
+    block-size: 100%;
+    margin: 0;
+    background: none;
+    outline: none;
+    /* The track handles the pointer, because one input covers the other. */
+    pointer-events: none;
+
+    &::-webkit-slider-runnable-track { background: none; }
+    &::-moz-range-track { background: none; }
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      box-sizing: border-box;
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      border: 2px solid var(--um-background);
+      border-radius: 9999px;
+      background: var(--slider-color);
+      box-shadow: var(--um-shadow-small);
+    }
+    &::-moz-range-thumb {
+      box-sizing: border-box;
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      border: 2px solid var(--um-background);
+      border-radius: 9999px;
+      background: var(--slider-color);
+      box-shadow: var(--um-shadow-small);
+    }
+
+    /* The handle in use lies on top when both are at one place. */
+    &:focus { z-index: 1; }
+    &:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+    &:focus-visible::-moz-range-thumb { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+  }
+
+  .range-slider-description {
+    margin: 0;
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-default-500);
+  }
+
+  @media (pointer: coarse) {
+    .range-slider-track { block-size: 2.75rem; }
+  }
+
+  @media (forced-colors: active) {
+    .range-slider-track::before { background: CanvasText; }
+    .range-slider-fill { background: Highlight; }
+    .range-slider-input::-webkit-slider-thumb { background: ButtonText; forced-color-adjust: none; }
+    .range-slider-input::-moz-range-thumb { background: ButtonText; forced-color-adjust: none; }
+  }
+}

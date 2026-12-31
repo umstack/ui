@@ -509,6 +509,22 @@
       "types": "./dist/elements/um-pivot-table.d.ts",
       "import": "./dist/elements/um-pivot-table.js"
     },
+    "./splitter": {
+      "types": "./dist/elements/um-splitter.d.ts",
+      "import": "./dist/elements/um-splitter.js"
+    },
+    "./hover-card": {
+      "types": "./dist/elements/um-hover-card.d.ts",
+      "import": "./dist/elements/um-hover-card.js"
+    },
+    "./context-menu": {
+      "types": "./dist/elements/um-context-menu.d.ts",
+      "import": "./dist/elements/um-context-menu.js"
+    },
+    "./range-slider": {
+      "types": "./dist/elements/um-range-slider.d.ts",
+      "import": "./dist/elements/um-range-slider.js"
+    },
     "./rich-select": {
       "types": "./dist/elements/um-rich-select.d.ts",
       "import": "./dist/elements/um-rich-select.js"

@@ -23,6 +23,8 @@ export interface LongPressOptions {
   disabled?: boolean
   /** Enable keyboard hold activation (Space / Enter by default). Defaults to `true`. */
   keyboard?: boolean
+  /** Ignores a held mouse button, which has a right click for the same purpose. */
+  touchOnly?: boolean
   /** Keys that activate long press when held for `delay` ms. Defaults to `['Enter', ' ']`. */
   keys?: readonly string[]
   onStart?: (detail: LongPressEvent) => void
@@ -145,6 +147,7 @@ export function observeLongPress(
   element.addEventListener('pointerdown', event => {
     const opts = readOptions()
     if (opts.disabled || !event.isPrimary || event.button !== 0 || event.defaultPrevented || session || isEditable(event)) return
+    if (opts.touchOnly && event.pointerType === 'mouse') return
 
     const { pointerId, clientX: startX, clientY: startY } = event
     const ended = start({ source: 'pointer', event }, event.pointerType !== 'mouse', opts)

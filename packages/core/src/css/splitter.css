@@ -1,0 +1,84 @@
+@layer components {
+  um-splitter { display: block; }
+
+  .splitter {
+    --splitter-handle-size: 0.75rem;
+    --splitter-first: calc((100% - var(--splitter-handle-size)) * var(--splitter-size, 50) / 100);
+    display: grid;
+    grid-template-columns: var(--splitter-first) var(--splitter-handle-size) minmax(0, 1fr);
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+
+    &[data-orientation="vertical"] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: var(--splitter-first) var(--splitter-handle-size) minmax(0, 1fr);
+      /* Percent of a height needs a height. */
+      block-size: 24rem;
+    }
+  }
+
+  .splitter-panel {
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: auto;
+    overflow-wrap: anywhere;
+
+    .splitter[data-dragging="true"] > & { pointer-events: none; }
+    .splitter[data-collapsed="true"] > &.splitter-start { visibility: hidden; }
+  }
+
+  .splitter-handle {
+    position: relative;
+    display: grid;
+    place-items: center;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+
+    /* The line. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline: calc(50% - 0.5px);
+      background: var(--um-divider);
+      transition: background-color var(--um-motion-instant);
+    }
+    /* The grip. */
+    &::after {
+      content: "";
+      position: relative;
+      inline-size: 0.25rem;
+      block-size: 1.75rem;
+      border-radius: 9999px;
+      background: var(--um-default-400);
+      transition: background-color var(--um-motion-instant);
+    }
+
+    .splitter[data-orientation="vertical"] > & {
+      cursor: row-resize;
+      &::before { inset-inline: 0; inset-block: calc(50% - 0.5px); }
+      &::after { inline-size: 1.75rem; block-size: 0.25rem; }
+    }
+
+    &:hover::before, &:hover::after,
+    .splitter[data-dragging="true"] > &::before, .splitter[data-dragging="true"] > &::after { background: var(--um-primary); }
+    &:focus-visible::after { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+
+    .splitter[data-disabled="true"] > & {
+      cursor: default;
+      &::before { background: var(--um-divider); }
+      &::after { visibility: hidden; }
+    }
+  }
+
+  @media (pointer: coarse) {
+    .splitter { --splitter-handle-size: 1.5rem; }
+  }
+
+  @media (forced-colors: active) {
+    .splitter-handle::before, .splitter-handle::after { background: ButtonText; }
+  }
+}
