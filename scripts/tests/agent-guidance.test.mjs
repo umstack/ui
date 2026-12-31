@@ -380,7 +380,7 @@ test('hook: block-unsafe-git.mjs blocks blanket staging/commits, avoids false po
     { label: 'git commit -sam', cmd: 'git commit -sam "chore: update"', status: 2 },
     { label: 'git commit -m then -a', cmd: 'git commit -m "chore: update" -a', status: 2 },
     { label: 'command substitution with git add .', cmd: 'echo $(git add .)', status: 2 },
-    ...['2>&1', '>&2', '2>&-', '&>f', '&>> f', '>f', '> f', '>|f', '2>f', '<f', '<<<x', '> >(tee f)'].flatMap(redirect => [
+    ...['2>&1', '>&2', '2>&-', '&>f', '&>> f', '>f', '> f', '>|f', '2>f', '<f', '<<<x', '> >(tee f)', '{fd}>f'].flatMap(redirect => [
       { label: `git add ${redirect} .`, cmd: `git add ${redirect} .`, status: 2 },
       { label: `git ${redirect} add -A`, cmd: `git ${redirect} add -A`, status: 2 },
       { label: `${redirect} git add -A`, cmd: `${redirect} git add -A`, status: 2 },
@@ -400,6 +400,11 @@ test('hook: block-unsafe-git.mjs blocks blanket staging/commits, avoids false po
     { label: 'zsh -lc after a wrapper', cmd: 'env CI=1 zsh -lc "cd x && git commit -am y"', status: 2 },
     { label: 'loop body', cmd: 'for f in a; do git add .; done', status: 2 },
     { label: 'condition', cmd: 'if ! git add .; then exit 1; fi', status: 2 },
+    { label: 'heredoc fed to a shell', cmd: "bash <<'EOF'\ngit add .\nEOF", status: 2 },
+    { label: 'heredoc piped to a shell', cmd: "cat <<'EOF' | sh\ngit add -u\nEOF", status: 2 },
+    { label: 'substitution in an unquoted heredoc', cmd: 'cat <<EOF\n$(git add .)\nEOF', status: 2 },
+    { label: 'command after a heredoc', cmd: "cat > d.md <<'EOF'\ntext\nEOF\ngit add .", status: 2 },
+    { label: 'command on the line of a heredoc', cmd: "cat > d.md <<'EOF' && git add .\ntext\nEOF", status: 2 },
     // Allowed (no false positives)
     { label: 'git add ./file', cmd: 'git add ./AGENTS.md', status: 0 },
     { label: 'git add ./nested/file.ts', cmd: 'git add ./packages/core/src/index.ts', status: 0 },
@@ -419,6 +424,8 @@ test('hook: block-unsafe-git.mjs blocks blanket staging/commits, avoids false po
     { label: 'git add glob in a folder', cmd: 'git add packages/core/*', status: 0 },
     { label: 'git commit with paths', cmd: 'git commit --only -m . -- README.md', status: 0 },
     { label: 'bash -c without staging', cmd: "bash -c 'git status' 'git add .'", status: 0 },
+    { label: 'document text in a heredoc', cmd: "cat > d.md <<'EOF'\ngit add -u\nif git commit -a runs\nEOF", status: 0 },
+    { label: 'message text in a heredoc', cmd: "git commit -F - -- a.ts <<'EOF'\nfix: x\n\ngit add . is refused\nEOF", status: 0 },
     { label: 'quoted operator', cmd: "git commit -m '2>&1 > .' -- README.md", status: 0 },
     { label: 'redirect into a file named like a flag', cmd: 'git add a.ts > ./.', status: 0 },
     { label: 'single-quoted literal $(git add .)', cmd: "echo '$(git add .)'", status: 0 },

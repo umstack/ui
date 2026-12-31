@@ -23,6 +23,16 @@ const SHELL = /(?:^|\/)(?:ba|z|da|k)?sh$/
 // The current directory, a parent, the repository root or everything in it: `.`, `./.`, `..`, `:/`, `*`.
 const WHOLE_TREE = /^(?=.)(?::\/|:\(top\))?(?:[.*]\/*)*$/
 
+// A heredoc with a quoted delimiter: the line before `<<`, the delimiter, the rest of the line. Its body is plain text.
+const QUOTED_HEREDOC = /^([^\n]*?)<<-?[ \t]*(['"])(\w+)\2([^\n]*)\n(?:[\s\S]*?\n)??[ \t]*\3(?=\s|$)/gm
+const READS_COMMANDS = /(?:^|[\s/;|&(])(?:(?:ba|z|da|k)?sh|eval|source)(?=[\s;|&)]|$)/
+
+/** Drop the bodies of quoted heredocs (a document, a commit message), except those a shell on the same line reads. */
+function dropHeredocText(input) {
+  return input.replace(QUOTED_HEREDOC, (text, before, _quote, _delimiter, after) =>
+    READS_COMMANDS.test(`${before} ${after}`) ? text : before + after)
+}
+
 /**
  * Split a shell command into individual simple-command token arrays,
  * also extracting commands nested inside $(...), <(...) and `...` substitutions outside single quotes.
@@ -117,7 +127,7 @@ function parseShellCommands(input) {
       continue
     }
     if (ch === '<' || ch === '>' || (ch === '&' && next === '>')) {
-      if (/^\d+$/.test(current)) {
+      if (/^(?:\d+|\{\w+\})$/.test(current)) {
         current = ''
         hasToken = false
       }
@@ -308,7 +318,7 @@ function checkCommandLine(input) {
   return null
 }
 
-const reason = checkCommandLine(command)
+const reason = checkCommandLine(dropHeredocText(command))
 if (reason) {
   process.stderr.write(`${reason}\n`)
   process.exit(2)
