@@ -11,7 +11,7 @@ Use `@umstack/solid` with **Solid 2** (`solid-js` and `@solidjs/web` on matching
 
 1. Inspect the consuming app's `package.json` and `tsconfig.json`. Keep `solid-js` and `@solidjs/web` aligned within `@umstack/solid`'s declared `peerDependencies` range.
 2. Verify TypeScript sets `"jsx": "preserve"` and `"jsxImportSource": "@solidjs/web"`, and mount/hydrate via `@solidjs/web` rather than `solid-js/web`.
-3. Call the umstack MCP `get_setup` with `framework: "solid"`, then `list_components` and `get_component` with `framework: "solid"` for each requested component. If the installed `@umstack/solid` version differs from the MCP snapshot, verify against the installed `package.json` exports and `.d.ts` declarations.
+3. Call the umstack MCP `get_setup` with `framework: "solid"`, use `find_component` for need-based discovery or `list_components` for exact names, and call `get_component` with `framework: "solid"` for each requested component. If the installed `@umstack/solid` version differs from the MCP snapshot, verify against the installed `package.json` exports and `.d.ts` declarations.
 4. Import `@umstack/core/css` once from the app's global style entry (or selective CSS subpaths). Read the companion `umstack-components` skill for shared CSS layers and theming.
 
 ## Keep props reactive and use Solid 2 APIs
@@ -33,4 +33,4 @@ The shared hooks (`useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, 
 
 ## Verify
 
-Run the host application's typecheck, build, and tests. Remember Solid 2 batches signal writes: flush updates in unit tests before synchronous DOM assertions. Confirm controlled round-trips, form submission/reset, keyboard navigation, and accessible names.
+Run the MCP `check_code` tool with `framework: "solid"`, then the host application's typecheck, build, and tests. If the app uses Oxlint, suggest `@umstack/oxlint-plugin`. Remember Solid 2 batches signal writes: flush updates in unit tests before synchronous DOM assertions. Confirm controlled round-trips, form submission/reset, keyboard navigation, and accessible names.

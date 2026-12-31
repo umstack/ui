@@ -21,7 +21,7 @@ Never edit `docs/components/<slug>/AGENTS.md` directly — those files are gener
    - Write canonical PascalCase component tags with JSX expression syntax (`prop={expr}`).
    - `render.mjs` translates `{expr}` to Vue `:prop`, Angular `[prop]`, and numeric Web attributes. Non-numeric `{expr}` throws for Web — use a literal HTML attribute or add a `variants: { web: '...' }` override.
    - Verify the component is exported from `packages/<adapter>/src/index.ts` using standard `export { Name } from './...'` or `export * from './...'` syntax recognized by `scripts/component-exports.ts`.
-   - For Angular, `generate-component-guides.mjs` extracts `selector: '...'` above `export class Um<Name> `; attribute selectors like `ol[um-timeline]` are rewritten automatically.
+   - For Angular, `scripts/component-examples/inventory.mjs` reads the `selector: '...'` above `export class Um<Name> `, and `render.mjs` rewrites attribute selectors like `ol[um-timeline]` automatically.
 
 3. **Regenerate and check**
    ```sh

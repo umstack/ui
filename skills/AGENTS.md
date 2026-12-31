@@ -5,7 +5,7 @@ Read [repository instructions](../AGENTS.md) first. This directory holds **distr
 ## Consumer skills vs contributor skills
 
 - **`skills/` (this folder):** For *external consumers* installing `@umstack/*` in their own apps (`umstack-components`, `umstack-react`, `umstack-vue`, `umstack-svelte`, `umstack-angular`, `umstack-remix`, `umstack-solid`). Bundled into `@umstack/mcp/dist/skills/`.
-- **`.claude/skills/`:** For *maintainers developing this repository* (adding components, bug fixes, guide regeneration, parity reviews, release checks). Never put repo-maintainer workflows in `skills/`.
+- **`.claude/skills/`:** For *maintainers developing this repository* (adding components, bug fixes, guide regeneration, release checks). Never put repo-maintainer workflows in `skills/`.
 
 ## Authoring rules and traps
 
