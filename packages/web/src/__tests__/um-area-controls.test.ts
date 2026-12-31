@@ -1,4 +1,4 @@
-import type { ContextMenuAction, ContextMenuOptions, HoverCardOptions, RangeSliderOptions, SplitterOptions } from '@umstack/core'
+import type { ContextMenuAction, ContextMenuOptions, HoverCardOptions, MenubarOptions, RangeSliderOptions, SplitterOptions } from '@umstack/core'
 import { expect, it } from 'vitest'
 import { areaControlsContract } from '../../../core/test-support/area-controls-contract.js'
 import '../register.js'
@@ -47,6 +47,10 @@ areaControlsContract('Web', {
   }),
   ContextMenu: makeMount<ContextMenuOptions>('um-context-menu', '<button type="button" data-row="7">Report</button><input aria-label="Note">', {
     'um-action': (current, action: ContextMenuAction) => current.onAction?.(action),
+    'um-open-change': (current, { open }: { open: boolean }) => current.onOpenChange?.(open),
+  }),
+  Menubar: makeMount<MenubarOptions>('um-menubar', '', {
+    'um-action': (current, { key }: { key: string }) => current.onAction?.(key),
     'um-open-change': (current, { open }: { open: boolean }) => current.onOpenChange?.(open),
   }),
   RangeSlider: makeMount<RangeSliderOptions>('um-range-slider', '', {

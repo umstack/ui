@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server'
 import { areaControlsContract, areaServerContract, type SlottedName } from '../../core/test-support/area-controls-contract.js'
 import { ContextMenu } from '../src/context-menu.js'
 import { HoverCard } from '../src/hover-card.js'
+import { Menubar } from '../src/menubar.js'
 import { RangeSlider } from '../src/range-slider.js'
 import { Splitter } from '../src/splitter.js'
 
@@ -35,6 +36,7 @@ areaControlsContract('React', {
   HoverCard: makeMount(props => <HoverCard {...props} content={<button type="button">Write</button>}><a href="#olena">Olena</a></HoverCard>),
   ContextMenu: makeMount(props => <ContextMenu {...props}><button type="button" data-row="7">Report</button><input aria-label="Note" /></ContextMenu>),
   RangeSlider: makeMount(props => <RangeSlider {...props} />),
+  Menubar: makeMount(props => <Menubar {...props} />),
 })
 
 const slotted = (name: SlottedName, props: any) => {

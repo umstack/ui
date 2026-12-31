@@ -1,6 +1,6 @@
-import type { ContextMenuItem } from '@umstack/core'
+import type { ContextMenuItem, MenubarItem } from '@umstack/core'
 
-/** Sample content of the range slider, splitter, hover card, and context menu. */
+/** Sample content of the range slider, splitter, hover card, context menu, and menubar. */
 export const areaControlsData = {
   en: {
     range: { label: 'Tuition fee per year', description: 'The list below shows matching courses.' },
@@ -20,6 +20,19 @@ export const areaControlsData = {
         { key: 'delete', label: 'Delete', icon: '🗑️', danger: true, separator: true },
       ] as ContextMenuItem[],
     },
+    menubar: {
+      label: 'Document',
+      items: [
+        { key: 'file', label: 'File', items: [
+          { key: 'new', label: 'New', shortcut: 'Ctrl+N' },
+          { key: 'export', label: 'Export', items: [{ key: 'pdf', label: 'PDF' }, { key: 'docx', label: 'Word' }] },
+          { key: 'print', label: 'Print', shortcut: 'Ctrl+P', separator: true },
+        ] },
+        { key: 'edit', label: 'Edit', items: [{ key: 'undo', label: 'Undo', shortcut: 'Ctrl+Z' }, { key: 'copy', label: 'Copy', shortcut: 'Ctrl+C' }] },
+        { key: 'view', label: 'View', items: [{ key: 'outline', label: 'Show the outline', checked: true }, { key: 'words', label: 'Word count', checked: false }] },
+        { key: 'tools', label: 'Tools', disabled: true, items: [{ key: 'spelling', label: 'Spelling' }] },
+      ] as MenubarItem[],
+    },
   },
   uk: {
     range: { label: 'Вартість навчання за рік', description: 'Нижче показано відповідні курси.' },
@@ -38,6 +51,19 @@ export const areaControlsData = {
         { key: 'rename', label: 'Перейменувати', disabled: true },
         { key: 'delete', label: 'Видалити', icon: '🗑️', danger: true, separator: true },
       ] as ContextMenuItem[],
+    },
+    menubar: {
+      label: 'Документ',
+      items: [
+        { key: 'file', label: 'Файл', items: [
+          { key: 'new', label: 'Створити', shortcut: 'Ctrl+N' },
+          { key: 'export', label: 'Експортувати', items: [{ key: 'pdf', label: 'PDF' }, { key: 'docx', label: 'Word' }] },
+          { key: 'print', label: 'Друкувати', shortcut: 'Ctrl+P', separator: true },
+        ] },
+        { key: 'edit', label: 'Правка', items: [{ key: 'undo', label: 'Скасувати', shortcut: 'Ctrl+Z' }, { key: 'copy', label: 'Копіювати', shortcut: 'Ctrl+C' }] },
+        { key: 'view', label: 'Вигляд', items: [{ key: 'outline', label: 'Показувати зміст', checked: true }, { key: 'words', label: 'Кількість слів', checked: false }] },
+        { key: 'tools', label: 'Інструменти', disabled: true, items: [{ key: 'spelling', label: 'Правопис' }] },
+      ] as MenubarItem[],
     },
   },
 }

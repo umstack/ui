@@ -272,6 +272,15 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
     },
   },
   {
+    components: ['menubar'],
+    notes: 'For the commands of an editor or another tool. For links to the pages of a site use Navbar or MegaMenu, because a menu item is not a link. The items of a menu have the format of ContextMenu, and their keys are unique in the whole bar. Shortcuts are only shown; useHotkey makes them work. See the [menubar contract](../menubar.md).',
+    markup: `<Menubar label="Document" items={[{ key: 'file', label: 'File', items: [{ key: 'new', label: 'New' }, { key: 'print', label: 'Print' }] }, { key: 'view', label: 'View', items: [{ key: 'outline', label: 'Outline', checked: true }] }]} />`,
+    variants: {
+      web: `<Menubar label="Document"
+  items='[{"key":"file","label":"File","items":[{"key":"new","label":"New"},{"key":"print","label":"Print"}]},{"key":"view","label":"View","items":[{"key":"outline","label":"Outline","checked":true}]}]'></Menubar>`,
+    },
+  },
+  {
     components: ['dropdown', 'dropdown-item'],
     notes: 'Use a named trigger and keep each action in its own DropdownItem. Connect enabled items to application actions and use disabled for unavailable actions. React, Solid, and Vue reuse a Button or native button passed as the trigger. In Angular, mark it with the trigger attribute: <um-button trigger>Open</um-button>. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. closeOnSelect={false} keeps the menu open after a choice (:close-on-select="false" in Vue, [closeOnSelect]="false" in Angular).',
     markup: `<Dropdown trigger="Course actions">

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ContextMenuItem, ContextMenuOptions } from '../src/context-menu.js'
 import type { HoverCardOptions } from '../src/hover-card.js'
+import type { MenubarItem, MenubarOptions } from '../src/menubar.js'
 import type { RangeSliderOptions } from '../src/range-slider.js'
 import type { SplitterOptions } from '../src/splitter.js'
 import { mockPopover } from './popover.js'
@@ -24,6 +25,7 @@ export interface AreaMounts {
   /** The area is `<button type="button" data-row="7">Report</button><input />`. */
   ContextMenu: Mount<ContextMenuOptions>
   RangeSlider: Mount<RangeSliderOptions>
+  Menubar: Mount<MenubarOptions>
 }
 
 function pointer(type: string, target: Element, init: PointerEventInit = {}) {
@@ -36,7 +38,7 @@ function place(element: Element, left: number, top: number, width: number, heigh
   element.getBoundingClientRect = () => new DOMRect(left, top, width, height)
 }
 
-/** The same behavior of Splitter, HoverCard, ContextMenu, and RangeSlider in all seven adapters. */
+/** The same behavior of Splitter, HoverCard, ContextMenu, RangeSlider, and Menubar in all seven adapters. */
 export function areaControlsContract(adapter: string, mounts: AreaMounts, { controlledRange = true }: { controlledRange?: boolean } = {}) {
   let view: AreaTestView | undefined
   let restore: () => void
@@ -377,6 +379,127 @@ export function areaControlsContract(adapter: string, mounts: AreaMounts, { cont
       expect(item('x').textContent).toBe('<img src=x>')
       await view!.update({ items: [] })
       expect(isOpen()).toBe(false)
+    })
+  })
+
+  describe(`${adapter} Menubar`, () => {
+    const items: MenubarItem[] = [
+      { key: 'file', label: 'File', items: [{ key: 'new', label: 'New' }, { key: 'export', label: 'Export', items: [{ key: 'pdf', label: 'PDF' }] }] },
+      { key: 'locked', label: 'Tools', disabled: true, items: [{ key: 'spelling', label: 'Spelling' }] },
+      { key: 'view', label: 'View', items: [{ key: 'grid', label: 'Grid', checked: true }, { key: 'zoom', label: 'Zoom' }] },
+      { key: 'help', label: 'Help', items: [{ key: 'about', label: 'About' }] },
+    ]
+    const setup = async (props: Partial<MenubarOptions> = {}) => {
+      view = await mounts.Menubar({ items, label: 'Document', ...props })
+      await view.flush()
+    }
+    const bar = (name: string) => one(`.menubar-item[data-key="${name}"]`)
+    const item = (name: string) => one(`.context-menu-item[data-key="${name}"]`)
+    const opened = () => [...view!.container.querySelectorAll('.menubar-popup')].filter(menu => menu.matches(':popover-open')).map(menu => menu.getAttribute('aria-label'))
+    const stops = () => [...view!.container.querySelectorAll<HTMLElement>('.menubar-item')].filter(button => button.tabIndex === 0)
+    const click = async (target: Element, detail = 1) => {
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail }))
+      await view!.flush()
+    }
+
+    it('is one Tab stop, and the arrow keys skip a menu that cannot open', async () => {
+      await setup()
+      expect([one('[role="menubar"]').getAttribute('aria-label'), bar('locked').getAttribute('aria-disabled')]).toEqual(['Document', 'true'])
+      expect(stops()).toEqual([bar('file')])
+      bar('file').focus()
+      await key('ArrowRight')
+      expect(document.activeElement).toBe(bar('view'))
+      expect(stops()).toEqual([bar('view')])
+      await key('End')
+      await key('ArrowRight')
+      expect(document.activeElement).toBe(bar('file'))
+      await key('h')
+      expect(document.activeElement).toBe(bar('help'))
+      expect(opened()).toEqual([])
+      document.dir = 'rtl'
+      await key('ArrowRight')
+      expect(document.activeElement).toBe(bar('view'))
+    })
+
+    it('opens with the keyboard, and Left and Right go on to the next menu', async () => {
+      const onAction = vi.fn()
+      const onOpenChange = vi.fn()
+      await setup({ onAction, onOpenChange })
+      bar('file').focus()
+      await key('ArrowUp')
+      expect(document.activeElement).toBe(item('export'))
+      expect(bar('file').getAttribute('aria-expanded')).toBe('true')
+      expect(one(`#${bar('file').getAttribute('aria-controls')}`).getAttribute('role')).toBe('menu')
+      await key('ArrowRight')
+      expect(document.activeElement).toBe(item('pdf'))
+      await key('ArrowLeft')
+      expect(document.activeElement).toBe(item('export'))
+      await key('ArrowRight')
+      await key('ArrowRight')
+      expect(opened()).toEqual(['View'])
+      expect(document.activeElement).toBe(item('grid'))
+      await key('ArrowLeft')
+      expect(document.activeElement).toBe(item('new'))
+      await key('Escape')
+      expect([opened(), document.activeElement]).toEqual([[], bar('file')])
+      await key('Enter')
+      await key('Enter')
+      expect(onAction.mock.calls).toEqual([['new']])
+      expect(document.activeElement).toBe(bar('file'))
+      expect(onOpenChange.mock.calls).toEqual([[true], [false], [true], [false]])
+    })
+
+    it('opens with a press, follows the mouse to another menu, and closes with a press', async () => {
+      await setup()
+      pointer('pointermove', bar('view'))
+      expect(opened()).toEqual([])
+      await click(bar('file'))
+      expect([opened(), document.activeElement]).toEqual([['File'], bar('file')])
+      pointer('pointermove', bar('locked'))
+      pointer('pointermove', bar('view'), { pointerType: 'touch' })
+      expect(opened()).toEqual(['File'])
+      pointer('pointermove', bar('view'))
+      expect([opened(), document.activeElement]).toEqual([['View'], bar('view')])
+      await key('ArrowDown')
+      expect(document.activeElement).toBe(item('grid'))
+      await click(bar('view'))
+      expect(opened()).toEqual([])
+      await click(bar('locked'))
+      expect(opened()).toEqual([])
+      await click(bar('help'), 0)
+      expect(document.activeElement).toBe(item('about'))
+      pointer('pointerdown', document.body)
+      pointer('pointerup', document.body)
+      await view!.flush()
+      expect(opened()).toEqual([])
+    })
+
+    it('closes with Tab and Escape on the bar', async () => {
+      await setup()
+      for (const [name, isStopped] of [['Tab', false], ['Escape', true]] as const) {
+        await click(bar('view'))
+        expect((await key(name)).defaultPrevented).toBe(isStopped)
+        expect([opened(), document.activeElement]).toEqual([[], bar('view')])
+      }
+      await click(bar('view'))
+      await key('ArrowDown')
+      expect((await key('Tab')).defaultPrevented).toBe(false)
+      expect([opened(), document.activeElement]).toEqual([[], bar('view')])
+    })
+
+    it('keeps the open menu and the focus when its items change, and closes when the menu goes away', async () => {
+      const onOpenChange = vi.fn()
+      await setup({ onOpenChange })
+      bar('view').focus()
+      await key('ArrowDown')
+      const grid = item('grid')
+      await view!.update({ items: items.map(menu => menu.key === 'view' ? { ...menu, items: [{ key: 'grid', label: '<b>Grid</b>', checked: false }] } : menu) })
+      expect(item('grid')).toBe(grid)
+      expect([grid.textContent, grid.getAttribute('aria-checked'), document.activeElement]).toEqual(['<b>Grid</b>', 'false', grid])
+      await view!.update({ items: items.slice(0, 1) })
+      expect(opened()).toEqual([])
+      expect(document.activeElement).toBe(bar('file'))
+      expect(onOpenChange.mock.calls).toEqual([[true], [false]])
     })
   })
 

@@ -952,6 +952,7 @@ export const ukMessages: SlavicLocalizedMessages = {
   'virtualTable.sortedAscending': 'Відсортовано за зростанням: {column}',
   'virtualTable.sortedDescending': 'Відсортовано за спаданням: {column}',
   'contextMenu.menu': 'Дії',
+  'menubar.bar': 'Меню',
   'hoverCard.card': 'Попередній перегляд',
   'rangeSlider.field': 'Діапазон',
   'rangeSlider.start': 'Від',

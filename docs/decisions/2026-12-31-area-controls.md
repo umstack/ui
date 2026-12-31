@@ -16,7 +16,7 @@ The owner asked to continue with the components that the [comparison](../compari
 - **A press on the border of Splitter changes the size without a drag** (WCAG 2.5.7).
 - **`useLongPress` got `touchOnly`**, which ContextMenu needs, because a held mouse button must not open a menu.
 
-A menubar is still missing.
+[Menubar](2026-12-31-menubar.md) followed on the same day.
 
 ## Verification
 

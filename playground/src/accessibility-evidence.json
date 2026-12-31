@@ -1388,6 +1388,36 @@
       "drag": null,
       "reflowException": false
     },
+    "menubar": {
+      "keyboard": [
+        "bar:ArrowLeft",
+        "bar:ArrowRight",
+        "bar:Home",
+        "bar:End",
+        "bar:A–Z",
+        "bar:ArrowDown",
+        "bar:Enter",
+        "bar:Space",
+        "bar:ArrowUp",
+        "menu:ArrowDown",
+        "menu:ArrowUp",
+        "menu:Home",
+        "menu:End",
+        "menu:A–Z",
+        "menu:ArrowRight",
+        "menu:ArrowLeft",
+        "menu:Enter",
+        "menu:Space",
+        "menu:Escape",
+        "menu:Tab"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
     "dropdown": {
       "keyboard": [
         "button:ArrowDown",

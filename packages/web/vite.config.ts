@@ -91,6 +91,7 @@ export default defineConfig({
         'elements/um-splitter': resolve(import.meta.dirname, 'src/elements/um-splitter.ts'),
         'elements/um-hover-card': resolve(import.meta.dirname, 'src/elements/um-hover-card.ts'),
         'elements/um-context-menu': resolve(import.meta.dirname, 'src/elements/um-context-menu.ts'),
+        'elements/um-menubar': resolve(import.meta.dirname, 'src/elements/um-menubar.ts'),
         'elements/um-range-slider': resolve(import.meta.dirname, 'src/elements/um-range-slider.ts'),
         'elements/um-rich-select': resolve(import.meta.dirname, 'src/elements/um-rich-select.ts'),
         'elements/um-virtual-table': resolve(import.meta.dirname, 'src/elements/um-virtual-table.ts'),

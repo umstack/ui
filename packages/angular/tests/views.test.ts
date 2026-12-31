@@ -20,6 +20,7 @@ import { UmMarkdownViewer } from '../dist/markdown-viewer.js'
 import { UmOrgChart } from '../dist/org-chart.js'
 import { UmPivotTable } from '../dist/pivot-table.js'
 import { UmResourcePlanner } from '../dist/resource-planner.js'
+import { UmMenubar } from '../dist/menubar.js'
 import { UmRangeSlider } from '../dist/range-slider.js'
 import { UmRichSelect } from '../dist/rich-select.js'
 import { UmSeatMap } from '../dist/seat-map.js'
@@ -43,6 +44,7 @@ const components: Record<ViewComponentName, Type<unknown>> = {
   OrgChart: UmOrgChart,
   PivotTable: UmPivotTable,
   ResourcePlanner: UmResourcePlanner,
+  Menubar: UmMenubar,
   RangeSlider: UmRangeSlider,
   RichSelect: UmRichSelect,
   SeatMap: UmSeatMap,

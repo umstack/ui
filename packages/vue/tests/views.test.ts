@@ -18,6 +18,7 @@ import { MarkdownViewer } from '../src/markdown-viewer.js'
 import { OrgChart } from '../src/org-chart.js'
 import { PivotTable } from '../src/pivot-table.js'
 import { ResourcePlanner } from '../src/resource-planner.js'
+import { Menubar } from '../src/menubar.js'
 import { RangeSlider } from '../src/range-slider.js'
 import { RichSelect } from '../src/rich-select.js'
 import { SeatMap } from '../src/seat-map.js'
@@ -26,7 +27,7 @@ import { VirtualTable } from '../src/virtual-table.js'
 
 const components: Record<ViewComponentName, Component> = {
   ActivityFeed, AgendaList, CodeBlock, CommentThread, ComparisonTable, EventCalendar, ExpandableText, FlowDiagram, FormulaViewer,
-  GanttChart, JsonViewer, LogViewer, MarkdownViewer, OrgChart, PivotTable, ResourcePlanner, RangeSlider, RichSelect, SeatMap, Timetable, VirtualTable,
+  GanttChart, JsonViewer, LogViewer, MarkdownViewer, Menubar, OrgChart, PivotTable, ResourcePlanner, RangeSlider, RichSelect, SeatMap, Timetable, VirtualTable,
 }
 const flush = async () => { await nextTick(); await nextTick() }
 async function start(create: typeof createApp, container: HTMLElement, name: ViewComponentName, props: object) {

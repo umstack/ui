@@ -304,6 +304,10 @@
       "browser": 4,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/menubar.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/meter.component.ts": {
       "browser": 1,
       "server": 1,

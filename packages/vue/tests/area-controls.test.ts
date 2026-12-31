@@ -3,6 +3,7 @@ import { renderToString } from 'vue/server-renderer'
 import { areaControlsContract, areaServerContract, type SlottedName } from '../../core/test-support/area-controls-contract.js'
 import { ContextMenu } from '../src/context-menu.js'
 import { HoverCard } from '../src/hover-card.js'
+import { Menubar } from '../src/menubar.js'
 import { RangeSlider } from '../src/range-slider.js'
 import { Splitter } from '../src/splitter.js'
 
@@ -34,6 +35,7 @@ areaControlsContract('Vue', {
   HoverCard: makeMount(HoverCard, slots.HoverCard),
   ContextMenu: makeMount(ContextMenu, slots.ContextMenu),
   RangeSlider: makeMount(RangeSlider),
+  Menubar: makeMount(Menubar),
 })
 
 const components: Record<SlottedName, Component> = { Splitter, HoverCard, ContextMenu }

@@ -311,6 +311,11 @@
     "en": ["list of actions in the page", "context menu", "menu with checkable items"],
     "uk": ["список дій на сторінці", "контекстне меню", "меню з позначками"]
   },
+  "menubar": {
+    "en": ["menu bar like a desktop program", "file edit view menus", "row of menus above an editor", "application menu with submenus"],
+    "uk": ["рядок меню як у програмі", "меню файл правка вигляд", "меню над редактором", "верхнє меню з підменю"],
+    "note": "For commands of an editor or another tool. For links to pages of a site use Navbar or MegaMenu."
+  },
   "modal": {
     "en": ["dialog window with a form", "popup over the page", "edit in an overlay", "lightbox", "edit a record without leaving the page", "view a photo enlarged"],
     "uk": ["модальне вікно з формою", "діалог поверх сторінки", "редагувати у вікні", "редагувати запис, не залишаючи сторінку", "відкрити фото у збільшеному вікні", "вікно"],

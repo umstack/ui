@@ -1475,7 +1475,9 @@ export type {
 } from './comparison-table.js'
 
 export { ContextMenuController } from './context-menu.js'
+export { MenubarController } from './menubar.js'
 export type { ContextMenuAction, ContextMenuItem, ContextMenuLabels, ContextMenuOptions } from './context-menu.js'
+export type { MenubarItem, MenubarLabels, MenubarOptions } from './menubar.js'
 export { HoverCardController } from './hover-card.js'
 export type { HoverCardLabels, HoverCardOptions, HoverCardPlacement } from './hover-card.js'
 export { RangeSliderController, clampRange, moveRangeHandle } from './range-slider.js'

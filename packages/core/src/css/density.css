@@ -3563,6 +3563,18 @@
         padding-block: 0;
       }
     }
+    /* menubar.css */
+    &.menubar {
+      gap: 0.125rem;
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+    }
+    &.menubar-item {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+      @media (pointer: coarse) {
+        min-block-size: 2.75rem;
+      }
+    }
     /* hover-card.css */
     &.hover-card-panel {
       padding: calc(1rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));

@@ -825,6 +825,7 @@ export interface LocalizedMessages {
   readonly 'virtualTable.sortedAscending': string
   readonly 'virtualTable.sortedDescending': string
   readonly 'contextMenu.menu': string
+  readonly 'menubar.bar': string
   readonly 'hoverCard.card': string
   readonly 'rangeSlider.field': string
   readonly 'rangeSlider.start': string

@@ -837,6 +837,7 @@ export const enMessages: LocalizedMessages = {
   'virtualTable.sortedAscending': 'Sorted by {column}, ascending',
   'virtualTable.sortedDescending': 'Sorted by {column}, descending',
   'contextMenu.menu': 'Actions',
+  'menubar.bar': 'Menu',
   'hoverCard.card': 'Preview',
   'rangeSlider.field': 'Range',
   'rangeSlider.start': 'From',

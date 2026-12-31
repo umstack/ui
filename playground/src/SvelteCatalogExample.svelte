@@ -60,6 +60,7 @@
   import { PivotTable } from '@umstack/svelte/pivot-table'
   import { ContextMenu } from '@umstack/svelte/context-menu'
   import { HoverCard } from '@umstack/svelte/hover-card'
+  import { Menubar } from '@umstack/svelte/menubar'
   import { RangeSlider } from '@umstack/svelte/range-slider'
   import { Splitter } from '@umstack/svelte/splitter'
   import { RichSelect } from '@umstack/svelte/rich-select'
@@ -927,6 +928,8 @@
   <ContextMenu label={areaDemo.menu.label} items={areaDemo.menu.items}><p>{areaDemo.menu.hint}</p><button type="button">{areaDemo.menu.files[0]}</button></ContextMenu>
 {:else if kind === 'hover-card'}
   <p>{areaDemo.card.before} <HoverCard label={areaDemo.card.label}><a href="#hover-card">{areaDemo.card.name}</a>{#snippet content()}<span>{areaDemo.card.role}. {areaDemo.card.place}.</span>{/snippet}</HoverCard></p>
+{:else if kind === 'menubar'}
+  <Menubar {...areaDemo.menubar} />
 {:else if kind === 'range-slider'}
   <RangeSlider {...areaDemo.range} max={5000} step={100} defaultValue={[1000, 3000]} showValue />
 {:else if kind === 'splitter'}

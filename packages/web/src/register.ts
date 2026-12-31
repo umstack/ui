@@ -259,6 +259,7 @@ import { UmPivotTable } from './elements/um-pivot-table.js'
 import { UmSplitter } from './elements/um-splitter.js'
 import { UmHoverCard } from './elements/um-hover-card.js'
 import { UmContextMenu } from './elements/um-context-menu.js'
+import { UmMenubar } from './elements/um-menubar.js'
 import { UmRangeSlider } from './elements/um-range-slider.js'
 import { UmRichSelect } from './elements/um-rich-select.js'
 import { UmVirtualTable } from './elements/um-virtual-table.js'
@@ -405,6 +406,7 @@ customElements.define('um-pivot-table', UmPivotTable)
 customElements.define('um-splitter', UmSplitter)
 customElements.define('um-hover-card', UmHoverCard)
 customElements.define('um-context-menu', UmContextMenu)
+customElements.define('um-menubar', UmMenubar)
 customElements.define('um-range-slider', UmRangeSlider)
 customElements.define('um-rich-select', UmRichSelect)
 customElements.define('um-virtual-table', UmVirtualTable)

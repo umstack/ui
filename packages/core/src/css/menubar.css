@@ -1,0 +1,53 @@
+@import './context-menu.css';
+
+@layer components {
+  um-menubar { display: block; }
+
+  .menubar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem;
+    padding: 0.25rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-medium);
+    background: var(--um-content1);
+  }
+
+  .menubar-item {
+    min-block-size: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:hover { background-color: var(--um-default-100); }
+    &[aria-expanded="true"] { background-color: var(--um-default-200); }
+    &[aria-disabled="true"] {
+      opacity: var(--um-opacity-disabled);
+      cursor: default;
+      background: transparent;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--um-focus);
+      outline-offset: -2px;
+    }
+
+    @media (pointer: coarse) { min-block-size: 2.75rem; }
+    @media (forced-colors: active) {
+      &[aria-expanded="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+      &[aria-disabled="true"] { color: GrayText; opacity: 1; }
+    }
+  }
+
+  .context-menu-popup.menubar-popup {
+    inset: unset;
+    position-area: bottom var(--um-span-end);
+    margin-block: 0.375rem;
+  }
+}

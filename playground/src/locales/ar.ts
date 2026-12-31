@@ -1004,6 +1004,7 @@ export const arMessages: LocalizedMessages = {
   'virtualTable.sortedAscending': 'مرتب تصاعديًا حسب {column}',
   'virtualTable.sortedDescending': 'مرتب تنازليًا حسب {column}',
   'contextMenu.menu': 'الإجراءات',
+  'menubar.bar': 'القائمة',
   'hoverCard.card': 'معاينة',
   'rangeSlider.field': 'النطاق',
   'rangeSlider.start': 'من',

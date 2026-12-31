@@ -146,6 +146,18 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         },
       },
       {
+        id: 'commands',
+        label: text('One of many commands of a tool runs', 'Виконається одна з багатьох команд інструмента'),
+        hint: text('Undo, export and view settings above an editor', 'Скасування, експорт і вигляд над редактором'),
+        next: {
+          choices: [
+            choice('menubar', 'The commands fall into groups, such as File, Edit and View.', 'Команди діляться на групи, як-от «Файл», «Правка» й «Вигляд».'),
+            choice('command-palette', 'People know the name of the command and prefer to type it.', 'Людина знає назву команди й воліє її ввести.'),
+          ],
+          tip: text('Do not use a menubar for the pages of a site: those are links.', 'Не робіть із рядка меню навігацію сайту: сторінки — це посилання.'),
+        },
+      },
+      {
         id: 'copy',
         label: text('Text or a link goes somewhere else', 'Текст або посилання потрапить деінде'),
         hint: text('To the clipboard or to a phone', 'У буфер обміну або на телефон'),

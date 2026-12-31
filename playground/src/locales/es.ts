@@ -837,6 +837,7 @@ export const esMessages: LocalizedMessages = {
   'virtualTable.sortedAscending': 'Orden ascendente por {column}',
   'virtualTable.sortedDescending': 'Orden descendente por {column}',
   'contextMenu.menu': 'Acciones',
+  'menubar.bar': 'Menú',
   'hoverCard.card': 'Vista previa',
   'rangeSlider.field': 'Intervalo',
   'rangeSlider.start': 'Desde',

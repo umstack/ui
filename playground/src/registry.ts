@@ -3575,6 +3575,29 @@ await downloadChartPng(svgElement, 'scores.png', { scale: 2 })`,
 </ContextMenu>`,
   },
   {
+    name: 'Menubar',
+    slug: 'menubar',
+    category: 'Navigation',
+    description: 'Row of menus for the commands of an editor or another tool, with submenus, check marks, and shortcuts.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'readonly MenubarItem[]', description: 'The menus: a key, a label, optionally disabled, and items in the format of ContextMenu. Keys of the items are unique in the whole bar. Web: also a JSON attribute.' },
+      { name: 'label', type: 'string', description: 'Accessible name of the bar.' },
+      { name: 'onAction', type: '(key: string) => void', description: 'Key of the chosen item (Web: um-action with { key }).' },
+      { name: 'onOpenChange', type: '(open: boolean) => void', description: 'A menu opened, or the last one closed (Web: um-open-change).' },
+    ],
+    example: `import { Menubar } from '@umstack/react/menubar'
+
+<Menubar
+  label="Document"
+  items={[
+    { key: 'file', label: 'File', items: [{ key: 'new', label: 'New' }, { key: 'print', label: 'Print' }] },
+    { key: 'view', label: 'View', items: [{ key: 'outline', label: 'Outline', checked: isOutlineOpen }] },
+  ]}
+  onAction={run}
+/>`,
+  },
+  {
     name: 'Dropdown',
     slug: 'dropdown',
     category: 'Overlay',

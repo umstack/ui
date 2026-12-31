@@ -19,6 +19,7 @@ import { MarkdownViewer } from '../markdown-viewer.js'
 import { OrgChart } from '../org-chart.js'
 import { PivotTable } from '../pivot-table.js'
 import { ResourcePlanner } from '../resource-planner.js'
+import { Menubar } from '../menubar.js'
 import { RangeSlider } from '../range-slider.js'
 import { RichSelect } from '../rich-select.js'
 import { SeatMap } from '../seat-map.js'
@@ -27,7 +28,7 @@ import { VirtualTable } from '../virtual-table.js'
 
 const components = {
   ActivityFeed, AgendaList, CodeBlock, CommentThread, ComparisonTable, EventCalendar, ExpandableText, FlowDiagram, FormulaViewer,
-  GanttChart, JsonViewer, LogViewer, MarkdownViewer, OrgChart, PivotTable, ResourcePlanner, RangeSlider, RichSelect, SeatMap, Timetable, VirtualTable,
+  GanttChart, JsonViewer, LogViewer, MarkdownViewer, Menubar, OrgChart, PivotTable, ResourcePlanner, RangeSlider, RichSelect, SeatMap, Timetable, VirtualTable,
 }
 const element = (name: ViewComponentName, props: object) => {
   const View = components[name] as (handle: Handle<object>) => () => JSX.Element

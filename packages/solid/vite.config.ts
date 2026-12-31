@@ -157,6 +157,7 @@ export default defineConfig({
         splitter: resolve(import.meta.dirname, 'src/splitter.tsx'),
         'hover-card': resolve(import.meta.dirname, 'src/hover-card.tsx'),
         'context-menu': resolve(import.meta.dirname, 'src/context-menu.tsx'),
+        'menubar': resolve(import.meta.dirname, 'src/menubar.tsx'),
         'range-slider': resolve(import.meta.dirname, 'src/range-slider.tsx'),
         'rich-select': resolve(import.meta.dirname, 'src/rich-select.tsx'),
         'virtual-table': resolve(import.meta.dirname, 'src/virtual-table.tsx'),

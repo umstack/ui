@@ -1735,6 +1735,13 @@
         min-block-size: 0;
       }
     }
+    /* menubar.css */
+    &.menubar-item {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      @media (pointer: coarse) {
+        min-block-size: 2.75rem;
+      }
+    }
     /* range-slider.css */
     &.range-slider-input {
       block-size: 100%;

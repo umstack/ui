@@ -569,6 +569,10 @@
       "types": "./dist/context-menu.component.d.ts",
       "import": "./dist/context-menu.js"
     },
+    "./menubar": {
+      "types": "./dist/menubar.component.d.ts",
+      "import": "./dist/menubar.js"
+    },
     "./range-slider": {
       "types": "./dist/range-slider.component.d.ts",
       "import": "./dist/range-slider.js"

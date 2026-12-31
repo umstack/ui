@@ -698,6 +698,11 @@
       "svelte": "./dist/context-menu.js",
       "import": "./dist/context-menu.js"
     },
+    "./menubar": {
+      "types": "./dist/menubar.d.ts",
+      "svelte": "./dist/menubar.js",
+      "import": "./dist/menubar.js"
+    },
     "./range-slider": {
       "types": "./dist/range-slider.d.ts",
       "svelte": "./dist/range-slider.js",

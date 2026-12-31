@@ -39,6 +39,11 @@
       "reason": "Uses pointermove only to highlight the menu item under the mouse, not to drag."
     },
     {
+      "target": "packages/core/src/menubar.ts",
+      "kind": "not-dragging",
+      "reason": "Uses pointermove only to highlight the menu item under the mouse, not to drag."
+    },
+    {
       "target": "packages/core/src/mention-field.ts",
       "kind": "not-dragging",
       "reason": "Uses pointermove only to highlight the option under the mouse, not to drag."

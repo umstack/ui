@@ -75,6 +75,7 @@ import { ComparisonTable } from '@umstack/react/comparison-table'
 import { PivotTable } from '@umstack/react/pivot-table'
 import { ContextMenu } from '@umstack/react/context-menu'
 import { HoverCard } from '@umstack/react/hover-card'
+import { Menubar } from '@umstack/react/menubar'
 import { RangeSlider } from '@umstack/react/range-slider'
 import { Splitter } from '@umstack/react/splitter'
 import { RichSelect } from '@umstack/react/rich-select'
@@ -2376,6 +2377,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'virtual-table': { const d = virtualTableData(getContentLocale()); return <VirtualTable label={d.label} columns={d.columns} rows={d.rows} selectionMode="multiple" maxHeight={320} /> }
     case 'context-menu': { const d = areaControlsData[getContentLocale()]; return <ContextMenu label={d.menu.label} items={d.menu.items}><p>{d.menu.hint}</p><button type="button">{d.menu.files[0]}</button></ContextMenu> }
     case 'hover-card': { const d = areaControlsData[getContentLocale()]; return <p>{d.card.before} <HoverCard label={d.card.label} content={<span>{d.card.role}. {d.card.place}.</span>}><a href="#hover-card">{d.card.name}</a></HoverCard></p> }
+    case 'menubar': return <Menubar {...areaControlsData[getContentLocale()].menubar} />
     case 'range-slider': { const d = areaControlsData[getContentLocale()]; return <RangeSlider {...d.range} max={5000} step={100} defaultValue={[1000, 3000]} showValue /> }
     case 'splitter': { const d = areaControlsData[getContentLocale()]; return <Splitter label={d.splitter.label} defaultSize={35} collapsible start={<strong>{d.splitter.courses.join(', ')}</strong>} end={<p>{d.splitter.text}</p>} /> }
     case 'rich-select': { const d = richSelectData[getContentLocale()]; return <RichSelect label={d.label} description={d.description} placeholder={d.placeholder} options={d.options} searchable clearable /> }

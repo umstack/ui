@@ -248,6 +248,7 @@
     "./css/comparison-table": "./dist/comparison-table.css",
     "./css/pivot-table": "./dist/pivot-table.css",
     "./css/context-menu": "./dist/context-menu.css",
+    "./css/menubar": "./dist/menubar.css",
     "./css/hover-card": "./dist/hover-card.css",
     "./css/range-slider": "./dist/range-slider.css",
     "./css/splitter": "./dist/splitter.css",

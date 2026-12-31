@@ -953,6 +953,7 @@ export const plMessages: SlavicLocalizedMessages = {
   'virtualTable.sortedAscending': 'Posortowano rosnąco: {column}',
   'virtualTable.sortedDescending': 'Posortowano malejąco: {column}',
   'contextMenu.menu': 'Działania',
+  'menubar.bar': 'Menu',
   'hoverCard.card': 'Podgląd',
   'rangeSlider.field': 'Zakres',
   'rangeSlider.start': 'Od',

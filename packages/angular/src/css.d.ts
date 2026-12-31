@@ -146,6 +146,7 @@ declare module '@umstack/core/css/pivot-table';
 declare module '@umstack/core/css/splitter';
 declare module '@umstack/core/css/hover-card';
 declare module '@umstack/core/css/context-menu';
+declare module '@umstack/core/css/menubar';
 declare module '@umstack/core/css/range-slider';
 declare module '@umstack/core/css/rich-select';
 declare module '@umstack/core/css/virtual-table';

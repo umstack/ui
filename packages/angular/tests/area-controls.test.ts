@@ -2,10 +2,11 @@ import '@angular/compiler'
 import { Component, createComponent, PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
 import { vi } from 'vitest'
-import type { ContextMenuOptions, HoverCardOptions, RangeSliderOptions, SplitterOptions } from '@umstack/core'
+import type { ContextMenuOptions, HoverCardOptions, MenubarOptions, RangeSliderOptions, SplitterOptions } from '@umstack/core'
 import { areaControlsContract, areaServerContract } from '../../core/test-support/area-controls-contract.js'
 import { UmContextMenu } from '../dist/context-menu.js'
 import { UmHoverCard } from '../dist/hover-card.js'
+import { UmMenubar } from '../dist/menubar.js'
 import { UmRangeSlider } from '../dist/range-slider.js'
 import { UmSplitter } from '../dist/splitter.js'
 
@@ -53,12 +54,18 @@ Component({
   standalone: true, imports: [UmRangeSlider],
   template: `<um-range-slider [value]="props().value" [defaultValue]="props().defaultValue" [min]="props().min" [max]="props().max" [step]="props().step" [minDistance]="props().minDistance" [startName]="props().startName" [endName]="props().endName" [label]="props().label" [description]="props().description" [showValue]="props().showValue" [formatOptions]="props().formatOptions" [color]="props().color" [size]="props().size" [disabled]="props().disabled" [locale]="props().locale" [labels]="props().labels" (valueChange)="props().onValueChange?.($event)" (valueCommit)="props().onValueCommit?.($event)" [ariaLabel]="props()['aria-label']" [ariaLabelledby]="props()['aria-labelledby']" [ariaDescribedby]="props()['aria-describedby']"></um-range-slider>`,
 })(RangeSliderHost)
+class MenubarHost { readonly props = signal<MenubarOptions>({ items: [] }) }
+Component({
+  standalone: true, imports: [UmMenubar],
+  template: `<um-menubar [items]="props().items" [label]="props().label" [labels]="props().labels" (action)="props().onAction?.($event)" (openChange)="props().onOpenChange?.($event)" />`,
+})(MenubarHost)
 
 areaControlsContract('Angular', {
   Splitter: makeHostMount(SplitterHost),
   HoverCard: makeHostMount(HoverCardHost),
   ContextMenu: makeHostMount(ContextMenuHost),
   RangeSlider: makeHostMount(RangeSliderHost),
+  Menubar: makeHostMount(MenubarHost),
 })
 
 const hosts = { Splitter: SplitterHost, HoverCard: HoverCardHost, ContextMenu: ContextMenuHost }

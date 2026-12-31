@@ -3,6 +3,7 @@ import { render, type JSX } from '@solidjs/web'
 import { areaControlsContract } from '../../core/test-support/area-controls-contract.js'
 import { ContextMenu } from '../src/context-menu.js'
 import { HoverCard } from '../src/hover-card.js'
+import { Menubar } from '../src/menubar.js'
 import { RangeSlider } from '../src/range-slider.js'
 import { Splitter } from '../src/splitter.js'
 
@@ -28,4 +29,5 @@ areaControlsContract('Solid', {
   HoverCard: makeMount(getProps => <HoverCard {...getProps()} content={<button type="button">Write</button>}><a href="#olena">Olena</a></HoverCard>),
   ContextMenu: makeMount(getProps => <ContextMenu {...getProps()}><button type="button" data-row="7">Report</button><input aria-label="Note" /></ContextMenu>),
   RangeSlider: makeMount(getProps => <RangeSlider {...getProps()} />),
+  Menubar: makeMount(getProps => <Menubar {...getProps()} />),
 })

@@ -77,6 +77,7 @@ import { ComparisonTable } from '@umstack/solid/comparison-table'
 import { PivotTable } from '@umstack/solid/pivot-table'
 import { ContextMenu } from '@umstack/solid/context-menu'
 import { HoverCard } from '@umstack/solid/hover-card'
+import { Menubar } from '@umstack/solid/menubar'
 import { RangeSlider } from '@umstack/solid/range-slider'
 import { Splitter } from '@umstack/solid/splitter'
 import { RichSelect } from '@umstack/solid/rich-select'
@@ -2348,6 +2349,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'virtual-table'}><VirtualTable {...virtualTableData(getContentLocale())} selectionMode="multiple" maxHeight={320} /></Match>
       <Match when={props.kind === 'context-menu'}><ContextMenu label={areaControlsData[getContentLocale()].menu.label} items={areaControlsData[getContentLocale()].menu.items}><p>{areaControlsData[getContentLocale()].menu.hint}</p><button type="button">{areaControlsData[getContentLocale()].menu.files[0]}</button></ContextMenu></Match>
       <Match when={props.kind === 'hover-card'}><p>{areaControlsData[getContentLocale()].card.before} <HoverCard label={areaControlsData[getContentLocale()].card.label} content={<span>{areaControlsData[getContentLocale()].card.role}. {areaControlsData[getContentLocale()].card.place}.</span>}><a href="#hover-card">{areaControlsData[getContentLocale()].card.name}</a></HoverCard></p></Match>
+      <Match when={props.kind === 'menubar'}><Menubar {...areaControlsData[getContentLocale()].menubar} /></Match>
       <Match when={props.kind === 'range-slider'}><RangeSlider {...areaControlsData[getContentLocale()].range} max={5000} step={100} defaultValue={[1000, 3000]} showValue /></Match>
       <Match when={props.kind === 'splitter'}><Splitter label={areaControlsData[getContentLocale()].splitter.label} defaultSize={35} collapsible start={<strong>{areaControlsData[getContentLocale()].splitter.courses.join(', ')}</strong>} end={<p>{areaControlsData[getContentLocale()].splitter.text}</p>} /></Match>
       <Match when={props.kind === 'rich-select'}><RichSelect label={richSelectData[getContentLocale()].label} description={richSelectData[getContentLocale()].description} placeholder={richSelectData[getContentLocale()].placeholder} options={richSelectData[getContentLocale()].options} searchable clearable /></Match>

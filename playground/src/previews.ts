@@ -363,6 +363,7 @@ const previewLoaders: Record<string, PreviewLoader> = {
   'comparison-table': lazyCatalog(loadDiagramsAndTables, (m) => m.comparisonTablePreview, 'comparison-table'),
   'pivot-table': lazyCatalog(loadDiagramsAndTables, (m) => m.pivotTablePreview, 'pivot-table'),
   'context-menu': lazyCatalog(loadAreaControls, (m) => m.contextMenuPreview, 'context-menu'),
+  menubar: lazyCatalog(loadAreaControls, (m) => m.menubarPreview, 'menubar'),
   'hover-card': lazyCatalog(loadAreaControls, (m) => m.hoverCardPreview, 'hover-card'),
   'range-slider': lazyCatalog(loadAreaControls, (m) => m.rangeSliderPreview, 'range-slider'),
   splitter: lazyCatalog(loadAreaControls, (m) => m.splitterPreview, 'splitter'),

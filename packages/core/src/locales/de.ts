@@ -838,6 +838,7 @@ export const deMessages: LocalizedMessages = {
   'virtualTable.sortedAscending': 'Aufsteigend sortiert nach {column}',
   'virtualTable.sortedDescending': 'Absteigend sortiert nach {column}',
   'contextMenu.menu': 'Aktionen',
+  'menubar.bar': 'Menü',
   'hoverCard.card': 'Vorschau',
   'rangeSlider.field': 'Bereich',
   'rangeSlider.start': 'Von',

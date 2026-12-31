@@ -69,6 +69,7 @@ import { UmComparisonTable } from '@umstack/angular/comparison-table'
 import { UmPivotTable } from '@umstack/angular/pivot-table'
 import { UmContextMenu } from '@umstack/angular/context-menu'
 import { UmHoverCard } from '@umstack/angular/hover-card'
+import { UmMenubar } from '@umstack/angular/menubar'
 import { UmRangeSlider } from '@umstack/angular/range-slider'
 import { UmSplitter } from '@umstack/angular/splitter'
 import { UmRichSelect } from '@umstack/angular/rich-select'
@@ -887,6 +888,8 @@ Component({ standalone: true, imports: [UmSplitter], template: `<um-splitter [la
 class HoverCardHost { readonly d = areaControlsData[getContentLocale()].card }
 Component({ standalone: true, imports: [UmHoverCard], template: `<p>{{ d.before }} <um-hover-card [label]="d.label"><a href="#hover-card">{{ d.name }}</a><span content>{{ d.role }}. {{ d.place }}.</span></um-hover-card></p>` })(HoverCardHost)
 
+class MenubarHost { readonly d = areaControlsData[getContentLocale()].menubar }
+Component({ standalone: true, imports: [UmMenubar], template: `<um-menubar [label]="d.label" [items]="d.items" />` })(MenubarHost)
 class ContextMenuHost { readonly d = areaControlsData[getContentLocale()].menu }
 Component({ standalone: true, imports: [UmContextMenu], template: `<um-context-menu [label]="d.label" [items]="d.items"><p>{{ d.hint }}</p><button type="button">{{ d.files[0] }}</button></um-context-menu>` })(ContextMenuHost)
 
@@ -3222,6 +3225,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'pivot-table': PivotTableHost,
   'virtual-table': VirtualTableHost,
   'context-menu': ContextMenuHost,
+  menubar: MenubarHost,
   'hover-card': HoverCardHost,
   'range-slider': RangeSliderHost,
   splitter: SplitterHost,

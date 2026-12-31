@@ -1904,6 +1904,14 @@ if (response.ok) skeleton.toggleAttribute('loaded', true)`,
   <p>The course starts in September. Lectures are on Monday at 9:00 in the main building.</p>
 </um-context-menu>`,
   ),
+  menubar: pair(
+    'Group the commands of an editor', 'Групуйте команди редактора',
+    'People know these menus from desktop programs, and the whole bar is one Tab stop.', 'Такі меню знайомі з програм на комп’ютері, а весь рядок — одна зупинка Tab.',
+    `<um-menubar label="Document" items='[{"key":"file","label":"File","items":[{"key":"new","label":"New"},{"key":"print","label":"Print"}]},{"key":"view","label":"View","items":[{"key":"outline","label":"Outline","checked":true}]}]'></um-menubar>`,
+    'Build the navigation of a site from it', 'Робити з нього навігацію сайту',
+    'Pages are links. Here nobody can open one in a new tab, and a screen reader does not list them.', 'Сторінки — це посилання. Тут їх не відкрити в новій вкладці, а програма екранного доступу не покаже їх у списку.',
+    `<um-menubar label="Site" items='[{"key":"courses","label":"Courses","items":[{"key":"all","label":"All courses"}]},{"key":"about","label":"About us","items":[{"key":"team","label":"Team"}]}]'></um-menubar>`,
+  ),
   dropdown: pair(
     'Collect less common actions behind one button', 'Зберіть рідші дії за однією кнопкою',
     'The button says what the actions are about, and arrow keys move between them.', 'Кнопка пояснює, чого стосуються дії, а стрілки переміщують між ними.',

@@ -837,6 +837,7 @@ export const frMessages: LocalizedMessages = {
   'virtualTable.sortedAscending': 'Tri croissant par {column}',
   'virtualTable.sortedDescending': 'Tri décroissant par {column}',
   'contextMenu.menu': 'Actions',
+  'menubar.bar': 'Menu',
   'hoverCard.card': 'Aperçu',
   'rangeSlider.field': 'Plage',
   'rangeSlider.start': 'De',

@@ -80,6 +80,7 @@ export default defineConfig({
         splitter: resolve(import.meta.dirname, 'src/splitter.ts'),
         'hover-card': resolve(import.meta.dirname, 'src/hover-card.ts'),
         'context-menu': resolve(import.meta.dirname, 'src/context-menu.ts'),
+        'menubar': resolve(import.meta.dirname, 'src/menubar.ts'),
         'range-slider': resolve(import.meta.dirname, 'src/range-slider.ts'),
         'rich-select': resolve(import.meta.dirname, 'src/rich-select.ts'),
         'virtual-table': resolve(import.meta.dirname, 'src/virtual-table.ts'),

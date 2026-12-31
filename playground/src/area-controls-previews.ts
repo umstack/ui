@@ -1,13 +1,13 @@
 import type { ContextMenuAction } from '@umstack/core'
-import type { UmContextMenu, UmRangeSlider } from '@umstack/web'
+import type { UmContextMenu, UmMenubar, UmRangeSlider } from '@umstack/web'
 import { areaControlsData } from './area-controls-data'
 import { getContentLocale } from './i18n'
 import type { AreaControl } from './remix-area-controls'
 import { section, showcase } from './showcase'
 
 const titles = {
-  en: { price: 'Fee with currency', distance: 'At least two hours apart', hours: 'Quiet hours', disabled: 'Disabled', rtl: 'RTL', columns: 'Side by side', rows: 'One above the other', close: 'A list that can be closed', text: 'In a sentence', above: 'Above, without a delay', files: 'Files' },
-  uk: { price: 'Вартість із валютою', distance: 'Щонайменше дві години між ними', hours: 'Тихі години', disabled: 'Вимкнено', rtl: 'Справа наліво', columns: 'Поруч', rows: 'Одна над одною', close: 'Список, який можна закрити', text: 'У реченні', above: 'Зверху, без затримки', files: 'Файли' },
+  en: { price: 'Fee with currency', distance: 'At least two hours apart', hours: 'Quiet hours', disabled: 'Disabled', rtl: 'RTL', columns: 'Side by side', rows: 'One above the other', close: 'A list that can be closed', text: 'In a sentence', above: 'Above, without a delay', files: 'Files', editor: 'Above an editor' },
+  uk: { price: 'Вартість із валютою', distance: 'Щонайменше дві години між ними', hours: 'Тихі години', disabled: 'Вимкнено', rtl: 'Справа наліво', columns: 'Поруч', rows: 'Одна над одною', close: 'Список, який можна закрити', text: 'У реченні', above: 'Зверху, без затримки', files: 'Файли', editor: 'Над редактором' },
 }
 const slot = (name: string, attributes = '') => `<div data-slot="${name}" ${attributes} style="inline-size:100%"></div>`
 const full = (html: string, attributes = '') => `<div ${attributes} style="inline-size:100%">${html}</div>`
@@ -91,4 +91,24 @@ export function contextMenuPreview(c: HTMLElement) {
     })
   }
   return mountRemix(c, 'context-menu')
+}
+
+export function menubarPreview(c: HTMLElement) {
+  const locale = getContentLocale()
+  const h = titles[locale]
+  const { menu, menubar } = areaControlsData[locale]
+  c.innerHTML = showcase(
+    section(h.editor, full(`<um-menubar label="${menubar.label}"></um-menubar><p role="status">${menu.done}: <output></output></p>`)),
+    section(h.rtl, full(`<um-menubar label="${menubar.label}"></um-menubar>`, 'dir="rtl"')),
+    section('Remix', slot('remix')),
+  )
+  for (const element of c.querySelectorAll<UmMenubar>('um-menubar')) {
+    element.items = menubar.items
+    element.addEventListener('um-action', event => {
+      const { key } = (event as CustomEvent<{ key: string }>).detail
+      element.items = element.items.map(bar => ({ ...bar, items: bar.items.map(item => item.key === key && item.checked !== undefined ? { ...item, checked: !item.checked } : item) }))
+      c.querySelector('output')!.textContent = key
+    })
+  }
+  return mountRemix(c, 'menubar')
 }

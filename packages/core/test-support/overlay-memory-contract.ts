@@ -68,6 +68,10 @@ const overlays: Record<string, Overlay> = {
     open: container => container.querySelector('a')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, button: 2, clientX: 20, clientY: 20 })),
     close: escape,
   },
+  menubar: {
+    open: container => click(container.querySelector('.menubar-item')!, 'The first menu'),
+    close: escape,
+  },
   // Not only the pointer: F4 and Escape are how a person without a mouse uses the calendar.
   'date-picker-keyboard': {
     example: 'date-picker',

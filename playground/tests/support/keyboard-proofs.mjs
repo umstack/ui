@@ -365,6 +365,34 @@ export const keyboardProofs = {
     await keys.sets('menu:Tab', item('open'), () => isOpen(menu), false)
   },
 
+  async menubar(keys) {
+    const root = keys.one('um-menubar')
+    const bar = name => keys.one(`.menubar-item[data-key="${name}"]`, root)
+    const item = name => keys.one(`.context-menu-item[data-key="${name}"]`, root)
+    const isExpanded = name => () => bar(name).getAttribute('aria-expanded')
+    await keys.moves('bar:ArrowRight', bar('file'), bar('edit'))
+    await keys.moves('bar:ArrowLeft', bar('edit'), bar('file'))
+    await keys.moves('bar:End', bar('file'), bar('view'))
+    await keys.moves('bar:Home', bar('view'), bar('file'))
+    await keys.moves('bar:A–Z', bar('file'), bar('view'), bar('view').textContent[0])
+    await keys.sets('bar:ArrowUp', bar('file'), () => document.activeElement.dataset.key, 'print')
+    await keys.moves('menu:Home', item('print'), item('new'))
+    await keys.moves('menu:End', item('new'), item('print'))
+    await keys.moves('menu:ArrowUp', item('print'), item('export'))
+    await keys.moves('menu:ArrowDown', item('export'), item('print'))
+    await keys.moves('menu:A–Z', item('new'), item('export'), item('export').querySelector('.context-menu-label').textContent[0])
+    const isOut = () => item('export').getAttribute('aria-expanded')
+    await keys.sets('menu:ArrowRight', item('export'), isOut, 'true')
+    await keys.sets('menu:ArrowLeft', item('pdf'), isOut, 'false')
+    await keys.sets('menu:Space', item('export'), isOut, 'true')
+    await keys.sets('menu:Enter', item('pdf'), isExpanded('file'), 'false')
+    await keys.sets('bar:ArrowDown', bar('file'), isExpanded('file'), 'true')
+    await keys.sets('menu:Escape', item('new'), isExpanded('file'), 'false')
+    await keys.sets('bar:Enter', bar('file'), isExpanded('file'), 'true')
+    await keys.sets('menu:Tab', item('new'), isExpanded('file'), 'false')
+    await keys.sets('bar:Space', bar('file'), isExpanded('file'), 'true')
+  },
+
   async 'rich-select'(keys) {
     // The second example has no search field, so the list itself has the focus.
     const field = keys.one('[data-slot="several"]')
