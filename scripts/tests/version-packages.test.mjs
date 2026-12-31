@@ -40,6 +40,11 @@ async function fixture(t) {
   await write('README.md', 'pnpm add umstack-core-0.1.0.tgz umstack-web-0.1.0.tgz\n')
   await write('packages/mcp/README.md', 'pnpm dlx @umstack/mcp@0.1.0\n')
   await write('playground/index.html', '<span>v0.1.0</span>\n')
+  await write('docs/props-manifest.json', '{\n  "version": "0.1.0",\n  "packages": {\n    "web": {"packageName":"@umstack/web","version":"0.1.0"}\n  }\n}\n')
+  await write('docs/comparison.md', 'umstack is version 0.1.0;\n\n| umstack | 0.1.0 | Web |\n')
+  for (const path of ['docs/frameworks/cdn-html.md', 'examples/cdn-html/index.html', 'playground/src/registry.ts', 'playground/src/frameworks-previews.ts', 'playground/src/views/getting-started.ts']) {
+    await write(path, 'https://cdn.jsdelivr.net/npm/@umstack/web@0.1.0/dist/umstack.cdn.js\n')
+  }
   await write('CHANGELOG.md', '# Changelog\n\n## 0.1.0\n\nFirst.\n')
   git('init', '--quiet', '--initial-branch=main')
   git('add', '--all')
@@ -76,6 +81,8 @@ test('notes become one lockstep version, one changelog section, and a taggable c
 
   const nightly = await prepareNightlyWorkspace(rootUrl, { now: new Date('2026-12-24T02:17:00Z'), runId: '7', runAttempt: '1' })
   assert.equal(nightly.version, '0.2.0-nightly.20261224021700.7.1')
+  const props = JSON.parse(await read('docs/props-manifest.json'))
+  assert.deepEqual([props.version, props.packages.web.version], [nightly.version, nightly.version])
 })
 
 test('release candidates and the final release share the notes', async t => {
@@ -145,7 +152,16 @@ test('changelog sections group by the strongest change and keep multi-line notes
 
 test('version replacement leaves other versions alone', () => {
   assert.equal(
-    replaceVersion('@umstack/mcp@0.1.0 umstack-mcp-0.1.0.tgz <span>v0.1.0</span> vite@0.1.0 @umstack/mcp@0.1.0-rc.1', '0.1.0', '0.2.0'),
-    '@umstack/mcp@0.2.0 umstack-mcp-0.2.0.tgz <span>v0.2.0</span> vite@0.1.0 @umstack/mcp@0.1.0-rc.1',
+    replaceVersion('@umstack/mcp@0.1.0 umstack-mcp-0.1.0.tgz <span>v0.1.0</span> "version":"0.1.0" "@umstack/core": "^0.1.0" vite@0.1.0 @umstack/mcp@0.1.0-rc.1', '0.1.0', '0.2.0'),
+    '@umstack/mcp@0.2.0 umstack-mcp-0.2.0.tgz <span>v0.2.0</span> "version":"0.2.0" "@umstack/core": "^0.2.0" vite@0.1.0 @umstack/mcp@0.1.0-rc.1',
   )
+})
+
+test('every file that prints the released version is updated by the version step', async () => {
+  const [{ manifest: { version } }] = (await workspacePackages(repo)).filter(({ manifest }) => !manifest.private)
+  const pattern = `(@umstack/[a-z-]+@|umstack-[a-z-]+-|"@umstack/[a-z-]+": "\\^|umstack is version |\\| umstack \\| )${RegExp.escape(version.replace(/-nightly\..*$/, ''))}`
+  const result = spawnSync('git', ['grep', '-lP', pattern, '--', ':!CHANGELOG.md', ':!docs/decisions', ':!docs/superpowers', ':!**/tests/**'], { cwd: fileURLToPath(repo), encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(result.stdout.trim().split('\n').filter(path => !versionedFiles.includes(path)), [])
+  assert.ok(versionedFiles.includes('docs/props-manifest.json'))
 })

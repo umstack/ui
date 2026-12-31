@@ -108,6 +108,9 @@ async function fixture(t) {
     await writeFile(join(root, path), `${JSON.stringify(manifest)}\n`)
   }
   await copyFile(new URL('../workspace-packages.mjs', import.meta.url), join(root, 'scripts', 'workspace-packages.mjs'))
+  for (const name of ['version-packages.mjs', 'release-notes.mjs']) {
+    await copyFile(new URL(`../${name}`, import.meta.url), join(root, 'scripts', name))
+  }
   await writeFile(join(root, 'packages', 'README.md'), 'not a package')
   return { root, manifests, rootUrl: pathToFileURL(`${root}/`) }
 }

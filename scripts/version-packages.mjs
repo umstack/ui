@@ -9,7 +9,18 @@ import { workspacePackages } from './workspace-packages.mjs'
 const changesetBin = fileURLToPath(new URL('../node_modules/@changesets/cli/bin.js', import.meta.url))
 
 /** Files outside the manifests that print the released version. */
-export const versionedFiles = ['README.md', 'packages/mcp/README.md', 'playground/index.html']
+export const versionedFiles = [
+  'README.md',
+  'docs/comparison.md',
+  'docs/frameworks/cdn-html.md',
+  'docs/props-manifest.json',
+  'examples/cdn-html/index.html',
+  'packages/mcp/README.md',
+  'playground/index.html',
+  'playground/src/frameworks-previews.ts',
+  'playground/src/registry.ts',
+  'playground/src/views/getting-started.ts',
+]
 
 function runChangeset(root, args) {
   const result = spawnSync(process.execPath, [changesetBin, ...args], { cwd: fileURLToPath(root), encoding: 'utf8' })
@@ -31,9 +42,9 @@ async function readReleasePlan(root) {
   }
 }
 
-/** Replace the current version in install commands, tarball names, and the playground header. */
+/** Replace the current version in install commands, tarball names, dependency ranges, the props list, and the texts that name it. */
 export function replaceVersion(source, oldVersion, newVersion) {
-  const pattern = new RegExp(`(@umstack/[a-z-]+@|umstack-[a-z-]+-|<span>v)${RegExp.escape(oldVersion)}(?![\\w-])`, 'g')
+  const pattern = new RegExp(`(@umstack/[a-z-]+@|umstack-[a-z-]+-|"@umstack/[a-z-]+": "\\^|"version": ?"|umstack is version |\\| umstack \\| |<span>v)${RegExp.escape(oldVersion)}(?![\\w-])`, 'g')
   return source.replace(pattern, (_, prefix) => `${prefix}${newVersion}`)
 }
 

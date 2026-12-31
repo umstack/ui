@@ -73,9 +73,9 @@ A release then needs these steps, on an up-to-date `main`:
 1. Preview the result: `pnpm changeset status --verbose`. The strongest note decides the version:
    from `0.1.0`, `patch` gives `0.1.1`, `minor` gives `0.2.0`, and `major` gives `1.0.0`.
 2. Run `pnpm version:packages`. It sets the same version in every public package, adds a section to
-   [CHANGELOG.md](../CHANGELOG.md), updates the versions in `README.md`,
-   `packages/mcp/README.md` and the playground header, and deletes the used notes. It does not
-   commit, tag or publish.
+   [CHANGELOG.md](../CHANGELOG.md), updates every file that prints the version
+   (`versionedFiles` in `scripts/version-packages.mjs`, including the CDN examples and
+   `docs/props-manifest.json`), and deletes the used notes. It does not commit, tag or publish.
 3. Read the diff and improve the changelog text if needed. Commit it, for example as
    `chore(release): version 0.2.0`.
 4. Push the commit, then tag it with the same version (`v0.2.0`) and push the tag. The workflow
@@ -116,7 +116,7 @@ version.
 
 If you sign in with a security key and have no code to type, use the **Staged Packages** tab in
 your npmjs.com account settings. Approve `@umstack/core` there first, wait until it is live, then
-approve the other ten. npm is rolling out **Add to batch**, which approves them with one 2FA
+approve the other eleven. npm is rolling out **Add to batch**, which approves them with one 2FA
 check.
 
 **Only some packages were approved.** Approve the rest; nothing needs to be rebuilt. The seven

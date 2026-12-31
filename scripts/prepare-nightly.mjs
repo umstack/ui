@@ -1,4 +1,6 @@
+import { existsSync } from 'node:fs'
 import { appendFile, readFile, writeFile } from 'node:fs/promises'
+import { replaceVersion } from './version-packages.mjs'
 import { workspacePackages } from './workspace-packages.mjs'
 
 const number = '(?:0|[1-9]\\d*)'
@@ -60,7 +62,7 @@ export function prepareNightly(packages, { now = new Date(), runId, runAttempt }
     }
     return { ...entry, manifest }
   })
-  return { version, packageCount: publicPackages.length, packages: prepared }
+  return { sourceVersion, version, packageCount: publicPackages.length, packages: prepared }
 }
 
 /** Prepare the repository's packages and private workspace consumers in a disposable checkout. */
@@ -82,6 +84,11 @@ export async function prepareNightlyWorkspace(root = new URL('../', import.meta.
   const prepared = prepareNightly(packages, options)
   for (const { url, manifest } of prepared.packages) {
     await writeFile(url, `${JSON.stringify(manifest, null, 2)}\n`)
+  }
+  // The props list records the version, and the verification that follows compares it with the manifests.
+  const propsUrl = new URL('docs/props-manifest.json', root)
+  if (existsSync(propsUrl)) {
+    await writeFile(propsUrl, replaceVersion(await readFile(propsUrl, 'utf8'), prepared.sourceVersion, prepared.version))
   }
   return prepared
 }
