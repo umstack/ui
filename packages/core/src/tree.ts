@@ -1,6 +1,5 @@
 import { CollectionState, CollectionTypeahead } from './collection.js'
 import { inlineArrowStep } from './direction.js'
-import { sameFields } from './item-fields.js'
 import type { SelectionMode } from './types.js'
 
 export interface TreeItem {
@@ -82,9 +81,6 @@ const hiddenToggle = { role: undefined, 'aria-label': undefined, 'aria-expanded'
 
 const itemKey = (value: string) => `item:${value}`
 
-/** The item as it is now. An owner may add or remove children in place too. */
-const readFields = (item: TreeItem) => ({ ...item, label: item.label, description: item.description, children: item.children?.length })
-
 /** Expansion, keyed selection, on-demand branches, and the roving tab stop, without any DOM. */
 export class TreeState {
   options: TreeOptions = {}
@@ -101,8 +97,6 @@ export class TreeState {
   private branches = new Map<string, TreeBranch>()
   private active: { key: string; ancestors: string[]; index: number } | undefined
   private cachedRows: TreeRow[] | undefined
-  /** What `cachedRows` were made from. */
-  private rowFields: ReturnType<typeof readFields>[] = []
   private unread: string[] = []
   private hadRows = false
 
@@ -337,7 +331,6 @@ export class TreeState {
     }
     const stop = this.tabStop(rows)
     if (stop) stop.tabIndex = 0
-    this.rowFields = rows.map(({ item }) => readFields(item))
     return rows
   }
 
@@ -384,18 +377,8 @@ export class TreeState {
     let focusableIndex = 0
     for (let i = 0; i < index; i++) if (rows[i]!.kind !== 'loading') focusableIndex++
     this.active = { key, ancestors: ancestors.map(itemKey), index: focusableIndex }
-    if (!moved) return false
-    // Only the tab stop differs, so the other rows stay the same objects. New ones leave earlier renders alone.
-    // An item that was edited in place needs new rows, because some renderers only look at rows that are new.
-    if (row.kind === 'loading' || this.options.disabled || !rows.every(({ item }, position) => sameFields(readFields(item), this.rowFields[position]!))) this.cachedRows = undefined
-    else {
-      const next = rows.slice()
-      const stop = rows.findIndex(({ tabIndex }) => tabIndex === 0)
-      if (stop >= 0) next[stop] = { ...rows[stop]!, tabIndex: -1 }
-      next[index] = { ...row, tabIndex: 0 }
-      this.cachedRows = next
-    }
-    return true
+    if (moved) this.cachedRows = undefined
+    return moved
   }
 
   parentRow(row: TreeRow): TreeRow | undefined {
@@ -568,8 +551,6 @@ export class TreeController {
   }
 
   private node(key: string) {
-    const expected = this.root.children[this.state.rows.findIndex(row => row.key === key)]
-    if (expected instanceof HTMLElement && expected.dataset.treeKey === key) return expected
     for (const node of this.root.children) if (node instanceof HTMLElement && node.dataset.treeKey === key) return node
     return undefined
   }

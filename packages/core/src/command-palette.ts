@@ -196,13 +196,6 @@ function filterCommands(options: CommandPaletteOptions, query: string): CommandI
   return scored.map(entry => entry.item)
 }
 
-interface DescribedCommand {
-  value: string
-  shortcut: string | undefined
-  id: string
-  hint: ReturnType<typeof describeHotkey> | undefined
-}
-
 interface CachedView {
   options: CommandPaletteOptions
   query: string
@@ -215,7 +208,6 @@ interface CachedView {
 /** Query and highlight state. `view` only reads it, so renderers can call it while rendering. */
 export class CommandPaletteState {
   private cached: CachedView | undefined
-  private readonly described = new WeakMap<CommandItem, DescribedCommand>()
   query = ''
   /** Command the user moved to. The first enabled result is highlighted otherwise. */
   activeValue: string | undefined
@@ -250,28 +242,14 @@ export class CommandPaletteState {
     return view
   }
 
-  /** Moving the highlight describes every result again, although none of them changed. */
-  private describe(item: CommandItem): DescribedCommand {
-    let known = this.described.get(item)
-    if (!known || known.value !== item.value || known.shortcut !== item.shortcut) {
-      known = {
-        value: item.value,
-        shortcut: item.shortcut,
-        id: `${this.id}-option-${encodeURIComponent(item.value)}`,
-        hint: item.shortcut ? describeHotkey(item.shortcut) : undefined,
-      }
-      this.described.set(item, known)
-    }
-    return known
-  }
-
   private compute(options: CommandPaletteOptions): CommandPaletteView {
     const groups = new Map<string, CommandPaletteEntry[]>()
     const entries: CommandPaletteEntry[] = []
     if (this.started) {
       for (const item of filterCommands(options, this.query)) {
         const section = item.section ?? ''
-        const { id, hint } = this.describe(item)
+        const id = `${this.id}-option-${encodeURIComponent(item.value)}`
+        const hint = item.shortcut ? describeHotkey(item.shortcut) : undefined
         const entry: CommandPaletteEntry = {
           id, item, active: false, disabled: Boolean(item.disabled),
           descriptionId: item.description ? `${id}-description` : undefined,

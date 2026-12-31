@@ -33,31 +33,20 @@ describe('TreeState', () => {
     expect(state.setExpanded('b', true)).toBeUndefined()
   })
 
-  it('replaces only the rows that trade the tab stop, and every row once an item was edited in place', () => {
-    const own: TreeItem[] = [{ value: 'x', label: 'X' }, { value: 'y', label: 'Y' }, { value: 'z', label: 'Z' }]
-    const state = new TreeState({ items: own })
+  it('makes fresh rows for a new tab stop, and reads only the fields a row shows', () => {
+    let name = 'X'
+    class Branch implements TreeItem {
+      value = 'x'
+      get label() { return name }
+    }
+    const guarded = { value: 'y', label: 'Y', get owner(): string { throw new Error('not shown') } }
+    const state = new TreeState({ items: [new Branch(), guarded, { value: 'z', label: 'Z' }] })
     const before = state.rows
+    name = 'Renamed'
     expect(state.setActive('item:y')).toBe(true)
-    expect(state.rows.map((row, index) => row === before[index])).toEqual([false, false, true])
+    expect(state.rows.map(row => row.text)).toEqual(['Renamed', 'Y', 'Z'])
+    expect(state.rows.some(row => before.includes(row))).toBe(false)
     expect(before.map(row => row.tabIndex)).toEqual([0, -1, -1])
-    expect(state.rows.map(row => row.tabIndex)).toEqual([-1, 0, -1])
-    own[2]!.label = 'Renamed'
-    state.setActive('item:x')
-    expect(state.rows.map(row => row.text)).toEqual(['X', 'Y', 'Renamed'])
-  })
-
-  it.each<[string, (item: TreeItem & Record<string, unknown>) => void]>([
-    ['a description', item => { item.description = 'New' }],
-    ['a field of the owner', item => { item.icon = 'star' }],
-    ['one field for another without a value', item => { delete item.count; item.icon = undefined }],
-    ['the inside of an object', item => { (item.meta as { read: boolean }).read = true }],
-  ])('makes new rows when the tab stop moves after %s changed in place', (_, edit) => {
-    const last: TreeItem & Record<string, unknown> = { value: 'z', label: 'Z', count: 1, meta: { read: false } }
-    const state = new TreeState({ items: [{ value: 'x', label: 'X' }, { value: 'y', label: 'Y' }, last] })
-    const before = state.rows
-    edit(last)
-    state.setActive('item:y')
-    expect(state.rows[2]).not.toBe(before[2])
   })
 
   it('reads one-shot iterables once', () => {
