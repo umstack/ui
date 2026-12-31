@@ -1,6 +1,7 @@
+import { ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
-import { cls } from '@umstack/core'
-import type { BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
+import { BreadcrumbsCollapseController, cls } from '@umstack/core'
+import type { BreadcrumbsCollapseOptions, BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
 import '@umstack/core/css/breadcrumbs'
 
 export interface BreadcrumbsSetup {
@@ -10,7 +11,7 @@ export interface BreadcrumbsSetup {
   underline?: BreadcrumbUnderline
 }
 
-export interface BreadcrumbsProps {
+export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions {
   disabled?: boolean
   class?: string
   children?: RemixNode
@@ -18,25 +19,61 @@ export interface BreadcrumbsProps {
 
 export function Breadcrumbs(handle: Handle<BreadcrumbsProps & { setup?: BreadcrumbsSetup }>) {
   const setup = handle.props.setup ?? {}
-
   const { size, radius, color, underline } = setup
+  let listNode: HTMLOListElement | undefined
+  let controller: BreadcrumbsCollapseController | undefined
+
+  const syncCollapse = () => {
+    if (!listNode) return
+    const { maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel } = handle.props
+    if (maxItems === undefined) {
+      controller?.disconnect()
+      controller = undefined
+      return
+    }
+    const options: BreadcrumbsCollapseOptions = {
+      maxItems,
+      itemsBeforeCollapse,
+      itemsAfterCollapse,
+      expandLabel,
+      collapsedMenuLabel,
+    }
+    if (!controller) {
+      controller = new BreadcrumbsCollapseController(listNode, options)
+      controller.connect()
+    } else {
+      controller.update(options)
+    }
+  }
+
+  const bindList = ref((node: HTMLOListElement, signal) => {
+    listNode = node
+    syncCollapse()
+    signal.addEventListener('abort', () => {
+      controller?.disconnect()
+      controller = undefined
+      listNode = undefined
+    }, { once: true })
+  })
 
   return () => {
     const { disabled, class: className, children } = handle.props
+    handle.queueTask(syncCollapse)
     return (
-    <nav aria-label="Breadcrumb">
-      <ol
-        class={cls('breadcrumbs', className)}
-        data-size={size}
-        data-radius={radius}
-        data-color={color}
-        data-underline={underline}
-        data-disabled={disabled ? 'true' : undefined}
-      >
-        {children}
-      </ol>
-    </nav>
-  )
+      <nav aria-label="Breadcrumb">
+        <ol
+          class={cls('breadcrumbs', className)}
+          data-size={size}
+          data-radius={radius}
+          data-color={color}
+          data-underline={underline}
+          data-disabled={disabled ? 'true' : undefined}
+          mix={bindList}
+        >
+          {children}
+        </ol>
+      </nav>
+    )
   }
 }
 

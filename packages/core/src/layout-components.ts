@@ -70,6 +70,18 @@ export interface FloatingActionOptions {
 export interface SidebarNavOptions {
   /** Names the navigation landmark. */
   label: string
+  /** Controlled collapsed state that folds the side menu to an icon rail. */
+  collapsed?: boolean
+  /** Initial collapsed state when uncontrolled. */
+  defaultCollapsed?: boolean
+  /** Renders a built-in button to fold/unfold the side menu. */
+  collapsible?: boolean
+  /** Accessible label for the collapse button while expanded. Defaults to "Collapse navigation". */
+  collapseLabel?: string
+  /** Accessible label for the collapse button while collapsed. Defaults to "Expand navigation". */
+  expandLabel?: string
+  /** Called when the user toggles the collapsed state. */
+  onCollapsedChange?: (collapsed: boolean) => void
 }
 export interface SidebarNavGroupOptions {
   title: string

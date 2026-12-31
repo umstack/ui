@@ -63,7 +63,7 @@ export type {
 export { NativeSelectController } from './native-select.js'
 export type { NativeSelectOptions } from './native-select.js'
 export { progressPercent } from './progress.js'
-export { clickOnActivationKey } from './activation.js'
+export { acceptsSelection, clickOnActivationKey } from './activation.js'
 export { decimalPlaces, stepNumberValue } from './number-input.js'
 export type { NumberStepOptions } from './number-input.js'
 export { cssLength, tooltipPlacementSide, scrollShadowState, updateScrollShadow, observeScrollShadow } from './layout.js'
@@ -630,6 +630,120 @@ export type {
   ViewTransitionOptions,
   ViewTransitionResult,
 } from './view-transition.js'
+export { defaultSidebarNavLabels, sidebarNavToggleLabel, syncSidebarNavTitles } from './sidebar-nav.js'
+export type { SidebarNavCollapseLabels } from './sidebar-nav.js'
+export {
+  BreadcrumbsCollapseController,
+  computeBreadcrumbCollapse,
+  defaultBreadcrumbsCollapseLabels,
+} from './breadcrumbs.js'
+export type { BreadcrumbCollapsePlan, BreadcrumbsCollapseOptions } from './breadcrumbs.js'
+export { AppFrameController, defaultAppFrameLabels, resolveAppFrameLabels } from './app-frame.js'
+export type { AppFrameLabels, AppFrameOptions } from './app-frame.js'
+export { handleBottomNavKeyDown, resolveBottomNavValue, safeNavigationHref } from './bottom-nav.js'
+export type { BottomNavItem, BottomNavOptions, BottomNavPosition } from './bottom-nav.js'
+export {
+  normalizePageHeaderLevel,
+  resolvePageHeaderActiveTab,
+  resolvePageHeaderBreadcrumbs,
+  resolvePageHeaderTabs,
+} from './page-header.js'
+export type {
+  PageHeaderBreadcrumb,
+  PageHeaderBreadcrumbView,
+  PageHeaderHeadingLevel,
+  PageHeaderOptions,
+  PageHeaderTab,
+  PageHeaderTabView,
+  PageHeaderVariant,
+} from './page-header.js'
+export {
+  buildTabBarView,
+  computeTabBarOverflow,
+  defaultTabBarLabels,
+  isTabClosable,
+  nextTabAfterClose,
+  reorderTabBarItems,
+  resolveTabBarLabels,
+  resolveTabBarValue,
+  TabBarController,
+} from './tab-bar.js'
+export type {
+  TabBarControllerConfig,
+  TabBarItem,
+  TabBarItemView,
+  TabBarLabels,
+  TabBarOptions,
+  TabBarOverflowMode,
+  TabBarOverflowSplit,
+  TabBarRenderView,
+  TabBarReorderEvent,
+} from './tab-bar.js'
+export {
+  flattenTocItems,
+  resolveActiveTocId,
+  resolveTocActiveId,
+  TableOfContentsController,
+} from './table-of-contents.js'
+export type {
+  FlatTocItem,
+  TableOfContentsOptions,
+  TocItem,
+  TocSectionPosition,
+} from './table-of-contents.js'
+export {
+  clampNavigationProgress,
+  NavigationProgressController,
+  nextTrickleValue,
+} from './navigation-progress.js'
+export type {
+  NavigateEventLike,
+  NavigationApiLike,
+  NavigationProgressOptions,
+  NavigationProgressPosition,
+  NavigationProgressSnapshot,
+} from './navigation-progress.js'
+export {
+  accountInitials,
+  AccountSwitcherController,
+  buildAccountSwitcherView,
+  defaultAccountSwitcherLabels,
+  resolveAccountSwitcherLabels,
+  resolveAccountSwitcherValue,
+} from './account-switcher.js'
+export type {
+  AccountSwitcherAction,
+  AccountSwitcherGroup,
+  AccountSwitcherItem,
+  AccountSwitcherLabels,
+  AccountSwitcherOptions,
+  AccountSwitcherView,
+} from './account-switcher.js'
+export { MegaMenuController, megaMenuHasPanel, resolveMegaMenuHref } from './mega-menu.js'
+export type {
+  MegaMenuColumn,
+  MegaMenuFeatured,
+  MegaMenuItem,
+  MegaMenuLink,
+  MegaMenuOptions,
+} from './mega-menu.js'
+export {
+  buildHelpPanelView,
+  defaultHelpPanelLabels,
+  HelpPanelController,
+  resolveHelpContext,
+  resolveHelpPanelLabels,
+} from './help-panel.js'
+export type {
+  HelpPanelArticle,
+  HelpPanelContext,
+  HelpPanelLabels,
+  HelpPanelLink,
+  HelpPanelMode,
+  HelpPanelOptions,
+  HelpPanelShortcut,
+  HelpPanelView,
+} from './help-panel.js'
 
 export {
   motionDurationNames,

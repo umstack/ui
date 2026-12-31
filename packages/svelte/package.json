@@ -488,6 +488,51 @@
       "svelte": "./dist/date-picker.js",
       "import": "./dist/date-picker.js"
     },
+    "./app-frame": {
+      "types": "./dist/app-frame.d.ts",
+      "svelte": "./dist/app-frame.js",
+      "import": "./dist/app-frame.js"
+    },
+    "./bottom-nav": {
+      "types": "./dist/bottom-nav.d.ts",
+      "svelte": "./dist/bottom-nav.js",
+      "import": "./dist/bottom-nav.js"
+    },
+    "./page-header": {
+      "types": "./dist/page-header.d.ts",
+      "svelte": "./dist/page-header.js",
+      "import": "./dist/page-header.js"
+    },
+    "./tab-bar": {
+      "types": "./dist/tab-bar.d.ts",
+      "svelte": "./dist/tab-bar.js",
+      "import": "./dist/tab-bar.js"
+    },
+    "./table-of-contents": {
+      "types": "./dist/table-of-contents.d.ts",
+      "svelte": "./dist/table-of-contents.js",
+      "import": "./dist/table-of-contents.js"
+    },
+    "./navigation-progress": {
+      "types": "./dist/navigation-progress.d.ts",
+      "svelte": "./dist/navigation-progress.js",
+      "import": "./dist/navigation-progress.js"
+    },
+    "./account-switcher": {
+      "types": "./dist/account-switcher.d.ts",
+      "svelte": "./dist/account-switcher.js",
+      "import": "./dist/account-switcher.js"
+    },
+    "./mega-menu": {
+      "types": "./dist/mega-menu.d.ts",
+      "svelte": "./dist/mega-menu.js",
+      "import": "./dist/mega-menu.js"
+    },
+    "./help-panel": {
+      "types": "./dist/help-panel.d.ts",
+      "svelte": "./dist/help-panel.js",
+      "import": "./dist/help-panel.js"
+    },
     "./overflow-list": {
       "types": "./dist/overflow-list.d.ts",
       "svelte": "./dist/overflow-list.js",

@@ -396,6 +396,42 @@
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"
     },
+    "./app-frame": {
+      "types": "./dist/app-frame.d.ts",
+      "import": "./dist/app-frame.js"
+    },
+    "./bottom-nav": {
+      "types": "./dist/bottom-nav.d.ts",
+      "import": "./dist/bottom-nav.js"
+    },
+    "./page-header": {
+      "types": "./dist/page-header.d.ts",
+      "import": "./dist/page-header.js"
+    },
+    "./tab-bar": {
+      "types": "./dist/tab-bar.d.ts",
+      "import": "./dist/tab-bar.js"
+    },
+    "./table-of-contents": {
+      "types": "./dist/table-of-contents.d.ts",
+      "import": "./dist/table-of-contents.js"
+    },
+    "./navigation-progress": {
+      "types": "./dist/navigation-progress.d.ts",
+      "import": "./dist/navigation-progress.js"
+    },
+    "./account-switcher": {
+      "types": "./dist/account-switcher.d.ts",
+      "import": "./dist/account-switcher.js"
+    },
+    "./mega-menu": {
+      "types": "./dist/mega-menu.d.ts",
+      "import": "./dist/mega-menu.js"
+    },
+    "./help-panel": {
+      "types": "./dist/help-panel.d.ts",
+      "import": "./dist/help-panel.js"
+    },
     "./overflow-list": {
       "types": "./dist/overflow-list.d.ts",
       "import": "./dist/overflow-list.js"

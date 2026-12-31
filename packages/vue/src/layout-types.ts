@@ -29,5 +29,5 @@ export interface KeyValueItemProps extends KeyValueItemOptions {}
 export interface BannerProps extends BannerOptions {}
 export interface FloatingActionProps extends FloatingActionOptions {}
 
-export interface SidebarNavProps extends SidebarNavOptions {}
+export interface SidebarNavProps extends Omit<SidebarNavOptions, 'onCollapsedChange'> {}
 export interface SidebarNavGroupProps extends SidebarNavGroupOptions {}

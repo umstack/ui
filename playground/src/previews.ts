@@ -155,6 +155,7 @@ const loadCodeAndText = memoizeModule(() => import('./code-and-text-previews'))
 const loadSchedules = memoizeModule(() => import('./schedules-previews'))
 const loadDateFields = memoizeModule(() => import('./date-fields-previews'))
 const loadSmallDisplay = memoizeModule(() => import('./small-display-previews'))
+const loadAppNavigation = memoizeModule(() => import('./app-navigation-previews'))
 const loadReadyScreens = memoizeModule(() => import('./ready-screens-previews'))
 const loadInteractionHooks = memoizeModule(() => import('./interaction-hooks-previews'))
 
@@ -259,7 +260,7 @@ const previewLoaders: Record<string, PreviewLoader> = {
   image: () => loadDataDisplay().then((m) => m.imagePreview),
   tabs: lazyCatalog(loadNavigation, (m) => m.tabsPreview, 'tabs'),
   accordion: lazyCatalog(loadNavigation, (m) => m.accordionPreview, 'accordion'),
-  breadcrumb: () => loadNavigation().then((m) => m.breadcrumbPreview),
+  breadcrumb: lazyCatalog(loadNavigation, (m) => m.breadcrumbPreview, 'breadcrumb'),
   navbar: () => loadNavigation().then((m) => m.navbarPreview),
   link: () => loadNavigation().then((m) => m.linkPreview),
   alert: lazyCatalog(loadFeedback, (m) => m.alertPreview, 'alert'),
@@ -380,6 +381,15 @@ const previewLoaders: Record<string, PreviewLoader> = {
   'error-page': lazyCatalog(loadSmallDisplay, (m) => m.errorPagePreview, 'error-page'),
   'settings-list': lazyCatalog(loadSmallDisplay, (m) => m.settingsListPreview, 'settings-list'),
   watermark: lazyCatalog(loadSmallDisplay, (m) => m.watermarkPreview, 'watermark'),
+  'app-frame': lazyCatalog(loadAppNavigation, (m) => m.appFramePreview, 'app-frame'),
+  'bottom-nav': lazyCatalog(loadAppNavigation, (m) => m.bottomNavPreview, 'bottom-nav'),
+  'tab-bar': lazyCatalog(loadAppNavigation, (m) => m.tabBarPreview, 'tab-bar'),
+  'table-of-contents': lazyCatalog(loadAppNavigation, (m) => m.tableOfContentsPreview, 'table-of-contents'),
+  'page-header': lazyCatalog(loadAppNavigation, (m) => m.pageHeaderPreview, 'page-header'),
+  'account-switcher': lazyCatalog(loadAppNavigation, (m) => m.accountSwitcherPreview, 'account-switcher'),
+  'navigation-progress': lazyCatalog(loadAppNavigation, (m) => m.navigationProgressPreview, 'navigation-progress'),
+  'mega-menu': lazyCatalog(loadAppNavigation, (m) => m.megaMenuPreview, 'mega-menu'),
+  'help-panel': lazyCatalog(loadAppNavigation, (m) => m.helpPanelPreview, 'help-panel'),
   ...Object.fromEntries(SCREEN_NAMES.map((name): [string, PreviewLoader] => [
     `screen-${name}`,
     () => loadReadyScreens().then((m) => m.readyScreenPreviews[`screen-${name}`]!),

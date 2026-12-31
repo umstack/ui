@@ -44,6 +44,7 @@ import {
   sampleReactions,
   sampleSettingsItems,
 } from './small-display-example-data'
+import { VueAppNavigationDemo, type VueAppNavKind } from './vue-app-navigation-examples'
 import { QrCode } from '@umstack/vue/qr-code'
 import { ImageGallery } from '@umstack/vue/image-gallery'
 import { ImageCompare } from '@umstack/vue/image-compare'
@@ -1320,7 +1321,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         }
         return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:18rem' }, [
           h('div', { style: frameStyle }, [
-            h(SidebarNav, { label: 'Vue course workspace' }, () => [
+            h(SidebarNav, { label: 'Vue course workspace', collapsible: true }, () => [
               h(SidebarNavGroup, { title: 'Curriculum', defaultOpen: true }, () => [
                 h(
                   NavLink,
@@ -1870,6 +1871,14 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           }),
           h('output', { 'aria-live': 'polite' }, result.value || `Page ${page.value} of 12`),
         ])
+      }
+
+      if (
+        kind === 'app-frame' || kind === 'bottom-nav' || kind === 'tab-bar' || kind === 'table-of-contents'
+        || kind === 'page-header' || kind === 'account-switcher' || kind === 'navigation-progress'
+        || kind === 'mega-menu' || kind === 'help-panel' || kind === 'breadcrumb'
+      ) {
+        return h(VueAppNavigationDemo, { kind: kind as VueAppNavKind })
       }
 
       if (kind === 'overflow-list') {

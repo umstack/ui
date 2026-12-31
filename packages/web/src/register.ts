@@ -211,6 +211,15 @@ import { UmResultPage, UmErrorPage } from './elements/um-result-page.js'
 import { UmSettingsList } from './elements/um-settings-list.js'
 import { UmWatermark } from './elements/um-watermark.js'
 import { UmNaturalDateInput } from './elements/um-natural-date-input.js'
+import { UmAppFrame } from './elements/um-app-frame.js'
+import { UmBottomNav } from './elements/um-bottom-nav.js'
+import { UmPageHeader } from './elements/um-page-header.js'
+import { UmTabBar } from './elements/um-tab-bar.js'
+import { UmTableOfContents } from './elements/um-table-of-contents.js'
+import { UmNavigationProgress } from './elements/um-navigation-progress.js'
+import { UmAccountSwitcher } from './elements/um-account-switcher.js'
+import { UmMegaMenu } from './elements/um-mega-menu.js'
+import { UmHelpPanel } from './elements/um-help-panel.js'
 import { UmQrCode } from './elements/um-qr-code.js'
 import { UmImageGallery } from './elements/um-image-gallery.js'
 import { UmImageCompare } from './elements/um-image-compare.js'
@@ -287,6 +296,15 @@ customElements.define('um-error-page', UmErrorPage)
 customElements.define('um-settings-list', UmSettingsList)
 customElements.define('um-watermark', UmWatermark)
 customElements.define('um-natural-date-input', UmNaturalDateInput)
+customElements.define('um-app-frame', UmAppFrame)
+customElements.define('um-bottom-nav', UmBottomNav)
+customElements.define('um-page-header', UmPageHeader)
+customElements.define('um-tab-bar', UmTabBar)
+customElements.define('um-table-of-contents', UmTableOfContents)
+customElements.define('um-navigation-progress', UmNavigationProgress)
+customElements.define('um-account-switcher', UmAccountSwitcher)
+customElements.define('um-mega-menu', UmMegaMenu)
+customElements.define('um-help-panel', UmHelpPanel)
 customElements.define('um-overflow-list', UmOverflowList)
 customElements.define('um-container-visibility', UmContainerVisibility)
 customElements.define('um-sticky-section', UmStickySection)

@@ -93,6 +93,15 @@
 @import './natural-date-input.css';
 @import './search-highlight.css';
 @import './view-transition.css';
+@import './app-frame.css';
+@import './bottom-nav.css';
+@import './page-header.css';
+@import './tab-bar.css';
+@import './table-of-contents.css';
+@import './navigation-progress.css';
+@import './account-switcher.css';
+@import './mega-menu.css';
+@import './help-panel.css';
 @import './density.css';
 @import './text-size.css';
 @import './overflow-list.css';

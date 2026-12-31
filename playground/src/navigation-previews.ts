@@ -249,7 +249,30 @@ export function breadcrumbPreview(c: HTMLElement) {
         <um-breadcrumb-item current>Here</um-breadcrumb-item>
       </um-breadcrumbs>`
     ),
+    section('Overflow path menu',
+      `<div style="display:grid;gap:0.5rem">
+        <um-breadcrumbs id="overflow-breadcrumbs" max-items="3">
+          <um-breadcrumb-item href="#uni">University</um-breadcrumb-item>
+          <um-breadcrumb-item href="#faculty">Faculty of Informatics</um-breadcrumb-item>
+          <um-breadcrumb-item href="#cs">Computer Science</um-breadcrumb-item>
+          <um-breadcrumb-item href="#algo">Algorithms</um-breadcrumb-item>
+          <um-breadcrumb-item current>Week 4</um-breadcrumb-item>
+        </um-breadcrumbs>
+      </div>`
+    ),
+    section('Remix', '<div id="remix-breadcrumb-demo" style="inline-size:100%"></div>'),
   )
+
+  const ac = new AbortController()
+  c.querySelector('#overflow-breadcrumbs')?.addEventListener('click', event => {
+    if ((event.target as Element | null)?.closest('a')) event.preventDefault()
+  }, { signal: ac.signal })
+  let disposed = false
+  let disposeRemix: (() => void) | undefined
+  void import('./remix-app-navigation').then(({ mountRemixAppNavigation }) => {
+    if (!disposed) disposeRemix = mountRemixAppNavigation(c.querySelector('#remix-breadcrumb-demo')!, 'breadcrumb')
+  })
+  return () => { disposed = true; ac.abort(); disposeRemix?.() }
 }
 
 /* ── Navbar ───────────────────────────────────── */

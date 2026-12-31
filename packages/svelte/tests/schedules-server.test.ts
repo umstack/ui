@@ -25,6 +25,8 @@ beforeAll(async () => {
     },
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true },
+    // Test files run at the same time, and a shared folder would be rewritten under another server.
+    cacheDir: resolve(import.meta.dirname, '../node_modules/.vite/server-schedules'),
   })
   // Compiled here, because a busy computer can need longer than one test may take.
   ;({ render } = await server.ssrLoadModule('svelte/server') as typeof import('svelte/server'))

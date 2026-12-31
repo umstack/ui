@@ -1,11 +1,18 @@
 import '@umstack/core/css/breadcrumbs'
 import { NgTemplateOutlet } from '@angular/common'
 import {
+  afterRenderEffect,
   Component,
   ChangeDetectionStrategy,
+  DestroyRef,
+  ElementRef,
+  inject,
   input,
+  untracked,
+  viewChild,
 } from '@angular/core'
-import type { BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
+import { BreadcrumbsCollapseController } from '@umstack/core'
+import type { BreadcrumbsCollapseOptions, BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
 
 @Component({
   selector: 'um-breadcrumbs',
@@ -17,6 +24,7 @@ import type { BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/
   template: `
     <nav aria-label="Breadcrumb">
       <ol
+        #listEl
         class="breadcrumbs"
         [attr.data-size]="size() || null"
         [attr.data-radius]="radius() || null"
@@ -35,6 +43,49 @@ export class UmBreadcrumbs {
   readonly color = input<SemanticColor | 'foreground' | undefined>(undefined)
   readonly underline = input<BreadcrumbUnderline | undefined>(undefined)
   readonly disabled = input(false)
+  readonly maxItems = input<number | undefined>(undefined)
+  readonly itemsBeforeCollapse = input<number | undefined>(undefined)
+  readonly itemsAfterCollapse = input<number | undefined>(undefined)
+  readonly expandLabel = input<string | undefined>(undefined)
+  readonly collapsedMenuLabel = input<string | undefined>(undefined)
+
+  private readonly listEl = viewChild<ElementRef<HTMLOListElement>>('listEl')
+  private controller: BreadcrumbsCollapseController | undefined
+
+  constructor() {
+    const destroyRef = inject(DestroyRef)
+    destroyRef.onDestroy(() => {
+      this.controller?.disconnect()
+      this.controller = undefined
+    })
+
+    afterRenderEffect(() => {
+      const maxItems = this.maxItems()
+      const options: BreadcrumbsCollapseOptions = {
+        maxItems,
+        itemsBeforeCollapse: this.itemsBeforeCollapse(),
+        itemsAfterCollapse: this.itemsAfterCollapse(),
+        expandLabel: this.expandLabel(),
+        collapsedMenuLabel: this.collapsedMenuLabel(),
+      }
+      this.disabled()
+      untracked(() => {
+        const list = this.listEl()?.nativeElement
+        if (!list) return
+        if (maxItems === undefined) {
+          this.controller?.disconnect()
+          this.controller = undefined
+          return
+        }
+        if (!this.controller) {
+          this.controller = new BreadcrumbsCollapseController(list, options)
+          this.controller.connect()
+        } else {
+          this.controller.update(options)
+        }
+      })
+    })
+  }
 }
 
 @Component({

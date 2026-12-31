@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Name the navigation landmark and organize links inside native <details> disclosure groups. Compose with NavLink and mark the active destination.
+Name the navigation landmark and organize links inside native <details> disclosure groups. Compose with NavLink and mark the active destination. Set collapsible to allow folding the sidebar into an icon rail.
 
 ## Web Components
 
@@ -15,7 +15,7 @@ Name the navigation landmark and organize links inside native <details> disclosu
   import '@umstack/web'
 </script>
 
-<um-sidebar-nav label="Course sections">
+<um-sidebar-nav label="Course sections" collapsible>
   <um-sidebar-nav-group title="Settings" default-open>
     <um-nav-link href="/courses/roles" active>Roles</um-nav-link>
     <um-nav-link href="/courses/billing">Billing</um-nav-link>
@@ -35,7 +35,7 @@ import { SidebarNav, SidebarNavGroup, NavLink } from '@umstack/remix'
 export function Example(handle: Handle) {
   return () => (
     <>
-      <SidebarNav label="Course sections">
+      <SidebarNav label="Course sections" collapsible>
         <SidebarNavGroup title="Settings" defaultOpen>
           <NavLink href="/courses/roles" active>Roles</NavLink>
           <NavLink href="/courses/billing">Billing</NavLink>
@@ -57,7 +57,7 @@ import { SidebarNav, SidebarNavGroup, NavLink } from '@umstack/react'
 export function Example() {
   return (
     <>
-      <SidebarNav label="Course sections">
+      <SidebarNav label="Course sections" collapsible>
         <SidebarNavGroup title="Settings" defaultOpen>
           <NavLink href="/courses/roles" active>Roles</NavLink>
           <NavLink href="/courses/billing">Billing</NavLink>
@@ -79,7 +79,7 @@ import { SidebarNav, SidebarNavGroup, NavLink } from '@umstack/vue'
 </script>
 
 <template>
-  <SidebarNav label="Course sections">
+  <SidebarNav label="Course sections" collapsible>
     <SidebarNavGroup title="Settings" defaultOpen>
       <NavLink href="/courses/roles" active>Roles</NavLink>
       <NavLink href="/courses/billing">Billing</NavLink>
@@ -98,7 +98,7 @@ import '@umstack/core/css'
 import { SidebarNav, SidebarNavGroup, NavLink } from '@umstack/svelte'
 </script>
 
-<SidebarNav label="Course sections">
+<SidebarNav label="Course sections" collapsible>
   <SidebarNavGroup title="Settings" defaultOpen>
     <NavLink href="/courses/roles" active>Roles</NavLink>
     <NavLink href="/courses/billing">Billing</NavLink>
@@ -117,7 +117,7 @@ import { SidebarNav, SidebarNavGroup, NavLink } from '@umstack/solid'
 export function Example() {
   return (
     <>
-      <SidebarNav label="Course sections">
+      <SidebarNav label="Course sections" collapsible>
         <SidebarNavGroup title="Settings" defaultOpen>
           <NavLink href="/courses/roles" active>Roles</NavLink>
           <NavLink href="/courses/billing">Billing</NavLink>
@@ -142,7 +142,7 @@ import { UmSidebarNav, UmSidebarNavGroup, UmNavLink } from '@umstack/angular'
   standalone: true,
   imports: [UmSidebarNav, UmSidebarNavGroup, UmNavLink],
   template: `
-    <um-sidebar-nav label="Course sections">
+    <um-sidebar-nav label="Course sections" [collapsible]="true">
       <um-sidebar-nav-group title="Settings" [defaultOpen]="true">
         <um-nav-link href="/courses/roles" [active]="true">Roles</um-nav-link>
         <um-nav-link href="/courses/billing">Billing</um-nav-link>

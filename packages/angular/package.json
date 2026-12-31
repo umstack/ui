@@ -401,6 +401,42 @@
       "types": "./dist/date-picker.component.d.ts",
       "import": "./dist/date-picker.js"
     },
+    "./app-frame": {
+      "types": "./dist/app-frame.component.d.ts",
+      "import": "./dist/app-frame.js"
+    },
+    "./bottom-nav": {
+      "types": "./dist/bottom-nav.component.d.ts",
+      "import": "./dist/bottom-nav.js"
+    },
+    "./page-header": {
+      "types": "./dist/page-header.component.d.ts",
+      "import": "./dist/page-header.js"
+    },
+    "./tab-bar": {
+      "types": "./dist/tab-bar.component.d.ts",
+      "import": "./dist/tab-bar.js"
+    },
+    "./table-of-contents": {
+      "types": "./dist/table-of-contents.component.d.ts",
+      "import": "./dist/table-of-contents.js"
+    },
+    "./navigation-progress": {
+      "types": "./dist/navigation-progress.component.d.ts",
+      "import": "./dist/navigation-progress.js"
+    },
+    "./account-switcher": {
+      "types": "./dist/account-switcher.component.d.ts",
+      "import": "./dist/account-switcher.js"
+    },
+    "./mega-menu": {
+      "types": "./dist/mega-menu.component.d.ts",
+      "import": "./dist/mega-menu.js"
+    },
+    "./help-panel": {
+      "types": "./dist/help-panel.component.d.ts",
+      "import": "./dist/help-panel.js"
+    },
     "./overflow-list": {
       "types": "./dist/overflow-list.component.d.ts",
       "import": "./dist/overflow-list.js"

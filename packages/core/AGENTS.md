@@ -62,6 +62,13 @@ the Web Components and framework adapters.
   and small-display models/controllers used across all seven adapters. The first render of
   the clock components must not read the clock, time zone, or language of the machine
   (`initialRelativeTime`, `initialCountdown`, `src/number-format.ts`).
+- `src/app-frame.ts`, `src/bottom-nav.ts`, `src/tab-bar.ts`, `src/table-of-contents.ts`,
+  `src/page-header.ts`, `src/sidebar-nav.ts`, `src/breadcrumbs.ts`, `src/account-switcher.ts`,
+  `src/navigation-progress.ts`, `src/mega-menu.ts`, and `src/help-panel.ts`: shared
+  navigation state, safe link sanitization, overflow calculation, scroll-spy, Navigation API
+  progress tracking, and disposable controllers.
+  `TabBarController` listens on the root element: adapters render `buildTabBarView()` and call `sync()`
+  after every render. `src/panel-focus.ts` moves focus into and out of the disclosure panels.
 - `src/tab-stops.ts` and `src/editable.ts`: what Tab can reach in a container, and whether an event
   comes from a text field. Dialogs, focus traps, roving focus, hotkeys, and paste share them.
 - `src/roving-focus.ts`, `src/focus-trap.ts`, `src/scroll-lock.ts`, `src/drag.ts`, `src/swipe.ts`,
@@ -78,7 +85,8 @@ the Web Components and framework adapters.
   names of the motion tokens.
 - `src/empty-state-illustrations.ts`: the EmptyState pictures as plain data that every adapter renders.
 - `src/child-size.ts` and `src/focus-clearance.ts`: size changes of an element and its
-  children, and keyboard focus kept clear of sticky bars. Used by the layout group.
+  children, width measuring of hidden items (`OverflowList`, `TabBar`), and keyboard focus kept
+  clear of sticky bars.
 - `src/qr-encode.ts`, `src/qr-code.ts`, `src/image-gallery.ts`, `src/image-compare.ts`,
   `src/media-time.ts`, `src/audio-player.ts`, and `src/video-player.ts`: media viewer
   algorithms and DOM controllers shared by all seven adapters. The two players extend

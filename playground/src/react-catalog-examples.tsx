@@ -44,6 +44,18 @@ import {
   sampleReactions,
   sampleSettingsItems,
 } from './small-display-example-data'
+import {
+  ReactAccountSwitcherDemo,
+  ReactAppFrameDemo,
+  ReactBottomNavDemo,
+  ReactBreadcrumbOverflowDemo,
+  ReactHelpPanelDemo,
+  ReactMegaMenuDemo,
+  ReactNavigationProgressDemo,
+  ReactPageHeaderDemo,
+  ReactTabBarDemo,
+  ReactTableOfContentsDemo,
+} from './react-app-navigation-examples'
 import { QrCode } from '@umstack/react/qr-code'
 import { ImageGallery } from '@umstack/react/image-gallery'
 import { ImageCompare } from '@umstack/react/image-compare'
@@ -687,7 +699,7 @@ function SidebarNavDemo() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxInlineSize: '18rem' }}>
       <p style={{ margin: 0, fontWeight: 600 }}>React sidebar navigation</p>
       <div style={frameStyle}>
-        <SidebarNav label="React course sidebar">
+        <SidebarNav label="React course sidebar" collapsible>
           <SidebarNavGroup title="Core courses" defaultOpen>
             {courses.slice(0, 2).map(course => (
               <NavLink
@@ -1887,6 +1899,16 @@ function Example({ kind }: { kind: CatalogKind }) {
         </Watermark>
       )
     case 'natural-date-input': return <NaturalDateInputDemo />
+    case 'app-frame': return <ReactAppFrameDemo />
+    case 'bottom-nav': return <ReactBottomNavDemo />
+    case 'tab-bar': return <ReactTabBarDemo />
+    case 'table-of-contents': return <ReactTableOfContentsDemo />
+    case 'page-header': return <ReactPageHeaderDemo />
+    case 'account-switcher': return <ReactAccountSwitcherDemo />
+    case 'navigation-progress': return <ReactNavigationProgressDemo />
+    case 'mega-menu': return <ReactMegaMenuDemo />
+    case 'help-panel': return <ReactHelpPanelDemo />
+    case 'breadcrumb': return <ReactBreadcrumbOverflowDemo />
     case 'overflow-list': return <OverflowListDemo />
     case 'container-visibility': return <ContainerVisibilityDemo />
     case 'sticky-section': return <StickySectionDemo />

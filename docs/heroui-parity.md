@@ -92,6 +92,7 @@ Names present only in Umstack relative to that local reference:
 - `diff-viewer` (exported by all seven adapters; [contract](components/diff-viewer.md))
 - `json-viewer`, `log-viewer`, `code-block`, `markdown-viewer`, `formula-viewer`, `expandable-text` (exported by all seven adapters; [contract](components/code-and-text.md)); HeroUI has no counterpart
 - `file-viewer` (exported by all seven adapters; [contract](components/file-viewer.md)); HeroUI has no counterpart
+- `app-frame`, `bottom-nav`, `tab-bar`, `table-of-contents`, `page-header`, `account-switcher`, `navigation-progress`, `mega-menu`, `help-panel` (exported by all seven adapters; [decision](decisions/2026-12-25-app-navigation.md))
 - `progress-circle`
 - `signature-pad`
 - `textarea`

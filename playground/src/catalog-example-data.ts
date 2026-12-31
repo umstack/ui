@@ -23,6 +23,7 @@ export type CatalogKind =
   | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-select' | 'tree-view' | 'transfer-list' | 'hooks' | 'carousel' | 'line-chart' | 'bar-chart' | 'area-chart' | 'combo-chart' | 'small-multiples' | 'donut-chart' | 'kanban'
   | 'product-tour' | 'feature-hint'
   | 'sparkline' | 'heatmap' | 'calendar-heatmap' | 'chat-message' | 'diff-viewer' | 'file-viewer' | 'natural-date-input'
+  | 'app-frame' | 'bottom-nav' | 'tab-bar' | 'table-of-contents' | 'page-header' | 'account-switcher' | 'navigation-progress' | 'mega-menu' | 'help-panel' | 'breadcrumb'
   | 'icons'
   | 'overflow-list' | 'container-visibility' | 'sticky-section' | 'masonry' | 'split-tabs' | 'snap-row' | 'auto-hide-header' | 'text' | 'heading' | 'visually-hidden'
   | 'relative-time' | 'countdown' | 'count-up' | 'meter' | 'status-dot' | 'reaction-bar' | 'result-page' | 'error-page' | 'settings-list' | 'watermark'

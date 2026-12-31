@@ -52,6 +52,8 @@ beforeAll(async () => {
     appType: 'custom',
     server: { middlewareMode: true, hmr: false, watch: null, ws: false },
     optimizeDeps: { noDiscovery: true },
+    // Test files run at the same time, and a shared folder would be rewritten under another server.
+    cacheDir: resolve(import.meta.dirname, '../node_modules/.vite/server-diagrams'),
     plugins: [svelte({ configFile: false })],
     resolve: { alias: [
       { find: /^@umstack\/core\/css\/(.+)$/, replacement: `${core}/css/$1.css` },

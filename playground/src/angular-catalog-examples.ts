@@ -150,6 +150,7 @@ import { moveKanbanCard, UmKanban, type KanbanMove } from '@umstack/angular/kanb
 import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
 import { UmTimeline, UmTimelineItem } from '@umstack/angular/timeline'
 import { keepWebElementsOut } from './angular-renderer'
+import { angularAppNavigationHosts } from './angular-app-navigation-examples'
 import {
   accentSwatches,
   alertTones,
@@ -1032,7 +1033,7 @@ Component({
   template: `
     <div style="display:flex;flex-direction:column;gap:0.75rem;inline-size:18rem;max-inline-size:100%">
       <strong>Angular sidebar navigation</strong>
-      <um-sidebar-nav label="Angular course navigation">
+      <um-sidebar-nav label="Angular course navigation" [collapsible]="true">
         <um-sidebar-nav-group title="Courses" [defaultOpen]="true">
           @for (course of courses; track course) {
             <um-nav-link
@@ -2597,6 +2598,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'settings-list': SettingsListHost,
   watermark: WatermarkHost,
   'natural-date-input': NaturalDateInputHost,
+  ...angularAppNavigationHosts,
   'overflow-list': OverflowListHost,
   'container-visibility': ContainerVisibilityHost,
   'sticky-section': StickySectionHost,

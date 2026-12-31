@@ -401,6 +401,42 @@
       "types": "./dist/elements/um-natural-date-input.d.ts",
       "import": "./dist/elements/um-natural-date-input.js"
     },
+    "./app-frame": {
+      "types": "./dist/elements/um-app-frame.d.ts",
+      "import": "./dist/elements/um-app-frame.js"
+    },
+    "./bottom-nav": {
+      "types": "./dist/elements/um-bottom-nav.d.ts",
+      "import": "./dist/elements/um-bottom-nav.js"
+    },
+    "./page-header": {
+      "types": "./dist/elements/um-page-header.d.ts",
+      "import": "./dist/elements/um-page-header.js"
+    },
+    "./tab-bar": {
+      "types": "./dist/elements/um-tab-bar.d.ts",
+      "import": "./dist/elements/um-tab-bar.js"
+    },
+    "./table-of-contents": {
+      "types": "./dist/elements/um-table-of-contents.d.ts",
+      "import": "./dist/elements/um-table-of-contents.js"
+    },
+    "./navigation-progress": {
+      "types": "./dist/elements/um-navigation-progress.d.ts",
+      "import": "./dist/elements/um-navigation-progress.js"
+    },
+    "./account-switcher": {
+      "types": "./dist/elements/um-account-switcher.d.ts",
+      "import": "./dist/elements/um-account-switcher.js"
+    },
+    "./mega-menu": {
+      "types": "./dist/elements/um-mega-menu.d.ts",
+      "import": "./dist/elements/um-mega-menu.js"
+    },
+    "./help-panel": {
+      "types": "./dist/elements/um-help-panel.d.ts",
+      "import": "./dist/elements/um-help-panel.js"
+    },
     "./overflow-list": {
       "types": "./dist/elements/um-overflow-list.d.ts",
       "import": "./dist/elements/um-overflow-list.js"

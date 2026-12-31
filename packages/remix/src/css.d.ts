@@ -91,6 +91,15 @@ declare module '@umstack/core/css/result-page' {}
 declare module '@umstack/core/css/settings-list' {}
 declare module '@umstack/core/css/watermark' {}
 declare module '@umstack/core/css/natural-date-input' {}
+declare module '@umstack/core/css/app-frame' {}
+declare module '@umstack/core/css/bottom-nav' {}
+declare module '@umstack/core/css/page-header' {}
+declare module '@umstack/core/css/tab-bar' {}
+declare module '@umstack/core/css/table-of-contents' {}
+declare module '@umstack/core/css/navigation-progress' {}
+declare module '@umstack/core/css/account-switcher' {}
+declare module '@umstack/core/css/mega-menu' {}
+declare module '@umstack/core/css/help-panel' {}
 declare module '@umstack/core/css/overflow-list' {}
 declare module '@umstack/core/css/container-visibility' {}
 declare module '@umstack/core/css/sticky-section' {}

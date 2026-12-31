@@ -47,6 +47,7 @@ These components work directly in a Server Component. The browser downloads no c
 
 - Everything else needs `'use client'`. That includes components that look static: `Button`, `Alert`, `Avatar`, `Image` and `User`.
 - A listed component needs `'use client'` too as soon as you pass it an event handler such as `onClose` or `onPress`. A Server Component cannot send a function to the browser.
+- `Breadcrumbs` needs `'use client'` when you set `maxItems`, because the menu for the hidden part of the path runs in the browser.
 - Import from the subpath, not from `@umstack/react`. The root file also loads the interactive components.
 
 [scripts/tests/server-components.test.mjs](../../scripts/tests/server-components.test.mjs) renders this table with the server build of React.

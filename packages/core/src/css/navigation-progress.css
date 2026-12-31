@@ -1,0 +1,71 @@
+@layer components {
+  .navigation-progress {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: var(--navigation-progress-height, 3px);
+    overflow: hidden;
+    background: color-mix(in oklch, var(--um-default) 25%, transparent);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--um-motion-fast) var(--um-motion-ease-exit);
+    z-index: 70;
+
+    &[data-position="fixed"],
+    &:not([data-position]) {
+      position: fixed;
+      inset-block-start: 0;
+      inset-inline: 0;
+    }
+
+    &[data-position="sticky"] {
+      position: sticky;
+      inset-block-start: 0;
+    }
+
+    &[data-position="static"] {
+      position: relative;
+    }
+
+    &[data-visible="true"] {
+      opacity: 1;
+    }
+  }
+
+  .navigation-progress-bar {
+    inline-size: 100%;
+    block-size: 100%;
+    background: var(--um-primary);
+    transform-origin: var(--um-side-start) center;
+    transform: scaleX(var(--navigation-progress-scale, 0));
+    /* While it fades out the bar keeps its full width, then goes back to the start unseen. */
+    transition: transform 0s var(--um-motion-fast);
+
+    .navigation-progress[data-visible="true"] & {
+      transition: transform var(--um-motion-normal) var(--um-motion-ease-enter);
+    }
+
+    .navigation-progress[data-color="secondary"] & { background: var(--um-secondary); }
+    .navigation-progress[data-color="success"] & { background: var(--um-success); }
+    .navigation-progress[data-color="warning"] & { background: var(--um-warning); }
+    .navigation-progress[data-color="danger"] & { background: var(--um-danger); }
+    .navigation-progress[data-color="default"] & { background: var(--um-foreground); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .navigation-progress,
+    .navigation-progress .navigation-progress-bar,
+    .navigation-progress[data-visible="true"] .navigation-progress-bar {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .navigation-progress {
+      background: Canvas;
+      border-block-end: 1px solid ButtonText;
+    }
+    .navigation-progress-bar {
+      background: Highlight;
+    }
+  }
+}

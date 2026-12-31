@@ -318,6 +318,18 @@ export function sidebarNavPreview(c: HTMLElement) {
       </div>
       <output id="sidebar-nav-status" aria-live="polite" style="font-size:0.875rem">Active route: Courses</output>
     `),
+    section('Foldable icon rail', `
+      <div style="inline-size:18rem;max-inline-size:100%;${frameStyle}">
+        <um-sidebar-nav label="Foldable workspace" id="foldable-sidebar-nav" collapsible>
+          <um-sidebar-nav-group title="Workspace" default-open>
+            <um-nav-link href="#fold-courses" active><span slot="icon">C</span>Courses</um-nav-link>
+            <um-nav-link href="#fold-schedule"><span slot="icon">S</span>Schedule</um-nav-link>
+            <um-nav-link href="#fold-grades"><span slot="icon">G</span>Grades</um-nav-link>
+          </um-sidebar-nav-group>
+        </um-sidebar-nav>
+      </div>
+      <output id="sidebar-fold-status" aria-live="polite" style="font-size:0.875rem">Folded: false</output>
+    `),
     section('RTL sidebar navigation', `
       <div dir="rtl" style="inline-size:18rem;max-inline-size:100%;${frameStyle}">
         <um-sidebar-nav label="Розділи курсу">
@@ -344,6 +356,15 @@ export function sidebarNavPreview(c: HTMLElement) {
       candidate.toggleAttribute('active', candidate === link)
     }
     status.textContent = `Active route: ${link.textContent?.trim()}`
+  })
+
+  const foldable = c.querySelector<HTMLElement>('#foldable-sidebar-nav')!
+  const foldStatus = c.querySelector<HTMLOutputElement>('#sidebar-fold-status')!
+  foldable.addEventListener('um-collapsed-change', event => {
+    foldStatus.textContent = `Collapsed: ${(event as CustomEvent<{ collapsed: boolean }>).detail.collapsed}`
+  })
+  foldable.addEventListener('click', event => {
+    if ((event.target as Element | null)?.closest('a')) event.preventDefault()
   })
 }
 
