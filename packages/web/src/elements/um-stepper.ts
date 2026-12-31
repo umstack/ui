@@ -1,8 +1,9 @@
 import { inlineArrowStep } from '@umstack/core'
 import '@umstack/core/css/stepper'
-import { setAttr } from './dom.js'
 
 let nextStepperItemId = 0
+/** Counts the steps that left a document. What a step wrote before may be out of date after that. */
+let removals = 0
 
 export class UmStepper extends HTMLElement {
   static observedAttributes = ['active-step', 'default-active-step', 'label', 'disabled', 'error', 'orientation', 'disable-animation']
@@ -130,8 +131,8 @@ export class UmStepperItem extends HTMLElement {
   private readonly errorMessage = document.createElement('span')
   private readonly text = { title: document.createTextNode(''), description: document.createTextNode(''), 'error-message': document.createTextNode('') }
   private observer: MutationObserver | undefined
-  /** What the last `syncState` saw. */
-  private synced: { owner: Element | null; parent: Node | null; previous: Element | null; inputs: string; state: string } | undefined
+  /** What the last `syncState` read and wrote. */
+  private synced: { inputs: string; state: string } | undefined
   get value(): string { return this.getAttribute('value') ?? '' }
   set value(value: string) { this.setAttribute('value', value) }
 
@@ -142,24 +143,23 @@ export class UmStepperItem extends HTMLElement {
     this.observer.observe(this, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['slot'] })
     this.refreshOwner()
   }
-  disconnectedCallback() { this.observer?.disconnect() }
+  disconnectedCallback() {
+    this.observer?.disconnect()
+    removals++
+  }
   attributeChangedCallback() { if (this.isConnected && this.item) this.refreshOwner() }
 
-  /** The other steps depend on what this one is and where it stands, so a repeated notice needs no work on them. */
+  /** The other steps depend on what this one is, so a repeated notice needs no work on them. */
   private refreshOwner() {
     this.patch()
     const owner = this.closest('um-stepper')
-    if (!(owner instanceof UmStepper)) return
-    const { synced } = this
-    if (synced?.owner === owner && synced.parent === this.parentNode && synced.previous === this.previousElementSibling
-      && synced.inputs === this.inputs()) return
-    owner.refresh()
+    if (owner instanceof UmStepper && this.synced?.inputs !== this.inputs()) owner.refresh()
   }
 
-  /** Everything of this step that `UmStepper` and `syncState` read. */
+  /** Everything that `UmStepper` and `syncState` read. */
   private inputs() {
     const flags = ['value', 'aria-label', 'disabled', 'error', 'completed'].map(name => this.getAttribute(name))
-    return JSON.stringify([...flags, this.titleContent.textContent, this.icon.childNodes.length > 0, this.description.hidden, this.hasContent(this.errorMessage)])
+    return JSON.stringify([removals, ...flags, this.titleContent.textContent, this.icon.childNodes.length > 0, this.description.hidden, this.hasContent(this.errorMessage)])
   }
 
   syncState(index: number, current: boolean, completed: boolean, disabled: boolean, error: boolean, focusable: boolean) {
@@ -169,19 +169,19 @@ export class UmStepperItem extends HTMLElement {
     const inputs = this.inputs()
     const state = `${index} ${current} ${completed} ${disabled} ${error} ${focusable}`
     const unchanged = this.synced?.inputs === inputs && this.synced.state === state
-    this.synced = { owner: this.closest('um-stepper'), parent: this.parentNode, previous: this.previousElementSibling, inputs, state }
+    this.synced = { inputs, state }
     if (unchanged) return
-    const item = this.item!
-    setAttr(item, 'data-value', this.value)
-    setAttr(item, 'data-current', String(current))
-    setAttr(item, 'data-completed', String(completed))
-    setAttr(item, 'data-disabled', String(disabled))
-    setAttr(item, 'data-error', String(error))
+    this.item!.dataset.value = this.value
+    this.item!.dataset.current = String(current)
+    this.item!.dataset.completed = String(completed)
+    this.item!.dataset.disabled = String(disabled)
+    this.item!.dataset.error = String(error)
     this.button.disabled = disabled
-    setAttr(this.button, 'aria-disabled', String(disabled))
-    setAttr(this.button, 'aria-current', current ? 'step' : null)
+    this.button.setAttribute('aria-disabled', String(disabled))
+    if (current) this.button.setAttribute('aria-current', 'step')
+    else this.button.removeAttribute('aria-current')
     this.button.tabIndex = focusable ? 0 : -1
-    setAttr(this.button, 'aria-label', this.getAttribute('aria-label') ?? `Step ${index + 1}: ${this.titleContent.textContent?.trim() ?? ''}`)
+    this.button.setAttribute('aria-label', this.getAttribute('aria-label') ?? `Step ${index + 1}: ${this.titleContent.textContent?.trim() ?? ''}`)
     if (this.number.textContent !== String(index + 1)) this.number.textContent = String(index + 1)
     if (this.caption.textContent !== `Step ${index + 1}`) this.caption.textContent = `Step ${index + 1}`
     const hasIcon = this.icon.childNodes.length > 0
@@ -192,7 +192,8 @@ export class UmStepperItem extends HTMLElement {
     this.pulse.hidden = !current || error
     this.errorMessage.hidden = !error || !this.hasContent(this.errorMessage)
     const describedBy = [this.description.hidden ? '' : this.description.id, this.errorMessage.hidden ? '' : this.errorMessage.id].filter(Boolean).join(' ')
-    setAttr(this.button, 'aria-describedby', describedBy || null)
+    if (describedBy) this.button.setAttribute('aria-describedby', describedBy)
+    else this.button.removeAttribute('aria-describedby')
   }
 
   private build() {
@@ -250,7 +251,9 @@ export class UmStepperItem extends HTMLElement {
       }
     } else this.adopt()
     this.description.hidden = !this.hasContent(this.description)
-    setAttr(this.button, 'aria-controls', this.getAttribute('panel-id') || null)
+    const panel = this.getAttribute('panel-id')
+    if (panel) this.button.setAttribute('aria-controls', panel)
+    else this.button.removeAttribute('aria-controls')
   }
 
   /** The usual step has only attributes, so there is no slotted node to look for. */

@@ -47,20 +47,27 @@ function setOptional(node: Element, name: string, value: string | undefined) {
 
 interface CommandRow {
   node: HTMLElement
-  /** The item as it was drawn, because the owner may change it in place. */
-  item: CommandItem
-  drawn: Map<string, unknown>
+  /** What the item said when it was drawn, because the owner may change it in place. */
+  drawn: ReadonlyMap<string, unknown>
   active: boolean | undefined
 }
 
-const drawnValue = (value: unknown) => typeof value === 'object' && value !== null ? JSON.stringify(value) : value
+/** A value as it counts for the row: functions show nothing, and the inside of an object may change in place. */
+function shownValue(value: unknown): unknown {
+  if (typeof value === 'function') return undefined
+  return typeof value === 'object' && value !== null ? JSON.stringify(value) : value
+}
 
-/** Whether the row still shows the item. Comparing the values is much cheaper than writing every item as JSON. */
-function isDrawn({ item: shown, drawn }: CommandRow, item: CommandItem): boolean {
-  const entries = Object.entries(item)
-  return entries.length === drawn.size && entries.every(([name, value]) =>
-    // Not shown, so a look inside the same list would be wasted.
-    name === 'keywords' && value === shown.keywords || drawnValue(value) === drawn.get(name))
+/** Whether the row still shows the item. A field without a value counts as missing. */
+function isDrawn({ drawn }: CommandRow, item: CommandItem): boolean {
+  let count = 0
+  for (const [name, field] of Object.entries(item)) {
+    const value = shownValue(field)
+    if (value === undefined) continue
+    if (drawn.get(name) !== value) return false
+    count++
+  }
+  return count === drawn.size
 }
 
 export class UmCommandPalette extends HTMLElement {
@@ -198,8 +205,7 @@ export class UmCommandPalette extends HTMLElement {
         const existing = previous.get(entry.id)
         const row: CommandRow = existing && isDrawn(existing, entry.item) ? existing : {
           node: this.createRow(entry),
-          item: entry.item,
-          drawn: new Map(Object.entries(entry.item).map(([name, value]) => [name, drawnValue(value)])),
+          drawn: new Map(Object.entries(entry.item).map(([name, value]) => [name, shownValue(value)] as const).filter(([, value]) => value !== undefined)),
           active: undefined,
         }
         if (row.active !== entry.active) {

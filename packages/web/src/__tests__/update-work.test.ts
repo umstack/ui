@@ -141,6 +141,49 @@ describe('data edited in place', () => {
     expect(texts('.tree-view-description')).toEqual(['Added'])
   })
 
+  it('shows a kanban card edited while the board is out of the document', () => {
+    const card: KanbanCard = { value: 'x', label: 'Old' }
+    const board = mount<UmKanban>('um-kanban', { columns: [{ value: 'a', label: 'A', cards: [card] }] }, { label: 'B' })
+    board.remove()
+    board.readOnly = true
+    card.label = 'New'
+    document.body.append(board)
+    expect(texts('.kanban-content')).toEqual(['New'])
+  })
+
+  it('draws a command again when a field was replaced by one without a value', () => {
+    const items: CommandItem[] = [
+      { value: 'a', label: 'A', disabled: true }, { value: 'b', label: 'B', description: 'Old desc' },
+      { value: 'c', label: 'C', shortcut: 'mod+s' }, { value: 'd', label: 'D', icon: 'M0 0h24' },
+    ]
+    const palette = mount<UmCommandPalette>('um-command-palette', { items, open: true }, { label: 'P' })
+    palette.items = items.map(({ value, label }, index) => ({ value, label, ...index % 2 ? { disabled: undefined } : { description: undefined } }))
+    expect(palette.querySelectorAll('[data-disabled], .command-palette-description, .command-palette-shortcut, .command-palette-icon')).toHaveLength(0)
+  })
+
+  it('draws a custom command icon again when the keywords it reads change, and keeps rows for new handlers', () => {
+    const command: CommandItem = { value: 'x', label: 'X', keywords: ['one'] }
+    const palette = mount<UmCommandPalette>('um-command-palette', { items: [command], open: true }, { label: 'P' })
+    palette.renderIcon = item => item.keywords?.join()
+    ;(command.keywords as string[]).push('two')
+    palette.items = [command]
+    expect(texts('.command-palette-icon')).toEqual(['one,two'])
+    const withHandler = () => [{ ...command, run: () => {} }]
+    palette.items = withHandler()
+    const row = palette.querySelector('[role="option"]')
+    palette.items = withHandler()
+    expect(palette.querySelector('[role="option"]')).toBe(row)
+  })
+
+  it('shows a toast that was edited in the queue', () => {
+    const queue = createToastQueue<UmToastContent>({ defaultDuration: 0 })
+    mount<UmToaster>('um-toaster', { queue })
+    queue.add({ title: 'Old' })
+    Object.assign(queue.getSnapshot().visible[0]!, { title: 'New' })
+    queue.add({ title: 'Other' })
+    expect(texts('.toast-title').sort()).toEqual(['New', 'Other'])
+  })
+
   it('shows a kanban card, a command, and a transfer item once the same objects are assigned again', () => {
     const card: KanbanCard = { value: 'x', label: 'Old' }
     const columns = [{ value: 'a', label: 'A', cards: [card] }]
@@ -162,6 +205,81 @@ describe('data edited in place', () => {
     field.items = [item]
     expect(texts('.transfer-list-content')).toEqual(['New item More'])
   })
+})
+
+describe('callbacks that throw or change the data', () => {
+  it('draws a tree row again after its renderer failed once', () => {
+    let fails = true
+    const tree = mount<UmTreeView>('um-tree-view', {}, { label: 'T' })
+    tree.renderItem = item => { if (fails && item.label === 'Bad') throw new Error('render'); return item.label }
+    expect(() => { tree.items = [{ value: 'a', label: 'Good' }, { value: 'b', label: 'Bad' }] }).toThrow('render')
+    fails = false
+    tree.focus()
+    tree.expandedKeys = []
+    const [, second] = tree.querySelectorAll<HTMLElement>('.tree-view-item')
+    expect([second!.getAttribute('role'), second!.dataset.treeKey, second!.tabIndex, second!.textContent]).toEqual(['treeitem', 'item:b', -1, 'Bad'])
+
+    fails = true
+    expect(() => { tree.items = [{ value: 'a', label: 'Bad' }, { value: 'b', label: 'Bad' }] }).toThrow('render')
+    fails = false
+    tree.expandedKeys = []
+    expect(texts('.tree-view-content')).toEqual(['Bad', 'Bad'])
+  })
+
+  it('keeps the arrow of a branch whose renderer updates the tree', () => {
+    const items: TreeItem[] = [{ value: 'a', label: 'a', children: [{ value: 'b', label: 'b' }] }]
+    const tree = mount<UmTreeView>('um-tree-view', { items }, { label: 'T' })
+    let ran = false
+    tree.renderItem = item => {
+      if (!ran) { ran = true; tree.items = items }
+      return item.label
+    }
+    expect(tree.querySelector('.tree-view-toggle')!.hasAttribute('data-tree-toggle')).toBe(true)
+  })
+
+  it('places a new row whose renderer takes the other rows away', () => {
+    const start = [{ value: 'a', label: 'a' }, { value: 'b', label: 'b' }]
+    const next = [{ value: 'new', label: 'new' }, ...start]
+    const once = (run: () => void) => { let ran = false; return (label: string) => { if (label === 'new' && !ran) { ran = true; run() } return label } }
+
+    const tree = mount<UmTreeView>('um-tree-view', { items: start }, { label: 'T' })
+    const drawRow = once(() => { tree.items = next.slice(0, 1) })
+    tree.renderItem = item => drawRow(item.label)
+    tree.items = next
+    expect(texts('.tree-view-content')[0]).toBe('new')
+
+    const board = mount<UmKanban>('um-kanban', { columns: [{ value: 'c', label: 'C', cards: start }] }, { label: 'B' })
+    const drawCard = once(() => { board.columns = [{ value: 'c', label: 'C', cards: next.slice(0, 1) }] })
+    board.renderCard = card => drawCard(card.label)
+    board.columns = [{ value: 'c', label: 'C', cards: next }]
+    expect(texts('.kanban-content')[0]).toBe('new')
+  })
+})
+
+it('reads a step again after it was taken out and put back', async () => {
+  document.body.innerHTML = `<um-stepper active-step="a">${['a', 'b', 'c'].map(name => `<um-stepper-item value="${name}" title="${name}"></um-stepper-item>`).join('')}</um-stepper>`
+  await settle()
+  const stepper = document.querySelector('um-stepper')!
+  const [first, second] = stepper.querySelectorAll('um-stepper-item')
+  const button = first!.querySelector('button')!
+  first!.remove()
+  stepper.setAttribute('active-step', 'b')
+  second!.before(first!)
+  expect([button.getAttribute('aria-current'), button.tabIndex]).toEqual([null, -1])
+  first!.remove()
+  stepper.setAttribute('disabled', '')
+  second!.before(first!)
+  expect(button.disabled).toBe(true)
+})
+
+it('updates the stepper when a step is written while the active one is out', async () => {
+  document.body.innerHTML = `<um-stepper>${['a', 'b'].map(name => `<um-stepper-item value="${name}" title="${name}"></um-stepper-item>`).join('')}</um-stepper>`
+  await settle()
+  const [first, second] = document.querySelectorAll('um-stepper-item')
+  first!.remove()
+  second!.setAttribute('title', 'b')
+  second!.before(first!)
+  expect(second!.querySelector('button')!.getAttribute('aria-current')).toBe('step')
 })
 
 it('updates one toast without writing to the others', () => {

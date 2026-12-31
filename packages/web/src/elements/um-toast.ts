@@ -13,6 +13,7 @@ import type {
   ToastVariant,
 } from '@umstack/core'
 import { createXIcon } from '../icons.js'
+import { placeAfter } from './dom.js'
 
 export type {
   ToastQueue,
@@ -207,13 +208,11 @@ interface ToasterEntry {
   unbind: (() => void) | undefined
   duration: number | undefined
   timerRevision: number | undefined
-  /** The queue replaces an item to change it. */
-  item: ToastQueueItem<UmToastContent> | undefined
 }
 
 function setToastContent(container: HTMLElement, value: UmToastContent | undefined): boolean {
   if (value === undefined || value === null || value === '') {
-    container.textContent = ''
+    if (container.firstChild) container.textContent = ''
     return false
   }
   if (value instanceof Node) {
@@ -387,14 +386,11 @@ export class UmToaster extends HTMLElement {
       unbind: undefined,
       duration: undefined,
       timerRevision: undefined,
-      item: undefined,
     }
     return entry
   }
 
   private _patchEntry(entry: ToasterEntry, item: ToastQueueItem<UmToastContent>) {
-    if (entry.item === item && entry.unbind) return
-    entry.item = item
     const { el, body, title, description } = entry
 
     if (item.color) el.dataset.color = item.color
@@ -415,8 +411,8 @@ export class UmToaster extends HTMLElement {
       entry.icon = undefined
     }
 
-    title.hidden = !setToastContent(title, item.title)
-    description.hidden = !setToastContent(description, item.description)
+    title.toggleAttribute('hidden', !setToastContent(title, item.title))
+    description.toggleAttribute('hidden', !setToastContent(description, item.description))
 
     if (item.action !== undefined && item.action !== '') {
       if (!entry.action) {
@@ -501,7 +497,7 @@ export class UmToaster extends HTMLElement {
       }
     }
 
-    let current = wrapper.firstElementChild
+    let previous: Element | undefined
     for (const item of visible) {
       let entry = this._entries.get(item.id)
       if (!entry) {
@@ -509,8 +505,8 @@ export class UmToaster extends HTMLElement {
         this._entries.set(item.id, entry)
       }
       this._patchEntry(entry, item)
-      if (entry.el === current) current = current.nextElementSibling
-      else wrapper.insertBefore(entry.el, current)
+      placeAfter(wrapper, previous, entry.el)
+      previous = entry.el
     }
 
     this._visibleIds = visible.map((item) => item.id)
