@@ -53,7 +53,7 @@ export function CopyButton(handle: Handle<CopyButtonProps & { setup?: CopyButton
 
     props = next
     const state = controller.sync(false)
-    const { label = 'Copy', pendingLabel = 'Copying…', copiedLabel = 'Copied', errorLabel = 'Copy failed', mix } = props
+    const { label = 'Copy', pendingLabel = 'Copying…', copiedLabel = 'Copied', errorLabel = 'Not copied. Try again', mix } = props
     const feedback = state === 'pending' ? pendingLabel : state === 'copied' ? copiedLabel : state === 'error' ? errorLabel : ''
     return (
       <span class="copy-button-group">

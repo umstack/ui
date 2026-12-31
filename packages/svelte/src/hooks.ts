@@ -46,7 +46,9 @@ export type {
   PageDropStore,
 } from './hooks.svelte.js'
 export type {
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
   CopyState,
   DragOptions,
   DragState,

@@ -7,7 +7,7 @@ Read [repository instructions](../AGENTS.md) and [verification notes](../docs/ve
 - [playwright.config.ts](../playwright.config.ts): runs Chromium against `pnpm dev` on `http://localhost:3000`.
 - `pages/component-preview.ts`: base `ComponentPreview` page object scoping locators to `.preview__mount` and `.showcase__section`. Extend it for new component page objects (copy `pages/modal.ts`).
 - Focused interaction spec pattern: `modal.spec.ts` or `pagination.spec.ts`.
-- Cross-cutting suites: `accessibility-scan.spec.ts` (axe WCAG A/AA), `accessibility-browser.spec.ts` (keyboard, focus, forced colors, reduced motion), `visual-catalog.spec.ts` (light/dark desktop & mobile containment), `umsystem-style-parity.spec.ts` (computed geometry/colors), `nextui-v2-visual.spec.ts`, and `angular-metadata-visual.spec.ts` (compiled Angular consumer rendering).
+- Cross-cutting suites: `accessibility-scan.spec.ts` (axe WCAG A/AA), `accessibility-browser.spec.ts` (keyboard, focus, forced colors, reduced motion), `accessibility-targets.spec.ts`, `accessibility-reflow.spec.ts` and `accessibility-text-spacing.spec.ts` (one test per component page; keep `(#slug)` in the titles, the recorded status reads it), `visual-catalog.spec.ts` (light/dark desktop & mobile containment), `umsystem-style-parity.spec.ts` (computed geometry/colors), `nextui-v2-visual.spec.ts`, and `angular-metadata-visual.spec.ts` (compiled Angular consumer rendering).
 - `*-adapter-regressions.spec.ts`: per-framework mounted demo regressions.
 - `visual/`: the separate screenshot suite. It has its own config, page and container, and `pnpm test:e2e` does not run it. See [docs/visual-tests.md](../docs/visual-tests.md).
 

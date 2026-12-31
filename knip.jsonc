@@ -19,6 +19,7 @@
         "scripts/bench/vitest.config.ts",
         // An entry, not a Playwright config: it refuses to load outside its container.
         "playwright.visual.config.ts",
+        "playwright.visual-a11y.config.ts",
         "e2e/visual/*.visual.ts"
       ],
       "ignoreDependencies": [

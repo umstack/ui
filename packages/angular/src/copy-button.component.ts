@@ -147,7 +147,7 @@ export class UmCopyButton {
       : this.state() === 'copied'
         ? (p.copiedLabel ?? 'Copied')
         : this.state() === 'error'
-          ? (p.errorLabel ?? 'Copy failed')
+          ? (p.errorLabel ?? 'Not copied. Try again')
           : ''
   }
   constructor() {

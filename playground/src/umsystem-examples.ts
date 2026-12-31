@@ -104,7 +104,7 @@ export function searchInputPreview(container: HTMLElement) {
 
 export function copyButtonPreview(container: HTMLElement) {
   container.innerHTML = showcase(
-    section('Copy with status feedback', `<um-copy-button data-demo="copy" text="https://umsystem.example/courses/programming" label="Copy course link" pending-label="Copying link…" copied-label="Link copied" error-label="Could not copy link" color="primary" variant="flat"></um-copy-button>
+    section('Copy with status feedback', `<um-copy-button data-demo="copy" text="https://umsystem.example/courses/programming" label="Copy course link" pending-label="Copying link…" copied-label="Link copied" error-label="Not copied. Try again" color="primary" variant="flat"></um-copy-button>
       <code style="overflow-wrap: anywhere;">https://umsystem.example/courses/programming</code>
       <output data-result aria-live="polite">Copy the course link, then paste it into another field.</output><label style="display: flex; flex-direction: column; gap: .5rem; max-width: 100%;">Paste the copied link <input type="text" placeholder="Paste here" style="width: 100%; min-width: 0; box-sizing: border-box;"></label>`),
     section('Semantic colors', colors.map(color => item(color, `<um-copy-button text="UMSystem ${color}" label="Copy ${color}" color="${color}" variant="flat"></um-copy-button>`)).join('')),

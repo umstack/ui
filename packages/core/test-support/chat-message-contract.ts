@@ -242,5 +242,18 @@ export function chatMessageContract(adapter: string, mount: (props: ChatTestProp
       expect(text(get('latest'))).toBe('Нових: 1')
       expect(announced()).toEqual(['Olena пише: Так'])
     })
+
+    it('reads the first of many quick messages, then how many followed and the newest', async () => {
+      await setup()
+      await add(message('f', 'One'))
+      await add(message('g', 'Two'))
+      await add(message('h', 'Three'))
+      await add(message('i', 'Mine', { side: 'end', status: 'failed', statusText: 'No connection' }))
+      const quick = announced()
+      expect([quick.length, quick[0], quick[1]]).toEqual([2, expect.stringContaining('One'), expect.stringContaining('No connection')])
+      await vi.advanceTimersByTimeAsync(1000)
+      await view.flush()
+      expect(announced().slice(2)).toEqual(['2 new messages', expect.stringContaining('Three')])
+    })
   })
 }

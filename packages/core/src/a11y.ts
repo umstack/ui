@@ -78,3 +78,34 @@ export function describeTooltipTrigger(root: HTMLElement, id: string): () => voi
   observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby'] })
   return () => { observer!.disconnect(); targets.forEach(remove) }
 }
+
+export interface LabelInNameResult {
+  matches: boolean
+  visible: string
+  name: string
+}
+
+/** Normalize visible labels and accessible names for WCAG 2.5.3 Label in Name comparison. */
+export function normalizeAccessibleText(text: string): string {
+  return text
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
+/** Check whether a control's visible text appears inside its spoken accessible name (WCAG 2.5.3). */
+export function checkLabelInName(visibleLabel: string, accessibleName: string): LabelInNameResult {
+  const visible = normalizeAccessibleText(visibleLabel)
+  const name = normalizeAccessibleText(accessibleName)
+  return {
+    matches: visible.length === 0 || name.includes(visible),
+    visible,
+    name,
+  }
+}
+
+export function labelInNameMatches(visibleLabel: string, accessibleName: string): boolean {
+  return checkLabelInName(visibleLabel, accessibleName).matches
+}

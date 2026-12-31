@@ -1,0 +1,64 @@
+{
+  "$schema": "Exceptions for automated accessibility checks. Never weaken a check to pass; fix clear defects or document a concrete reason here.",
+  "targetSize": [],
+  "reflow": [
+    {
+      "target": "table",
+      "reason": "WCAG 1.4.10 2D data table exception: wide multi-column tables scroll horizontally inside their own scroll region rather than breaking row/column semantics."
+    },
+    {
+      "target": "diff-viewer",
+      "reason": "WCAG 1.4.10 2D side-by-side diff exception: code diff lines preserve indentation and scroll horizontally inside the viewer."
+    },
+    {
+      "target": "kanban",
+      "reason": "WCAG 1.4.10 2D board exception: multi-column Kanban lanes scroll horizontally inside the board container while staying reachable by keyboard."
+    }
+  ],
+  "textSpacing": [],
+  "labelInName": [],
+  "dragAlternatives": [
+    {
+      "target": "packages/core/src/command-palette.ts",
+      "kind": "not-dragging",
+      "reason": "Uses pointermove only to unlock hover highlighting after keyboard navigation, not to drag."
+    },
+    {
+      "target": "packages/core/src/phone-field.ts",
+      "kind": "not-dragging",
+      "reason": "Uses pointermove only to unlock hover highlighting after keyboard navigation, not to drag."
+    },
+    {
+      "target": "packages/core/src/chart-controller.ts",
+      "kind": "pointer-explore-with-alternative",
+      "reason": "Pointer movement explores chart points; keyboard arrow keys and single-click selection reach every point without dragging."
+    },
+    {
+      "target": "packages/core/src/drag.ts",
+      "kind": "helper",
+      "reason": "A helper without an interface of its own, so it cannot offer a button. docs/hooks.md tells applications to add one, and the demo has buttons that move the card."
+    },
+    {
+      "target": "packages/core/src/swipe.ts",
+      "kind": "helper",
+      "reason": "A helper without an interface of its own, so it cannot offer a button. docs/hooks.md tells applications to add one, and the demo has buttons for both directions."
+    },
+    {
+      "target": "packages/core/src/page-drop.ts",
+      "kind": "helper",
+      "reason": "A helper without an interface of its own, so it cannot offer a button. docs/hooks.md tells applications to add a file input, and the demo has a button that opens the file window."
+    },
+    {
+      "target": "packages/core/src/long-press.ts",
+      "kind": "not-dragging",
+      "reason": "Uses pointermove only to cancel the press when the pointer leaves, not to drag."
+    }
+  ],
+  "errorMessages": [
+    {
+      "target": "packages/core/src/kanban.ts:X cannot be moved.",
+      "reason": "Not an error to correct: the answer to a key press on a card that the application has fixed in place. There is nothing the reader could do instead."
+    }
+  ],
+  "headingsAndRegions": []
+}

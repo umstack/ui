@@ -1,5 +1,6 @@
 import { mergeAriaIds } from './a11y.js'
 import { Announcer } from './announcer.js'
+import { liveStatusInterval } from './live-status.js'
 import { CollectionTypeahead } from './collection.js'
 import { alternateSearchText, foldSearchText } from './search-text.js'
 import type { ValidationBehavior } from './types.js'
@@ -631,7 +632,8 @@ export interface TransferListBinding {
 /** Connects the elements rendered inside `root` to the shared state: events, form values, focus, and announcements. */
 export class TransferListController {
   private readonly events = new AbortController()
-  private readonly announcer = new Announcer()
+  /** The number of matches changes with every typed letter. */
+  private readonly announcer = new Announcer({ minInterval: liveStatusInterval })
   private readonly resets = new Set<ReturnType<typeof setTimeout>>()
   private reveal: TransferListSide | undefined
   private preventScroll = false
@@ -674,7 +676,7 @@ export class TransferListController {
     const view = this.applyControls()
     const outcome = this.state.takeOutcome()
     if (outcome) {
-      this.announcer.announce(outcome.message)
+      this.announcer.announce(outcome.message, 'polite', { immediate: true })
       if (outcome.focus) {
         this.reveal = outcome.focus
         this.focusList(outcome.focus, view)

@@ -353,11 +353,11 @@ test.describe('Layout group (610-618) real browser geometry and accessibility', 
     await expect(header).not.toHaveAttribute('data-hidden', 'true')
   })
 
-  test('617 Heading decouples semantic h1/h3 level from shared visual font size', async ({ page }) => {
+  test('617 Heading decouples semantic h2/h3 level from shared visual font size', async ({ page }) => {
     await page.goto('/#heading')
-    const h1Size = await page.locator('h1.typography-heading').first().evaluate(el => Number.parseFloat(getComputedStyle(el).fontSize))
+    const h2Size = await page.locator('h2.typography-heading').first().evaluate(el => Number.parseFloat(getComputedStyle(el).fontSize))
     const h3Size = await page.locator('h3.typography-heading').first().evaluate(el => Number.parseFloat(getComputedStyle(el).fontSize))
-    expect(h3Size).toBeGreaterThan(h1Size)
+    expect(h3Size).toBeGreaterThan(h2Size)
   })
 
   test('617 Text shortens inline text inside its container', async ({ page }) => {

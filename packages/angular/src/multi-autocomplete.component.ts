@@ -189,7 +189,7 @@ interface OptionGroup {
         </div>
       </div>
       <span #valuesEl class="autocomplete-values" hidden></span>
-      <span class="autocomplete-announcement" role="status">{{ view().isOpen ? view().status : '' }}</span>
+      <span class="autocomplete-announcement" role="status">{{ view().announcement }}</span>
     </div>
   `,
 })
@@ -312,6 +312,7 @@ export class UmMultiAutocomplete {
       window,
       groups,
       status,
+      announcement: state.announcement(status),
       isOpen: state.isOpen,
       inputValue: state.inputValue,
       selectedKeys: new Set(state.selectedKeys),

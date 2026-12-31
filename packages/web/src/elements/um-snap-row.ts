@@ -92,7 +92,8 @@ export class UmSnapRow extends HTMLElement {
 
       this.positionEl = document.createElement('output')
       this.positionEl.className = 'snap-row-position'
-      this.positionEl.setAttribute('aria-live', 'polite')
+      // The controller speaks the position, so a quick series does not read every card.
+      this.positionEl.setAttribute('aria-live', 'off')
 
       this.footer.append(this.controls, this.indicators, this.positionEl)
       this.root.append(this.track, this.footer)

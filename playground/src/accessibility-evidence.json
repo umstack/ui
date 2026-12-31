@@ -1,0 +1,1648 @@
+{
+  "generatedBy": "scripts/generate-a11y-evidence.mjs",
+  "browserResults": {},
+  "manualResults": {
+    "voiceControl": {
+      "windows": {
+        "runs": [],
+        "components": {}
+      },
+      "mac": {
+        "runs": [],
+        "components": {}
+      }
+    },
+    "oneSwitchPhone": {
+      "ios": {
+        "runs": [],
+        "components": {}
+      },
+      "android": {
+        "runs": [],
+        "components": {}
+      }
+    }
+  },
+  "components": {
+    "umsystem-workflow": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "button": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "icon-button": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "toggle": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "button-group": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "copy-button": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "floating-action": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "form": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "input": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "textarea": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "select": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "checkbox-group": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "checkbox": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "radio": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "switch": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "slider": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "number-input": {
+      "keyboard": [
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "toggle-button": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "input-otp": {
+      "keyboard": [
+        "0–9",
+        "Backspace",
+        "ArrowLeft",
+        "ArrowRight"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "autocomplete": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "Home",
+        "End",
+        "Enter",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "multi-autocomplete": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "Home",
+        "End",
+        "Enter",
+        "Escape",
+        "Backspace",
+        "ArrowLeft",
+        "tag:ArrowLeft",
+        "tag:ArrowRight",
+        "tag:Backspace",
+        "tag:Delete"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "calendar": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "PageUp",
+        "PageDown",
+        "Shift + PageUp",
+        "Shift + PageDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "color-picker": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "masked-input": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "signature-pad": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "A person can type the name instead of drawing it.",
+        "alternativeUk": "Ім’я можна ввести текстом, а не малювати.",
+        "test": "packages/core/src/__tests__/drag-alternatives.test.ts: SignaturePad allows completing a required signature by typing a name without drawing strokes"
+      },
+      "reflowException": false
+    },
+    "transfer-list": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "Home",
+        "End",
+        "Space",
+        "Shift + ArrowDown",
+        "Shift + ArrowUp",
+        "Shift + Home",
+        "Shift + End",
+        "Ctrl/Cmd + A",
+        "Enter",
+        "Alt + ArrowUp",
+        "Alt + ArrowDown",
+        "A–Z"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "tree-select": {
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "search:ArrowDown",
+        "search:Enter",
+        "tree:ArrowDown",
+        "tree:ArrowUp",
+        "tree:ArrowRight",
+        "tree:ArrowLeft",
+        "tree:Home",
+        "tree:End",
+        "tree:Enter",
+        "tree:Space"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "phone-field": {
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "search:ArrowDown",
+        "search:ArrowUp",
+        "search:PageDown",
+        "search:PageUp",
+        "search:Enter",
+        "search:Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "money-field": {
+      "keyboard": [
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "date-input": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "0–9",
+        "Backspace",
+        "Delete"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "date-picker": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "0–9",
+        "Backspace",
+        "Delete",
+        "Alt + ArrowDown",
+        "F4",
+        "calendar:ArrowLeft",
+        "calendar:ArrowRight",
+        "calendar:ArrowUp",
+        "calendar:ArrowDown",
+        "calendar:Home",
+        "calendar:End",
+        "calendar:PageUp",
+        "calendar:PageDown",
+        "calendar:Shift + PageUp",
+        "calendar:Shift + PageDown",
+        "calendar:Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "file-upload": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "A button opens the file window.",
+        "alternativeUk": "Кнопка відкриває вікно вибору файлів.",
+        "test": "packages/core/src/__tests__/drag-alternatives.test.ts: UploadController selects files through the native file input change without drag-and-drop"
+      },
+      "reflowException": false
+    },
+    "search-input": {
+      "keyboard": [
+        "Enter"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "stack": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "grid": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "container": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "divider": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "spacer": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "aspect-ratio": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "scroll-area": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "card": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "avatar": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "user": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "badge": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "chip": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "code": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "kbd": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "snippet": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "image": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "tag": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "counter": {
+      "keyboard": [
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "list": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "Home",
+        "End",
+        "Enter",
+        "Space",
+        "A–Z",
+        "Shift + ArrowDown",
+        "Shift + ArrowUp",
+        "Shift + Home",
+        "Shift + End",
+        "Ctrl/Cmd + A"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "tree-view": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "ArrowRight",
+        "ArrowLeft",
+        "Home",
+        "End",
+        "Enter",
+        "Space",
+        "*",
+        "A–Z",
+        "Shift + ArrowDown",
+        "Shift + ArrowUp",
+        "Shift + Home",
+        "Shift + End",
+        "Ctrl/Cmd + A"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "kanban": {
+      "keyboard": [
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End",
+        "Enter",
+        "Space",
+        "lifted:ArrowUp",
+        "lifted:ArrowDown",
+        "lifted:ArrowLeft",
+        "lifted:ArrowRight",
+        "lifted:Enter",
+        "lifted:Space",
+        "lifted:Escape",
+        "menu:ArrowDown",
+        "menu:ArrowUp",
+        "menu:Home",
+        "menu:End",
+        "menu:Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "The “Move” button of a card opens a menu with every place it can go.",
+        "alternativeUk": "Кнопка переміщення картки відкриває меню з усіма доступними місцями.",
+        "test": "packages/core/src/__tests__/drag-alternatives.test.ts: Kanban exposes single-click menu move targets for every valid move without dragging"
+      },
+      "reflowException": true
+    },
+    "table": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": true
+    },
+    "stat": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "timeline": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "key-value": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "carousel": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "The arrow buttons and dots change the slide.",
+        "alternativeUk": "Кнопки-стрілки та крапки змінюють слайд.",
+        "test": "packages/core/src/__tests__/drag-alternatives.test.ts: Carousel advances and selects slides with single button clicks without pointer drag"
+      },
+      "reflowException": false
+    },
+    "diff-viewer": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": true
+    },
+    "line-chart": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "bar-chart": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "area-chart": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "combo-chart": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "small-multiples": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "donut-chart": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "chat-message": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "sparkline": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "heatmap": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "Ctrl + Home",
+        "Ctrl + End",
+        "PageUp",
+        "PageDown",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "calendar-heatmap": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "Ctrl + Home",
+        "Ctrl + End",
+        "PageUp",
+        "PageDown",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "file-viewer": {
+      "keyboard": [
+        "+",
+        "=",
+        "-",
+        "0"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "Buttons zoom and rotate the page, and scrollbars move it.",
+        "alternativeUk": "Кнопки масштабують і повертають сторінку, а смуги прокручування рухають її.",
+        "test": "packages/core/src/__tests__/drag-alternatives.test.ts: FileViewer exposes zoom, rotate, and navigation tools as single-click buttons without mouse drag"
+      },
+      "reflowException": false
+    },
+    "qr-code": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "image-gallery": {
+      "keyboard": [
+        "viewer:ArrowLeft",
+        "viewer:ArrowRight",
+        "viewer:Home",
+        "viewer:End",
+        "viewer:+",
+        "viewer:=",
+        "viewer:-",
+        "viewer:0",
+        "enlarged:ArrowLeft",
+        "enlarged:ArrowRight",
+        "enlarged:ArrowUp",
+        "enlarged:ArrowDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "image-compare": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight",
+        "PageUp",
+        "PageDown",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "A click or tap on the picture moves the divider there.",
+        "alternativeUk": "Клацання або дотик на зображенні переносить туди роздільник.",
+        "test": "packages/core/src/__tests__/drag-alternatives.test.ts: ImageCompare moves the divider to the place of a single tap without dragging"
+      },
+      "reflowException": false
+    },
+    "audio-player": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "timeline:ArrowUp",
+        "timeline:ArrowDown",
+        "timeline:K",
+        "timeline:Space",
+        "M",
+        "J",
+        "L"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "video-player": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "timeline:ArrowUp",
+        "timeline:ArrowDown",
+        "timeline:K",
+        "timeline:Space",
+        "M",
+        "C",
+        "F"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "alert": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "toast": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "progress": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "spinner": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "progress-circle": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "skeleton": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "banner": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "empty-state": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "tabs": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "accordion": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "breadcrumb": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "navbar": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "link": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "menu": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "Home",
+        "End",
+        "Enter",
+        "Space",
+        "Escape",
+        "A–Z",
+        "Shift + ArrowDown",
+        "Shift + ArrowUp",
+        "Shift + Home",
+        "Shift + End",
+        "Ctrl/Cmd + A"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "pagination": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "stepper": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "nav-link": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "sidebar-nav": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "modal": {
+      "keyboard": [
+        "Tab",
+        "Shift + Tab",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "drawer": {
+      "keyboard": [
+        "Tab",
+        "Shift + Tab",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "alert-dialog": {
+      "keyboard": [
+        "Tab",
+        "Shift + Tab",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "command-palette": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "PageDown",
+        "PageUp",
+        "Home",
+        "End",
+        "Enter",
+        "Tab",
+        "Shift + Tab",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "product-tour": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "feature-hint": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "popover": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "tooltip": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "dropdown": {
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "menu:ArrowDown",
+        "menu:ArrowUp",
+        "menu:Home",
+        "menu:End",
+        "menu:Enter",
+        "menu:Space",
+        "menu:Escape",
+        "menu:Tab"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "hooks": {
+      "keyboard": [
+        "Ctrl/Cmd + K",
+        "toolbar:ArrowLeft",
+        "toolbar:ArrowRight",
+        "toolbar:Home",
+        "toolbar:End",
+        "trap:Tab",
+        "trap:Shift + Tab",
+        "trap:Escape",
+        "card:Enter",
+        "card:Space",
+        "card:ArrowLeft",
+        "card:ArrowRight",
+        "card:ArrowUp",
+        "card:ArrowDown",
+        "card:Escape",
+        "hold:Enter",
+        "hold:Space"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "natural-date-input": {
+      "keyboard": [
+        "Enter",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "languages": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "Home",
+        "End",
+        "Enter",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "browser-features": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "density": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "motion-tokens": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "chart-colorblind": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "icons": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "native-tokens": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "email-styles": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "overflow-list": {
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "menu:ArrowDown",
+        "menu:ArrowUp",
+        "menu:Home",
+        "menu:End",
+        "menu:Escape",
+        "menu:Tab"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "container-visibility": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "sticky-section": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "masonry": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "split-tabs": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "snap-row": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "PageUp",
+        "PageDown",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "auto-hide-header": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "text": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "heading": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "visually-hidden": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "nextjs-guide": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "nuxt-module": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "sveltekit-guide": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "angular-ng-add": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "aspnet-razor-guide": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "astro-guide": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "cdn-standalone": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "tanstack-form-recipe": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "angular-signal-forms-recipe": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "html-form-participation": {
+      "keyboard": [
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    }
+  }
+}

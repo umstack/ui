@@ -33,7 +33,7 @@
       : state === 'copied'
         ? (p.copiedLabel ?? 'Copied')
         : state === 'error'
-          ? (p.errorLabel ?? 'Copy failed')
+          ? (p.errorLabel ?? 'Not copied. Try again')
           : '',
   )
 </script>

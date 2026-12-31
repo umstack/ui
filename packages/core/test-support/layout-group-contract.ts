@@ -425,6 +425,31 @@ export function layoutGroupContract(
       expect(position.textContent?.trim()).toBe('3 / 4')
     })
 
+    it('658 SnapRow shows each card at once and speaks only the last one of a quick series', async () => {
+      const position = get('.snap-row-position')
+      const track = get('.snap-row-track')
+      const spoken = () => document.querySelector('[data-um-announcer="polite"]')?.textContent
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        expect(position.getAttribute('aria-live')).toBe('off')
+        press(track, 'ArrowRight')
+        vi.advanceTimersByTime(100)
+        expect(spoken()).toBe('2 / 4')
+        press(track, 'ArrowRight')
+        press(track, 'End')
+        vi.advanceTimersByTime(900)
+        expect(spoken()).toBe('')
+        vi.advanceTimersByTime(200)
+        expect(spoken()).toBe('4 / 4')
+      } finally {
+        vi.useRealTimers()
+      }
+      await app.flush()
+      expect(position.textContent?.trim()).toBe('4 / 4')
+      await unmount()
+      expect(document.querySelector('[data-um-announcer]')).toBeNull()
+    })
+
     it('releases every observer and listener on unmount', async () => {
       const scroller = get('#auto-hide-scroller')
       const track = get('.snap-row-track')

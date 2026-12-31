@@ -19,6 +19,7 @@ export interface ImageGalleryItem {
 export interface ImageGalleryLabels {
   gallery: string
   fullscreen: string
+  /** Spoken name of a thumbnail. `alt` starts with the visible caption when the image has one. */
   openImage: (index: number, total: number, alt: string) => string
   close: string
   previous: string
@@ -72,7 +73,7 @@ const defaultGalleryLabels: ImageGalleryLabels = {
   zoomLevel: percent => `Zoom ${percent}%`,
   thumbnails: 'Gallery thumbnails',
   empty: 'No images to display.',
-  loadError: 'This image could not be loaded.',
+  loadError: 'This image could not be loaded. Check your connection and reload the page.',
 }
 
 export function imageGalleryLabels(labels?: Partial<ImageGalleryLabels>): ImageGalleryLabels {
@@ -137,7 +138,8 @@ export function imageGalleryView(options: Pick<ImageGalleryOptions, 'items' | 'l
     thumbs: items.map((item, index) => ({
       src: safeMediaUrl(item.src),
       alt: item.alt,
-      name: labels.openImage(index + 1, items.length, item.alt),
+      // The caption is visible on the button, so voice control needs it in the name.
+      name: labels.openImage(index + 1, items.length, [...new Set([item.caption, item.alt])].filter(Boolean).join('. ')),
       caption: item.caption ?? '',
       width: item.width,
       height: item.height,

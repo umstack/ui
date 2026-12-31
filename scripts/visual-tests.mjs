@@ -4,6 +4,7 @@
  *
  *   pnpm test:visual                    compare
  *   pnpm test:visual --update           write new and changed images, then compare
+ *   pnpm test:visual --a11y             compare forced-colors and reduced-motion screenshots
  *   pnpm test:visual --no-build ...     reuse the last built page
  *
  * Other arguments go to `playwright test`, for example `-g button`.
@@ -30,6 +31,8 @@ const take = flag => {
   return index >= 0
 }
 const update = take('--update')
+const a11y = take('--a11y')
+const configFile = a11y ? 'playwright.visual-a11y.config.ts' : 'playwright.visual.config.ts'
 if (!take('--no-build')) {
   run('pnpm', [...packages.flatMap(name => ['--filter', `@umstack/${name}`]), 'build'])
   run('pnpm', ['--filter', 'playground', 'exec', 'vite', 'build', '--config', 'visual/vite.config.ts'])
@@ -46,7 +49,7 @@ const playwright = extra => run(mac ? 'container' : 'docker', [
   '--env', 'UMSTACK_VISUAL_CONTAINER=1',
   ...(process.env.CI ? ['--env', 'CI=1'] : []),
   image,
-  'node', 'node_modules/@playwright/test/cli.js', 'test', '--config=playwright.visual.config.ts', ...extra, ...args,
+  'node', 'node_modules/@playwright/test/cli.js', 'test', `--config=${configFile}`, ...extra, ...args,
 ])
 
 if (update) playwright(['--update-snapshots=changed'])

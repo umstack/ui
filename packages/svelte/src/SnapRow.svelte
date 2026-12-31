@@ -128,7 +128,7 @@
         ></button>
       {/each}
     </div>
-    <output class="snap-row-position" aria-live="polite">
+    <output class="snap-row-position" aria-live="off">
       {snapRowPositionText(activeIndex, total, copy.position)}
     </output>
   </div>

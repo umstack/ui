@@ -102,7 +102,7 @@ const defaultLabels: DiffViewerLabels = {
   previousPart: 'Previous part',
   nextPart: 'Next part',
   part: (part, parts) => `Part ${part} of ${parts}`,
-  tooLong: limit => `These texts are too long to compare here. The limit is ${limit.toLocaleString('en-US')} characters for each text.`,
+  tooLong: limit => `These texts are too long to compare here. Use texts of up to ${limit.toLocaleString('en-US')} characters each.`,
 }
 
 export function diffViewerLabels(labels?: Partial<DiffViewerLabels>): DiffViewerLabels {

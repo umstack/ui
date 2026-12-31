@@ -1,3 +1,4 @@
+import { LiveStatus } from './live-status.js'
 import { DialogController } from './dialog.js'
 import { bindHotkey, describeHotkey } from './hotkey.js'
 import { alternateSearchWords, foldSearchText } from './search-text.js'
@@ -114,8 +115,10 @@ export interface CommandPaletteView {
   groups: CommandPaletteGroup[]
   total: number
   active: CommandPaletteEntry | undefined
-  /** Loading, empty or result-count text. Visible when there are no results, always announced. */
+  /** Loading, empty or result-count text. Visible when there are no results. */
   status: string
+  /** `status` for the live region: empty while closed, and held back while typing changes it quickly. */
+  announcement: string
 }
 
 export interface CommandPaletteElements {
@@ -303,6 +306,7 @@ export class CommandPaletteState {
   /** Spoken once instead of the number of results. */
   announcement: string | undefined
   private defaultsInitialized = false
+  readonly live = new LiveStatus()
 
   constructor(readonly id: string, defaultOpen = false) { this.opened = defaultOpen }
 
@@ -337,25 +341,27 @@ export class CommandPaletteState {
   /** Pass a new options object when an option or item changed. Repeated calls with the same one are cheap. */
   view(options: CommandPaletteOptions): CommandPaletteView {
     this.ensureDefaults(options)
-    const { query, activeValue, opened, started, pages, recent, favorites, announcement, cached } = this
+    const { query, activeValue, opened, started, pages, recent, favorites, announcement } = this
+    let { cached } = this
     // The lists are replaced on every change, never edited, so comparing references is enough.
     if (
-      cached &&
-      cached.options === options &&
-      cached.query === query &&
-      cached.activeValue === activeValue &&
-      cached.opened === opened &&
-      cached.started === started &&
-      cached.pages === pages &&
-      cached.recent === recent &&
-      cached.favorites === favorites &&
-      cached.announcement === announcement
+      !cached ||
+      cached.options !== options ||
+      cached.query !== query ||
+      cached.activeValue !== activeValue ||
+      cached.opened !== opened ||
+      cached.started !== started ||
+      cached.pages !== pages ||
+      cached.recent !== recent ||
+      cached.favorites !== favorites ||
+      cached.announcement !== announcement
     ) {
-      return cached.view
+      cached = { options, query, activeValue, opened, started, pages, recent, favorites, announcement, view: this.compute(options) }
+      this.cached = cached
     }
-    const view = this.compute(options)
-    this.cached = { options, query, activeValue, opened, started, pages, recent, favorites, announcement, view }
-    return view
+    const spoken = this.live.text(cached.view.open ? cached.view.status : '')
+    if (spoken !== cached.view.announcement) cached.view = { ...cached.view, announcement: spoken }
+    return cached.view
   }
 
   private compute(options: CommandPaletteOptions): CommandPaletteView {
@@ -474,6 +480,7 @@ export class CommandPaletteState {
       status: !this.started ? ''
         : options.loading ? options.loadingContent || 'Loading commands…'
         : (total ? this.announcement : undefined) ?? (currentPage && total && !this.query ? `${currentPage.title}. ${results}` : results),
+      announcement: '',
     }
   }
 }
@@ -499,7 +506,9 @@ export class CommandPaletteController {
       this.releaseHotkey?.()
       this.releaseHotkey = undefined
       this.hotkey = undefined
+      this.state.live.clear()
     }, { once: true })
+    this.state.live.release = this.render
     this.dialogController.connect(signal)
     input.addEventListener('input', () => {
       this.state.query = input.value
@@ -564,7 +573,8 @@ export class CommandPaletteController {
     }
     const { dialog, input, list } = this.elements
     const wasOpen = dialog.open
-    const { open, active, label } = this.view
+    const { open, active, label, status } = this.view
+    this.state.live.say(open ? status : '')
     this.syncDialog(open, label)
     if (dialog.open && !wasOpen) {
       this.start()

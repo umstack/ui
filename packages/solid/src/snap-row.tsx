@@ -99,7 +99,7 @@ export function SnapRow(props: SnapRowProps) {
             )}
           </For>
         </div>
-        <output class="snap-row-position" aria-live="polite">
+        <output class="snap-row-position" aria-live="off">
           {snapRowPositionText(activeIndex(), state().total, copy().position)}
         </output>
       </div>

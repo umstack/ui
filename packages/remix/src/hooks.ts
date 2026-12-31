@@ -25,7 +25,9 @@ import {
   trapFocus,
 } from '@umstack/core'
 import type {
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
   CopyState,
   DragOptions,
   DragState,
@@ -308,11 +310,15 @@ export function useElementSize(
 }
 
 export interface AnnouncerResult {
-  announce: (message: string, politeness?: AnnouncementPoliteness) => void
+  /** Pass `{ immediate: true }` for a message that must not wait for the minimum interval. */
+  announce: (message: string, politeness?: AnnouncementPoliteness, options?: AnnounceOptions) => void
 }
 
-/** Announce status updates to assistive technologies and remove the live region on unmount. */
-export function useAnnouncer(handle: HookHandle): AnnouncerResult {
+/**
+ * Announce status updates to assistive technologies and remove the live region on unmount.
+ * `options` limits how often messages are spoken, for example `{ minInterval: 1000 }`. It is read once.
+ */
+export function useAnnouncer(handle: HookHandle, options?: AnnouncerOptions): AnnouncerResult {
   let announcer: Announcer | undefined
   const dispose = () => {
     announcer?.dispose()
@@ -329,10 +335,10 @@ export function useAnnouncer(handle: HookHandle): AnnouncerResult {
   })
 
   return {
-    announce: (message: string, politeness: AnnouncementPoliteness = 'polite') => {
+    announce: (message: string, politeness: AnnouncementPoliteness = 'polite', messageOptions?: AnnounceOptions) => {
       if (handle.signal.aborted || typeof document === 'undefined') return
-      announcer ??= new Announcer()
-      announcer.announce(message, politeness)
+      announcer ??= new Announcer(options)
+      announcer.announce(message, politeness, messageOptions)
     },
   }
 }

@@ -39,7 +39,7 @@ export function inputPreview(c: HTMLElement) {
       '<um-input variant="bordered" type="search" label-placement="outside" label="Search" placeholder="Search..."></um-input>',
     ].join(''))),
     section('States', grid([
-      '<um-input variant="bordered" label-placement="outside" label="With error" placeholder="Invalid input" error-message="This field is required"></um-input>',
+      '<um-input variant="bordered" label-placement="outside" label="With error" placeholder="Invalid input" error-message="Enter your name"></um-input>',
       '<um-input variant="bordered" label-placement="outside" label="Required" placeholder="Required field" required></um-input>',
       '<um-input variant="bordered" label-placement="outside" label="Disabled" placeholder="Cannot type here" disabled></um-input>',
       '<um-input variant="bordered" label-placement="outside" label="Readonly" value="Read only value" readonly></um-input>',
@@ -69,7 +69,7 @@ export function colorPickerPreview(c: HTMLElement) {
     ].join(''))),
     section('States', grid([
       '<um-color-picker variant="bordered" label="Empty" placeholder="#rrggbb"></um-color-picker>',
-      '<um-color-picker variant="bordered" label="With error" default-value="#f31260" error-message="Another course already uses this color"></um-color-picker>',
+      '<um-color-picker variant="bordered" label="With error" default-value="#f31260" error-message="Another course already uses this color. Choose a different one"></um-color-picker>',
       '<um-color-picker variant="bordered" label="Disabled" default-value="#006fee" disabled></um-color-picker>',
       `<um-color-picker variant="bordered" label="Read only" default-value="#006fee" readonly ${swatches}></um-color-picker>`,
     ].join(''))),
@@ -328,7 +328,7 @@ export function selectPreview(c: HTMLElement) {
     ].join(''))),
     section('States', grid([
       `<um-select variant="bordered" label-placement="outside" label="Clearable" placeholder="Clear me" clearable options="${escaped}" value="banana"></um-select>`,
-      `<um-select variant="bordered" label-placement="outside" label="With error" placeholder="Pick one" error-message="Selection required" options="${escaped}"></um-select>`,
+      `<um-select variant="bordered" label-placement="outside" label="With error" placeholder="Pick one" error-message="Choose one option" options="${escaped}"></um-select>`,
       `<um-select variant="bordered" label-placement="outside" label="Required" placeholder="Required" required options="${escaped}"></um-select>`,
       `<um-select variant="bordered" label-placement="outside" label="Disabled" placeholder="Disabled" disabled options="${escaped}" value="apple"></um-select>`,
     ].join(''))),
@@ -379,7 +379,7 @@ export function numberInputPreview(c: HTMLElement) {
       '<um-number-input variant="bordered" label-placement="outside" label="Full width" placeholder="Type a number" full-width></um-number-input>'
     ),
     section('States', grid([
-      '<um-number-input variant="bordered" label-placement="outside" label="With error" placeholder="0" error-message="Out of range"></um-number-input>',
+      '<um-number-input variant="bordered" label-placement="outside" label="With error" placeholder="0" error-message="Enter a number from 1 to 10"></um-number-input>',
       '<um-number-input variant="bordered" label-placement="outside" label="Disabled" placeholder="Disabled" disabled value="5"></um-number-input>',
       '<um-number-input variant="bordered" label-placement="outside" label="Readonly" value="42" readonly></um-number-input>',
     ].join(''))),
@@ -490,7 +490,7 @@ export function fileUploadPreview(c: HTMLElement) {
       `<um-upload label="Locked" description="Upload disabled while plan is free" disabled></um-upload>`
     ),
     section('With error',
-      `<um-upload label="Broken upload" description="Retry after fixing" error-message="File too large"></um-upload>`
+      `<um-upload label="Broken upload" description="Retry after fixing" error-message="This file is too large. Choose a smaller one"></um-upload>`
     ),
   )
   c.querySelector('um-form')!.addEventListener('um-submit', event => {

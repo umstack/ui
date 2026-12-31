@@ -133,6 +133,7 @@ it('does not select during IME composition and ignores disabled or readonly gest
 })
 
 it('recovers filtered active descendants and renders a bounded virtual window with accessible positions', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const { node, input } = mount()
   node.items = Array.from({ length: 1000 }, (_, index) => ({ value: String(index), label: `Item ${index}` }))
   input.focus(); key(input, 'End')
@@ -143,6 +144,8 @@ it('recovers filtered active descendants and renders a bounded virtual window wi
   expect(active.getAttribute('aria-setsize')).toBe('1000')
   type(input, 'nothing')
   expect(input.hasAttribute('aria-activedescendant')).toBe(false)
+  // The count of all suggestions was announced just before.
+  vi.advanceTimersByTime(1000)
   expect(node.querySelector('.autocomplete-announcement')!.textContent).toBe('No results found')
   node.items = [{ value: 'new', label: 'nothing new' }]
   key(input, 'ArrowDown'); key(input, 'Enter')

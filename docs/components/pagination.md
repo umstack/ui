@@ -27,6 +27,9 @@ pagination.getItemAriaLabel = (value, page) =>
   typeof value === 'number' ? `Chapter ${page}` : `Go to chapter ${page}`
 ```
 
+Keep the visible text of a button inside its label. People who use voice control
+say what they see, so a button that shows `Ch. 4` needs a label with `Ch. 4` in it.
+
 Remix accepts the shared `dotsJump`, `color`, `radius`, `getItemAriaLabel`, and
 `classNames` props. `renderItem(item)` customizes the content inside the native
 button; `renderSummary(page, total)` customizes the compact live summary.
@@ -35,7 +38,7 @@ button; `renderSummary(page, total)` customizes the compact live summary.
 <Pagination total={30} defaultPage={10} showControls dotsJump={3}
   color="secondary" radius="full"
   getItemAriaLabel={(value, page) => `Go to chapter ${page}`}
-  renderItem={item => <span>{typeof item.value === 'number' ? `Ch. ${item.page}` : item.text}</span>}
+  renderItem={item => <strong>{item.text}</strong>}
   renderSummary={(page, total) => `Chapter ${page} of ${total}`} />
 ```
 
@@ -51,8 +54,7 @@ const page = ref(5)
 <template>
   <Pagination v-model:page="page" :total="20" show-controls color="success" radius="full">
     <template #item="{ item }">
-      <strong v-if="typeof item.value === 'number'">Ch. {{ item.page }}</strong>
-      <span v-else>{{ item.text }}</span>
+      <strong>{{ item.text }}</strong>
     </template>
   </Pagination>
 </template>
@@ -71,8 +73,7 @@ For a controlled value that may reject a request, use `:page` and `@page-change`
 <Pagination {page} total={20} showControls color="success" radius="full"
   onPageChange={next => { page = next }}>
   {#snippet item(item)}
-    {#if typeof item.value === 'number'}<strong>Ch. {item.page}</strong>
-    {:else}<span>{item.text}</span>{/if}
+    <strong>{item.text}</strong>
   {/snippet}
 </Pagination>
 ```
@@ -89,7 +90,7 @@ export function Chapters() {
   const [page, setPage] = createSignal(5)
   return <Pagination total={20} page={page()} onPageChange={setPage} showControls
     color="success" radius="full" dotsJump={3}
-    renderItem={item => <span>{typeof item.value === 'number' ? `Ch. ${item.page}` : item.text}</span>}
+    renderItem={item => <strong>{item.text}</strong>}
     renderSummary={(page, total) => `Chapter ${page} of ${total}`} />
 }
 ```

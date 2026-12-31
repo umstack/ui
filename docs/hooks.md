@@ -712,6 +712,8 @@ export class MeasuredCard {
 
 Wraps `Announcer` to announce `'polite'` (default, `role="status"`) or `'assertive'` (`role="alert"`) messages to screen readers. When focus is inside an open modal `<dialog>`, `Announcer` moves its live region into that dialog so it is not made inert. Live regions are removed on unmount.
 
+Pass `{ minInterval: 1000 }` when messages can follow each other quickly, such as result counts while a person types. At most one message a second is then spoken, and the last one is never lost. `announce(message, politeness, { immediate: true })` skips the wait. `assertiveMinInterval` does the same for `'assertive'` messages. The options are read once.
+
 #### Web Components and vanilla JavaScript
 
 ```ts
@@ -731,11 +733,18 @@ export function bindSaveAnnouncement(button: HTMLButtonElement) {
 #### React
 
 ```tsx
+import { useEffect } from 'react'
 import { useAnnouncer } from '@umstack/react'
 
 export function SaveAction() {
   const { announce } = useAnnouncer()
   return <button type="button" onClick={() => announce('Saved')}>Save</button>
+}
+
+export function ResultCount({ count }: { count: number }) {
+  const { announce } = useAnnouncer({ minInterval: 1000 })
+  useEffect(() => { announce(`${count} results`) }, [announce, count])
+  return null
 }
 ```
 
@@ -1440,6 +1449,7 @@ Wraps `observeDrag` for mouse, touch, and keyboard dragging with live-region ann
 - `delta` counts from the start of the current drag. Add it to your own position in `onEnd`.
 - A finger on the element drags it and does not scroll the page. In a long list, pass `handle` so that the rest of the element still scrolls.
 - Announcements are in English by default. Translate them with `labels`.
+- Always add buttons that make the same move with single clicks, such as “Move up” or a “Move to…” menu. Some people cannot drag, and the keyboard does not help them on a phone (WCAG 2.5.7).
 
 #### Web Components and vanilla JavaScript
 

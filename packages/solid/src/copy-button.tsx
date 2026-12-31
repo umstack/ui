@@ -27,7 +27,7 @@ export function CopyButton(p: CopyButtonProps) {
       : state() === 'copied'
         ? (p.copiedLabel ?? 'Copied')
         : state() === 'error'
-          ? (p.errorLabel ?? 'Copy failed')
+          ? (p.errorLabel ?? 'Not copied. Try again')
           : ''
   return (
     <span class="copy-button-group">

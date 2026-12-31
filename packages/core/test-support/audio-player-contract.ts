@@ -52,6 +52,9 @@ export function audioPlayerContract(adapter: string, mount: (props: AudioPlayerO
       expect(markerButtons.map(b => b.querySelector('.audio-player-marker-label')?.textContent)).toEqual([
         'Introduction', 'Main theorem', 'Questions',
       ])
+      // The spoken name keeps the visible order: time, then label.
+      expect(markerButtons[1]!.getAttribute('aria-label')).toBe('0:45 Main theorem')
+      expect(view!.container.querySelector('nav')!.getAttribute('aria-label')).toBe('Time marks: Lecture 1: Vector spaces')
       expect(markerButtons[0]!.getAttribute('aria-current')).toBe('true')
 
       markerButtons[1]!.click()

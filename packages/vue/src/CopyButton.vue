@@ -42,7 +42,7 @@ const feedback = computed(() =>
     : state.value === 'copied'
       ? (p.copiedLabel ?? 'Copied')
       : state.value === 'error'
-        ? (p.errorLabel ?? 'Copy failed')
+        ? (p.errorLabel ?? 'Not copied. Try again')
         : '',
 )
 </script>

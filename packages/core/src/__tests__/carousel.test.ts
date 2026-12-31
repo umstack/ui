@@ -331,6 +331,16 @@ describe('CarouselController rotation', () => {
     expect(change).toHaveBeenCalledExactlyOnceWith(1)
   })
 
+  it('announces the first and the last slide of several quick presses', () => {
+    const { part } = mount(5)
+    part('next').click()
+    part('next').click()
+    part('next').click()
+    expect(part('status').textContent).toBe('2 of 5')
+    vi.advanceTimersByTime(1000)
+    expect(part('status').textContent).toBe('4 of 5')
+  })
+
   it('stops for a button press that moves no focus, as in Safari', () => {
     const { part, change } = mount(3, options)
     part('next').click()

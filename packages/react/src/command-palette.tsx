@@ -173,7 +173,7 @@ export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, clas
         ))}
       </div>
       <div className="command-palette-empty" aria-hidden="true" hidden={view.total > 0}>{view.status}</div>
-      <span className="command-palette-status" role="status">{view.open ? view.status : ''}</span>
+      <span className="command-palette-status" role="status">{view.announcement}</span>
     </dialog>
   )
 }

@@ -154,7 +154,7 @@ export function AutocompleteView(handle: Handle<AutocompleteViewProps & { setup?
           </div>
         </div>
         <span class="autocomplete-values" hidden />
-        <span class="autocomplete-announcement" role="status">{state.isOpen ? status : ''}</span>
+        <span class="autocomplete-announcement" role="status">{state.announcement(status)}</span>
       </div>
     )
   }

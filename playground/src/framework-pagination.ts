@@ -22,7 +22,7 @@ export function mountVuePagination(container: HTMLElement): () => void {
           state.requests++; state.requested = page
           if (state.accept) state.page = page
         } }, {
-        item: ({ item }: { item: PaginationControl }) => typeof item.value === 'number' ? h('strong', `Ch. ${item.page}`)
+        item: ({ item }: { item: PaginationControl }) => typeof item.value === 'number' ? h('strong', String(item.page))
           : h('span', { class: item.value === 'previous' || item.value === 'next' ? 'pagination-chevron' : undefined }, item.text),
         summary: ({ page, total }: { page: number; total: number }) => `Chapter ${page} of ${total}`,
       }),

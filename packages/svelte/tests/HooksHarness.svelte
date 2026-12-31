@@ -18,6 +18,8 @@
   const copy = useCopy('course-42')
   const size = useElementSize()
   const announcer = useAnnouncer()
+  const limited = useAnnouncer({ minInterval: 1000 })
+  let step = 0
 
   useInteractOutside(() => [panelEl, toggleEl], () => disclosure.close())
   useHotkey('mod+k', () => disclosure.open())
@@ -32,4 +34,6 @@
 <output data-hook="copy-state">{$copy}</output>
 <div data-hook="measured" {@attach size.attach}>Box</div>
 <output data-hook="size">{$size.width}x{$size.height}</output>
+<button type="button" data-hook="announce-limited" onclick={() => limited.announce(`Step ${++step}`)}>Step</button>
+<button type="button" data-hook="announce-now" onclick={() => limited.announce('Stopped', 'polite', { immediate: true })}>Stop</button>
 <button type="button" data-hook="announce" onclick={() => announcer.announce('Saved')}>Announce</button>

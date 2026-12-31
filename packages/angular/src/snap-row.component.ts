@@ -79,7 +79,7 @@ export type { SnapRowAlign, SnapRowLabels }
             ></button>
           }
         </div>
-        <output class="snap-row-position" aria-live="polite">{{ positionText() }}</output>
+        <output class="snap-row-position" aria-live="off">{{ positionText() }}</output>
       </div>
     </section>
   `,

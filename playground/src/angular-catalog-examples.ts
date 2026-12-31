@@ -1864,7 +1864,7 @@ class HooksHost implements AfterViewInit {
   readonly code = signal(inviteCode)
   readonly copy = injectCopy(this.code, {
     onCopy: (text) => this.status.set(`Copied ${text}`),
-    onCopyError: () => this.status.set('Clipboard unavailable'),
+    onCopyError: () => this.status.set('Could not copy. Select the text and copy it yourself.'),
   })
   readonly query = signal('')
   readonly debounced = injectDebouncedValue(this.query, 200)

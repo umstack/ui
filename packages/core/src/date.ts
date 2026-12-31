@@ -199,12 +199,12 @@ export function dateValidation(value: string, options: DateConstraints): string 
   if (options.disabled || options.readOnly) return ''
   if (!value) return options.required ? 'Please select a date.' : ''
   const parsed = parseDateValue(value)
-  if (!parsed) return 'Enter a valid date.'
+  if (!parsed) return 'This date is incomplete or does not exist. Enter a full date.'
   const min = parseDateValue(options.min)
   const max = parseDateValue(options.max)
   if (min && ('hour' in min ? parsed.compare(min) : toCalendarDate(parsed).compare(min)) < 0) return `Date must be on or after ${options.min}.`
   if (max && ('hour' in max ? parsed.compare(max) : toCalendarDate(parsed).compare(max)) > 0) return `Date must be on or before ${options.max}.`
   const day = toCalendarDate(parsed).toString()
-  if (options.unavailableDates?.includes(day) || options.isDateUnavailable?.(day)) return 'This date is unavailable.'
+  if (options.unavailableDates?.includes(day) || options.isDateUnavailable?.(day)) return 'This date is unavailable. Choose another date.'
   return ''
 }

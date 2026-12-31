@@ -76,7 +76,7 @@ const defaultVideoLabels: VideoPlayerLabels = {
   trackSelected: label => `Captions: ${label}`,
   loading: 'Loading…',
   playBlocked: 'The browser did not start playback. Press Play again.',
-  loadError: 'This video could not be played.',
+  loadError: 'This video could not be played. Check your connection and press Play again.',
 }
 
 export function videoPlayerLabels(labels?: Partial<VideoPlayerLabels>): VideoPlayerLabels {

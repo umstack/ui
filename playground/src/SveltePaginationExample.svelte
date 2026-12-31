@@ -24,7 +24,7 @@
       if (accept) page = next
     }}>
     {#snippet item(item)}
-      {#if typeof item.value === 'number'}<strong>Ch. {item.page}</strong>
+      {#if typeof item.value === 'number'}<strong>{item.page}</strong>
       {:else}<span class={{ 'pagination-chevron': item.value === 'previous' || item.value === 'next' }}>{item.text}</span>{/if}
     {/snippet}
     {#snippet summary({ page, total })}Chapter {page} of {total}{/snippet}

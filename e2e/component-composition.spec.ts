@@ -84,7 +84,7 @@ test.describe('Form composition', () => {
     await expect(required).toHaveAttribute('required', '')
     const errored = states.getByRole('textbox', { name: 'With error' })
     await expect(errored).toHaveAttribute('aria-invalid', 'true')
-    await expect(errored).toHaveAccessibleDescription(/This field is required/)
+    await expect(errored).toHaveAccessibleDescription(/Enter your name/)
     await expect(states.getByRole('textbox', { name: 'With description' })).toHaveAccessibleDescription(/Helper text below the field/)
     await expect(states.getByRole('textbox', { name: 'Disabled' })).toBeDisabled()
     const readonly = states.getByRole('textbox', { name: 'Readonly' })

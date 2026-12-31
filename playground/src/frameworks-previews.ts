@@ -24,9 +24,10 @@ function mountAsync(
     },
     (error) => {
       if (disposed) return
+      console.error(error)
       host.textContent = uk
-        ? `Не вдалося завантажити демо: ${error instanceof Error ? error.message : String(error)}`
-        : `Could not load demo: ${error instanceof Error ? error.message : String(error)}`
+        ? 'Не вдалося завантажити демонстрацію. Оновіть сторінку.'
+        : 'Could not load the demo. Reload the page.'
     },
   )
 

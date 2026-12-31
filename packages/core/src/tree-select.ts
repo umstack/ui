@@ -1,3 +1,4 @@
+import { LiveStatus } from './live-status.js'
 import { mergeAriaIds } from './a11y.js'
 import { alternateSearchWords, foldSearchText } from './search-text.js'
 import { TreeController, TreeState } from './tree.js'
@@ -268,7 +269,9 @@ export class TreeSelectState {
   private options: TreeSelectOptions
   private open = false
   private query = ''
-  private searchStatus = ''
+  /** The newest number of matches, which `view.searchStatus` may still hold back. */
+  searchStatus = ''
+  readonly live = new LiveStatus()
   private touched = false
 
   constructor(private readonly id: string, options: TreeSelectOptions = {}) {
@@ -361,7 +364,7 @@ export class TreeSelectState {
       rows: this.open ? tree.rows : [],
       emptyText: tree.emptyText,
       announcement: tree.announcement,
-      searchStatus: this.searchStatus,
+      searchStatus: this.live.text(this.searchStatus),
       labels,
       ariaLabel: labelledby ? undefined : ariaLabel || labels.field,
       ariaLabelledby: labelledby,
@@ -406,6 +409,7 @@ export class TreeSelectController {
     const { root, state, popup } = this
     state.onSelectionChange = keys => this.binding.onSelectionChange(keys)
     state.onChoose = () => { if (!state.multiple) this.close() }
+    state.live.release = () => this.update()
     this.tree = new TreeController(state.tree, root.querySelector<HTMLElement>('.tree-view-items')!, () => this.update())
     this.tree.connect(signal)
 
@@ -464,7 +468,10 @@ export class TreeSelectController {
       state.showValidation()
       this.update()
     }, { capture: true, signal })
-    signal.addEventListener('abort', () => state.setOpen(false), { once: true })
+    signal.addEventListener('abort', () => {
+      state.live.clear()
+      state.setOpen(false)
+    }, { once: true })
     this.connectForm(signal)
   }
 
@@ -511,6 +518,7 @@ export class TreeSelectController {
 
   private update() {
     this.syncNative()
+    this.state.live.say(this.state.searchStatus)
     this.binding.render()
   }
 

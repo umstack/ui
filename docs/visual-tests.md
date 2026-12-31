@@ -10,9 +10,11 @@ pnpm test:visual                 # compare with the committed images
 pnpm test:visual -g button       # only scenes whose name matches
 pnpm test:visual --update        # write new and changed images, then compare
 pnpm test:visual --no-build ...  # reuse the last built page (only when no component or scene changed)
+pnpm test:visual:a11y            # compare the high contrast and reduced motion scenes
 ```
 
-Run it only on request, like the other browser tests. CI runs it as its own job, `visual regression`.
+Run it only on request, like the other browser tests. CI runs it as its own job, `visual regression`. The `a11y` scenes have no
+committed images yet and do not run in CI.
 
 A Mac needs Apple [`container`](https://github.com/apple/container); other systems need Docker that can run arm64 images.
 The first run downloads the Playwright image (about 930 MB).

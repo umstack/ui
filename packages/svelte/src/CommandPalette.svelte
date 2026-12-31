@@ -170,5 +170,5 @@
     {/each}
   </div>
   <div class="command-palette-empty" aria-hidden="true" hidden={view.total > 0}>{view.status}</div>
-  <span class="command-palette-status" role="status">{view.open ? view.status : ''}</span>
+  <span class="command-palette-status" role="status">{view.announcement}</span>
 </dialog>

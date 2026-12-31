@@ -25,7 +25,7 @@ export function treeSelectPreview(c: HTMLElement) {
       '<um-tree-select variant="bordered" size="lg" label="Large"></um-tree-select>',
     ].join(''))),
     section('States', grid([
-      '<um-tree-select variant="bordered" label="With error" default-selected-keys=\'["arts"]\' error-message="This faculty is closed for enrollment"></um-tree-select>',
+      '<um-tree-select variant="bordered" label="With error" default-selected-keys=\'["arts"]\' error-message="This faculty is closed for enrollment. Choose another one"></um-tree-select>',
       '<um-tree-select variant="bordered" label="Disabled" default-selected-keys=\'["arts"]\' disabled></um-tree-select>',
       '<um-tree-select variant="bordered" label="Read only" default-selected-keys=\'["arts"]\' readonly></um-tree-select>',
     ].join(''))),
@@ -51,7 +51,7 @@ export function treeSelectPreview(c: HTMLElement) {
     empty: 'Немає підрозділів',
     loading: 'Завантаження…',
     loaded: 'Завантажено',
-    loadError: 'Не вдалося завантажити. Спробувати ще раз',
+    loadError: 'Не вдалося завантажити. Спробуйте ще раз',
     required: 'Оберіть підрозділ.',
   }
   ukrainian.items = [

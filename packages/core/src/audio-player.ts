@@ -14,6 +14,7 @@ export interface AudioPlayerLabels extends MediaPlayerLabels {
   skipBack: (seconds: number) => string
   skipForward: (seconds: number) => string
   markers: string
+  /** Spoken name of a time mark. Keep the visible order, time then label, so that voice control finds the button. */
   markerAt: (label: string, time: string) => string
   jumpedToMarker: (label: string, time: string) => string
 }
@@ -43,12 +44,12 @@ const defaultAudioLabels: AudioPlayerLabels = {
   volume: 'Volume',
   speed: 'Playback speed',
   markers: 'Time marks',
-  markerAt: (label, time) => `${label} at ${time}`,
+  markerAt: (label, time) => `${time} ${label}`,
   timeDisplay: (current, total) => `${current} of ${total}`,
   jumpedToMarker: (label, time) => `Jumped to ${label} at ${time}`,
   loading: 'Loading…',
   playBlocked: 'The browser did not start playback. Press Play again.',
-  loadError: 'This audio file could not be played.',
+  loadError: 'This audio file could not be played. Check your connection and press Play again.',
 }
 
 export function audioPlayerLabels(labels?: Partial<AudioPlayerLabels>): AudioPlayerLabels {
@@ -163,7 +164,8 @@ export class AudioPlayerController extends MediaPlayerController<AudioPlayerOpti
     setName(this.skipForwardButton, labels.skipForward(this.skipSeconds(options)))
 
     this.sortedMarkers = sortAudioMarkers(options.markers)
-    setAttribute(this.markersNav, 'aria-label', labels.markers)
+    // Several players on one page need different names for their navigation.
+    setAttribute(this.markersNav, 'aria-label', options.title ? `${labels.markers}: ${options.title}` : labels.markers)
     this.markersNav.hidden = this.sortedMarkers.length === 0
     syncChildren(this.markersList, this.sortedMarkers, () => {
       const button = createButton('audio-player-marker')

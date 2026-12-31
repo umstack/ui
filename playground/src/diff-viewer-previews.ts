@@ -33,7 +33,7 @@ export function diffViewerPreview(c: HTMLElement) {
         </div>
         <um-diff-viewer id="diff-editor" label="${text.editor}" style="${wide}"></um-diff-viewer>
       </div>`),
-    section(text.ukrainian, `<um-diff-viewer id="diff-ukrainian" lang="uk" label="Зміни в правилах курсу" default-view="unified" style="${wide}"></um-diff-viewer>`),
+    section(text.ukrainian, `<um-diff-viewer id="diff-ukrainian" lang="uk" label="Зміни в правилах курсу українською" default-view="unified" style="${wide}"></um-diff-viewer>`),
     section(text.long, `
       <div style="display:grid;gap:0.75rem;justify-items:start;inline-size:100%">
         <um-button id="diff-compare" variant="flat">${text.compare}</um-button>

@@ -11,7 +11,8 @@ const copy = {
     commands: 'Commands',
     copy: 'Copy',
     copied: 'Copied',
-    copyFailed: 'Copy failed',
+    notCopied: 'Not copied',
+    copyFailed: 'Could not copy. Select the text and copy it yourself.',
     copyCommands: (tool: string) => `Copy the ${tool} commands`,
     gettingStarted: 'Open Getting started',
   },
@@ -23,7 +24,8 @@ const copy = {
     commands: 'Команди',
     copy: 'Копіювати',
     copied: 'Скопійовано',
-    copyFailed: 'Не вдалося скопіювати',
+    notCopied: 'Не скопійовано',
+    copyFailed: 'Не вдалося скопіювати. Виділіть текст і скопіюйте його самостійно.',
     copyCommands: (tool: string) => `Копіювати команди: ${tool}`,
     gettingStarted: 'Відкрити Початок роботи',
   },
@@ -50,7 +52,7 @@ export function renderDeveloperTools(container: HTMLElement, activeSection?: str
       button.textContent = labels.copied
       announcer.textContent = labels.copied
     } catch {
-      button.textContent = labels.copyFailed
+      button.textContent = labels.notCopied
       announcer.textContent = labels.copyFailed
     }
   }

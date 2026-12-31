@@ -324,5 +324,20 @@ export function treeSelectContract(
       // The owner's keys are shown and submitted in their short form.
       expect([submitted(), text(), checks('science', 'guests')]).toEqual([['math'], 'Mathematics', ['mixed', 'false']])
     })
+
+    it('announces the first and the last number of matches while the user types quickly', async () => {
+      await start({ searchable: true })
+      await open()
+      const status = () => [...host.querySelectorAll('[role="status"]')].map(node => node.textContent!.trim()).filter(Boolean).join()
+      await search('m')
+      const first = status()
+      expect(first).toMatch(/match/)
+      await search('m-')
+      await search('m-1')
+      expect([rows().includes('m-1'), rows().includes('m-2'), status()]).toEqual([true, false, first])
+      await vi.advanceTimersByTimeAsync(1000)
+      await settle()
+      expect(status()).toBe('1 match')
+    })
   })
 }

@@ -788,6 +788,83 @@
   }
 }
 
+/* ── Keyboard shortcuts & accessibility status sections (items 655, 662) ── */
+
+.a11y-section__note {
+  margin-block: 0 12px;
+  color: var(--text-2);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.a11y-keys {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.a11y-keys__sep {
+  color: var(--text-3);
+  font-size: 0.78rem;
+}
+
+.a11y-keys__native {
+  color: var(--text-3);
+}
+
+.a11y-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-raised);
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.a11y-status__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.a11y-status__badge--passed {
+  color: var(--green);
+  background: var(--page-success-bg);
+  border-color: var(--green);
+}
+
+.a11y-status__badge--not-checked {
+  color: var(--text-2);
+  background: var(--bg-raised);
+  border-color: var(--border);
+}
+
+.a11y-status__badge--not-applicable {
+  color: var(--text-3);
+  background: transparent;
+  border-color: var(--border-subtle);
+}
+
+.a11y-status__badge--issue {
+  color: var(--page-danger);
+  background: var(--page-danger-bg);
+  border-color: var(--page-danger-border);
+}
+
 /* ── Previous / Next component pager ── */
 
 .page__pager {

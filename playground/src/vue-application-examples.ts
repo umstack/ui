@@ -54,7 +54,7 @@ export function mount(container: HTMLElement, kind: string) {
               text: 'https://umsystem.example/courses',
               label: 'Copy course link',
               onCopy: () => (result.value = 'Link copied'),
-              onCopyError: () => (result.value = 'Clipboard unavailable'),
+              onCopyError: () => (result.value = 'Could not copy. Select the text and copy it yourself.'),
             })
           : null,
         kind === 'search-input'

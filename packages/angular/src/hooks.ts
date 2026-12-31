@@ -25,7 +25,9 @@ import {
   trapFocus,
 } from '@umstack/core'
 import type {
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
   CopyState,
   DragOptions,
   DragState,
@@ -51,7 +53,9 @@ import type {
 export { injectMediaQuery, injectReducedMotion } from './media-query.js'
 export * from './state-hooks.js'
 export type {
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
   CopyState,
   DragOptions,
   DragState,
@@ -119,7 +123,8 @@ export interface InjectInteractOutsideOptions {
 }
 
 export interface AnnouncerHandle {
-  readonly announce: (message: string, politeness?: AnnouncementPoliteness) => void
+  /** Pass `{ immediate: true }` for a message that must not wait for the minimum interval. */
+  readonly announce: (message: string, politeness?: AnnouncementPoliteness, options?: AnnounceOptions) => void
 }
 
 export interface StoredPreferenceState<T> {
@@ -285,13 +290,17 @@ export function injectElementSize(target: ReactiveInput<ElementTarget>): Signal<
   return size.asReadonly()
 }
 
-/** Call in an injection context. Announces status updates to assistive technologies and cleans up on destroy. */
-export function injectAnnouncer(): AnnouncerHandle {
+/**
+ * Call in an injection context. Announces status updates to assistive technologies and cleans up on destroy.
+ * `options` limits how often messages are spoken, for example `{ minInterval: 1000 }`. It is read once.
+ */
+export function injectAnnouncer(options?: AnnouncerOptions): AnnouncerHandle {
   const destroyRef = inject(DestroyRef)
-  const announcer = new Announcer()
+  const announcer = new Announcer(options)
   destroyRef.onDestroy(() => announcer.dispose())
   return {
-    announce: (message: string, politeness?: AnnouncementPoliteness) => announcer.announce(message, politeness),
+    announce: (message: string, politeness?: AnnouncementPoliteness, messageOptions?: AnnounceOptions) =>
+      announcer.announce(message, politeness, messageOptions),
   }
 }
 

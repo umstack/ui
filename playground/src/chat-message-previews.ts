@@ -47,7 +47,7 @@ function updateMessage(element: UmChatMessage, message: ChatExampleMessage) {
   })
 }
 
-/** Mount one conversation built from the Web Components and return its cleanup. */
+/** Mount one conversation built from the Web Components and return its cleanup. A page can hold several, so each needs its own name. */
 function mountConversation(container: HTMLElement): () => void {
   const list = document.createElement('um-chat-message-list') as UmChatMessageList
   const form = document.createElement('form')
@@ -58,7 +58,7 @@ function mountConversation(container: HTMLElement): () => void {
   const stop = button(text.stop, () => { chat.stop(); input.focus() })
   const send = button(text.send, () => {})
 
-  list.setAttribute('label', text.conversation)
+  list.setAttribute('label', container.dataset.chat ? `${text.conversation}: ${container.dataset.chat}` : text.conversation)
   list.toggleAttribute('follow-own', true)
   list.labels = text.list
   list.addEventListener('um-load-older', () => chat.loadOlder())
@@ -129,7 +129,7 @@ export function chatMessagePreview(c: HTMLElement) {
   c.innerHTML = showcase(
     section(heading.conversation, '<div data-chat style="inline-size:100%"></div>'),
     section(heading.statuses, '<div data-chat-statuses class="chat-example"></div>'),
-    section(heading.rtl, '<div dir="rtl" data-chat style="inline-size:100%"></div>'),
+    section(heading.rtl, `<div dir="rtl" data-chat="${heading.rtl}" style="inline-size:100%"></div>`),
     section('Remix', '<div data-chat-remix style="inline-size:100%"></div>'),
   )
 

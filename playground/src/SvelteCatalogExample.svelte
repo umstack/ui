@@ -379,7 +379,7 @@
     () => ({
       disabled: kind !== 'hooks',
       onCopy: (text) => { hookStatus = `Copied ${text}` },
-      onCopyError: () => { hookStatus = 'Clipboard unavailable' },
+      onCopyError: () => { hookStatus = 'Could not copy. Select the text and copy it yourself.' },
     }),
   )
   const debouncedQuery = useDebouncedValue(() => hookQuery, 200)

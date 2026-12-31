@@ -84,7 +84,7 @@ test('keeps locale order, zoned time, and readonly date input behavior', async (
   const availability = preview.section('Validation and readonly').getByRole('spinbutton', { name: 'Availability day', exact: true })
   await availability.fill('16')
   await expect(availability).toHaveAttribute('aria-invalid', 'true')
-  await expect(preview.section('Validation and readonly').getByText('This date is unavailable.')).toBeVisible()
+  await expect(preview.section('Validation and readonly').getByText('This date is unavailable. Choose another date.')).toBeVisible()
 })
 
 test('selects a date in the real popup and restores focus before native form submission', async ({ page }) => {

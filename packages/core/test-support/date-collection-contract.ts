@@ -253,5 +253,22 @@ export function dateCollectionContract(
       await key('Enter')
       expect(form().checkValidity()).toBe(true)
     })
+
+    it('MultiAutocomplete announces the first and the last count while the user types quickly', async () => {
+      const items = ['Kyiv', 'Kharkiv', 'Lviv'].map(label => ({ value: label.toLowerCase(), label }))
+      await start('multi-autocomplete', { items, label: 'Cities' })
+      const input = host.querySelector<HTMLInputElement>('[role="combobox"]')!
+      const status = () => host.querySelector('.autocomplete-announcement')!.textContent!.trim()
+      await type(input, 'k')
+      const first = status()
+      expect(first).toMatch(/suggestions available/)
+      await type(input, 'kh')
+      await type(input, 'xyz')
+      expect(host.querySelector('.autocomplete-empty')!.textContent!.trim()).toBe('No results found')
+      expect(status()).toBe(first)
+      await vi.advanceTimersByTimeAsync(1000)
+      await settle()
+      expect(status()).toBe('No results found')
+    })
   })
 }

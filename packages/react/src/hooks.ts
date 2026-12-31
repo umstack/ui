@@ -24,7 +24,9 @@ import {
   trapFocus,
 } from '@umstack/core'
 import type {
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
   CopyState,
   DragOptions,
   DragState,
@@ -255,14 +257,17 @@ export function useElementSize<T extends Element = HTMLElement>(): ElementSizeRe
 }
 
 export interface AnnouncerResult {
-  announce: (message: string, politeness?: AnnouncementPoliteness) => void
+  /** Pass `{ immediate: true }` for a message that must not wait for the minimum interval. */
+  announce: (message: string, politeness?: AnnouncementPoliteness, options?: AnnounceOptions) => void
 }
 
-export function useAnnouncer(): AnnouncerResult {
+/** `options` limits how often messages are spoken, for example `{ minInterval: 1000 }`. It is read once. */
+export function useAnnouncer(options?: AnnouncerOptions): AnnouncerResult {
+  const [initialOptions] = useState(options)
   const announcerRef = useRef<Announcer | undefined>(undefined)
 
   useEffect(() => {
-    const announcer = new Announcer()
+    const announcer = new Announcer(initialOptions)
     announcerRef.current = announcer
     return () => {
       announcer.dispose()
@@ -270,8 +275,8 @@ export function useAnnouncer(): AnnouncerResult {
     }
   }, [])
 
-  const announce = useCallback((message: string, politeness?: AnnouncementPoliteness) => {
-    announcerRef.current?.announce(message, politeness)
+  const announce = useCallback((message: string, politeness?: AnnouncementPoliteness, options?: AnnounceOptions) => {
+    announcerRef.current?.announce(message, politeness, options)
   }, [])
 
   return { announce }

@@ -1,3 +1,4 @@
+import { liveStatusInterval } from './live-status.js'
 import { observeElementSize } from './element-size.js'
 import { createMediaQuery, reducedMotionQuery } from './media-query.js'
 import { safeLink } from './safe-link.js'
@@ -211,6 +212,9 @@ export class ChatMessageListController {
   private listeners: AbortController | undefined
   private cleanup: (() => void)[] = []
   private readonly timers = new Set<ReturnType<typeof setTimeout>>()
+  /** Runs for a while after each spoken message. Set while `held` collects what follows it. */
+  private pause: ReturnType<typeof setTimeout> | undefined
+  private held: { line: string; message: boolean }[] = []
   private readonly viewport: HTMLElement
   private readonly items: HTMLElement
   private readonly status: HTMLElement
@@ -262,6 +266,9 @@ export class ChatMessageListController {
     this.known.clear()
     this.unseen.clear()
     this.messages = []
+    clearTimeout(this.pause)
+    this.pause = undefined
+    this.held = []
     this.status.replaceChildren()
     // Moving the element in the document resets its scroll position, which is not the reader either.
     this.height = 0
@@ -313,7 +320,7 @@ export class ChatMessageListController {
           if (followOwn) this.following = true
         } else {
           if (!this.following) this.unseen.add(message)
-          if (status === 'streaming') this.announce(labels.writing(this.author(message)))
+          if (status === 'streaming') this.speak(labels.writing(this.author(message)), false)
           else this.announceMessage(message, labels)
         }
         if (status === 'failed') this.announceFailure(message, labels)
@@ -326,7 +333,7 @@ export class ChatMessageListController {
   }
 
   private announceStatus(message: HTMLElement, before: string | undefined, status: string | undefined, labels: ChatMessageListLabels): void {
-    if (status === 'streaming') this.announce(labels.writing(this.author(message)))
+    if (status === 'streaming') this.speak(labels.writing(this.author(message)), false)
     else if (before === 'streaming') this.announceMessage(message, labels)
     if (status === 'failed') this.announceFailure(message, labels)
   }
@@ -337,7 +344,38 @@ export class ChatMessageListController {
 
   private announceMessage(message: HTMLElement, labels: ChatMessageListLabels): void {
     const text = spokenText(message.querySelector('.chat-message-body'))
-    if (text) this.announce(labels.announcement(this.author(message), text))
+    if (text) this.speak(labels.announcement(this.author(message), text), true)
+  }
+
+  /**
+   * In a busy chat, reading every message would leave the listener far behind. Messages that follow another one
+   * quickly are counted, and the newest is read in full. Failures and answers to the reader's own actions never wait.
+   */
+  private speak(line: string, message: boolean): void {
+    if (!line) return
+    if (this.pause !== undefined) {
+      this.held.push({ line, message })
+      return
+    }
+    this.announce(line)
+    if (message) this.startPause()
+  }
+
+  private startPause(): void {
+    this.pause = setTimeout(() => {
+      this.pause = undefined
+      const { held } = this
+      if (!held.length) return
+      this.held = []
+      const messages = held.filter(({ message }) => message)
+      if (messages.length > 1) this.announce(chatMessageListLabels(this.options().labels).newMessages(messages.length))
+      if (messages.length) {
+        this.announce(messages.at(-1)!.line)
+        this.startPause()
+      }
+      const last = held.at(-1)!
+      if (!last.message) this.announce(last.line)
+    }, liveStatusInterval)
   }
 
   private author(message: HTMLElement): string {

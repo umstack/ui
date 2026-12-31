@@ -45,7 +45,7 @@ const defaultQrLabels: QrCodeLabels = {
     return `QR code for ${characters.length > spokenValueLength ? `${characters.slice(0, spokenValueLength).join('')}…` : value}`
   },
   empty: 'Enter text to generate a QR code.',
-  tooLong: maxBytes => `Text is too long for a QR code (maximum ${maxBytes.toLocaleString('en-US')} bytes at this level).`,
+  tooLong: maxBytes => `This text is too long for a QR code. Use up to ${maxBytes.toLocaleString('en-US')} Latin letters, or fewer in other alphabets.`,
   download: 'Download SVG',
   downloaded: 'QR code downloaded.',
 }

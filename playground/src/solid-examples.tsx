@@ -23,7 +23,7 @@ function PaginationExample() {
           draft.requested = page
           if (draft.accept) draft.page = page
         })
-      }} renderItem={item => typeof item.value === 'number' ? <strong>Ch. {item.page}</strong>
+      }} renderItem={item => typeof item.value === 'number' ? <strong>{item.page}</strong>
         : <span class={{ 'pagination-chevron': item.value === 'previous' || item.value === 'next' }}>{item.text}</span>}
       renderSummary={(page, total) => `Chapter ${page} of ${total}`} />
     <output aria-live="polite">Requested {state.requested}; accepted {state.page}; changes {state.requests}</output>

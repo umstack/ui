@@ -24,7 +24,9 @@ import {
   trapFocus,
 } from '@umstack/core'
 import type {
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
   CopyState,
   DragOptions,
   DragState,
@@ -50,7 +52,9 @@ import type {
 export { useMediaQuery, useReducedMotion } from './media-query.js'
 export * from './state-hooks.js'
 export type {
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
   CopyState,
   DragOptions,
   DragState,
@@ -236,14 +240,16 @@ export function useElementSize(target: () => Element | null | undefined): () => 
 }
 
 export interface AnnouncerHandle {
-  announce: (message: string, politeness?: AnnouncementPoliteness) => void
+  /** Pass `{ immediate: true }` for a message that must not wait for the minimum interval. */
+  announce: (message: string, politeness?: AnnouncementPoliteness, options?: AnnounceOptions) => void
 }
 
-export function useAnnouncer(): AnnouncerHandle {
-  const announcer = new Announcer()
+/** `options` limits how often messages are spoken, for example `{ minInterval: 1000 }`. It is read once. */
+export function useAnnouncer(options?: AnnouncerOptions): AnnouncerHandle {
+  const announcer = new Announcer(options)
   onCleanup(() => announcer.dispose())
   return {
-    announce: (message, politeness) => announcer.announce(message, politeness),
+    announce: (message, politeness, options) => announcer.announce(message, politeness, options),
   }
 }
 

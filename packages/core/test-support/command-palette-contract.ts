@@ -61,12 +61,18 @@ export function commandPaletteContract(
       input().dispatchEvent(new Event('input', { bubbles: true }))
       await app!.flush()
     }
+    /** Counts that follow each other quickly wait for the end of the interval. */
+    const announceDelay = async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+      await app!.flush()
+    }
     const cancel = async () => {
       dialog().dispatchEvent(new Event('cancel', { cancelable: true }))
       await app!.flush()
     }
 
     beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
       // jsdom keeps the dialog's open state but has no modal top layer.
       Object.defineProperties(HTMLDialogElement.prototype, {
         showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true } },
@@ -90,6 +96,7 @@ export function commandPaletteContract(
       Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
       Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
       document.body.replaceChildren()
+      vi.useRealTimers()
     })
 
     it('opens and closes from its shortcut and stops listening after unmount', async () => {
@@ -164,6 +171,7 @@ export function commandPaletteContract(
       await type('МІЙ ПРОФ')
       expect(names()).toEqual(['Мій профіль'])
       expect(active()).toBe('Мій профіль')
+      await announceDelay()
       expect(status()).toBe('Знайдено: 1')
       await type('account')
       expect(names()).toEqual(['Мій профіль'])
@@ -177,6 +185,7 @@ export function commandPaletteContract(
       const message = host.querySelector<HTMLElement>('.command-palette-empty')!
       expect(message.hidden).toBe(false)
       expect(message.textContent!.trim()).toBe('Нічого не знайдено')
+      await announceDelay()
       expect(status()).toBe('Нічого не знайдено')
       expect(list().hidden).toBe(true)
       expect(input().getAttribute('aria-expanded')).toBe('false')
@@ -417,6 +426,19 @@ export function commandPaletteContract(
         await press({ key: 'Enter' })
         expect(sections()[0]).toBe('Recent')
       })
+    })
+
+    it('announces the first and the last count while the user types quickly, but shows an empty result at once', async () => {
+      await start({ defaultOpen: true, formatResults: count => `Found: ${count}` })
+      expect(status()).toBe('Found: 4')
+      await type('dark')
+      expect([names(), status()]).toEqual([['Dark theme'], 'Found: 4'])
+      await type('xyz')
+      expect(host.querySelector('.command-palette-empty')!.textContent!.trim()).toBe('No commands found')
+      expect(status()).toBe('Found: 4')
+      await vi.advanceTimersByTimeAsync(1000)
+      await app!.flush()
+      expect(status()).toBe('No commands found')
     })
   })
 }

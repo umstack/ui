@@ -7,11 +7,14 @@
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "scripts": {
+    "a11y:evidence": "node scripts/generate-a11y-evidence.mjs",
     "changeset": "changeset",
     "build": "pnpm -r run build && node scripts/check-package-exports.mjs",
     "check:csp": "node scripts/check-csp.mjs",
     "check:dependencies": "pnpm audit && pnpm audit signatures",
     "check:direction": "node scripts/check-direction.mjs",
+    "check:drag-alternatives": "node scripts/check-drag-alternatives.mjs",
+    "check:error-messages": "node scripts/check-error-messages.mjs",
     "check:examples": "node scripts/check-examples.mjs",
     "build:examples": "node scripts/build-examples.mjs",
     "check:published-types": "node scripts/check-package-types.mjs",
@@ -35,7 +38,8 @@
     "typecheck": "pnpm --filter @umstack/core build && pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "test:e2e": "playwright test",
-    "test:visual": "node scripts/visual-tests.mjs"
+    "test:visual": "node scripts/visual-tests.mjs",
+    "test:visual:a11y": "node scripts/visual-tests.mjs --a11y"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.6",

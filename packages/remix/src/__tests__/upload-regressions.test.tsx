@@ -66,7 +66,7 @@ describe('Upload lifecycle and interaction regressions', () => {
     expect(names(container)).toEqual(['saved.txt'])
     expect(change).toHaveBeenCalledExactlyOnceWith([accepted])
     expect(reject).toHaveBeenCalledExactlyOnceWith([{ file: invalid, reason: 'type' }])
-    expect(input.validationMessage).toBe('image.png: file type is not allowed.')
+    expect(input.validationMessage).toBe('image.png: this type of file is not accepted. Choose another type.')
     expect(container.querySelector('.upload-error-message')!.getAttribute('hidden')).toBeNull()
     expect(input.getAttribute('aria-describedby')).toContain(container.querySelector('.upload-error-message')!.id)
   })
@@ -134,7 +134,7 @@ describe('Upload lifecycle and interaction regressions', () => {
 
     expect(Array.from(input.files!)).toEqual([accepted])
     expect(names(container)).toEqual(['saved.txt'])
-    expect(input.validationMessage).toBe('invalid.png: file type is not allowed.')
+    expect(input.validationMessage).toBe('invalid.png: this type of file is not accepted. Choose another type.')
     expect(change).toHaveBeenCalledExactlyOnceWith([accepted])
   })
 
@@ -165,7 +165,7 @@ describe('Upload lifecycle and interaction regressions', () => {
     picker(input)(accepted)
     root.render(view(2))
     root.flush()
-    expect(input.validationMessage).toBe('saved.txt: file is too large.')
+    expect(input.validationMessage).toBe('saved.txt: this file is too large. Choose a smaller one.')
     expect(names(container)).toEqual(['saved.txt'])
     root.render(view(10))
     root.flush()
@@ -183,7 +183,7 @@ describe('Upload lifecycle and interaction regressions', () => {
     expect(input.validationMessage).toBe('Server rejected the upload')
     root.render(<Upload accept=".txt" />)
     root.flush()
-    expect(input.validationMessage).toBe('invalid.png: file type is not allowed.')
+    expect(input.validationMessage).toBe('invalid.png: this type of file is not accepted. Choose another type.')
     expect(container.querySelector('.upload-error-message')!.textContent).toBe(input.validationMessage)
   })
 
