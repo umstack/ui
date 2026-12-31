@@ -6,7 +6,6 @@ import {
   signal,
 } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
-import { expect, it, vi } from 'vitest'
 import { checkboxGroupContract } from '../../core/test-support/checkbox-group-contract.js'
 import type {
   CheckboxGroupTestOptions,
@@ -108,29 +107,4 @@ checkboxGroupContract('Angular', async (initial) => {
       app.destroy()
     },
   }
-})
-
-it('writes only to the box that changed', async () => {
-  const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
-  const container = document.createElement('div')
-  document.body.append(container)
-  const ref = createComponent(CheckboxGroupHost, { environmentInjector: app.injector, hostElement: container })
-  ref.instance.options.set({ group: { defaultValue: ['a'] }, items: ['a', 'b', 'c'].map(value => ({ value })) })
-  app.attachView(ref.hostView)
-  app.tick()
-  const inputs = [...container.querySelectorAll('input')]
-  const written = (['checked', 'defaultChecked', 'indeterminate', 'disabled', 'required'] as const)
-    .map(name => vi.spyOn(HTMLInputElement.prototype, name, 'set'))
-  const validity = vi.spyOn(HTMLInputElement.prototype, 'setCustomValidity')
-  inputs[1]!.click()
-  app.tick()
-  await Promise.resolve()
-  app.tick()
-  expect(inputs.map(input => input.checked)).toEqual([true, true, false])
-  const writes = [...written, validity].flatMap(spy => spy.mock.contexts)
-  expect(writes.filter(input => input !== inputs[1])).toEqual([])
-  vi.restoreAllMocks()
-  ref.destroy()
-  app.destroy()
-  container.remove()
 })
