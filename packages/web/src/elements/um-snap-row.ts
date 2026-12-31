@@ -1,4 +1,5 @@
 import '@umstack/core/css/snap-row'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import {
   SnapRowController,
   snapRowItemLabel,
@@ -47,6 +48,7 @@ export class UmSnapRow extends HTMLElement {
   private indicators: HTMLDivElement | undefined
   private positionEl: HTMLOutputElement | undefined
   private controller: SnapRowController | undefined
+  private stopI18n: (() => void) | undefined
   private mutationObserver: MutationObserver | undefined
 
   get labels(): Partial<SnapRowLabels> | undefined {
@@ -132,9 +134,16 @@ export class UmSnapRow extends HTMLElement {
     this.patchStyles()
     this.controller.connect(this.track!)
     this.renderChrome()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => {
+      this.patchStyles()
+      this.renderChrome()
+    })
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.mutationObserver?.disconnect()
     this.controller?.disconnect()
   }
@@ -161,7 +170,7 @@ export class UmSnapRow extends HTMLElement {
 
   private patchStyles() {
     if (!this.root || !this.track) return
-    const copy = snapRowLabels(this._labels, this.getAttribute('label') ?? undefined)
+    const copy = snapRowLabels(this._labels, this.getAttribute('label') ?? undefined, getElementI18n(this))
     this.root.setAttribute('aria-label', copy.label)
     this.track.setAttribute('aria-label', copy.label)
     this.track.dataset.snapAlign = this.parsedAlign()
@@ -173,7 +182,7 @@ export class UmSnapRow extends HTMLElement {
 
   private renderChrome() {
     if (!this.controls || !this.prevBtn || !this.nextBtn || !this.indicators || !this.positionEl) return
-    const copy = snapRowLabels(this._labels, this.getAttribute('label') ?? undefined)
+    const copy = snapRowLabels(this._labels, this.getAttribute('label') ?? undefined, getElementI18n(this))
     const { index, total } = this.controller?.state ?? { index: 0, total: this.track?.children.length ?? 0 }
 
     this.controls.hidden = this.hasAttribute('hide-controls')

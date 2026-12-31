@@ -2,6 +2,7 @@ import '@umstack/core/css/progress-circle'
 import { cls, progressPercent } from '@umstack/core'
 import type { SemanticColor, Size } from '@umstack/core'
 import { omit, Show, type ParentProps } from 'solid-js'
+import { useI18n } from './i18n.js'
 
 const RADIUS = 16
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
@@ -20,6 +21,7 @@ export interface ProgressCircleProps extends ParentProps {
 }
 
 export function ProgressCircle(props: ProgressCircleProps) {
+  const i18n = useI18n()
   const others = omit(props,
     'value',
     'minValue',
@@ -51,7 +53,7 @@ export function ProgressCircle(props: ProgressCircleProps) {
       {...others}
     >
       <progress class="progress-native" max={100} value={props.indeterminate ? undefined : pct()}
-        aria-label={props.label ?? 'Progress'} aria-valuetext={props.indeterminate ? undefined : pct() + '%'} />
+        aria-label={props.label ?? i18n().t('progressCircle.label', 'Progress')} aria-valuetext={props.indeterminate ? undefined : pct() + '%'} />
       <svg aria-hidden="true" class="progress-circle-track" viewBox="0 0 36 36" fill="none">
         <circle class="progress-circle-bg" cx="18" cy="18" r={RADIUS} stroke-width={sw()} />
         <circle

@@ -758,6 +758,10 @@
     "./emoji-picker": {
       "types": "./dist/emoji-picker.d.ts",
       "import": "./dist/emoji-picker.js"
+    },
+    "./i18n": {
+      "types": "./dist/i18n.d.ts",
+      "import": "./dist/i18n.js"
     }
   },
   "files": [
@@ -789,5 +793,11 @@
     "vite": "^8.4.5",
     "vite-plugin-dts": "^5.1.2",
     "vitest": "^5.1.2"
+  },
+  "imports": {
+    "#i18n": {
+      "react-server": "./dist/i18n-server.js",
+      "default": "./dist/i18n.js"
+    }
   }
 }

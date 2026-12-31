@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectWorkingHours, syncWorkingHours, WorkingHoursState } from '@umstack/core'
-import type { WorkingHoursOptions, WorkingHoursSchedule } from '@umstack/core'
+import type { I18nContextValue, WorkingHoursOptions, WorkingHoursSchedule } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/working-hours'
 
 export type { WorkingHoursLabels, WorkingHoursSchedule } from '@umstack/core'
@@ -15,7 +16,7 @@ export interface WorkingHoursProps extends FieldOptions, Omit<JSX.HTMLAttributes
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: WorkingHoursProps): WorkingHoursOptions => ({
+const fieldOptions = (props: WorkingHoursProps, i18n: I18nContextValue): WorkingHoursOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   locale: props.locale,
@@ -30,6 +31,7 @@ const fieldOptions = (props: WorkingHoursProps): WorkingHoursOptions => ({
   errorMessage: props.errorMessage,
   validationBehavior: props.validationBehavior,
   labels: props.labels,
+  i18n: props.i18n ?? i18n,
   ariaLabel: text(props['aria-label']),
   ariaLabelledby: text(props['aria-labelledby']),
   ariaDescribedby: text(props['aria-describedby']),
@@ -39,17 +41,18 @@ export function WorkingHours(props: WorkingHoursProps) {
   const rest = omit(
     props,
     'value', 'defaultValue', 'locale', 'firstDayOfWeek', 'allowOvernight', 'maxShiftsPerDay',
-    'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels',
+    'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels', 'i18n',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'name', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-working-hours`
-  const state = untrack(() => new WorkingHoursState(id, fieldOptions(props)))
+  const contextI18n = useI18n()
+  const state = untrack(() => new WorkingHoursState(id, fieldOptions(props, contextI18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     return state.view
   })
 
@@ -80,14 +83,14 @@ export function WorkingHours(props: WorkingHoursProps) {
               <span class="working-hours-day-name">{day().label}</span>
               <label class="working-hours-closed-toggle">
                 <input type="checkbox" data-wh-closed={day().day} checked={day().closed} disabled={view().locked} aria-label={day().closedLabel} />
-                <span>{props.labels?.closed ?? 'Closed'}</span>
+                <span>{view().closedText}</span>
               </label>
               <div class="working-hours-actions">
                 <Show when={day().canAddBreak}>
-                  <button type="button" class="working-hours-btn" data-wh-add-break={day().day} aria-label={day().addBreakLabel}>{props.labels?.addBreak ?? 'Add break'}</button>
+                  <button type="button" class="working-hours-btn" data-wh-add-break={day().day} aria-label={day().addBreakLabel}>{view().addBreakText}</button>
                 </Show>
                 <Show when={!view().locked}>
-                  <button type="button" class="working-hours-btn" data-wh-copy-open={day().day} aria-label={day().copyLabel} aria-expanded={day().copyOpen ? 'true' : 'false'}>{props.labels?.copy ?? 'Copy to other days'}</button>
+                  <button type="button" class="working-hours-btn" data-wh-copy-open={day().day} aria-label={day().copyLabel} aria-expanded={day().copyOpen ? 'true' : 'false'}>{view().copyText}</button>
                 </Show>
               </div>
             </div>

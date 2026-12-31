@@ -12,7 +12,7 @@ export interface ExpandableTextProps extends ExpandableTextOptions, Omit<HTMLAtt
 
 export function ExpandableText(props: ExpandableTextProps) {
   const {
-    text, lines, maxChars, expanded, defaultExpanded, onExpandedChange, label, labels,
+    text, lines, maxChars, expanded, defaultExpanded, onExpandedChange, label, labels, i18n,
     className, ref, ...rest
   } = props
   const id = useId()

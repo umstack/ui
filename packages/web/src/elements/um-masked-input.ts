@@ -3,6 +3,7 @@ import '@umstack/core/css/masked-input'
 import { accessibilityAttributes, InputMaskController, maskedInputView } from '@umstack/core'
 import type { InputMaskSource, MaskedInputOptions } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { InputMaskDefinition, InputMaskPreset, InputMaskSlot, InputMaskSource, InputMaskValue } from '@umstack/core'
 
@@ -26,6 +27,7 @@ export class UmMaskedInput extends HTMLElement {
   private _currentValue: string | undefined
   private _maskSource: InputMaskSource | undefined
   private _controller: InputMaskController | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = element('div', 'input-wrapper masked-input-wrapper')
   private readonly _label = element('label', 'input-label')
@@ -39,6 +41,8 @@ export class UmMaskedInput extends HTMLElement {
   connectedCallback() {
     if (!this._built) this._build()
     this._controller?.dispose()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
     this._render()
     this._controller = new InputMaskController(this._input, this._options(), {
       hiddenInput: this._hiddenInput,
@@ -50,6 +54,8 @@ export class UmMaskedInput extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     // A field moved to another place keeps what was typed.
     this._currentValue = this._controller?.value.value
     this._controller?.dispose()
@@ -103,6 +109,7 @@ export class UmMaskedInput extends HTMLElement {
       description: text('description'),
       errorMessage: text('error-message'),
       inputMode: text('inputmode') as MaskedInputOptions['inputMode'],
+      i18n: getElementI18n(this),
     }
   }
 

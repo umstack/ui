@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { ColorPickerState, connectColorPicker, syncColorPicker } from '@umstack/core'
-import type { ColorPickerOptions, ColorPickerSwatchView, InputVariant, Radius, Size } from '@umstack/core'
+import type { ColorPickerOptions, ColorPickerSwatchView, I18nContextValue, InputVariant, Radius, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/color-picker'
 
 export type { ColorPickerLabels, ColorSwatch } from '@umstack/core'
@@ -21,12 +22,13 @@ export interface ColorPickerProps extends FieldOptions, Omit<JSX.HTMLAttributes<
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: ColorPickerProps): ColorPickerOptions => ({
+const fieldOptions = (props: ColorPickerProps, i18n: I18nContextValue): ColorPickerOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   alpha: props.alpha,
   swatches: props.swatches,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -40,20 +42,22 @@ const fieldOptions = (props: ColorPickerProps): ColorPickerOptions => ({
 })
 
 export function ColorPicker(props: ColorPickerProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'alpha', 'swatches', 'labels', 'required', 'disabled', 'readOnly', 'label',
+    'value', 'defaultValue', 'alpha', 'swatches', 'labels', 'i18n', 'required', 'disabled', 'readOnly', 'label',
     'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby', 'aria-describedby',
     'variant', 'size', 'radius', 'fullWidth', 'name', 'placeholder', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-color-picker`
-  const state = untrack(() => new ColorPickerState(id, fieldOptions(props)))
+  const state = untrack(() => new ColorPickerState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
   const swatchValues = createMemo(() => view().swatches.map(swatch => swatch.value))

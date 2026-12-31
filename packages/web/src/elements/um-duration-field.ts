@@ -3,6 +3,7 @@ import '@umstack/core/css/duration-field'
 import { accessibilityAttributes, connectDurationField, createSvgIcon, DurationFieldState, syncDurationField } from '@umstack/core'
 import type { DurationFieldLabels, DurationFieldOptions, ValidationBehavior } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { DurationFieldLabels }
 
@@ -41,6 +42,7 @@ export class UmDurationField extends HTMLElement {
   private _initialMinutes: number | undefined
   private _disconnect: (() => void) | undefined
   private _labelOverrides: Partial<DurationFieldLabels> | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('div', 'number-input-wrapper duration-field')
   private readonly _label = el('label', 'number-input-label')
@@ -78,9 +80,13 @@ export class UmDurationField extends HTMLElement {
       onMinutesChange: minutes => this._emit('um-minutes-change', { minutes }),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -147,6 +153,7 @@ export class UmDurationField extends HTMLElement {
       errorMessage: attr('error-message'),
       validationBehavior: attr('validation-behavior') as ValidationBehavior | undefined,
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
     }
   }
 

@@ -23,6 +23,7 @@ import {
   serializeStoredPreference,
   trapFocus,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import type {
   AnnounceOptions,
   AnnouncementPoliteness,
@@ -380,16 +381,18 @@ export function useDrag(
   options?: DragOptions,
 ): DragState {
   const [state, setState] = useState<DragState>(initialDragState)
-  const optionsRef = useRef(options)
+  const contextI18n = useI18n()
+  const localized = { ...options, i18n: options?.i18n ?? contextI18n }
+  const optionsRef = useRef(localized)
   useEffect(() => {
-    optionsRef.current = options
+    optionsRef.current = localized
   })
 
   useTargetEffect(target, element => observeDrag(element, () => ({
     ...optionsRef.current,
     onStateChange: next => {
       setState(next)
-      optionsRef.current?.onStateChange?.(next)
+      optionsRef.current.onStateChange?.(next)
     },
   })))
 

@@ -4,7 +4,9 @@ import {
   ChangeDetectionStrategy,
   input,
 } from '@angular/core'
+import { kbdKeyLabel } from '@umstack/core'
 import type { Size, KbdKey } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 const symbols: Record<KbdKey, string> = {
   command: '\u2318',
@@ -28,28 +30,6 @@ const symbols: Record<KbdKey, string> = {
   space: '\u2423',
 }
 
-const labels: Record<KbdKey, string> = {
-  command: 'Command',
-  shift: 'Shift',
-  ctrl: 'Control',
-  option: 'Option',
-  enter: 'Enter',
-  delete: 'Delete',
-  escape: 'Escape',
-  tab: 'Tab',
-  capslock: 'Caps Lock',
-  up: 'Up',
-  right: 'Right',
-  down: 'Down',
-  left: 'Left',
-  pageup: 'Page Up',
-  pagedown: 'Page Down',
-  home: 'Home',
-  end: 'End',
-  help: 'Help',
-  space: 'Space',
-}
-
 @Component({
   selector: 'um-kbd',
   standalone: true,
@@ -67,6 +47,7 @@ const labels: Record<KbdKey, string> = {
   `,
 })
 export class UmKbd {
+  private readonly i18n = injectI18n()
   readonly size = input<Size | undefined>(undefined)
   readonly keys = input<KbdKey[]>([])
 
@@ -75,6 +56,6 @@ export class UmKbd {
   }
 
   getLabel(key: KbdKey): string {
-    return labels[key]
+    return kbdKeyLabel(key, this.i18n())
   }
 }

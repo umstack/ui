@@ -2,6 +2,7 @@ import '@umstack/core/css/phone-field'
 import { accessibilityAttributes, connectPhoneField, PhoneFieldState, syncPhoneField } from '@umstack/core'
 import type { PhoneFieldLabels, PhoneFieldOptions, PhoneFieldView, ValidationBehavior } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { PhoneFieldLabels }
 
@@ -35,6 +36,7 @@ export class UmPhoneField extends HTMLElement {
   private _state: PhoneFieldState | undefined
   private _initialValue = ''
   private _disconnect: (() => void) | undefined
+  private _stopI18n: (() => void) | undefined
   private _labelOverrides: Partial<PhoneFieldLabels> | undefined
   private _validator: PhoneFieldOptions['validate']
 
@@ -59,6 +61,8 @@ export class UmPhoneField extends HTMLElement {
       this._build()
     }
     this._disconnect?.()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
     this._render()
     this._disconnect = connectPhoneField(this._root, this._state, {
       onValueChange: value => this._emit('um-value-change', { value, country: this.country }),
@@ -68,6 +72,8 @@ export class UmPhoneField extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -116,11 +122,13 @@ export class UmPhoneField extends HTMLElement {
 
   private _options(): PhoneFieldOptions {
     const text = (name: string) => this.getAttribute(name) ?? undefined
+    const i18n = getElementI18n(this)
     return {
       defaultValue: text('default-value') ?? this._initialValue,
       defaultCountry: text('default-country'),
       countries: text('countries')?.split(/[\s,]+/).filter(Boolean),
-      locale: text('locale'),
+      locale: text('locale') ?? i18n.locale,
+      i18n,
       validate: this._validator,
       labels: this._labelOverrides,
       required: this.hasAttribute('required'),
@@ -192,6 +200,9 @@ export class UmPhoneField extends HTMLElement {
     button.disabled = view.locked
 
     setAttr(this._popup, 'aria-label', view.labels.country)
+    const i18n = options.i18n ?? getElementI18n(this)
+    if (i18n.hasProvider) this._popup.dir = i18n.direction
+    else this._popup.removeAttribute('dir')
     setAttr(search, 'aria-label', view.labels.search)
     setAttr(search, 'placeholder', view.labels.search)
     setAttr(search, 'aria-expanded', String(view.entries.length > 0))

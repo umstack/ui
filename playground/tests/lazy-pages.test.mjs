@@ -8,14 +8,15 @@ installPage('<!doctype html><html lang="en"><body><main id="main" tabindex="-1">
 window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
 
 const { setLocale } = await import('../src/i18n.ts')
+await setLocale('en')
 const { mountLazyView } = await import('../src/views/lazy-view.ts')
 
 const main = document.querySelector('main')
 const settle = () => new Promise(resolve => setImmediate(resolve))
 
-afterEach(() => {
+afterEach(async () => {
   main.replaceChildren()
-  setLocale('en')
+  await setLocale('en')
 })
 
 test('the first load of the site leaves out the code and texts of the docs pages', () => {
@@ -72,7 +73,7 @@ test('leaving before the page arrives keeps the next page', async () => {
 
 test('a failed load explains itself, and another try works without losing the focus', async () => {
   mock.method(console, 'error', () => {})
-  setLocale('uk')
+  await setLocale('uk')
   let online = false
   mountLazyView(main, async () => {
     if (!online) throw new Error('offline')

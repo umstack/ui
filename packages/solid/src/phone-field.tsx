@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectPhoneField, PhoneFieldState, syncPhoneField } from '@umstack/core'
-import type { InputVariant, PhoneFieldEntry, PhoneFieldOptions, Radius, Size } from '@umstack/core'
+import type { I18nContextValue, InputVariant, PhoneFieldEntry, PhoneFieldOptions, Radius, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/phone-field'
 
 export type { PhoneFieldLabels } from '@umstack/core'
@@ -25,12 +26,13 @@ export interface PhoneFieldProps extends FieldOptions, Omit<JSX.HTMLAttributes<H
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: PhoneFieldProps): PhoneFieldOptions => ({
+const fieldOptions = (props: PhoneFieldProps, i18n: I18nContextValue): PhoneFieldOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   defaultCountry: props.defaultCountry,
   countries: props.countries,
-  locale: props.locale,
+  locale: props.locale ?? i18n.locale,
+  i18n,
   validate: props.validate,
   labels: props.labels,
   required: props.required,
@@ -46,20 +48,22 @@ const fieldOptions = (props: PhoneFieldProps): PhoneFieldOptions => ({
 })
 
 export function PhoneField(props: PhoneFieldProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'defaultCountry', 'countries', 'locale', 'validate', 'labels', 'required', 'disabled', 'readOnly',
+    'value', 'defaultValue', 'defaultCountry', 'countries', 'locale', 'i18n', 'validate', 'labels', 'required', 'disabled', 'readOnly',
     'label', 'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby', 'aria-describedby',
     'variant', 'size', 'radius', 'fullWidth', 'name', 'placeholder', 'autoComplete', 'onValueChange', 'onCountryChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-phone-field`
-  const state = untrack(() => new PhoneFieldState(id, fieldOptions(props)))
+  const state = untrack(() => new PhoneFieldState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
   const codes = createMemo(() => view().entries.map(entry => entry.code))
@@ -112,7 +116,7 @@ export function PhoneField(props: PhoneFieldProps) {
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
-        <div id={`${id}-popup`} class="phone-field-popup" popover="manual" role="dialog" aria-label={view().labels.country}>
+        <div id={`${id}-popup`} class="phone-field-popup" popover="manual" role="dialog" dir={i18n().hasProvider ? i18n().direction : undefined} aria-label={view().labels.country}>
           <input
             type="text"
             class="phone-field-search"

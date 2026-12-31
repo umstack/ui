@@ -1,6 +1,7 @@
 import { QrCodeController } from '@umstack/core'
 import type { QrCodeLabels, QrCodeLevel, QrCodeOptions } from '@umstack/core'
 import '@umstack/core/css/qr-code'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { QrCodeEncoded, QrCodeError, QrCodeLabels, QrCodeLevel, QrCodeOptions, QrCodeResult } from '@umstack/core'
 
@@ -25,6 +26,7 @@ export class UmQrCode extends HTMLElement {
   private _labels: Partial<QrCodeLabels> | undefined
   private root: HTMLElement | undefined
   private controller: QrCodeController | undefined
+  private stopI18n: (() => void) | undefined
 
   get value(): string { return this._value ?? this.getAttribute('value') ?? '' }
   set value(v: string) { this._value = v; this.controller?.sync() }
@@ -85,9 +87,15 @@ export class UmQrCode extends HTMLElement {
       this.controller = new QrCodeController(this.root, () => this.options())
     }
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string, _prev: string | null, value: string | null) {
     if (name === 'value') this._value = value ?? ''
@@ -105,6 +113,7 @@ export class UmQrCode extends HTMLElement {
       showDownload: this.showDownload,
       downloadName: this.downloadName,
       labels: this._labels,
+      i18n: getElementI18n(this),
       onDownload: svg => {
         this.dispatchEvent(new CustomEvent('um-download', { detail: { svg }, bubbles: true, composed: true }))
       },

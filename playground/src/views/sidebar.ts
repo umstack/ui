@@ -1,14 +1,9 @@
 import { categories, registry, type ComponentEntry } from '../registry'
-import { catalogUk, categoryNamesUk } from '../catalog-uk'
-import { categoryLabel, t } from '../i18n'
+import { categoryLabel, getLoadedCategoryMap, getLoadedDescriptionMap, t } from '../i18n'
 import { el, chevron, clear } from '../ui'
 import { buildSearchIndex, scoreSearchItem, type SearchIndexItem } from '../shell-search'
 import { SidebarState } from '../shell-sidebar-state'
 import './sidebar.css'
-
-const searchIndexBySlug = new Map<string, SearchIndexItem<ComponentEntry>>(
-  buildSearchIndex(registry, catalogUk, categoryNamesUk).map((item) => [item.entry.slug, item]),
-)
 
 export interface SidebarHandle {
   dispose: () => void
@@ -22,6 +17,9 @@ export function renderSidebar(
   state: SidebarState = new SidebarState(),
 ): SidebarHandle {
   clear(container)
+  const searchIndexBySlug = new Map<string, SearchIndexItem<ComponentEntry>>(
+    buildSearchIndex(registry, getLoadedDescriptionMap(), getLoadedCategoryMap()).map((item) => [item.entry.slug, item]),
+  )
   const searchInput = el('input', {
     className: 'sidebar__search',
     type: 'search',

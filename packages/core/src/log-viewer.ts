@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { observeElementSize } from './element-size.js'
 import { findSearchText, foldSearchText } from './search-text.js'
 import { h, lastResult } from './view.js'
@@ -77,36 +79,34 @@ export interface LogViewerOptions {
   hideCopyButton?: boolean
   onCopy?: (text: string) => void
   labels?: Partial<LogViewerLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
-const defaultLabels: LogViewerLabels = {
-  region: 'Log output',
-  search: 'Search logs',
-  searchPlaceholder: 'Filter messages…',
-  clearSearch: 'Clear search',
-  levelsGroup: 'Filter by log level',
-  debug: 'Debug',
-  info: 'Info',
-  warn: 'Warn',
-  error: 'Error',
-  follow: 'Follow end',
-  jumpToLatest: 'Jump to latest',
-  copy: 'Copy logs',
-  copied: 'Copied',
-  copyFailed: 'Not copied. Try again',
-  empty: 'No log entries.',
-  noMatches: 'No log entries match the current filters.',
-  showDetails: 'Show details',
-  hideDetails: 'Hide details',
-  summary: (shown, total) => `${shown} of ${total}`,
-  followingEnabled: 'Following latest log entries.',
-  followingPaused: 'Paused following latest log entries.',
-  newEntries: 'New log entries.',
-}
-
-export function logViewerLabels(labels?: Partial<LogViewerLabels>): LogViewerLabels {
-  return { ...defaultLabels, ...labels }
-}
+export const logViewerLabels = /* @__PURE__ */ labelTable<LogViewerLabels>(({ t }) => ({
+  region: t('logViewer.region', 'Log output'),
+  search: t('logViewer.search', 'Search logs'),
+  searchPlaceholder: t('logViewer.searchPlaceholder', 'Filter messages…'),
+  clearSearch: t('logViewer.clearSearch', 'Clear search'),
+  levelsGroup: t('logViewer.levelsGroup', 'Filter by log level'),
+  debug: t('logViewer.debug', 'Debug'),
+  info: t('logViewer.info', 'Info'),
+  warn: t('logViewer.warn', 'Warn'),
+  error: t('logViewer.error', 'Error'),
+  follow: t('logViewer.follow', 'Follow end'),
+  jumpToLatest: t('logViewer.jumpToLatest', 'Jump to latest'),
+  copy: t('logViewer.copy', 'Copy logs'),
+  copied: t('logViewer.copied', 'Copied'),
+  copyFailed: t('logViewer.copyFailed', 'Not copied. Try again'),
+  empty: t('logViewer.empty', 'No log entries.'),
+  noMatches: t('logViewer.noMatches', 'No log entries match the current filters.'),
+  showDetails: t('logViewer.showDetails', 'Show details'),
+  hideDetails: t('logViewer.hideDetails', 'Hide details'),
+  summary: (shown, total) => t('logViewer.summary', '{shown} of {total}', { shown, total }),
+  followingEnabled: t('logViewer.followingEnabled', 'Following latest log entries.'),
+  followingPaused: t('logViewer.followingPaused', 'Paused following latest log entries.'),
+  newEntries: t('logViewer.newEntries', 'New log entries.'),
+}))
 
 const LEVEL_WORDS: Readonly<Record<string, LogLevel>> = {
   TRACE: 'debug', DEBUG: 'debug', INFO: 'info', NOTICE: 'info', WARN: 'warn', WARNING: 'warn',
@@ -280,7 +280,7 @@ function createLogView() {
   }
 
   return (options: LogViewerOptions, entries: readonly LogEntry[], state: LogState): { children: ViewElement[]; shown: { entry: LogEntry; index: number }[] } => {
-    const labels = logViewerLabels(options.labels)
+    const labels = logViewerLabels(options.labels, options.i18n)
     const counts = countLogLevels(entries)
     const query = state.query.trim()
     const shown = filterLogEntries(entries, state.levels, query)
@@ -395,7 +395,7 @@ export class LogViewerController extends CopyViewController<LogViewerOptions> {
 
     const filter = { levels: [...levels].sort().join(), query: query.trim() }
     if (this.filter && (filter.levels !== this.filter.levels || filter.query !== this.filter.query)) {
-      const labels = logViewerLabels(options.labels)
+      const labels = logViewerLabels(options.labels, options.i18n)
       this.announce(shown.length === 0 && entries.length > 0 ? labels.noMatches : labels.summary(shown.length, entries.length))
     }
     this.filter = filter
@@ -424,7 +424,7 @@ export class LogViewerController extends CopyViewController<LogViewerOptions> {
       } else if (button.matches('.log-viewer-copy')) {
         this.copy(
           this.shown.map(({ entry }) => logEntryText({ ...entry, level: levelOf(entry) })).join('\n'),
-          () => logViewerLabels(this.readOptions().labels),
+          () => logViewerLabels(this.readOptions().labels, this.readOptions().i18n),
           text => this.readOptions().onCopy?.(text),
         )
       }
@@ -468,7 +468,7 @@ export class LogViewerController extends CopyViewController<LogViewerOptions> {
     if (this.readOptions().follow === undefined) this.localFollow = follow
     this.readOptions().onFollowChange?.(follow)
     if (!byScroll) {
-      const labels = logViewerLabels(this.readOptions().labels)
+      const labels = logViewerLabels(this.readOptions().labels, this.readOptions().i18n)
       this.announce(follow ? labels.followingEnabled : labels.followingPaused)
     }
     this.sync()
@@ -517,7 +517,7 @@ export class LogViewerController extends CopyViewController<LogViewerOptions> {
     while (position >= 0 && !isSameEntry(entries[position]!, seen)) position--
     const unseen = entries.length - 1 - position
     // Once for each pause, not for each line.
-    if (unseen > 0 && this.unseen === 0) this.announce(logViewerLabels(this.readOptions().labels).newEntries)
+    if (unseen > 0 && this.unseen === 0) this.announce(logViewerLabels(this.readOptions().labels, this.readOptions().i18n).newEntries)
     this.unseen = unseen
   }
 

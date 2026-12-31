@@ -1,7 +1,8 @@
-import { createRoot, on } from '@remix-run/component'
+import { on } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { NaturalDateInput } from '@umstack/remix/natural-date-input'
 import { naturalDateExample } from './natural-date-example'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function NaturalDateInputExample(handle: Handle) {
   const example = naturalDateExample()
@@ -46,7 +47,5 @@ function NaturalDateInputExample(handle: Handle) {
 }
 
 export function mountRemixNaturalDateInput(container: HTMLElement) {
-  const root = createRoot(container)
-  root.render(<NaturalDateInputExample />)
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <NaturalDateInputExample />)
 }

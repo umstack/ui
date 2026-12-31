@@ -1,6 +1,7 @@
 import { VideoPlayerController } from '@umstack/core'
 import type { VideoCaptionTrack, VideoPlayerLabels, VideoPlayerOptions } from '@umstack/core'
 import '@umstack/core/css/video-player'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { VideoCaptionTrack, VideoPlayerLabels, VideoPlayerOptions } from '@umstack/core'
 
@@ -36,6 +37,7 @@ export class UmVideoPlayer extends HTMLElement {
   private _labels: Partial<VideoPlayerLabels> | undefined
   private root: HTMLElement | undefined
   private controller: VideoPlayerController | undefined
+  private stopI18n: (() => void) | undefined
 
   get tracks(): readonly VideoCaptionTrack[] {
     if (this._tracks !== undefined) return this._tracks
@@ -88,9 +90,15 @@ export class UmVideoPlayer extends HTMLElement {
       this.controller = new VideoPlayerController(this.root, () => this.options())
     }
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string) {
     if (name === 'tracks') this._tracks = undefined
@@ -129,6 +137,7 @@ export class UmVideoPlayer extends HTMLElement {
       playsInline: parseBoolAttr(this, 'plays-inline'),
       showTranscript: this.hasAttribute('show-transcript'),
       labels: this._labels,
+      i18n: getElementI18n(this),
       onPlayChange: playing => this.emit('um-play-change', { playing }),
       onTimeChange: time => this.emit('um-time-change', { time }),
       onCaptionsChange: (enabled, track) => this.emit('um-captions-change', { enabled, track }),

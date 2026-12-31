@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectMoneyField, MoneyFieldState, syncMoneyField } from '@umstack/core'
 import type { MoneyFieldProps } from './money-field-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/number-input'
 import '@umstack/core/css/money-field'
 
@@ -20,13 +21,14 @@ const emit = defineEmits<{
 }>()
 
 const id = `${useId()}-money-field`
+const i18n = useI18n()
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new MoneyFieldState(id, { ...props })
+const state = new MoneyFieldState(id, { ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

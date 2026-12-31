@@ -2,6 +2,7 @@ import { children, createSignal, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { xIcon } from '@umstack/core'
 import type { BannerOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/banner'
 
 function hasResolvedContent(value: unknown): boolean {
@@ -16,6 +17,7 @@ export interface BannerProps extends BannerOptions, Omit<JSX.HTMLAttributes<HTML
 }
 
 export function Banner(props: BannerProps) {
+  const i18n = useI18n()
   const rest = omit(props, 'label', 'color', 'dismissible', 'closeLabel', 'onDismiss', 'actions', 'aria-label', 'class', 'children')
   const [dismissed, setDismissed] = createSignal(false)
   const actions = children(() => props.actions)
@@ -31,7 +33,7 @@ export function Banner(props: BannerProps) {
         {...rest}
         class={['banner', props.class]}
         role="region"
-        aria-label={props.label ?? props['aria-label'] ?? 'Announcement'}
+        aria-label={props.label ?? props['aria-label'] ?? i18n().t('banner.region', 'Announcement')}
         data-color={props.color}
         data-dismissible={props.dismissible ? '' : undefined}
       >
@@ -43,7 +45,7 @@ export function Banner(props: BannerProps) {
           <button
             type="button"
             class="banner-close"
-            aria-label={props.closeLabel ?? 'Dismiss'}
+            aria-label={props.closeLabel ?? i18n().t('banner.dismiss', 'Dismiss')}
             onClick={dismiss}
           >
             <svg

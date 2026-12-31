@@ -89,13 +89,36 @@ describe('parseNaturalDate — phrases people type', () => {
     expect(uk('15-го січня')).toBe('2026-01-15')
   })
 
-  it.each(['uk-UA', 'en-US', 'en-GB', 'pl-PL', 'de-DE'])('reads back the text it shows in %s', locale => {
+  it.each(['uk-UA', 'en-US', 'en-GB', 'pl-PL', 'de-DE', 'fr', 'es', 'it', 'ar', 'ar-EG', 'ar-LB', 'hu', 'en-XA'])('reads back the text it shows in %s', locale => {
     for (let month = 1; month <= 12; month++) {
       const iso = `2027-${String(month).padStart(2, '0')}-0${(month % 7) + 1}`
       const text = formatNaturalDate(iso, locale)
       expect(parseNaturalDate(text, { referenceDate: ref, locale })?.iso, text).toBe(iso)
     }
   })
+
+  it.each([
+    ['fr', 'demain', '2026-12-26'],
+    ['fr', 'aujourd’hui', '2026-12-25'],
+    ['fr', "aujourd'hui", '2026-12-25'],
+    ['fr', '15 février', '2026-02-15'],
+    ['fr', '15 fevrier 2027', '2027-02-15'],
+    ['fr', 'lundi', '2026-12-28'],
+    ['es', 'mañana', '2026-12-26'],
+    ['es', 'ayer', '2026-12-24'],
+    ['es', '15 de enero de 2027', '2027-01-15'],
+    ['ar', 'غداً', '2026-12-26'],
+    ['ar', 'غدًا', '2026-12-26'],
+    ['ar', '15 يناير', '2026-01-15'],
+    ['ar-EG', '١٥ يناير ٢٠٢٧', '2027-01-15'],
+  ])('understands %s "%s" from the names that the browser has', (locale, text, iso) => {
+    expect(parseNaturalDate(text, { referenceDate: ref, locale })?.iso).toBe(iso)
+  })
+
+  it.each(['de enero', 'enero', '15 enero 27', '32 de enero', '31 de febrero', '15 enero febrero', '15 de enero gracias', 'mañana 15 de enero'])(
+    'does not guess a date from Spanish "%s"',
+    text => { expect(parseNaturalDate(text, { referenceDate: ref, locale: 'es' })).toBeUndefined() },
+  )
 
   it('goes to the next leap year for 29 February only when a future date is wanted', () => {
     expect(uk('29 лютого')).toBeUndefined()

@@ -56,7 +56,7 @@ Amounts below zero are an error unless `allowNegative` is set or `min` is negati
 - A fixed currency is read as the field's description by its full name. The select and the step buttons repeat the field's label, for example "Course price: Currency".
 - Steps and currency changes are announced with the currency's name. Typing is not.
 - The amount is always written left to right, so its minus sign stays in front on right-to-left pages.
-- All built-in text is English. Pass `labels` to translate it (a property in Web Components). `{example}`, `{digits}`, `{currency}`, `{currencies}`, `{min}`, and `{max}` are filled in where the default text uses them.
+- Built-in text follows the [language of the page](./localization.md) and is English without a language pack. `labels` replaces single texts (a property in Web Components). `{example}`, `{digits}`, `{currency}`, `{currencies}`, `{min}`, and `{max}` are filled in where the default text uses them.
 
 ## Limits
 

@@ -1,5 +1,6 @@
 import '@umstack/core/css/popover'
 import '@umstack/core/css/button'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import { resolveToggleEventSource } from '@umstack/core'
 
 let popoverCounter = 0
@@ -171,6 +172,7 @@ export class UmPopover extends HTMLElement {
   private _trigger: OverlayTrigger | null = null
   private _lastSource: Element | null = null
   private _dismiss = new ControlledDismiss(this, () => this._emit(false, this._lastSource ?? this._trigger?.invoker ?? null))
+  private _stopI18n: (() => void) | undefined
   private _defaultId: string
 
   constructor() {
@@ -184,10 +186,14 @@ export class UmPopover extends HTMLElement {
   connectedCallback() {
     if (!this._popoverEl) this._build()
     this._trigger!.connect()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => { if (this._popoverEl) this._patch() }, { providerOnly: true })
     this._patch()
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._trigger?.disconnect()
     this._dismiss.update(false)
   }
@@ -251,6 +257,9 @@ export class UmPopover extends HTMLElement {
     popup.setAttribute('role', this.getAttribute('role') || 'dialog')
     popup.dataset.placement = this.getAttribute('placement') || 'bottom'
     popup.toggleAttribute('data-disable-animation', this.hasAttribute('disable-animation'))
+    const i18n = getElementI18n(this)
+    if (i18n.hasProvider) popup.dir = i18n.direction
+    else popup.removeAttribute('dir')
 
     let arrow = popup.querySelector(':scope > .popover-arrow')
     if (this.hasAttribute('show-arrow') && !arrow) {

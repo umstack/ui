@@ -1,12 +1,12 @@
 import { categories, registry, type ComponentEntry } from '../registry'
 import { docsPageTitle, type DocsPageRoute } from '../docs-pages'
 import { hasPreview } from '../previews'
-import { categoryLabel, componentCount, t, translateDescription } from '../i18n'
+import { categoryLabel, componentCount, hasTranslatedDescriptions, t, translateDescription } from '../i18n'
 import { el, clear, statusBadge } from '../ui'
 import './home.css'
 
 const pageLinks: readonly DocsPageRoute[] = [
-  'getting-started', 'which-component', 'frameworks-compare', 'migration', 'changelog', 'real-apps', 'guides', 'developer-tools', 'agent-tools', 'props-manifest', 'theme-builder',
+  'getting-started', 'which-component', 'frameworks-compare', 'migration', 'changelog', 'real-apps', 'guides', 'developer-tools', 'agent-tools', 'props-manifest', 'theme-builder', 'localization',
 ]
 
 export interface HomeOptions {
@@ -143,7 +143,11 @@ export function renderHome(container: HTMLElement, options: HomeOptions = {}) {
     categoryNav.append(pill)
   }
 
+  const translatedDescriptions = hasTranslatedDescriptions()
   catalog.append(categoryNav)
+  if (!translatedDescriptions) {
+    catalog.append(el('p', { className: 'catalog__english-note', role: 'note' }, t('catalog.englishDescriptionsNote')))
+  }
 
   for (const { category, items } of populatedCategories) {
     const grid = el('div', { className: 'home__grid' })
@@ -155,7 +159,14 @@ export function renderHome(container: HTMLElement, options: HomeOptions = {}) {
           el('span', { className: 'home__card-name' }, item.name),
           statusBadge(item.status),
         ),
-        el('p', { className: 'home__card-desc' }, translateDescription(item.description)),
+        el(
+          'p',
+          {
+            className: 'home__card-desc',
+            ...(translatedDescriptions ? {} : { lang: 'en', dir: 'ltr' }),
+          },
+          translateDescription(item.description),
+        ),
         el('span', { className: 'home__card-availability' }, t(liveSlugs.has(item.slug) ? 'home.liveDemo' : 'home.referenceOnly')),
       ))
     }

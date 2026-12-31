@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, FileViewerController, fileViewerDownloadIcon } from '@umstack/core'
 import type { FileViewerError, FileViewerOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/file-viewer'
 
 export type { FileViewerError, FileViewerFile, FileViewerLabels, FileViewerRenderer, FileViewerSource } from '@umstack/core'
@@ -21,7 +22,8 @@ const icon = (path: string) => (
 )
 
 export function FileViewer(handle: Handle<FileViewerProps>) {
-  const controller = new FileViewerController(handle.props)
+  const contextI18n = useI18n(handle)
+  const controller = new FileViewerController({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   const bind = ref((node: HTMLElement, signal) => {
     const disconnect = controller.connect(node, {
       onIndexChange: index => handle.props.onIndexChange?.(index),
@@ -33,7 +35,7 @@ export function FileViewer(handle: Handle<FileViewerProps>) {
 
   return () => {
     const props = handle.props
-    controller.sync(props)
+    controller.sync({ ...props, i18n: props.i18n ?? contextI18n() })
     const view = controller.view
     handle.queueTask(() => controller.update())
     return (

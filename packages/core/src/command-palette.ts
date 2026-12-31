@@ -1,6 +1,7 @@
 import { LiveStatus } from './live-status.js'
 import { DialogController } from './dialog.js'
 import { bindHotkey, describeHotkey } from './hotkey.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { alternateSearchWords, foldSearchText } from './search-text.js'
 import { createStoredPreference, parseStoredPreference } from './stored-preference.js'
 
@@ -42,6 +43,7 @@ export interface CommandPaletteOptions {
   filter?: false | ((item: CommandItem, query: string) => boolean)
   /** Locale for letter case. Defaults to the browser's. */
   locale?: string
+  i18n?: I18nContextValue
   loading?: boolean
   /** Close before running a command. Defaults to true. */
   closeOnSelect?: boolean
@@ -239,7 +241,8 @@ function deduplicateCommands(source: readonly CommandItem[] | undefined): Comman
 
 function filterCommands(sourceItems: readonly CommandItem[] | undefined, options: CommandPaletteOptions, query: string): CommandItem[] {
   const items = deduplicateCommands(sourceItems)
-  const { filter, locale } = options
+  const { filter } = options
+  const locale = options.locale ?? options.i18n?.locale
   if (filter === false || !query.trim()) return items
   if (filter) return items.filter(item => filter(item, query))
   const words = queryWords(query, locale)
@@ -366,6 +369,7 @@ export class CommandPaletteState {
   }
 
   private compute(options: CommandPaletteOptions): CommandPaletteView {
+    const { i18n } = options
     const groups = new Map<string, CommandPaletteEntry[]>()
     const entries: CommandPaletteEntry[] = []
     const allowFavorites = tracksFavorites(options)
@@ -391,8 +395,8 @@ export class CommandPaletteState {
         favorite: isFav,
         favoriteLabel: allowFavorites && !hasChildren
           ? (isFav
-            ? options.favoriteRemoveLabel?.(item) ?? `Remove ${item.label} from favourites`
-            : options.favoriteAddLabel?.(item) ?? `Add ${item.label} to favourites`)
+            ? options.favoriteRemoveLabel?.(item) ?? i18n?.t('commandPalette.removeFavorite', 'Remove {name} from favourites', { name: item.label }) ?? `Remove ${item.label} from favourites`
+            : options.favoriteAddLabel?.(item) ?? i18n?.t('commandPalette.addFavorite', 'Add {name} to favourites', { name: item.label }) ?? `Add ${item.label} to favourites`)
           : undefined,
         descriptionId: item.description ? `${id}-description` : undefined,
         shortcutKeys: hint?.keys ?? [],
@@ -414,7 +418,7 @@ export class CommandPaletteState {
       if (atRootEmptyQuery && (allowFavorites || showRecent)) {
         const allItems = collectAllItems(options.items)
         if (allowFavorites && favoriteList.length) {
-          const favSection = options.favoriteSectionLabel || 'Favourites'
+          const favSection = options.favoriteSectionLabel || (i18n?.t('commandPalette.favorites', 'Favourites') ?? 'Favourites')
           for (const value of favoriteList) {
             const item = allItems.get(value)
             if (!item || placed.has(item.value)) continue
@@ -423,7 +427,7 @@ export class CommandPaletteState {
           }
         }
         if (showRecent && recentList.length) {
-          const recSection = options.recentSectionLabel || 'Recent'
+          const recSection = options.recentSectionLabel || (i18n?.t('commandPalette.recent', 'Recent') ?? 'Recent')
           const maxRecent = options.maxRecent ?? 5
           let count = 0
           for (const value of recentList) {
@@ -462,15 +466,17 @@ export class CommandPaletteState {
     active ??= stale ? undefined : firstEnabled
     if (active) active.active = true
     const total = entries.length
-    const results = !total ? options.emptyContent || 'No commands found'
-      : options.formatResults?.(total) ?? `${total} command${total === 1 ? '' : 's'} available.`
+    const results = !total ? options.emptyContent || (i18n?.t('commandPalette.empty', 'No commands found') ?? 'No commands found')
+      : options.formatResults?.(total) ?? (i18n
+        ? i18n.t('commandPalette.results', { one: '{count} command available.', other: '{count} commands available.' }, { count: total })
+        : `${total} command${total === 1 ? '' : 's'} available.`)
     return {
       open: options.open ?? this.opened,
       listId: `${this.id}-list`,
-      label: currentPage ? currentPage.title : (options.label || 'Command palette'),
-      placeholder: options.placeholder ?? 'Search commands…',
-      closeLabel: options.closeLabel || 'Close',
-      backLabel: options.backLabel || 'Back',
+      label: currentPage ? currentPage.title : options.label || (i18n?.t('commandPalette.label', 'Command palette') ?? 'Command palette'),
+      placeholder: options.placeholder ?? (i18n?.t('commandPalette.placeholder', 'Search commands…') ?? 'Search commands…'),
+      closeLabel: options.closeLabel || (i18n?.t('commandPalette.close', 'Close') ?? 'Close'),
+      backLabel: options.backLabel || (i18n?.t('commandPalette.back', 'Back') ?? 'Back'),
       pages,
       allowFavorites,
       favoriteShortcut: allowFavorites ? 'Shift+Enter' : undefined,
@@ -479,7 +485,7 @@ export class CommandPaletteState {
       total,
       active,
       status: !this.started ? ''
-        : options.loading ? options.loadingContent || 'Loading commands…'
+        : options.loading ? options.loadingContent || (i18n?.t('commandPalette.loading', 'Loading commands…') ?? 'Loading commands…')
         : (total ? this.announcement : undefined) ?? (currentPage && total && !this.query ? `${currentPage.title}. ${results}` : results),
       announcement: '',
     }
@@ -627,7 +633,9 @@ export class CommandPaletteController {
     const item = collectAllItems(this.options.items).get(value)
     if (item) {
       this.state.announcement = this.options.formatFavorite?.(item, !exists)
-        ?? (exists ? `${item.label} removed from favourites` : `${item.label} added to favourites`)
+        ?? (exists
+          ? this.options.i18n?.t('commandPalette.favoriteRemoved', '{name} removed from favourites', { name: item.label }) ?? `${item.label} removed from favourites`
+          : this.options.i18n?.t('commandPalette.favoriteAdded', '{name} added to favourites', { name: item.label }) ?? `${item.label} added to favourites`)
     }
     // The answer to the reader's own action must not wait behind an earlier result count.
     this.state.live.clear()

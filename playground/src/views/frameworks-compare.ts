@@ -10,7 +10,7 @@ import {
   type FrameworkId,
 } from '../framework-preference'
 import { frameworkPackages } from '../framework-support'
-import { getLocale, type Locale } from '../i18n'
+import { getContentLocale, type Locale } from '../i18n'
 import { clear, el } from '../ui'
 import './frameworks-compare.css'
 
@@ -87,7 +87,7 @@ const uk: Record<keyof typeof en, string> = {
 }
 
 function msg(key: keyof typeof en, params: Record<string, string> = {}): string {
-  const dict = getLocale() === 'uk' ? uk : en
+  const dict = getContentLocale() === 'uk' ? uk : en
   return dict[key].replace(/\{(\w+)\}/g, (token, name: string) => params[name] ?? token)
 }
 
@@ -116,7 +116,7 @@ function createFrameworkPane(fw: FrameworkId, dir: 'ltr' | 'rtl'): FrameworkPane
       const mountScreen = await SCREEN_LOADERS[fw]()
       if (disposed) return
       clear(mountHost)
-      const unmount = await mountScreen(mountHost, getLocale())
+      const unmount = await mountScreen(mountHost, getContentLocale())
       if (disposed) unmount()
       else unmountScreen = unmount
     } catch {

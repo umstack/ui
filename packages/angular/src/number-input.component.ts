@@ -17,6 +17,7 @@ import type {
   Radius,
   LabelPlacement,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 let nextFieldId = 0
 
@@ -77,7 +78,7 @@ let nextFieldId = 0
               <button
                 type="button"
                 class="number-input-stepper"
-                aria-label="Increase value"
+                [attr.aria-label]="i18n().t('numberInput.increase', 'Increase value')"
                 [disabled]="disabled()"
                 (click)="handleStep(1)"
               >
@@ -88,7 +89,7 @@ let nextFieldId = 0
               <button
                 type="button"
                 class="number-input-stepper"
-                aria-label="Decrease value"
+                [attr.aria-label]="i18n().t('numberInput.decrease', 'Decrease value')"
                 [disabled]="disabled()"
                 (click)="handleStep(-1)"
               >
@@ -136,6 +137,9 @@ export class UmNumberInput {
   readonly required = input(false)
   readonly hideStepper = input(false)
   readonly fullWidth = input(true)
+  readonly locale = input<string | undefined>(undefined)
+
+  protected readonly i18n = injectI18n()
 
   readonly value = model('')
   readonly valueChange: OutputRef<string> = this.value
@@ -153,7 +157,12 @@ export class UmNumberInput {
     const input = this.inputEl().nativeElement
     if (input.disabled || input.readOnly) return
 
-    const nextValue = stepNumberValue(input.value, direction, { step: this.step(), min: this.min(), max: this.max() })
+    const nextValue = stepNumberValue(input.value, direction, {
+      step: this.step(),
+      min: this.min(),
+      max: this.max(),
+      locale: this.locale() ?? this.i18n().locale,
+    })
 
     input.value = nextValue
     input.focus()

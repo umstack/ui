@@ -2,6 +2,7 @@ import { on, ref } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { cls, SearchInputController, xIcon } from '@umstack/core'
 import type { InputVariant, LabelPlacement, Radius, SemanticColor, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/input'
 import '@umstack/core/css/search-input'
 
@@ -49,6 +50,7 @@ export function SearchInput(handle: Handle<SearchInputProps & { setup?: SearchIn
     variant = 'bordered', color = 'default', size = 'md', radius,
     labelPlacement = 'outside', clearable = true, disableAnimation = false,
   } = setup
+  const i18n = useI18n(handle)
   let initialized = false
   let draft = ''
   let props: SearchInputProps = {}
@@ -71,6 +73,7 @@ export function SearchInput(handle: Handle<SearchInputProps & { setup?: SearchIn
   })
   return () => {
     const next = handle.props
+    const ctx = i18n()
 
     if (!initialized) { draft = next.defaultValue ?? ''; initialized = true }
     props = next
@@ -98,14 +101,16 @@ export function SearchInput(handle: Handle<SearchInputProps & { setup?: SearchIn
               <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
             </svg>
             <input class="input search-input" type="search" id={inputId} name={props.name} form={props.form}
-              value={value} placeholder={props.placeholder ?? 'Search…'} autoComplete={props.autoComplete ?? 'off'}
-              aria-label={props['aria-label'] ?? (props.label || props['aria-labelledby'] ? undefined : 'Search')}
+              value={value} placeholder={props.placeholder ?? ctx.t('searchInput.placeholder', 'Search…')} autoComplete={props.autoComplete ?? 'off'}
+              aria-label={props['aria-label'] ?? (props.label || props['aria-labelledby'] ? undefined : ctx.t('searchInput.label', 'Search'))}
               aria-labelledby={props['aria-labelledby']} aria-describedby={props.description || invalid ? helperId : undefined}
               aria-invalid={invalid ? true : undefined} disabled={props.disabled} readOnly={props.readOnly}
               required={props.required} minLength={props.minLength} maxLength={props.maxLength}
               mix={[bind]} />
             {canClear && (
-              <button class="search-input-clear" type="button" aria-label={props.clearLabel ?? `Clear ${props.label ?? props['aria-label'] ?? 'search'}`}
+              <button class="search-input-clear" type="button" aria-label={props.clearLabel ?? (props.label || props['aria-label']
+                ? ctx.t('searchInput.clear', 'Clear {label}', { label: (props.label ?? props['aria-label'])! })
+                : ctx.t('searchInput.clearDefault', 'Clear search'))}
                 tabIndex={value ? 0 : -1} disabled={!value}
                 mix={[on('click', () => {
                   controller?.clear()

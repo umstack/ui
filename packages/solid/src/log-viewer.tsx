@@ -13,7 +13,7 @@ export interface LogViewerProps extends LogViewerOptions, Omit<JSX.HTMLAttribute
 
 export function LogViewer(props: LogViewerProps) {
   const rest = omit(props, 'entries', 'text', 'label', 'levels', 'defaultLevels', 'onLevelsChange', 'query', 'defaultQuery',
-    'onQueryChange', 'follow', 'defaultFollow', 'onFollowChange', 'showLineNumbers', 'showTimestamps', 'wrapLines', 'hideCopyButton', 'onCopy', 'labels', 'class', 'ref')
+    'onQueryChange', 'follow', 'defaultFollow', 'onFollowChange', 'showLineNumbers', 'showTimestamps', 'wrapLines', 'hideCopyButton', 'onCopy', 'labels', 'i18n', 'class', 'ref')
   const view = useView(
     props,
     () => [props.entries, props.text, props.label, props.levels, props.query, props.follow, props.showLineNumbers, props.showTimestamps, props.wrapLines, props.hideCopyButton, props.labels],

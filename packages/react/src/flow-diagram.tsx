@@ -13,7 +13,7 @@ export interface FlowDiagramProps extends FlowDiagramOptions, Omit<HTMLAttribute
 export function FlowDiagram(props: FlowDiagramProps) {
   const {
     nodes, edges, label, orientation, selectedNodeId, defaultSelectedNodeId,
-    showSummary, showDetails, disabled, labels, onSelect, onNodeAction,
+    showSummary, showDetails, disabled, labels, i18n, onSelect, onNodeAction,
     className, ref, ...rest
   } = props
   const view = useView(props, ref, FlowDiagramController)

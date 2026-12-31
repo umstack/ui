@@ -23,6 +23,7 @@ import {
   SERVER_VISUAL_VIEWPORT,
   trapFocus,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import type {
   AnnounceOptions,
   AnnouncementPoliteness,
@@ -336,6 +337,7 @@ export function useDrag(
   options?: MaybeAccessor<DragOptions | undefined>,
 ): () => DragState {
   const [state, setState] = createSignal<DragState>(initialDragState())
+  const contextI18n = useI18n()
   createEffect(
     () => read(target),
     computedTarget => {
@@ -345,6 +347,7 @@ export function useDrag(
         const opts = untrack(() => read(options)) ?? {}
         return {
           ...opts,
+          i18n: opts.i18n ?? untrack(contextI18n),
           onStateChange: next => {
             setState(next)
             opts.onStateChange?.(next)

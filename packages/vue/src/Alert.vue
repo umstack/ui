@@ -3,6 +3,9 @@ import '@umstack/core/css/alert'
 import { xIcon } from '@umstack/core'
 import type { AlertVariant, SemanticColor, Radius } from '@umstack/core/types'
 import { ref } from 'vue'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const props = withDefaults(defineProps<{
   variant?: AlertVariant
@@ -57,7 +60,7 @@ function handleAnimationEnd() {
       v-if="dismissible"
       type="button"
       class="alert-close"
-      aria-label="Dismiss"
+      :aria-label="i18n.t('alert.dismiss', 'Dismiss')"
       @click="handleDismiss"
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="xIcon" /></svg>

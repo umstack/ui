@@ -9,14 +9,14 @@
 
   let {
     tasks, links, scale, defaultScale, onScaleChange, today,
-    locale, firstDayOfWeek, label, readOnly, onSelectTask, onTaskChange, labels,
+    locale, firstDayOfWeek, label, readOnly, onSelectTask, onTaskChange, labels, i18n,
     class: className, 'aria-label': ariaLabel, ...rest
   }: GanttChartProps = $props()
 
   let root: HTMLElement
   const options: GanttChartOptions = $derived({
     tasks, links, scale, defaultScale, onScaleChange, today,
-    locale, firstDayOfWeek, label, readOnly, onSelectTask, onTaskChange, labels,
+    locale, firstDayOfWeek, label, readOnly, onSelectTask, onTaskChange, labels, i18n,
   })
   const view = useView(() => root, () => options, GanttChartController)
 </script>

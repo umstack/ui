@@ -3,6 +3,7 @@
   import type { HTMLInputAttributes } from 'svelte/elements'
   import { cls, InputMaskController, maskedInputView } from '@umstack/core'
   import type { MaskedInputProps } from './masked-input.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/input'
   import '@umstack/core/css/masked-input'
 
@@ -16,7 +17,9 @@
   }: MaskedInputProps = $props()
 
   const id = $props.id()
-  const view = $derived(maskedInputView(id, options, ariaDescribedby))
+  const contextI18n = useI18n()
+  const resolvedOptions = $derived({ ...options, i18n: options.i18n ?? contextI18n.current })
+  const view = $derived(maskedInputView(id, resolvedOptions, ariaDescribedby))
   // The controller owns the live values, so the markup only supplies the first ones.
   const initial = untrack(() => view)
   const labelPlacement = $derived(options.labelPlacement ?? 'outside')
@@ -27,10 +30,10 @@
 
   $effect(() => {
     version
-    controller?.update({ ...options })
+    controller?.update(resolvedOptions)
   })
   onMount(() => {
-    controller = new InputMaskController(input!, { ...options }, {
+    controller = new InputMaskController(input!, resolvedOptions, {
       hiddenInput,
       onValueChange: (details) => onValueChange?.(details.value, details),
       onSettle: () => { version++ },

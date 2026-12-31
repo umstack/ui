@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { observeElementSize } from './element-size.js'
 import { h } from './view.js'
 import type { View } from './view.js'
@@ -23,16 +25,14 @@ export interface ExpandableTextOptions {
   /** Optional context label appended to the toggle's accessible name. */
   label?: string
   labels?: Partial<ExpandableTextLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
-const defaultLabels: ExpandableTextLabels = {
-  showMore: 'Show more',
-  showLess: 'Show less',
-}
-
-export function expandableTextLabels(labels?: Partial<ExpandableTextLabels>): ExpandableTextLabels {
-  return { ...defaultLabels, ...labels }
-}
+export const expandableTextLabels = /* @__PURE__ */ labelTable<ExpandableTextLabels>(({ t }) => ({
+  showMore: t('expandableText.showMore', 'Show more'),
+  showLess: t('expandableText.showLess', 'Show less'),
+}))
 
 /** Characters as a reader sees them, so that an emoji of several parts is never cut. */
 function firstCharacters(text: string, limit: number): string {
@@ -94,7 +94,7 @@ export function expandableTextView(
   contentId: string,
   state: ExpandableState = { expanded: options.expanded ?? Boolean(options.defaultExpanded) },
 ): View {
-  const labels = expandableTextLabels(options.labels)
+  const labels = expandableTextLabels(options.labels, options.i18n)
   const text = options.text ?? ''
   const { expanded } = state
   const short = isLimited(options) ? truncateExpandableText(text, options.maxChars!) : undefined

@@ -43,7 +43,7 @@ A long signature takes several kilobytes. Allow for that in database columns and
 - The visible label belongs to the text field, so clicking it leads to typing.
 - Undo and Clear keep keyboard focus when they run out of work. They use `aria-disabled` then.
 - A polite status announces a finished change and stays quiet while someone types.
-- All built-in text is English. Pass `labels` to translate it (a property in Web Components).
+- Built-in text follows the [language of the page](./localization.md) and is English without a language pack. `labels` replaces single texts (a property in Web Components).
 
 ## Limits
 

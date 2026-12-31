@@ -10,6 +10,7 @@ import {
   OnDestroy,
 } from '@angular/core'
 import type { TooltipPlacement, TooltipColor, Radius } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 let tooltipCounter = 0
 
@@ -37,6 +38,7 @@ let tooltipCounter = 0
       #tooltipEl
       [id]="id"
       class="tooltip"
+      [attr.dir]="i18n().hasProvider ? i18n().direction : null"
       popover="manual"
       [attr.data-color]="color()"
       [attr.data-radius]="radius()"
@@ -70,6 +72,7 @@ export class UmTooltip implements OnDestroy {
 
   private tooltipElRef = viewChild<ElementRef<HTMLElement>>('tooltipEl')
   private triggerElRef = viewChild<ElementRef<HTMLElement>>('triggerEl')
+  protected readonly i18n = injectI18n()
   private showTimeoutId: ReturnType<typeof setTimeout> | undefined
   private hideTimeoutId: ReturnType<typeof setTimeout> | undefined
 

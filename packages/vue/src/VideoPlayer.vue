@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { VideoPlayerController, videoPlayerView } from '@umstack/core'
 import type { VideoCaptionTrack } from '@umstack/core'
 import type { VideoPlayerProps } from './video-player-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/video-player'
 
 const props = withDefaults(defineProps<VideoPlayerProps>(), {
@@ -25,14 +26,16 @@ const emit = defineEmits<{
   fullscreenChange: [fullscreen: boolean]
   error: [message: string]
 }>()
-const view = computed(() => videoPlayerView(props))
+const contextI18n = useI18n()
+const options = computed(() => ({ ...props, i18n: props.i18n ?? contextI18n.value }))
+const view = computed(() => videoPlayerView(options.value))
 // `v-once`: the first render only, also on the server. After that the controller owns everything inside the root.
 const root = ref<HTMLElement>()
 let controller: VideoPlayerController | undefined
 
 onMounted(() => {
   controller = new VideoPlayerController(root.value!, () => ({
-    ...props,
+    ...options.value,
     onPlayChange(playing) { emit('playChange', playing) },
     onTimeChange(time) { emit('timeChange', time) },
     onCaptionsChange(enabled, track) { emit('captionsChange', enabled, track) },
@@ -49,7 +52,7 @@ onMounted(() => {
   }))
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(options, () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

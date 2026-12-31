@@ -3,6 +3,7 @@ import '@umstack/core/css/tree-select'
 import { cls, TreeSelectController, TreeSelectState } from '@umstack/core'
 import type { AccessibilityProps, InputVariant, Radius, Size, TreeSelectOptions } from '@umstack/core'
 import { useEffect, useId, useRef, useState, type CSSProperties, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { TreeSelectLabels } from '@umstack/core'
@@ -36,19 +37,23 @@ export function TreeSelect(props: TreeSelectProps) {
     ref,
     ...field
   } = props
+  const contextI18n = useI18n()
+  const resolvedI18n = field.i18n ?? contextI18n
   const id = `um-ts-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: TreeSelectOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const options: TreeSelectOptions = { ...field, i18n: resolvedI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new TreeSelectState(id, options))
   const [, setVersion] = useState(0)
   const syncedProps = useRef(props)
+  const syncedI18n = useRef(resolvedI18n)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const controllerRef = useRef<TreeSelectController | null>(null)
   const callbackRef = useRef(onSelectionChange)
   const setRootRef = useMergedRef(rootRef, ref)
 
   // Moving through the tree renders again with the same props and does not index the items again.
-  if (syncedProps.current !== props) {
+  if (syncedProps.current !== props || syncedI18n.current !== resolvedI18n) {
     syncedProps.current = props
+    syncedI18n.current = resolvedI18n
     state.sync(options)
   }
   const view = state.view
@@ -110,6 +115,7 @@ export function TreeSelect(props: TreeSelectProps) {
         popover="auto"
         role="dialog"
         tabIndex={-1}
+        dir={resolvedI18n.hasProvider ? resolvedI18n.direction : undefined}
         aria-label={view.ariaLabel}
         aria-labelledby={view.ariaLabelledby}
       >

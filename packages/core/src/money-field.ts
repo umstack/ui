@@ -13,6 +13,7 @@ import {
   stepMoney,
 } from './money.js'
 import type { ParsedMoney } from './money.js'
+import type { I18nContextValue } from './i18n/context.js'
 import type { ValidationBehavior } from './types.js'
 
 /** Every string the component adds. Replace them to translate the control. */
@@ -66,6 +67,7 @@ export interface MoneyFieldOptions {
   description?: string
   errorMessage?: string
   validationBehavior?: ValidationBehavior
+  i18n?: I18nContextValue
 }
 
 /** What an edit changed. The owner is told about both at once when pasted text names another currency. */
@@ -155,7 +157,25 @@ export class MoneyFieldState {
 
   private get rawValue() { return this.options.value ?? this.internalValue }
   private get locked() { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): MoneyFieldLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get resolvedLocale(): string | undefined { return this.options.locale ?? this.options.i18n?.locale }
+  private get labels(): MoneyFieldLabels {
+    const { i18n, labels } = this.options
+    if (!i18n) return { ...defaultLabels, ...labels }
+    return {
+      field: labels?.field ?? i18n.t('moneyField.field', defaultLabels.field),
+      currency: labels?.currency ?? i18n.t('moneyField.currency', defaultLabels.currency),
+      increase: labels?.increase ?? i18n.t('moneyField.increase', defaultLabels.increase),
+      decrease: labels?.decrease ?? i18n.t('moneyField.decrease', defaultLabels.decrease),
+      required: labels?.required ?? i18n.t('moneyField.required', defaultLabels.required),
+      invalid: labels?.invalid ?? i18n.t('moneyField.invalid', defaultLabels.invalid),
+      decimals: labels?.decimals ?? i18n.t('moneyField.decimals', defaultLabels.decimals),
+      whole: labels?.whole ?? i18n.t('moneyField.whole', defaultLabels.whole),
+      otherCurrency: labels?.otherCurrency ?? i18n.t('moneyField.otherCurrency', defaultLabels.otherCurrency),
+      negative: labels?.negative ?? i18n.t('moneyField.negative', defaultLabels.negative),
+      min: labels?.min ?? i18n.t('moneyField.min', defaultLabels.min),
+      max: labels?.max ?? i18n.t('moneyField.max', defaultLabels.max),
+    }
+  }
 
   get currency(): string {
     return currencyCode(this.options.currency) ?? currencyCode(this.internalCurrency)
@@ -258,7 +278,7 @@ export class MoneyFieldState {
       // The choice replaces a currency named in unfinished text.
       const parts = splitMoney(text)
       if (parts) text = `${parts.negative ? '-' : ''}${parts.number}`
-      const reading = parseMoney(text, { currency: next, locale: this.options.locale })
+      const reading = parseMoney(text, { currency: next, locale: this.resolvedLocale })
       exact = reading.kind === 'empty' || reading.kind === 'amount' ? this.valueOf(reading) : undefined
     } else {
       exact = exact.trim() ? normalizeMoney(exact, next) : ''
@@ -301,7 +321,8 @@ export class MoneyFieldState {
   }
 
   get view(): MoneyFieldView {
-    const { errorMessage, label, ariaLabel, ariaLabelledby, ariaDescribedby, description, required, locale } = this.options
+    const { errorMessage, label, ariaLabel, ariaLabelledby, ariaDescribedby, description, required } = this.options
+    const locale = this.resolvedLocale
     const { labels, currency, currencies, current } = this
     const display = currencyDisplay(currency, locale)
     const selectable = currencies.length > 1
@@ -346,18 +367,18 @@ export class MoneyFieldState {
   }
 
   private read(text: string): ParsedMoney {
-    return parseMoney(text, { currency: this.currency, currencies: this.currencies, locale: this.options.locale })
+    return parseMoney(text, { currency: this.currency, currencies: this.currencies, locale: this.resolvedLocale })
   }
 
   private valueOf(reading: ParsedMoney): string { return reading.kind === 'amount' ? reading.value : '' }
 
   /** The bare number: the symbol stands beside the field, where the caret cannot damage it. */
   private display(value: string): string {
-    return isDecimal(value) ? formatMoney(value, this.currency, this.options.locale, 'number') : value
+    return isDecimal(value) ? formatMoney(value, this.currency, this.resolvedLocale, 'number') : value
   }
 
   private optionText(currency: string): string {
-    const { narrowSymbol } = currencyDisplay(currency, this.options.locale)
+    const { narrowSymbol } = currencyDisplay(currency, this.resolvedLocale)
     return narrowSymbol === currency ? currency : `${currency} ${narrowSymbol}`
   }
 
@@ -381,7 +402,8 @@ export class MoneyFieldState {
   }
 
   private problem(reading: ParsedMoney, labels: MoneyFieldLabels): string {
-    const { locale, max } = this.options
+    const { max } = this.options
+    const locale = this.resolvedLocale
     const { currency, min } = this
     const show = (value: string) => formatMoney(value, currency, locale)
     if (reading.kind === 'currency') return fill(labels.otherCurrency, { currencies: this.currencies.join(', ') })
@@ -402,8 +424,8 @@ export class MoneyFieldState {
     const { announcing, currency } = this
     if (!announcing || announcing.currency !== currency || announcing.value !== this.accepted) return
     this.live.say(announcing.value
-      ? formatMoney(announcing.value, currency, this.options.locale, 'name')
-      : currencyDisplay(currency, this.options.locale).name)
+      ? formatMoney(announcing.value, currency, this.resolvedLocale, 'name')
+      : currencyDisplay(currency, this.resolvedLocale).name)
     this.announcing = undefined
   }
 }

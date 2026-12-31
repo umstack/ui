@@ -12,6 +12,7 @@ import type { AfterViewChecked } from '@angular/core'
 import { cls, ComparisonTableController } from '@umstack/core'
 import type { ComparisonColumn, ComparisonRow, ComparisonTableLabels, ComparisonTableOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { ComparisonCellObject, ComparisonCellStatus, ComparisonCellValue, ComparisonColumn, ComparisonRow, ComparisonTableLabels, ComparisonTableOptions } from '@umstack/core'
 
@@ -40,6 +41,7 @@ export class UmComparisonTable implements AfterViewChecked {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<ComparisonTableOptions>(() => ({
     columns: this.columns(),
     rows: this.rows(),
@@ -51,6 +53,7 @@ export class UmComparisonTable implements AfterViewChecked {
     hideToolbar: this.hideToolbar(),
     collapsibleGroups: this.collapsibleGroups(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onDifferencesOnlyChange: value => this.differencesOnlyChange.emit(value),
     onColumnAction: (columnKey, column) => this.columnAction.emit({ columnKey, column }),
   }))

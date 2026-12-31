@@ -10,7 +10,7 @@
   let {
     resources, allocations, view, defaultView, onViewChange, date, defaultDate, onDateChange,
     group, defaultGroup, onGroupChange, today, locale, timeZone, firstDayOfWeek,
-    startHour, endHour, stepMinutes, label, readOnly, onSelectAllocation, onAllocationMove, labels,
+    startHour, endHour, stepMinutes, label, readOnly, onSelectAllocation, onAllocationMove, labels, i18n,
     class: className, 'aria-label': ariaLabel, ...rest
   }: ResourcePlannerProps = $props()
 
@@ -18,7 +18,7 @@
   const options: ResourcePlannerOptions = $derived({
     resources, allocations, view, defaultView, onViewChange, date, defaultDate, onDateChange,
     group, defaultGroup, onGroupChange, today, locale, timeZone, firstDayOfWeek,
-    startHour, endHour, stepMinutes, label, readOnly, onSelectAllocation, onAllocationMove, labels,
+    startHour, endHour, stepMinutes, label, readOnly, onSelectAllocation, onAllocationMove, labels, i18n,
   })
   const content = useView(() => root, () => options, ResourcePlannerController)
 </script>

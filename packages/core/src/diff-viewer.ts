@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { getNumberFormatter } from './i18n/formatters.js'
 import { compareTextsInSteps, compareWords } from './text-diff.js'
 import type { ComparedTexts, TextDiff, TextDiffPart } from './text-diff.js'
 
@@ -69,7 +71,9 @@ export interface DiffViewerOptions {
   hideViewSwitch?: boolean
   /** Language of the compared texts, when it differs from the language of the labels. */
   textLang?: string
+  locale?: string
   labels?: Partial<DiffViewerLabels>
+  i18n?: I18nContextValue
 }
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
@@ -105,8 +109,55 @@ const defaultLabels: DiffViewerLabels = {
   tooLong: limit => `These texts are too long to compare here. Use texts of up to ${limit.toLocaleString('en-US')} characters each.`,
 }
 
-export function diffViewerLabels(labels?: Partial<DiffViewerLabels>): DiffViewerLabels {
-  return { ...defaultLabels, ...labels }
+export function diffViewerLabels(
+  labels?: Partial<DiffViewerLabels>,
+  i18n?: I18nContextValue,
+  locale?: string,
+): DiffViewerLabels {
+  if (!i18n) {
+    if (!locale) return { ...defaultLabels, ...labels }
+    return {
+      ...defaultLabels,
+      tooLong: limit => `These texts are too long to compare here. The limit is ${getNumberFormatter(locale).format(limit)} characters for each text.`,
+      ...labels,
+    }
+  }
+  const resolvedLocale = locale ?? i18n.locale
+  return {
+    before: labels?.before ?? i18n.t('diffViewer.before', defaultLabels.before),
+    after: labels?.after ?? i18n.t('diffViewer.after', defaultLabels.after),
+    line: labels?.line ?? i18n.t('diffViewer.line', defaultLabels.line),
+    text: labels?.text ?? i18n.t('diffViewer.text', defaultLabels.text),
+    removedLine: labels?.removedLine ?? i18n.t('diffViewer.removedLine', defaultLabels.removedLine),
+    addedLine: labels?.addedLine ?? i18n.t('diffViewer.addedLine', defaultLabels.addedLine),
+    emptyLine: labels?.emptyLine ?? i18n.t('diffViewer.emptyLine', defaultLabels.emptyLine),
+    spaces: labels?.spaces ?? (count => i18n.t('diffViewer.spaces', { one: '{count} space', other: '{count} spaces' }, { count })),
+    removedStart: labels?.removedStart ?? i18n.t('diffViewer.removedStart', defaultLabels.removedStart),
+    removedEnd: labels?.removedEnd ?? i18n.t('diffViewer.removedEnd', defaultLabels.removedEnd),
+    addedStart: labels?.addedStart ?? i18n.t('diffViewer.addedStart', defaultLabels.addedStart),
+    addedEnd: labels?.addedEnd ?? i18n.t('diffViewer.addedEnd', defaultLabels.addedEnd),
+    previous: labels?.previous ?? i18n.t('diffViewer.previous', defaultLabels.previous),
+    next: labels?.next ?? i18n.t('diffViewer.next', defaultLabels.next),
+    view: labels?.view ?? i18n.t('diffViewer.view', defaultLabels.view),
+    split: labels?.split ?? i18n.t('diffViewer.split', defaultLabels.split),
+    unified: labels?.unified ?? i18n.t('diffViewer.unified', defaultLabels.unified),
+    comparing: labels?.comparing ?? i18n.t('diffViewer.comparing', defaultLabels.comparing),
+    same: labels?.same ?? i18n.t('diffViewer.same', defaultLabels.same),
+    summary: labels?.summary ?? (({ changes, removed, added }) => i18n.t('diffViewer.summary', '{changes}: {removed} removed, {added} added', {
+      changes: i18n.t('diffViewer.changes', { one: '{count} change', other: '{count} changes' }, { count: changes }),
+      removed: i18n.t('diffViewer.lines', { one: '{count} line', other: '{count} lines' }, { count: removed }),
+      added: i18n.t('diffViewer.lines', { one: '{count} line', other: '{count} lines' }, { count: added }),
+    })),
+    position: labels?.position ?? ((change, changes) => i18n.t('diffViewer.position', 'Change {change} of {changes}', { change, changes })),
+    showUnchanged: labels?.showUnchanged ?? (count => i18n.t('diffViewer.showUnchanged', { one: 'Show {count} unchanged line', other: 'Show {count} unchanged lines' }, { count })),
+    hideUnchanged: labels?.hideUnchanged ?? (count => i18n.t('diffViewer.hideUnchanged', { one: 'Hide {count} unchanged line', other: 'Hide {count} unchanged lines' }, { count })),
+    previousPart: labels?.previousPart ?? i18n.t('diffViewer.previousPart', defaultLabels.previousPart),
+    nextPart: labels?.nextPart ?? i18n.t('diffViewer.nextPart', defaultLabels.nextPart),
+    part: labels?.part ?? ((part, parts) => i18n.t('diffViewer.part', 'Part {part} of {parts}', { part, parts })),
+    tooLong: labels?.tooLong ?? (limit => i18n.t('diffViewer.tooLong', 'These texts are too long to compare here. The limit is {limit} characters for each text.', {
+      limit: getNumberFormatter(resolvedLocale).format(limit),
+    })),
+  }
 }
 
 export type DiffViewerRow =
@@ -335,7 +386,10 @@ export class DiffViewerController {
   }
 
   private get view(): DiffViewerView { return this.options().view ?? this.localView ?? 'split' }
-  private get labels(): DiffViewerLabels { return diffViewerLabels(this.options().labels) }
+  private get labels(): DiffViewerLabels {
+    const opts = this.options()
+    return diffViewerLabels(opts.labels, opts.i18n, opts.locale)
+  }
 
   /** Compares for a few milliseconds. Short texts finish at once, long ones continue in later slices. */
   private work(): void {

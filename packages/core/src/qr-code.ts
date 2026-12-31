@@ -1,3 +1,6 @@
+import { defaultI18nContext } from './i18n/context.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { getNumberFormatter } from './i18n/formatters.js'
 import { adopt, createButton, createSvg, setAttribute, setText } from './media-dom.js'
 import { encodeQrCode, qrCodeToSvgString } from './qr-encode.js'
 import type { QrCodeLevel, QrCodeResult } from './qr-encode.js'
@@ -33,25 +36,29 @@ export interface QrCodeOptions {
   /** Called when the download button is activated. */
   onDownload?: (svg: string) => void
   labels?: Partial<QrCodeLabels>
+  /** Language context. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
 /** A name longer than this is a burden to listen to. */
 const spokenValueLength = 200
 
-const defaultQrLabels: QrCodeLabels = {
-  defaultLabel: value => {
-    if (!value) return 'QR code'
-    const characters = Array.from(value)
-    return `QR code for ${characters.length > spokenValueLength ? `${characters.slice(0, spokenValueLength).join('')}…` : value}`
-  },
-  empty: 'Enter text to generate a QR code.',
-  tooLong: maxBytes => `This text is too long for a QR code. Use up to ${maxBytes.toLocaleString('en-US')} Latin letters, or fewer in other alphabets.`,
-  download: 'Download SVG',
-  downloaded: 'QR code downloaded.',
-}
-
-export function qrCodeLabels(labels?: Partial<QrCodeLabels>): QrCodeLabels {
-  return { ...defaultQrLabels, ...labels }
+export function qrCodeLabels(labels?: Partial<QrCodeLabels>, i18n: I18nContextValue = defaultI18nContext()): QrCodeLabels {
+  const { t, locale } = i18n
+  return {
+    defaultLabel: value => {
+      if (!value) return t('qrCode.label', 'QR code')
+      const characters = Array.from(value)
+      const spoken = characters.length > spokenValueLength ? `${characters.slice(0, spokenValueLength).join('')}…` : value
+      return t('qrCode.labelFor', 'QR code for {value}', { value: spoken })
+    },
+    empty: t('qrCode.empty', 'Enter text to generate a QR code.'),
+    tooLong: maxBytes => t('qrCode.tooLong', 'This text is too long for a QR code. Use up to {maxBytes} Latin letters, or fewer in other alphabets.',
+      { maxBytes: getNumberFormatter(locale).format(maxBytes) }),
+    download: t('qrCode.download', 'Download SVG'),
+    downloaded: t('qrCode.downloaded', 'QR code downloaded.'),
+    ...labels,
+  }
 }
 
 // An adapter renders the code and the controller takes it over with the same input, so keep the last few results.
@@ -94,7 +101,7 @@ export interface QrCodeView {
 
 /** What a QR code shows, without a DOM, so that adapters can render it on the server. */
 export function qrCodeView(options: QrCodeOptions): QrCodeView {
-  const labels = qrCodeLabels(options.labels)
+  const labels = qrCodeLabels(options.labels, options.i18n)
   const value = options.value ?? ''
   const level = options.level ?? 'M'
   const result = encode(value, level, options.quietZone)
@@ -155,7 +162,7 @@ export class QrCodeController {
     else this.renderMessage(view.message)
     setText(this.caption, view.caption)
     this.caption.hidden = !view.caption
-    setText(this.download, qrCodeLabels(options.labels).download)
+    setText(this.download, qrCodeLabels(options.labels, options.i18n).download)
     this.actions.hidden = !options.showDownload || !view.path
   }
 
@@ -208,6 +215,6 @@ export class QrCodeController {
     link.remove()
     // Some browsers read the address only after this click has been handled.
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
-    this.announcement.textContent = qrCodeLabels(options.labels).downloaded
+    this.announcement.textContent = qrCodeLabels(options.labels, options.i18n).downloaded
   }
 }

@@ -5,6 +5,7 @@ import {
   input,
 } from '@angular/core'
 import type { SpinnerVariant, SemanticColor, Size } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 @Component({
   selector: 'um-spinner',
@@ -17,7 +18,7 @@ import type { SpinnerVariant, SemanticColor, Size } from '@umstack/core'
     <div
       class="spinner"
       role="status"
-      [attr.aria-label]="label() || 'Loading'"
+      [attr.aria-label]="label() || i18n().t('spinner.label', 'Loading')"
       [attr.data-variant]="variant() !== 'default' ? variant() : null"
       [attr.data-color]="color() || null"
       [attr.data-size]="size() || null"
@@ -40,6 +41,7 @@ import type { SpinnerVariant, SemanticColor, Size } from '@umstack/core'
   `,
 })
 export class UmSpinner {
+  protected readonly i18n = injectI18n()
   readonly variant = input<SpinnerVariant>('default')
   readonly color = input<SemanticColor | undefined>(undefined)
   readonly size = input<Size | undefined>(undefined)

@@ -13,7 +13,7 @@ export interface ActivityFeedProps extends ActivityFeedOptions, Omit<JSX.HTMLAtt
 
 export function ActivityFeed(props: ActivityFeedProps) {
   const rest = omit(props, 'items', 'label', 'groupBy', 'groupWindowMs', 'timeZone', 'filterable', 'filter', 'defaultFilter',
-    'expandedGroups', 'defaultExpandedGroups', 'pageSize', 'hasMore', 'loadingMore', 'typeLabels', 'labels',
+    'expandedGroups', 'defaultExpandedGroups', 'pageSize', 'hasMore', 'loadingMore', 'typeLabels', 'labels', 'i18n',
     'onFilterChange', 'onExpandedGroupsChange', 'onLoadMore', 'class', 'ref')
   const view = useView(
     props,

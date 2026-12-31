@@ -12,7 +12,10 @@ const {
   developerToolSearchEntries,
   developerToolUkDescriptions,
 } = await import('../src/views/developer-tools-data.ts')
-const { developerToolsLabel, renderDeveloperTools } = await import('../src/views/developer-tools.ts')
+const { renderDeveloperTools } = await import('../src/views/developer-tools.ts')
+const { docsPageTitle } = await import('../src/docs-pages.ts')
+const { setLocale } = await import('../src/i18n.ts')
+await setLocale('en')
 const { buildSearchIndex, searchComponents } = await import('../src/shell-search.ts')
 
 const main = document.querySelector('main')
@@ -46,7 +49,7 @@ test('the page names only commands that exist', async () => {
 
 test('renderDeveloperTools mounts all sections, marks active section, switches to Ukrainian, and copies commands', async () => {
   renderDeveloperTools(main, 'codemods')
-  assert.equal(developerToolsLabel(), 'Developer tools')
+  assert.equal(docsPageTitle('developer-tools'), 'Developer tools')
   assert.equal(main.querySelectorAll('.dev-tools__section').length, 7)
   assert.equal(main.querySelector('#tool-codemods')?.getAttribute('data-active'), 'true')
   assert.equal(main.querySelector('#tool-doctor')?.getAttribute('data-active'), 'false')
@@ -67,9 +70,9 @@ test('renderDeveloperTools mounts all sections, marks active section, switches t
   assert.equal(firstCopy.getAttribute('aria-label'), 'Copy the CLI doctor commands')
   assert.equal(main.querySelector('[role="status"]').textContent, 'Copied')
 
-  document.documentElement.lang = 'uk'
+  await setLocale('uk')
   renderDeveloperTools(main)
-  assert.equal(developerToolsLabel(), 'Інструменти розробника')
+  assert.equal(docsPageTitle('developer-tools'), 'Інструменти розробника')
   assert.match(main.querySelector('h1')?.textContent ?? '', /Інструменти розробника/)
   assert.match(main.textContent ?? '', /Сніпети VS Code/)
   assert.match(main.textContent ?? '', /Звіт використання/)

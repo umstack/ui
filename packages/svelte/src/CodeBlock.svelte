@@ -7,13 +7,13 @@
   import '@umstack/core/css/code-block'
 
   let {
-    code, language, title, label, showLineNumbers, startLine, markedLines, wrapLines, hideCopyButton, onCopy, labels,
+    code, language, title, label, showLineNumbers, startLine, markedLines, wrapLines, hideCopyButton, onCopy, labels, i18n,
     class: className, ...rest
   }: CodeBlockProps = $props()
 
   let root: HTMLElement
   const options: CodeBlockOptions = $derived({
-    code, language, title, label, showLineNumbers, startLine, markedLines, wrapLines, hideCopyButton, onCopy, labels,
+    code, language, title, label, showLineNumbers, startLine, markedLines, wrapLines, hideCopyButton, onCopy, labels, i18n,
   })
   const view = useView(() => root, () => options, CodeBlockController)
 </script>

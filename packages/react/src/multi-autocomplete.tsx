@@ -18,6 +18,7 @@ import type {
   SemanticColor,
   Size,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/autocomplete'
 
@@ -81,15 +82,18 @@ export function MultiAutocomplete(props: MultiAutocompleteProps) {
     ...restOptions
   } = props
 
+  const contextI18n = useI18n()
+  const resolvedI18n = restOptions.i18n ?? contextI18n
   const rawId = useId()
   const id = `um-mac-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const accessibleLabel = ariaLabel || restOptions.label || 'Suggestions'
+  const accessibleLabel = ariaLabel || restOptions.label || resolvedI18n.t('autocomplete.suggestions', 'Suggestions')
 
   const callbacksRef = useRef({ onSelectionChange, onInputChange, onOpenChange })
   callbacksRef.current = { onSelectionChange, onInputChange, onOpenChange }
 
   const buildOptions = (): AutocompleteOptions => ({
     ...restOptions,
+    i18n: resolvedI18n,
     selectionMode: 'multiple',
     selectedKeys: value,
     defaultSelectedKeys: defaultValue,
@@ -110,6 +114,7 @@ export function MultiAutocomplete(props: MultiAutocompleteProps) {
   const valuesRef = useRef<HTMLSpanElement | null>(null)
   const controllerRef = useRef<AutocompleteController | undefined>(undefined)
   const syncedPropsRef = useRef<MultiAutocompleteProps>(props)
+  const syncedI18nRef = useRef(resolvedI18n)
 
   useEffect(() => {
     const root = rootRef.current
@@ -140,8 +145,9 @@ export function MultiAutocomplete(props: MultiAutocompleteProps) {
 
   useEffect(() => {
     const options = buildOptions()
-    if (syncedPropsRef.current !== props) {
+    if (syncedPropsRef.current !== props || syncedI18nRef.current !== resolvedI18n) {
       syncedPropsRef.current = props
+      syncedI18nRef.current = resolvedI18n
       state.sync(options)
       controllerRef.current?.paint()
       rerender()
@@ -171,10 +177,10 @@ export function MultiAutocomplete(props: MultiAutocompleteProps) {
     rows.push(row)
   }
   const status = restOptions.loading
-    ? loadingContent || 'Loading suggestions…'
+    ? loadingContent || resolvedI18n.t('autocomplete.loading', 'Loading suggestions…')
     : !view.total
-      ? emptyContent || 'No results found'
-      : `${view.total} suggestion${view.total === 1 ? '' : 's'} available.`
+      ? emptyContent || resolvedI18n.t('autocomplete.empty', 'No results found')
+      : resolvedI18n.t('autocomplete.results', { one: '{count} suggestion available.', other: '{count} suggestions available.' }, { count: view.total })
 
   const labelEl = restOptions.label ? (
     <label className="autocomplete-label" htmlFor={`${id}-input`}>
@@ -213,7 +219,7 @@ export function MultiAutocomplete(props: MultiAutocompleteProps) {
               <div
                 className="autocomplete-tags"
                 role="group"
-                aria-label={`${accessibleLabel} selected values`}
+                aria-label={resolvedI18n.t('autocomplete.selectedValues', '{label} selected values', { label: accessibleLabel })}
                 hidden={!state.selectedKeys.length}
               >
                 {state.selectedItems.map(item => (
@@ -222,7 +228,7 @@ export function MultiAutocomplete(props: MultiAutocompleteProps) {
                     <button
                       type="button"
                       data-remove-key={item.value}
-                      aria-label={`Remove ${item.label}`}
+                      aria-label={resolvedI18n.t('autocomplete.removeItem', 'Remove {label}', { label: item.label })}
                       disabled={!state.editable || state.isDisabled(item.value)}
                     >
                       <svg
@@ -264,7 +270,7 @@ export function MultiAutocomplete(props: MultiAutocompleteProps) {
                 type="button"
                 className="autocomplete-clear-btn"
                 data-autocomplete-action="clear"
-                aria-label="Clear selection"
+                aria-label={resolvedI18n.t('autocomplete.clearSelection', 'Clear selection')}
               >
                 {clearIcon ?? (
                   <svg
@@ -283,7 +289,7 @@ export function MultiAutocomplete(props: MultiAutocompleteProps) {
               type="button"
               className="autocomplete-icon"
               data-autocomplete-action="toggle"
-              aria-label="Show suggestions"
+              aria-label={resolvedI18n.t('autocomplete.showSuggestions', 'Show suggestions')}
               aria-haspopup="listbox"
               aria-controls={`${id}-listbox`}
               aria-expanded={state.isOpen}
@@ -298,6 +304,7 @@ export function MultiAutocomplete(props: MultiAutocompleteProps) {
           ref={popupRef}
           className="autocomplete-listbox"
           popover="auto"
+          dir={resolvedI18n.hasProvider ? resolvedI18n.direction : undefined}
           style={
             {
               positionAnchor: `--${id}`,

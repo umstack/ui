@@ -3,12 +3,14 @@
   import { cls, connectSignaturePad, SignaturePadState, syncSignaturePad } from '@umstack/core'
   import type { SignaturePadOptions } from '@umstack/core'
   import type { SignaturePadProps } from './signature-pad.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/signature-pad'
 
   let {
     value,
     defaultValue,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -29,11 +31,15 @@
 
   const componentId = $props.id()
   const id = `${componentId}-signature-pad`
+  let root: HTMLDivElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): SignaturePadOptions {
     return {
       value,
       defaultValue,
       labels,
+      i18n: resolvedI18n,
       required,
       disabled,
       readOnly,
@@ -49,7 +55,6 @@
 
   const fieldState = new SignaturePadState(id, untrack(fieldOptions))
   let version = $state(0)
-  let root: HTMLDivElement | undefined = $state()
 
   const view = $derived.by(() => {
     version

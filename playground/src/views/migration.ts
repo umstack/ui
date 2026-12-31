@@ -1,7 +1,7 @@
 import { copyTextToClipboard } from '../clipboard'
 import { docsPageTitle } from '../docs-pages'
 import { nextTabIndex } from '../framework-preference'
-import { getLocale } from '../i18n'
+import { getContentLocale } from '../i18n'
 import {
   filterMigrationMappings,
   MIGRATION_GUIDES,
@@ -64,7 +64,7 @@ const uk: Record<keyof typeof en, string> = {
 }
 
 function msg(key: keyof typeof en, params: Record<string, string | number> = {}): string {
-  const dict = getLocale() === 'uk' ? uk : en
+  const dict = getContentLocale() === 'uk' ? uk : en
   return dict[key].replace(/\{(\w+)\}/g, (token, name: string) =>
     params[name] === undefined ? token : String(params[name]),
   )
@@ -72,7 +72,7 @@ function msg(key: keyof typeof en, params: Record<string, string | number> = {})
 
 export function renderMigrationPage(container: HTMLElement, initialSource: MigrationSource = 'heroui'): void {
   clear(container)
-  const locale = getLocale()
+  const locale = getContentLocale()
   const entryBySlug = new Map(registry.map(entry => [entry.slug, entry]))
   let activeSource: MigrationSource = initialSource
 

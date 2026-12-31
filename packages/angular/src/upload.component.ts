@@ -1,10 +1,11 @@
-import { mergeAriaIds } from '@umstack/core'
+import { formatLocalizedFileSize, mergeAriaIds } from '@umstack/core'
 import '@umstack/core/css/upload'
 import {
   Component,
   ChangeDetectionStrategy,
   input,
 } from '@angular/core'
+import { injectI18n } from './i18n.js'
 
 let nextFieldId = 0
 
@@ -57,9 +58,12 @@ let nextFieldId = 0
             d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z"
           />
         </svg>
-        <p class="upload-dropzone-text">{{ placeholder() || 'Drop files here or click to browse' }}</p>
+        <p class="upload-dropzone-text">{{ placeholder() || i18n().t('upload.placeholder', 'Drop files here or click to browse') }}</p>
         @if (hint() || accept()) {
           <p class="upload-dropzone-hint" [id]="fieldId() + '-hint'">{{ hint() || accept() }}</p>
+        }
+        @if (maxSize()) {
+          <p class="upload-dropzone-hint">{{ i18n().t('upload.maxSize', 'Max size: {size}', { size: formatLocalizedFileSize(maxSize()!, i18n().locale) }) }}</p>
         }
       </div>
 
@@ -78,6 +82,8 @@ export class UmUpload {
   readonly ariaLabelledby = input<string | undefined>(undefined, { alias: 'aria-labelledby' })
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' })
   protected readonly mergeAriaIds = mergeAriaIds
+  protected readonly formatLocalizedFileSize = formatLocalizedFileSize
+  protected readonly i18n = injectI18n()
   readonly name = input<string | undefined>(undefined)
   readonly label = input<string | undefined>(undefined)
   readonly description = input<string | undefined>(undefined)

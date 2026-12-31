@@ -3,24 +3,27 @@
   import { ImageGalleryController, imageGalleryStyle, imageGalleryView } from '@umstack/core'
   import type { ImageGalleryOptions } from '@umstack/core'
   import type { ImageGalleryProps } from './image-gallery.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/image-gallery'
 
   let {
-    items, label, columns, index, defaultIndex, open, defaultOpen, loop, zoomable, onIndexChange, onOpenChange, labels,
+    items, label, columns, index, defaultIndex, open, defaultOpen, loop, zoomable, onIndexChange, onOpenChange, labels, i18n,
     class: className, ...rest
   }: ImageGalleryProps = $props()
 
-  let root: HTMLElement
+  let root: HTMLElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
   let controller: ImageGalleryController | undefined
   const options: ImageGalleryOptions = $derived({
     items, label, columns, index, defaultIndex, open, defaultOpen, loop, zoomable, onIndexChange, onOpenChange, labels,
+    i18n: i18n ?? contextI18n.current,
   })
   const view = $derived(imageGalleryView(options))
   // The first render only, also on the server. After that the controller owns everything inside the root.
   const initial = untrack(() => view)
 
   onMount(() => {
-    controller = new ImageGalleryController(root, () => options)
+    controller = new ImageGalleryController(root!, () => options)
     controller.connect()
     return () => controller?.disconnect()
   })

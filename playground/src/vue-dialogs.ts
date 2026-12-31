@@ -1,8 +1,9 @@
-import { createApp, h, ref } from 'vue'
+import { h, ref } from 'vue'
 import type { Component } from 'vue'
 import { Modal, ModalBody, ModalHeader } from '@umstack/vue/modal'
 import { Drawer, DrawerBody, DrawerHeader } from '@umstack/vue/drawer'
 import { AlertDialog, AlertDialogBody, AlertDialogHeading } from '@umstack/vue/alert-dialog'
+import { createDemoApp } from './vue-i18n'
 
 const dialogs = {
   modal: { Dialog: Modal, Body: ModalBody, Heading: ModalHeader },
@@ -16,7 +17,7 @@ export function mountVueDialog(container: HTMLElement, kind: keyof typeof dialog
   const acceptClose = ref(true)
   const result = ref('')
   const cancelId = `vue-${kind}-cancel`
-  const app = createApp({
+  const app = createDemoApp({
     render: () => h('div', [
       h('button', {
         type: 'button',

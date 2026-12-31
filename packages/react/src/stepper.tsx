@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { cls, bindStepper } from '@umstack/core'
 import type { StepperOptions, StepperItemOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/stepper'
 export interface StepperProps extends StepperOptions {
   children?: ReactNode
@@ -17,9 +18,11 @@ export interface StepperItemProps extends StepperItemOptions {
 }
 
 export function Stepper(p: StepperProps) {
+  const contextI18n = useI18n()
+  const resolvedI18n = p.i18n ?? contextI18n
   const root = useRef<HTMLElement>(null)
-  const current = useRef(p)
-  current.current = p
+  const current = useRef<StepperOptions>({ ...p, i18n: resolvedI18n })
+  current.current = { ...p, i18n: resolvedI18n }
   const binding = useRef<ReturnType<typeof bindStepper> | undefined>(undefined)
   useLayoutEffect(() => {
     const b = bindStepper(root.current!, () => current.current)
@@ -31,7 +34,7 @@ export function Stepper(p: StepperProps) {
     <nav
       ref={root}
       className={cls('stepper', p.className)}
-      aria-label={p.label ?? 'Progress'}
+      aria-label={p.label ?? resolvedI18n.t('stepper.label', 'Progress')}
       data-orientation={p.orientation}
       data-disabled={p.disabled || undefined}
       data-disable-animation={p.disableAnimation ? '' : undefined}

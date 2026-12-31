@@ -2,6 +2,7 @@ import { on, ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
 import { clampPage, cls, pageCount, paginationControls, paginationKeyTarget, paginationTarget, isRtl } from '@umstack/core'
 import type { PaginationControl, PaginationOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/pagination'
 
 export interface PaginationProps extends PaginationOptions {
@@ -13,6 +14,7 @@ export interface PaginationProps extends PaginationOptions {
 
 export function Pagination(handle: Handle<PaginationProps & { setup?: Partial<PaginationProps> }>) {
   const props = handle.props.setup ?? {}
+  const contextI18n = useI18n(handle)
 
   let value = props.defaultPage ?? 1
   let initialized = false
@@ -25,6 +27,7 @@ export function Pagination(handle: Handle<PaginationProps & { setup?: Partial<Pa
   }
   return () => {
     const current = handle.props
+    const resolvedI18n = current.i18n ?? props.i18n ?? contextI18n()
 
     if (!initialized) { value = current.defaultPage ?? value; initialized = true }
     const total = pageCount(current.total)
@@ -42,7 +45,7 @@ export function Pagination(handle: Handle<PaginationProps & { setup?: Partial<Pa
       if (current.page === undefined) { value = next; handle.update() }
       current.onPageChange?.(next)
     }
-    const items = paginationControls({ ...current, page })
+    const items = paginationControls({ ...current, page, i18n: resolvedI18n })
     const button = (item: PaginationControl) => (
       <button key={item.value} type="button"
         class={cls('pagination-item', current.classNames?.item,
@@ -53,7 +56,7 @@ export function Pagination(handle: Handle<PaginationProps & { setup?: Partial<Pa
       </button>
     )
     return (
-      <nav class={cls('pagination', current.classNames?.base, current.class)} aria-label={current.label ?? 'Pagination'}
+      <nav class={cls('pagination', current.classNames?.base, current.class)} aria-label={current.label ?? resolvedI18n.t('pagination.label', 'Pagination')}
         data-size={current.size} data-color={current.color} data-radius={current.radius}
         mix={[ref((node: HTMLElement, signal) => {
           nav = node

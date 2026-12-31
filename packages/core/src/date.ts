@@ -3,6 +3,7 @@ import {
   parseZonedDateTime, toCalendar, toCalendarDate, today,
 } from '@internationalized/date'
 import type { CalendarIdentifier, DateValue } from '@internationalized/date'
+import type { I18nContextValue } from './i18n/context.js'
 
 export type { CalendarIdentifier, DateValue, DayOfWeek } from '@internationalized/date'
 
@@ -195,16 +196,24 @@ export function addIsoWeeks(value: string, delta: number): string | undefined {
   return dateToIsoWeek(start.add({ days: delta * 7 }))?.value
 }
 
-export function dateValidation(value: string, options: DateConstraints): string {
+export function dateValidation(value: string, options: DateConstraints, i18n?: I18nContextValue): string {
   if (options.disabled || options.readOnly) return ''
-  if (!value) return options.required ? 'Please select a date.' : ''
+  const t = (key: 'date.required' | 'date.invalid' | 'date.min' | 'date.max' | 'date.unavailable', fallback: string, params?: Record<string, string>) =>
+    i18n ? i18n.t(key, fallback, params) : fallback.replace(/\{(\w+)\}/g, (_, k: string) => params?.[k] ?? '')
+  if (!value) return options.required ? t('date.required', 'Please select a date.') : ''
   const parsed = parseDateValue(value)
-  if (!parsed) return 'This date is incomplete or does not exist. Enter a full date.'
+  if (!parsed) return t('date.invalid', 'This date is incomplete or does not exist. Enter a full date.')
   const min = parseDateValue(options.min)
   const max = parseDateValue(options.max)
-  if (min && ('hour' in min ? parsed.compare(min) : toCalendarDate(parsed).compare(min)) < 0) return `Date must be on or after ${options.min}.`
-  if (max && ('hour' in max ? parsed.compare(max) : toCalendarDate(parsed).compare(max)) > 0) return `Date must be on or before ${options.max}.`
+  if (min && ('hour' in min ? parsed.compare(min) : toCalendarDate(parsed).compare(min)) < 0) {
+    return t('date.min', 'Date must be on or after {min}.', { min: options.min ?? '' })
+  }
+  if (max && ('hour' in max ? parsed.compare(max) : toCalendarDate(parsed).compare(max)) > 0) {
+    return t('date.max', 'Date must be on or before {max}.', { max: options.max ?? '' })
+  }
   const day = toCalendarDate(parsed).toString()
-  if (options.unavailableDates?.includes(day) || options.isDateUnavailable?.(day)) return 'This date is unavailable. Choose another date.'
+  if (options.unavailableDates?.includes(day) || options.isDateUnavailable?.(day)) {
+    return t('date.unavailable', 'This date is unavailable. Choose another date.')
+  }
   return ''
 }

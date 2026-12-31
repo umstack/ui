@@ -3,6 +3,7 @@ import { computed, isProxy, onMounted, onUnmounted, onUpdated, ref, toRaw, useAt
 import { AutocompleteController, AutocompleteState, mergeAriaIds, xIcon } from '@umstack/core'
 import type { AutocompleteItem, AutocompleteOptions, AutocompleteRow } from '@umstack/core'
 import type { MultiAutocompleteProps } from './date-collection-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/autocomplete'
 
 defineOptions({ inheritAttrs: false })
@@ -33,6 +34,7 @@ defineSlots<{
 }>()
 
 const attrs = useAttrs()
+const i18n = useI18n()
 const id = `${useId()}-autocomplete`
 const rootRef = ref<HTMLDivElement | null>(null)
 const inputRef = ref<HTMLInputElement | null>(null)
@@ -68,7 +70,8 @@ function buildOptions(): AutocompleteOptions {
     readOnly: props.readOnly,
     required: props.required,
     allowsCustomValue: props.allowsCustomValue,
-    locale: props.locale,
+    locale: props.locale ?? i18n.value.locale,
+    i18n: props.i18n ?? i18n.value,
     filter: props.filter,
     loading: props.loading,
     menuTrigger: props.menuTrigger,
@@ -76,7 +79,7 @@ function buildOptions(): AutocompleteOptions {
     itemHeight: props.itemHeight,
     maxListboxHeight: props.maxListboxHeight,
     name: props.name,
-    label: props.ariaLabel || (attrs['aria-label'] as string | undefined) || props.label || 'Suggestions',
+    label: props.ariaLabel || (attrs['aria-label'] as string | undefined) || props.label || i18n.value.t('autocomplete.suggestions', 'Suggestions'),
     errorMessage: props.errorMessage,
     validationBehavior: props.validationBehavior,
     onSelectionChange: keys => {
@@ -126,10 +129,10 @@ const view = computed(() => {
     rows.push(row)
   }
   const status = props.loading
-    ? props.loadingContent || 'Loading suggestions…'
+    ? props.loadingContent || i18n.value.t('autocomplete.loading', 'Loading suggestions…')
     : !win.total
-      ? props.emptyContent || 'No results found'
-      : `${win.total} suggestion${win.total === 1 ? '' : 's'} available.`
+      ? props.emptyContent || i18n.value.t('autocomplete.empty', 'No results found')
+      : i18n.value.t('autocomplete.results', { one: '{count} suggestion available.', other: '{count} suggestions available.' }, { count: win.total })
   const selectedSet = new Set(state.selectedKeys)
   return {
     label,
@@ -226,7 +229,7 @@ onUnmounted(() => {
             <div
               class="autocomplete-tags"
               role="group"
-              :aria-label="`${view.label} selected values`"
+              :aria-label="i18n.t('autocomplete.selectedValues', '{label} selected values', { label: view.label })"
               :hidden="!view.selectedKeys.length"
             >
               <span v-for="item in view.selectedItems" :key="item.value" class="autocomplete-tag">
@@ -236,7 +239,7 @@ onUnmounted(() => {
                 <button
                   type="button"
                   :data-remove-key="item.value"
-                  :aria-label="`Remove ${item.label}`"
+                  :aria-label="i18n.t('autocomplete.removeItem', 'Remove {label}', { label: item.label })"
                   :disabled="!view.editable || state.isDisabled(item.value)"
                 >
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -275,7 +278,7 @@ onUnmounted(() => {
               type="button"
               class="autocomplete-clear-btn"
               data-autocomplete-action="clear"
-              aria-label="Clear selection"
+              :aria-label="i18n.t('autocomplete.clearSelection', 'Clear selection')"
             >
               <slot name="clearIcon">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -289,7 +292,7 @@ onUnmounted(() => {
             type="button"
             class="autocomplete-icon"
             data-autocomplete-action="toggle"
-            aria-label="Show suggestions"
+            :aria-label="i18n.t('autocomplete.showSuggestions', 'Show suggestions')"
             aria-haspopup="listbox"
             :aria-controls="`${id}-listbox`"
             :aria-expanded="view.isOpen ? 'true' : 'false'"
@@ -306,6 +309,7 @@ onUnmounted(() => {
       <div
         ref="popupRef"
         class="autocomplete-listbox"
+        :dir="i18n.hasProvider ? i18n.direction : undefined"
         popover="auto"
         :style="{
           'position-anchor': `--${id}`,

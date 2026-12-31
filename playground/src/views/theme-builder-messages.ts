@@ -1,3 +1,5 @@
+import { getContentLocale } from '../i18n'
+
 const en = {
   title: 'Theme builder',
   intro: 'Change the colours, corners, text sizes and font of umstack components. Both previews update as you edit. When you are done, copy the CSS into your app.',
@@ -203,7 +205,7 @@ const uk: Record<ThemeMessageKey, string> = {
 }
 
 function messages(): Record<ThemeMessageKey, string> {
-  return document.documentElement.lang.startsWith('uk') ? uk : en
+  return getContentLocale() === 'uk' ? uk : en
 }
 
 export function themeText(key: ThemeMessageKey, params: Record<string, string | number> = {}): string {
@@ -213,8 +215,4 @@ export function themeText(key: ThemeMessageKey, params: Record<string, string | 
 /** Name of a token. One that core adds later shows its own name until it is translated. */
 export function tokenLabel(name: string): string {
   return Object.hasOwn(en, name) ? themeText(name as ThemeMessageKey) : name
-}
-
-export function themeBuilderLabel(): string {
-  return themeText('title')
 }

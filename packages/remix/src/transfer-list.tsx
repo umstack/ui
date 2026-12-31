@@ -4,11 +4,13 @@ import type { Handle, MixValue } from '@remix-run/component'
 import { cls, TransferListController, TransferListState } from '@umstack/core'
 import type {
   AccessibilityProps,
+  I18nContextValue,
   TransferListActionView,
   TransferListOptions,
   TransferListPanel,
   TransferListView,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { TransferListItem, TransferListLabels } from '@umstack/core'
 
@@ -22,12 +24,17 @@ export interface TransferListProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: TransferListProps): TransferListOptions => ({
-  ...props,
-  ariaLabel: props['aria-label'],
-  ariaLabelledby: props['aria-labelledby'],
-  ariaDescribedby: props['aria-describedby'],
-})
+const fieldOptions = (props: TransferListProps, contextI18n: I18nContextValue): TransferListOptions => {
+  const i18n = props.i18n ?? contextI18n
+  return {
+    ...props,
+    i18n,
+    locale: props.locale ?? i18n.locale,
+    ariaLabel: props['aria-label'],
+    ariaLabelledby: props['aria-labelledby'],
+    ariaDescribedby: props['aria-describedby'],
+  }
+}
 
 const renderActions = (actions: TransferListActionView[], locked: boolean) =>
   actions.map(({ action, label, inactive }) => (
@@ -77,8 +84,9 @@ const renderPanel = (panel: TransferListPanel, view: TransferListView, props: Tr
 }
 
 export function TransferList(handle: Handle<TransferListProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-transfer-list`
-  const state = new TransferListState(id, fieldOptions(handle.props))
+  const state = new TransferListState(id, fieldOptions(handle.props, contextI18n()))
   let controller: TransferListController | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     controller = new TransferListController(node, state, {
@@ -94,7 +102,7 @@ export function TransferList(handle: Handle<TransferListProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => controller?.update())
     return (

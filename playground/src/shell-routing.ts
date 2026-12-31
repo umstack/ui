@@ -4,6 +4,7 @@ export type ShellRoute =
   | { kind: 'theme-builder'; theme?: string }
   | { kind: 'agent-tools' }
   | { kind: 'props-manifest' }
+  | { kind: 'localization' }
   | { kind: 'developer-tools'; section?: string }
   | { kind: 'which-component' }
   | { kind: 'real-apps' }
@@ -21,6 +22,7 @@ export interface RouteTitleLabels {
   themeBuilder: string
   agentTools: string
   propsManifest: string
+  localization?: string
   developerTools?: string
   notFound: string
   componentName?: string
@@ -61,6 +63,9 @@ export function parseRoute(hash: string, hasComponent: (slug: string) => boolean
   }
   if (lower === 'props-manifest') {
     return { kind: 'props-manifest' }
+  }
+  if (trimmed === 'localization' || trimmed.toLowerCase() === 'localization') {
+    return { kind: 'localization' }
   }
   const devToolsMatch = /^developer-tools(?:\/([^/]+))?$/i.exec(trimmed)
   if (devToolsMatch) {
@@ -124,6 +129,8 @@ export function formatDocumentTitle(route: ShellRoute, labels: RouteTitleLabels)
       return `${labels.agentTools} — ${labels.appTitle}`
     case 'props-manifest':
       return `${labels.propsManifest} — ${labels.appTitle}`
+    case 'localization':
+      return `${labels.localization ?? 'Localization'} — ${labels.appTitle}`
     case 'developer-tools':
       return `${labels.developerTools ?? 'Developer tools'} — ${labels.appTitle}`
     case 'which-component':

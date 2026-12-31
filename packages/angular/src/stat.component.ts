@@ -7,7 +7,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common'
 import {
   cls,
-  statDirectionLabels,
+  statDirectionLabel,
   statDirectionSymbols,
 } from '@umstack/core'
 import type {
@@ -15,6 +15,7 @@ import type {
   StatTone,
 } from '@umstack/core'
 import '@umstack/core/css/stat'
+import { injectI18n } from './i18n.js'
 
 let nextId = 0
 @Component({
@@ -59,7 +60,7 @@ let nextId = 0
               <span class="stat-trend-symbol" aria-hidden="true">{{
                 statDirectionSymbols[p.direction!]
               }}</span><span class="stat-trend-direction">{{
-                statDirectionLabels[p.direction!]
+                statDirectionLabel(p.direction!, i18n())
               }}</span>
             }
             <bdi>{{ p.trend }}</bdi>
@@ -96,8 +97,9 @@ export class UmStat {
     )
   }
   readonly cls = cls
-  readonly statDirectionLabels = statDirectionLabels
+  protected readonly statDirectionLabel = statDirectionLabel
   readonly statDirectionSymbols = statDirectionSymbols
+  protected readonly i18n = injectI18n()
   get p() {
     return {
       label: this.label(),

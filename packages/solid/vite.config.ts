@@ -195,6 +195,7 @@ export default defineConfig({
         'currency-picker': resolve(import.meta.dirname, 'src/currency-picker.tsx'),
         'emoji-picker': resolve(import.meta.dirname, 'src/emoji-picker.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
+        i18n: resolve(import.meta.dirname, 'src/i18n.tsx'),
       },
       formats: ['es'],
     },

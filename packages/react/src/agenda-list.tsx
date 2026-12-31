@@ -20,7 +20,7 @@ export interface AgendaListProps
 export function AgendaList(props: AgendaListProps) {
   const {
     events, startDate, endDate, showEmptyDays, today, locale, timeZone,
-    headingLevel, label, readOnly, onSelectEvent, onEventMove, labels,
+    headingLevel, label, readOnly, onSelectEvent, onEventMove, labels, i18n,
     className, 'aria-label': ariaLabel, ref, ...rest
   } = props
   const view = useView(props, ref, AgendaListController)

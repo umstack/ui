@@ -5,6 +5,7 @@ import '@umstack/core/css/command-palette'
 import { CommandPaletteController, CommandPaletteState } from '@umstack/core'
 import type { CommandItem, CommandPaletteEntry, CommandPaletteOptions } from '@umstack/core'
 import { createStrokeIcon, createXIcon } from '../icons.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type CommandIconRenderer = (item: CommandItem) => Node | string | undefined
 
@@ -37,6 +38,7 @@ export class UmCommandPalette extends HTMLElement {
   private state = new CommandPaletteState(this.paletteId)
   private controller: CommandPaletteController | undefined
   private events: AbortController | undefined
+  private stopI18n: (() => void) | undefined
   private itemData: readonly CommandItem[] = []
   private customFilter: CommandPaletteOptions['filter']
   private resultsFormatter: CommandPaletteOptions['formatResults']
@@ -88,9 +90,15 @@ export class UmCommandPalette extends HTMLElement {
     this.events?.abort()
     this.events = new AbortController()
     this.controller!.connect(this.events.signal)
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.patch())
     this.patch()
   }
-  disconnectedCallback() { this.events?.abort() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.events?.abort()
+  }
   connectedMoveCallback() {
     // A state-preserving move must leave the native dialog and its opener in place.
   }
@@ -102,13 +110,15 @@ export class UmCommandPalette extends HTMLElement {
 
   private options(): CommandPaletteOptions {
     const text = (name: string) => this.getAttribute(name) ?? undefined
+    const i18n = getElementI18n(this)
     return {
       items: this.itemData,
       open: this.open,
       hotkey: text('hotkey'),
       defaultQuery: text('default-query'),
       filter: this.customFilter ?? (text('filter') === 'false' ? false : undefined),
-      locale: text('locale'),
+      locale: text('locale') ?? i18n.locale,
+      i18n,
       loading: this.hasAttribute('loading'),
       closeOnSelect: !this.hasAttribute('keep-open'),
       label: text('aria-label') ?? text('label'),
@@ -181,6 +191,9 @@ export class UmCommandPalette extends HTMLElement {
     const options = this.options()
     const view = this.state.view(options)
     const { dialog, input, list } = this.controller.elements
+    const i18n = options.i18n ?? getElementI18n(this)
+    if (i18n.hasProvider) dialog.dir = i18n.direction
+    else dialog.removeAttribute('dir')
     dialog.toggleAttribute('data-disable-animation', this.hasAttribute('disable-animation'))
     input.placeholder = view.placeholder
     input.setAttribute('aria-label', view.label)

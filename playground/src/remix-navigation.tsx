@@ -1,6 +1,7 @@
-import { createRoot, on } from '@remix-run/component'
+import { on } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { Form, Link, NavLink, Button } from '@umstack/remix'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function NavigationExample(handle: Handle) {
   let prefetch: 'intent' | 'viewport' = 'intent'
@@ -40,8 +41,5 @@ function FormExample(handle: Handle) {
 }
 
 export function mountRemixNavigation(container: HTMLElement, kind: 'link' | 'form'): () => void {
-  const root = createRoot(container)
-  root.render(kind === 'form' ? <FormExample /> : <NavigationExample />)
-  root.flush()
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => kind === 'form' ? <FormExample /> : <NavigationExample />)
 }

@@ -3,6 +3,9 @@ import type { DayOfWeek } from '@internationalized/date'
 import { mergeAriaIds } from './a11y.js'
 import { currentDate, dateLocale, isoWeekdayIndex, parseDateValue } from './date.js'
 import { connectFieldLifecycle, redirectProxyFocus, setFieldError } from './field-lifecycle.js'
+import { defaultI18nContext } from './i18n/context.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { getListFormatter } from './i18n/formatters.js'
 import type { ValidationBehavior } from './types.js'
 
 export type RepeatFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'
@@ -133,7 +136,9 @@ export interface RepeatRuleOptions {
   errorMessage?: string
   validationBehavior?: ValidationBehavior
   labels?: Partial<RepeatRuleLabels>
-  /** Writes the summary sentence, for languages other than English and Ukrainian. */
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
+  /** Writes the summary sentence instead of the language pack. */
   formatSentence?: (spec: RepeatRuleSpec, locale: string) => string
 }
 
@@ -295,6 +300,8 @@ const ukrainianLabels: RepeatRuleLabels = {
 function isUkrainian(locale: string): boolean {
   return /^uk(-|$)/i.test(locale)
 }
+
+const isEnglish = (locale: string) => /^en(-|$)/i.test(locale)
 
 function ukPlural(value: number, one: string, few: string, many: string): string {
   const mod10 = value % 10
@@ -549,43 +556,63 @@ function localizedMonthName(month: number, locale: string): string {
   return new DateFormatter(locale, { month: 'long', calendar: 'gregory', timeZone: 'UTC' }).format(date.toDate('UTC'))
 }
 
+function localizedDayOfYear(month: number, day: number, locale: string): string {
+  const date = new CalendarDate(2024, month, day)
+  return new DateFormatter(locale, { month: 'long', day: 'numeric', calendar: 'gregory', timeZone: 'UTC' }).format(date.toDate('UTC'))
+}
+
 function localizedDate(iso: string, locale: string, dateStyle: 'medium' | 'long' = 'medium'): string {
   const date = parsePlainDate(iso)
   if (!date) return iso
   return new DateFormatter(locale, { dateStyle, calendar: 'gregory', timeZone: 'UTC' }).format(date.toDate('UTC'))
 }
 
-type Sentence = (spec: RepeatRuleSpec, locale: string) => string
-
 const joinNames = (names: readonly string[], last: string) =>
   names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} ${last} ${names.at(-1)}`
 
-const englishSentence: Sentence = (spec, locale) => {
-  const every = (unit: string) => spec.interval === 1 ? `Every ${unit}` : `Every ${spec.interval} ${unit}s`
-  const weekday = (day: RepeatWeekday) => localizedWeekdayName(day, locale)
-  let body: string
-  if (spec.freq === 'DAILY') body = every('day')
-  else if (spec.freq === 'WEEKLY') {
-    body = every('week')
-    if (spec.byDay?.length) body += ` on ${joinNames(sortWeekdays(spec.byDay).map(weekday), 'and')}`
+const everyMessages = {
+  DAILY: ['repeatRule.everyDays', { one: 'Every day', other: 'Every {count} days' }],
+  WEEKLY: ['repeatRule.everyWeeks', { one: 'Every week', other: 'Every {count} weeks' }],
+  MONTHLY: ['repeatRule.everyMonths', { one: 'Every month', other: 'Every {count} months' }],
+  YEARLY: ['repeatRule.everyYears', { one: 'Every year', other: 'Every {count} years' }],
+} as const
+
+const ordinalMessages = {
+  1: ['repeatRule.onFirst', '{every} on the first {weekday}'],
+  2: ['repeatRule.onSecond', '{every} on the second {weekday}'],
+  3: ['repeatRule.onThird', '{every} on the third {weekday}'],
+  4: ['repeatRule.onFourth', '{every} on the fourth {weekday}'],
+  '-1': ['repeatRule.onLast', '{every} on the last {weekday}'],
+} as const
+
+const messageSentence = (spec: RepeatRuleSpec, locale: string, { t }: I18nContextValue): string => {
+  const [everyKey, everyFallback] = everyMessages[spec.freq]
+  const every = t(everyKey, everyFallback, { count: spec.interval })
+  const english = isEnglish(locale)
+  let rule = every
+  if (spec.freq === 'WEEKLY' && spec.byDay?.length) {
+    const names = sortWeekdays(spec.byDay).map(day => localizedWeekdayName(day, locale))
+    const days = english ? joinNames(names, 'and') : getListFormatter(locale).format(names)
+    rule = t('repeatRule.onWeekdays', '{every} on {days}', { every, days })
   } else if (spec.freq === 'MONTHLY') {
-    body = every('month')
     if (spec.monthlyMode === 'weekday' && spec.monthlyOrdinal && spec.monthlyWeekday) {
-      const ordinals = { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', '-1': 'last' }
-      body += ` on the ${ordinals[spec.monthlyOrdinal]} ${weekday(spec.monthlyWeekday)}`
-    } else if (spec.byMonthDay === -1) body += ' on the last day'
-    else if (spec.byMonthDay !== undefined) body += ` on day ${spec.byMonthDay}`
-  } else {
-    body = every('year')
-    if (spec.byMonth !== undefined) {
-      const month = localizedMonthName(spec.byMonth, locale)
-      if (spec.byMonthDay === -1) body += ` on the last day of ${month}`
-      else body += spec.byMonthDay === undefined ? ` in ${month}` : ` on ${month} ${spec.byMonthDay}`
-    }
+      const [key, fallback] = ordinalMessages[spec.monthlyOrdinal]
+      rule = t(key, fallback, { every, weekday: localizedWeekdayName(spec.monthlyWeekday, locale) })
+    } else if (spec.byMonthDay === -1) rule = t('repeatRule.onLastDay', '{every} on the last day', { every })
+    else if (spec.byMonthDay !== undefined) rule = t('repeatRule.onDay', '{every} on day {day}', { every, day: spec.byMonthDay })
+  } else if (spec.freq === 'YEARLY' && spec.byMonth !== undefined) {
+    const month = localizedMonthName(spec.byMonth, locale)
+    if (spec.byMonthDay === -1) rule = t('repeatRule.onLastDayOfMonth', '{every} on the last day of {month}', { every, month })
+    else if (spec.byMonthDay === undefined) rule = t('repeatRule.inMonth', '{every} in {month}', { every, month })
+    else rule = t('repeatRule.onDate', '{every} on {date}', { every, date: localizedDayOfYear(spec.byMonth, spec.byMonthDay, locale) })
   }
-  if (spec.endMode === 'until') body += `, until ${localizedDate(spec.until!, locale)}`
-  if (spec.endMode === 'count') body += spec.count === 1 ? ', once' : `, ${spec.count} times`
-  return body
+  if (spec.endMode === 'until') {
+    return t('repeatRule.until', '{rule}, until {date}', { rule, date: localizedDate(spec.until!, locale, english ? 'medium' : 'long') })
+  }
+  if (spec.endMode === 'count') {
+    return t('repeatRule.times', { one: '{rule}, once', other: '{rule}, {count} times' }, { rule, count: spec.count! })
+  }
+  return rule
 }
 
 /** Accusative, after «у»: «у середу». Feminine names change the ordinal too: «у першу середу». */
@@ -595,7 +622,7 @@ const UK_WEEKDAYS: Record<RepeatWeekday, string> = {
 const UK_MONTHS_OF = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня']
 const UK_MONTHS_IN = ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні']
 
-const ukrainianSentence: Sentence = (spec, locale) => {
+const ukrainianSentence = (spec: RepeatRuleSpec, locale: string): string => {
   // «Кожні 2 тижні», but «Раз на 21 тиждень»: «кожні» does not agree with the singular form.
   const every = (single: string, one: string, few: string, many: string) => {
     if (spec.interval === 1) return single
@@ -631,16 +658,17 @@ const ukrainianSentence: Sentence = (spec, locale) => {
 }
 
 /**
- * Says a rule in words, in Ukrainian for a Ukrainian locale and in English for every other one. The English sentence
- * is English throughout, with no weekday or month names of another language in it. Returns `''` for a rule
- * `parseRepeatRule` does not read.
+ * Says a rule in words: in the language of `i18n` when its language pack has the sentences, in Ukrainian for a Ukrainian
+ * locale, and in English for every other one. The English sentence is English throughout, with no weekday or month names
+ * of another language in it. Returns `''` for a rule `parseRepeatRule` does not read.
  */
-export function formatRepeatRule(rruleOrSpec: string | RepeatRuleSpec, locale?: string): string {
+export function formatRepeatRule(rruleOrSpec: string | RepeatRuleSpec, locale?: string, i18n: I18nContextValue = defaultI18nContext()): string {
   const spec = typeof rruleOrSpec === 'string' ? parseRepeatRule(rruleOrSpec) : rruleOrSpec
   if (!spec || !serializeRepeatRule(spec)) return ''
-  const resolved = dateLocale(locale)
+  const translated = i18n.raw('repeatRule.everyWeeks') !== undefined
+  const resolved = translated ? i18n.locale : dateLocale(locale ?? (i18n.hasProvider ? i18n.locale : undefined))
   if (isUkrainian(resolved)) return ukrainianSentence(spec, resolved)
-  return englishSentence(spec, /^en(-|$)/i.test(resolved) ? resolved : 'en-US')
+  return messageSentence(spec, translated || isEnglish(resolved) ? resolved : 'en-US', i18n)
 }
 
 /** The parts a rule takes from its start date when it does not name them. */
@@ -684,10 +712,12 @@ export class RepeatRuleState {
   }
 
   private get locked() { return !!(this.options.disabled || this.options.readOnly) }
-  get locale() { return dateLocale(this.options.locale) }
+  get locale() { return dateLocale(this.options.locale ?? this.options.i18n?.locale) }
   private get labels(): RepeatRuleLabels {
+    const { i18n = defaultI18nContext(), labels } = this.options
     const base = isUkrainian(this.locale) ? ukrainianLabels : englishLabels
-    return { ...base, ...this.options.labels }
+    const texts = (Object.keys(base) as (keyof RepeatRuleLabels)[]).map(name => [name, i18n.t(`repeatRule.${name}`, base[name])])
+    return { ...Object.fromEntries(texts) as RepeatRuleLabels, ...labels }
   }
   private get start(): CalendarDate {
     return parsePlainDate(this.options.startDate) ?? currentDate(this.locale, 'gregory')
@@ -922,7 +952,7 @@ export class RepeatRuleState {
   private remember(spec: RepeatRuleSpec): void { this.memory = { ...this.memory, ...spec } }
 
   private sentence(spec: RepeatRuleSpec): string {
-    return this.options.formatSentence?.(spec, this.locale) ?? formatRepeatRule(spec, this.locale)
+    return this.options.formatSentence?.(spec, this.locale) ?? formatRepeatRule(spec, this.locale, this.options.i18n)
   }
 
   private defaultUntil(): string {

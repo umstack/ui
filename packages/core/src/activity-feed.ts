@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { safeLink } from './safe-link.js'
 import type { SemanticColor } from './types.js'
 import { h } from './view.js'
@@ -77,32 +79,39 @@ export interface ActivityFeedOptions {
   loadingMore?: boolean
   typeLabels?: Record<string, string>
   labels?: Partial<ActivityFeedLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
   onFilterChange?: (filter: string | null) => void
   onExpandedGroupsChange?: (keys: string[]) => void
   /** Called when every loaded entry is shown and `hasMore` is true. */
   onLoadMore?: () => void
 }
 
-const defaultLabels: ActivityFeedLabels = {
-  feed: 'Activity feed',
-  empty: 'No activity yet',
-  allTypes: 'All',
-  filterLabel: 'Filter activity by type',
-  showDetails: count => `Show ${count} events`,
-  hideDetails: count => `Hide ${count} events`,
+const activityFeedLabels = /* @__PURE__ */ labelTable<ActivityFeedLabels>(({ t }) => ({
+  feed: t('activityFeed.feed', 'Activity feed'),
+  empty: t('activityFeed.empty', 'No activity yet'),
+  allTypes: t('activityFeed.allTypes', 'All'),
+  filterLabel: t('activityFeed.filterLabel', 'Filter activity by type'),
+  showDetails: count => t('activityFeed.showDetails', { one: 'Show {count} event', other: 'Show {count} events' }, { count }),
+  hideDetails: count => t('activityFeed.hideDetails', { one: 'Hide {count} event', other: 'Hide {count} events' }, { count }),
   groupedSummary: (group, type) => {
-    const first = group.actors[0] ?? ''
+    const actor = group.actors[0] ?? ''
     const others = group.actors.length - 1
-    const who = others > 0 ? `${first} and ${others} ${others === 1 ? 'other' : 'others'}` : first
-    const target = group.target ? ` on ${group.target}` : ''
-    return `${who} · ${group.events.length} ${type ? `${type} ` : ''}events${target}`
+    const count = group.events.length
+    const who = others > 0 ? t('activityFeed.groupActors', { one: '{actor} and {count} other', other: '{actor} and {count} others' }, { actor, count: others }) : actor
+    const events = type
+      ? t('activityFeed.groupTypeEvents', { one: '{count} {type} event', other: '{count} {type} events' }, { type, count })
+      : t('activityFeed.groupEvents', { one: '{count} event', other: '{count} events' }, { count })
+    return `${who} · ${group.target ? t('activityFeed.groupTarget', '{events} on {target}', { events, target: group.target }) : events}`
   },
-  showMore: remaining => (remaining > 0 ? `Show more (${remaining} remaining)` : 'Load more'),
-  loadingMore: 'Loading…',
-  groupExpanded: count => `Expanded group of ${count} events`,
-  groupCollapsed: 'Collapsed group',
-  filteredAnnouncement: (type, count) => `Showing ${type}: ${count} ${count === 1 ? 'entry' : 'entries'}`,
-}
+  showMore: remaining => (remaining > 0
+    ? t('activityFeed.showRemaining', 'Show more ({count} remaining)', { count: remaining })
+    : t('activityFeed.loadMore', 'Load more')),
+  loadingMore: t('activityFeed.loadingMore', 'Loading…'),
+  groupExpanded: count => t('activityFeed.groupExpanded', { one: 'Expanded group of {count} event', other: 'Expanded group of {count} events' }, { count }),
+  groupCollapsed: t('activityFeed.groupCollapsed', 'Collapsed group'),
+  filteredAnnouncement: (type, count) => t('activityFeed.filteredAnnouncement', { one: 'Showing {type}: {count} entry', other: 'Showing {type}: {count} entries' }, { type, count }),
+}))
 
 interface EventTime {
   /** Undefined when the event has no time of day. */
@@ -207,7 +216,7 @@ export class ActivityFeedController extends ContentController<ActivityFeedOption
   /** Entry of each event on the screen, so a group keeps its elements when a new event joins it at the top. */
   private entryOf = new Map<string, string>()
 
-  private get labels(): ActivityFeedLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): ActivityFeedLabels { return activityFeedLabels(this.options.labels, this.options.i18n) }
   private get filter(): string | null {
     const { filter } = this.options
     return (filter === undefined ? this.ownFilter : filter) ?? null

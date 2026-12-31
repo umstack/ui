@@ -2,16 +2,19 @@
   import { tick, untrack } from 'svelte'
   import { clampPage, pageCount, paginationControls, paginationKeyTarget, paginationTarget, isRtl } from '@umstack/core'
   import type { PaginationProps } from './pagination-types.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/pagination'
 
   let { total: totalProp, page: pageProp, defaultPage, siblings, boundaries, dotsJump, disabled, showControls, loop, compact,
-    size, color, radius, label = 'Pagination', getItemAriaLabel, classNames, onPageChange, item: itemContent, summary,
+    size, color, radius, label, getItemAriaLabel, classNames, i18n: propsI18n, onPageChange, item: itemContent, summary,
     class: className, onkeydown, ...rest }: PaginationProps = $props()
   let value = $state(untrack(() => defaultPage ?? 1))
   let nav: HTMLElement | undefined = $state()
+  const contextI18n = useI18n(() => nav)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   const total = $derived(pageCount(totalProp))
   const page = $derived(clampPage(pageProp ?? value, total))
-  const controls = $derived(paginationControls({ total, page, siblings, boundaries, dotsJump, disabled, showControls, loop, compact, getItemAriaLabel }))
+  const controls = $derived(paginationControls({ total, page, siblings, boundaries, dotsJump, disabled, showControls, loop, compact, getItemAriaLabel, i18n: resolvedI18n }))
 
   function focusCurrent() {
     const target = nav?.querySelector<HTMLButtonElement>('button[aria-current="page"]:not(:disabled)')
@@ -50,7 +53,7 @@
   }
 </script>
 
-<nav {...rest} bind:this={nav} class={['pagination', classNames?.base, className]} aria-label={rest['aria-label'] ?? label}
+<nav {...rest} bind:this={nav} class={['pagination', classNames?.base, className]} aria-label={rest['aria-label'] ?? label ?? resolvedI18n.t('pagination.label', 'Pagination')}
   data-size={size} data-color={color} data-radius={radius} onkeydown={handleKeydown}>
   {#each controls as item (item.value)}
     {#if compact && item.value === 'next'}

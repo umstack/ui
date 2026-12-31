@@ -105,6 +105,7 @@ export default defineConfig({
         'gantt-chart': resolve(import.meta.dirname, 'src/gantt-chart.ts'),
         'resource-planner': resolve(import.meta.dirname, 'src/resource-planner.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
+        i18n: resolve(import.meta.dirname, 'src/i18n.ts'),
         nuxt: resolve(import.meta.dirname, 'src/nuxt.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

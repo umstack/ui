@@ -1,5 +1,6 @@
 import { CalendarDate, DateFormatter, parseDate } from '@internationalized/date'
 import { currentDate, dateLocale } from './date.js'
+import { getRelativeTimeFormatter, toAsciiDigit } from './i18n/formatters.js'
 import { normalizeApostrophes } from './search-text.js'
 
 export type NaturalDateKind = 'relative' | 'weekday' | 'named-month' | 'numeric'
@@ -305,11 +306,88 @@ function withoutWeekday(text: string): string {
   return known ? text.slice(match[0].length) : text
 }
 
+/** Without accents, vowel signs and invisible direction marks, and with the digits 0-9: "١٥ يناير" becomes "15 يناير". */
+function foldNames(text: string): string {
+  return normalizeInput(text.normalize('NFD').replace(/[\p{M}\p{Cf}]/gu, '').replace(/[^\P{Nd}\d]/gu, toAsciiDigit))
+}
+
+interface LocaleNames {
+  /** Offset in days by name, such as "demain". */
+  days: Map<string, number>
+  weekdays: Map<string, number>
+  months: Map<string, number>
+  /** Words that the language writes inside a date, such as "de". */
+  joiners: Set<string>
+}
+
+const namesCache = new Map<string, LocaleNames>()
+
+/** The names that the browser itself writes in this language, so a language needs no table here. */
+function namesOf(locale: string): LocaleNames {
+  const cached = namesCache.get(locale)
+  if (cached) return cached
+  const names: LocaleNames = { days: new Map(), weekdays: new Map(), months: new Map(), joiners: new Set() }
+  const relative = getRelativeTimeFormatter(locale, { numeric: 'auto' })
+  for (const days of [-2, -1, 0, 1, 2]) {
+    const name = foldNames(relative.format(days, 'day'))
+    if (!/\d/.test(name)) names.days.set(name, days)
+  }
+  const inDate = getFormatter(locale)
+  const alone = (options: Intl.DateTimeFormatOptions) => new DateFormatter(locale, { ...options, calendar: 'gregory', timeZone: 'UTC' })
+  const monthFormats = [alone({ month: 'long' }), alone({ month: 'short' })]
+  const weekdayFormats = [alone({ weekday: 'long' }), alone({ weekday: 'short' })]
+  const add = (table: Map<string, number>, name: string, value: number) => {
+    const key = foldNames(name).replace(/\.$/, '')
+    if (/^\p{L}/u.test(key) && !table.has(key)) table.set(key, value)
+  }
+  for (let month = 1; month <= 12; month++) {
+    const date = new Date(Date.UTC(2024, month - 1, month))
+    for (const part of inDate.formatToParts(date)) {
+      if (part.type === 'month') add(names.months, part.value, month)
+      if (part.type === 'literal') for (const word of foldNames(part.value).match(/\p{L}+/gu) ?? []) names.joiners.add(word)
+    }
+    for (const format of monthFormats) add(names.months, format.format(date), month)
+  }
+  for (let day = 1; day <= 7; day++) {
+    // 1 January 2024 is a Monday.
+    for (const format of weekdayFormats) add(names.weekdays, format.format(new Date(Date.UTC(2024, 0, day))), day)
+  }
+  if (namesCache.size >= 32) namesCache.clear()
+  namesCache.set(locale, names)
+  return names
+}
+
+/** Takes the first name of the table out of the text. A name can have several words, so the longest one goes first. */
+function takeName(text: string, table: Map<string, number>, mark: string): [text: string, value: number | undefined] {
+  const words = ` ${text.replace(/[^\p{L}\p{N}#]+/gu, ' ')} `
+  const name = [...table.keys()].filter(key => words.includes(` ${key} `)).sort((a, b) => b.length - a.length)[0]
+  return name === undefined ? [text, undefined] : [words.replace(` ${name} `, ` ${mark} `).trim(), table.get(name)]
+}
+
+/** Dates in the words of any other language: "demain", "lundi", "15 de enero de 2027", "١٥ يناير". */
+function matchLocaleNames(input: string, locale: string, ref: CalendarDate, preferFuture: boolean): [CalendarDate, NaturalDateKind] | undefined {
+  const names = namesOf(locale)
+  const text = foldNames(input)
+  const days = names.days.get(text)
+  if (days !== undefined) return [ref.add({ days }), 'relative']
+  const weekday = names.weekdays.get(text)
+  if (weekday !== undefined) return [ref.add({ days: (weekday - isoWeekday(ref) + 7) % 7 || 7 }), 'weekday']
+
+  const [rest, month] = takeName(text, names.months, '#')
+  if (month === undefined) return undefined
+  const plain = takeName(rest, names.weekdays, '')[0].split(' ').filter(word => word && !names.joiners.has(word)).join(' ')
+  const parts = /^(\d{1,2}) #(?: (\d{4}))?$/.exec(plain) ?? /^# (\d{1,2})(?: (\d{4}))?$/.exec(plain)
+  const yearFirst = parts ? null : /^(\d{4}) # (\d{1,2})$/.exec(plain)
+  const [day, year] = parts ? [parts[1], parts[2]] : [yearFirst?.[2], yearFirst?.[1]]
+  const date = day === undefined ? undefined : resolveDate(year, month, Number(day), ref, preferFuture)
+  return date && [date, 'named-month']
+}
+
 /**
  * Parses natural-language and numeric date expressions in Ukrainian and English
  * (such as `"завтра"`, `"наступного понеділка"`, `"15 січня"`, `"tomorrow"`, `"in 3 days"`, `"2026-01-15"`),
- * and days, weekdays and dates with a month name in Polish and German. It never guesses: a date that does
- * not exist or a two-digit year is not recognized.
+ * and days, weekdays and dates with a month name in Polish and German and in the language of `locale`.
+ * It never guesses: a date that does not exist or a two-digit year is not recognized.
  * Returns the resolved ISO date and locale-formatted preview, or `undefined` if unrecognized or invalid.
  */
 export function parseNaturalDate(input: string, options: ParseNaturalDateOptions = {}): NaturalDateMatch | undefined {
@@ -335,5 +413,7 @@ export function parseNaturalDate(input: string, options: ParseNaturalDateOptions
   const named = matchNamedMonth(text, ref, preferFuture)
   if (named) return found(named, 'named-month')
   const numeric = matchNumeric(text, ref, locale, preferFuture)
-  return numeric && found(numeric, 'numeric')
+  if (numeric) return found(numeric, 'numeric')
+  const local = matchLocaleNames(input, locale, ref, preferFuture)
+  return local && found(...local)
 }

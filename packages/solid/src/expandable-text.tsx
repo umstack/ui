@@ -12,7 +12,7 @@ export interface ExpandableTextProps extends ExpandableTextOptions, Omit<JSX.HTM
 }
 
 export function ExpandableText(props: ExpandableTextProps) {
-  const rest = omit(props, 'text', 'lines', 'maxChars', 'expanded', 'defaultExpanded', 'onExpandedChange', 'label', 'labels', 'class', 'ref')
+  const rest = omit(props, 'text', 'lines', 'maxChars', 'expanded', 'defaultExpanded', 'onExpandedChange', 'label', 'labels', 'i18n', 'class', 'ref')
   const id = createUniqueId()
   const view = useView(
     props,

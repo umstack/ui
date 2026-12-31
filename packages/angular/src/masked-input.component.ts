@@ -26,6 +26,7 @@ import type {
   SemanticColor,
   Size,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { InputMaskDefinition, InputMaskPreset, InputMaskSlot, InputMaskSource, InputMaskValue } from '@umstack/core'
 
@@ -126,6 +127,7 @@ export class UmMaskedInput {
   readonly valueChange = output<string>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-masked-input-${++nextMaskedInputId}`
   protected readonly placement = computed(() => this.labelPlacement() ?? 'outside')
   private readonly options = computed<MaskedInputOptions>(() => ({
@@ -137,6 +139,7 @@ export class UmMaskedInput {
     inputMode: this.inputMode(),
     description: this.description(),
     errorMessage: this.errorMessage(),
+    i18n: this.i18n(),
   }))
   protected readonly view = computed(() => maskedInputView(this.id, this.options(), this.ariaDescribedby()))
   // The controller owns the live values, so the template only supplies the first ones.

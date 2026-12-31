@@ -1,4 +1,5 @@
 import '@umstack/core/css/snap-row'
+import { injectI18n } from './i18n.js'
 import {
   afterRenderEffect,
   ChangeDetectionStrategy,
@@ -98,7 +99,8 @@ export class UmSnapRow {
   readonly indexChange = output<number>()
 
   protected readonly cls = cls
-  protected readonly copy = computed(() => snapRowLabels(this.labels(), this.label()))
+  private readonly i18n = injectI18n()
+  protected readonly copy = computed(() => snapRowLabels(this.labels(), this.label(), this.i18n()))
   protected readonly trackStyle = computed(() => snapRowStyle({ itemWidth: this.itemWidth(), gap: this.gap() }))
 
   private readonly currentIndex = signal(0)

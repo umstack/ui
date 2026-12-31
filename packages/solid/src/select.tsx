@@ -2,6 +2,7 @@ import '@umstack/core/css/select'
 import { cls, mergeAriaIds, NativeSelectController } from '@umstack/core'
 import type { AccessibilityProps, InputVariant, SemanticColor, Size, Radius, LabelPlacement, SelectOption } from '@umstack/core'
 import { createSignal, createUniqueId, createEffect, onSettled, For, Show, untrack } from 'solid-js'
+import { useI18n } from './i18n.js'
 
 export interface SelectProps extends AccessibilityProps {
   variant?: InputVariant
@@ -29,6 +30,7 @@ export interface SelectProps extends AccessibilityProps {
 
 
 export function Select(props: SelectProps) {
+  const i18n = useI18n()
   const [revision, update] = createSignal(0)
   const controller = new NativeSelectController({
     defaultValue: props.defaultValue,
@@ -65,7 +67,7 @@ export function Select(props: SelectProps) {
             <For each={options().filter(option => option.value !== '')}>{option =>
               <option value={option.value} disabled={option.disabled}>{option.label}</option>}</For>
           </select>
-          <Show when={props.clearable && !props.disabled}><button type="button" class="select-clear-btn" aria-label="Clear selection" onClick={() => controller.clear()}>×</button></Show>
+          <Show when={props.clearable && !props.disabled}><button type="button" class="select-clear-btn" aria-label={i18n().t('select.clear', 'Clear selection')} onClick={() => controller.clear()}>×</button></Show>
         </div>
       </div>
       <Show when={props.errorMessage || props.description}><div class="select-helper" id={helperId}>

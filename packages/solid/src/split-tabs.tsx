@@ -11,6 +11,7 @@ import {
   type SplitTabsMode,
   type SplitTabsOptions,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { ContainerBreakpoint, SplitSide, SplitTabsMode, SplitTabsOptions } from '@umstack/core'
 
@@ -57,6 +58,7 @@ export function SplitTabs(props: SplitTabsProps) {
   let startTab!: HTMLButtonElement
   let endTab!: HTMLButtonElement
 
+  const i18n = useI18n()
   const [uncontrolledSide, setUncontrolledSide] = createSignal<SplitSide>(untrack(() => props.defaultActiveSide ?? 'start'))
   const [mode, setMode] = createSignal<SplitTabsMode | undefined>(undefined)
 
@@ -108,7 +110,7 @@ export function SplitTabs(props: SplitTabsProps) {
       <div
         class="split-tabs-tablist"
         role="tablist"
-        aria-label={props.label ?? 'Panels'}
+        aria-label={props.label ?? i18n().t('splitTabs.label', 'Panels')}
         onKeyDown={event => {
           const next = splitTabsNextSide(currentSide(), event, event.currentTarget)
           if (!next) return

@@ -14,6 +14,7 @@ import {
 } from '@angular/core'
 import { cls, DiffViewerController } from '@umstack/core'
 import type { DiffViewerLabels, DiffViewerOptions, DiffViewerResult, DiffViewerView } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { DiffViewerLabels, DiffViewerResult, DiffViewerView }
 
@@ -42,6 +43,7 @@ export class UmDiffViewer {
   readonly compare = output<DiffViewerResult>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly options = computed<DiffViewerOptions>(() => ({
     oldText: this.oldText(),
@@ -54,6 +56,7 @@ export class UmDiffViewer {
     hideViewSwitch: this.hideViewSwitch(),
     textLang: this.textLang(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onViewChange: view => this.viewChange.emit(view),
     onCompare: result => this.compare.emit(result),
   }))

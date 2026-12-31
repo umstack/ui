@@ -1,6 +1,8 @@
 import '@angular/compiler'
 import { createComponent, inputBinding, outputBinding, signal, twoWayBinding } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
+import { provideUmI18n } from '@umstack/angular/i18n'
+import { getActiveDemoI18n } from './i18n'
 import { UmAlertDialog } from '@umstack/angular/alert-dialog'
 import { UmDrawer } from '@umstack/angular/drawer'
 import { UmModal } from '@umstack/angular/modal'
@@ -12,7 +14,10 @@ const dialogs = {
 }
 
 export async function mountAngularDialog(container: HTMLElement, kind: keyof typeof dialogs) {
-  const app = await createApplication()
+  const demo = getActiveDemoI18n()
+  const app = await createApplication({
+    providers: [provideUmI18n({ locale: demo.locale, direction: demo.direction, locales: demo.locales })],
+  })
   const { component, label } = dialogs[kind]
   const open = signal(false)
   const host = document.createElement('div')

@@ -20,6 +20,7 @@ import {
   isRtl,
 } from '@umstack/core'
 import type { PaginationControl, PaginationOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/pagination'
 
@@ -52,6 +53,7 @@ export function Pagination({
   label,
   getItemAriaLabel,
   classNames,
+  i18n: propsI18n,
   className,
   ref,
   onPageChange,
@@ -63,6 +65,8 @@ export function Pagination({
   'aria-label': ariaLabel,
   ...rest
 }: PaginationProps) {
+  const contextI18n = useI18n()
+  const resolvedI18n = propsI18n ?? contextI18n
   const [internalPage, setInternalPage] = useState(() => defaultPage ?? 1)
   const total = pageCount(totalProp)
   const page = clampPage(controlledPage ?? internalPage, total)
@@ -82,6 +86,7 @@ export function Pagination({
     label,
     getItemAriaLabel,
     classNames,
+    i18n: resolvedI18n,
   })
 
   const navRef = useRef<HTMLElement | null>(null)
@@ -160,7 +165,7 @@ export function Pagination({
       {...rest}
       ref={setNavRef}
       className={cls('pagination', classNames?.base, className)}
-      aria-label={ariaLabel ?? label ?? 'Pagination'}
+      aria-label={ariaLabel ?? label ?? resolvedI18n.t('pagination.label', 'Pagination')}
       data-size={size}
       data-color={color}
       data-radius={radius}

@@ -2,6 +2,7 @@ import '@umstack/core/css/alert'
 import { cls, xIcon } from '@umstack/core'
 import type { AlertVariant, SemanticColor, Radius } from '@umstack/core'
 import { useState, useCallback, type ReactNode, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export interface AlertProps {
   variant?: AlertVariant
@@ -28,6 +29,7 @@ export function Alert({
   ref,
   onDismiss,
 }: AlertProps) {
+  const i18n = useI18n()
   const [dismissing, setDismissing] = useState(false)
   const [dismissed, setDismissed] = useState(false)
 
@@ -66,7 +68,7 @@ export function Alert({
         <button
           type="button"
           className="alert-close"
-          aria-label="Dismiss"
+          aria-label={i18n.t('alert.dismiss', 'Dismiss')}
           onClick={handleDismiss}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">

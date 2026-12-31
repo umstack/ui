@@ -3,6 +3,7 @@ import { cls, TreeController, TreeState } from '@umstack/core'
 import type { AccessibilityProps, TreeItem, TreeOptions, TreeRow } from '@umstack/core'
 import { createEffect, createMemo, createSignal, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
+import { useI18n } from './i18n.js'
 
 export type { TreeItem, TreeRow }
 
@@ -16,12 +17,14 @@ export interface TreeViewProps extends TreeOptions, AccessibilityProps {
 
 const LOCAL_KEYS = [
   'items', 'expandedKeys', 'defaultExpandedKeys', 'selectionMode', 'selectedKeys', 'defaultSelectedKeys', 'disabledKeys', 'disabled',
-  'disallowEmptySelection', 'loadChildren', 'loadingContent', 'loadedContent', 'errorContent', 'emptyContent',
+  'disallowEmptySelection', 'loadChildren', 'loadingContent', 'loadedContent', 'errorContent', 'emptyContent', 'i18n',
   'onExpandedChange', 'onSelectionChange', 'onAction',
   'label', 'aria-label', 'aria-labelledby', 'aria-describedby', 'renderItem', 'class', 'ref',
 ] as const
 
 export function TreeView(props: TreeViewProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(props, ...LOCAL_KEYS)
   const readOptions = (): TreeOptions => ({
     items: props.items,
@@ -38,6 +41,7 @@ export function TreeView(props: TreeViewProps) {
     loadedContent: props.loadedContent,
     errorContent: props.errorContent,
     emptyContent: props.emptyContent,
+    i18n: i18n(),
     onExpandedChange: keys => props.onExpandedChange?.(keys),
     onSelectionChange: keys => props.onSelectionChange?.(keys),
     onAction: key => props.onAction?.(key),

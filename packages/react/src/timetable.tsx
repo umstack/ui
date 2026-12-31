@@ -26,7 +26,7 @@ export function Timetable(props: TimetableProps) {
   const {
     days, periods, entries, room, defaultRoom, onRoomChange, hideRoomFilter,
     week, defaultWeek, onWeekChange, hideWeekFilter, layout, today, headingLevel,
-    label, readOnly, onSelectEntry, onEntryMove, labels,
+    label, readOnly, onSelectEntry, onEntryMove, labels, i18n,
     className, 'aria-label': ariaLabel, ref, ...rest
   } = props
   const view = useView(props, ref, TimetableController)

@@ -3,6 +3,7 @@
   import '@umstack/core/css/progress-circle'
   import type { SemanticColor, Size } from '@umstack/core/types'
   import type { Snippet } from 'svelte'
+  import { useI18n } from './i18n.svelte.js'
 
   const RADIUS = 16
   const CIRCUMFERENCE = 2 * Math.PI * RADIUS
@@ -33,6 +34,7 @@
     children,
   }: Props = $props()
 
+  const i18n = useI18n()
   let pct = $derived(progressPercent(value, minValue, maxValue))
   let offset = $derived(indeterminate ? 0 : CIRCUMFERENCE - (pct / 100) * CIRCUMFERENCE)
 </script>
@@ -45,7 +47,7 @@
   data-disable-animation={disableAnimation || undefined}
 >
   <progress class="progress-native" max={100} value={indeterminate ? undefined : pct}
-    aria-label={label ?? 'Progress'} aria-valuetext={indeterminate ? undefined : `${pct}%`}></progress>
+    aria-label={label ?? i18n.t('progressCircle.label', 'Progress')} aria-valuetext={indeterminate ? undefined : `${pct}%`}></progress>
   <svg aria-hidden="true" class="progress-circle-track" viewBox="0 0 36 36" fill="none">
     <circle
       class="progress-circle-bg"

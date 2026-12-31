@@ -5,6 +5,7 @@ import {
   type GuideDocument,
   type GuideSearchEntry,
 } from './guide-search'
+import { getLocale, type Locale } from './i18n'
 
 // The build decides which guides are public and what visitors read of them: see `playground/public-docs.ts`.
 const documents: GuideDocument[] = []
@@ -20,7 +21,7 @@ documents.sort((a, b) => {
 
 const documentsById = new Map<string, GuideDocument>(documents.map(doc => [doc.id, doc]))
 const knownGuideIds = new Set<string>(documents.map(doc => doc.id))
-let searchIndex: GuideSearchEntry[] | undefined
+let searchIndex: { locale: Locale; entries: GuideSearchEntry[] } | undefined
 
 export function getAllGuides(): readonly GuideDocument[] {
   return documents
@@ -35,5 +36,7 @@ export function getKnownGuideIds(): ReadonlySet<string> {
 }
 
 export function getGuideSearchIndex(): readonly GuideSearchEntry[] {
-  return searchIndex ??= buildGuideSearchIndex(documents)
+  const locale = getLocale()
+  if (searchIndex?.locale !== locale) searchIndex = { locale, entries: buildGuideSearchIndex(documents) }
+  return searchIndex.entries
 }

@@ -13,6 +13,7 @@ import {
 } from '@angular/core'
 import { BreadcrumbsCollapseController } from '@umstack/core'
 import type { BreadcrumbsCollapseOptions, BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 @Component({
   selector: 'um-breadcrumbs',
@@ -22,7 +23,7 @@ import type { BreadcrumbsCollapseOptions, BreadcrumbUnderline, SemanticColor, Si
     style: 'display: contents',
   },
   template: `
-    <nav aria-label="Breadcrumb">
+    <nav [attr.aria-label]="i18n().t('breadcrumbs.label', 'Breadcrumb')">
       <ol
         #listEl
         class="breadcrumbs"
@@ -38,6 +39,7 @@ import type { BreadcrumbsCollapseOptions, BreadcrumbUnderline, SemanticColor, Si
   `,
 })
 export class UmBreadcrumbs {
+  protected readonly i18n = injectI18n()
   readonly size = input<Size | undefined>(undefined)
   readonly radius = input<Radius | undefined>(undefined)
   readonly color = input<SemanticColor | 'foreground' | undefined>(undefined)

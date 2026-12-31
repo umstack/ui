@@ -14,6 +14,7 @@ import {
   viewChild,
 } from '@angular/core'
 import { cls, connectNaturalDateInput, NaturalDateInputState, syncNaturalDateInput, xIcon } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 import type {
   InputVariant,
   NaturalDateInputLabels,
@@ -158,16 +159,19 @@ export class UmNaturalDateInput {
   protected readonly cls = cls
   protected readonly xIcon = xIcon
   protected readonly id = `um-natural-date-input-${++nextNaturalDateInputId}`
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
   private state: NaturalDateInputState | undefined
 
   protected readonly view = computed(() => {
     this.version()
+    const i18n = this.i18n()
     const options: NaturalDateInputOptions = {
       value: this.value(),
       defaultValue: this.defaultValue(),
-      locale: this.locale(),
+      locale: this.locale() ?? i18n.locale,
+      i18n,
       referenceDate: this.referenceDate(),
       preferFuture: this.preferFuture(),
       min: this.min(),

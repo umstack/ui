@@ -13,7 +13,7 @@ export interface CommentThreadProps extends CommentThreadOptions, Omit<HTMLAttri
 export function CommentThread(props: CommentThreadProps) {
   const {
     comments, label, resolved, defaultResolved, allowCommentResolve, allowNewComment, allowDelete,
-    collapseWhenResolved, readOnly, disabled, labels, onReply, onResolveChange, onDelete,
+    collapseWhenResolved, readOnly, disabled, labels, i18n, onReply, onResolveChange, onDelete,
     className, ref, ...rest
   } = props
   const view = useView(props, ref, CommentThreadController)

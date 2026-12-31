@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
 import { AudioPlayerController, audioPlayerView, cls } from '@umstack/core'
 import type { AudioPlayerOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/audio-player'
 
@@ -11,18 +12,20 @@ export interface AudioPlayerProps extends AudioPlayerOptions, Omit<HTMLAttribute
 }
 
 export function AudioPlayer(props: AudioPlayerProps) {
+  const contextI18n = useI18n()
+  const options = { ...props, i18n: props.i18n ?? contextI18n }
   const {
     src, title, subtitle, label, duration, playbackRate, defaultPlaybackRate, playbackRates, markers, currentTime,
     preload, loop, muted, defaultMuted, skipSeconds, onPlayChange, onTimeChange, onPlaybackRateChange, onMutedChange,
-    onMarkerSelect, onError, labels, className, ref, ...rest
+    onMarkerSelect, onError, labels, i18n, className, ref, ...rest
   } = props
   const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
+  const latest = useRef(options)
   const controller = useRef<AudioPlayerController>(undefined)
   const mergedRef = useMergedRef(root, ref)
 
   useLayoutEffect(() => {
-    latest.current = props
+    latest.current = options
     controller.current?.sync()
   })
   useLayoutEffect(() => {
@@ -31,7 +34,7 @@ export function AudioPlayer(props: AudioPlayerProps) {
     return () => current.disconnect()
   }, [])
 
-  const view = audioPlayerView(props)
+  const view = audioPlayerView(options)
   // The first render only, also on the server. After that the controller owns everything inside the root.
   const [content] = useState(() => (
     <>

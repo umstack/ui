@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectDurationField, DurationFieldState, syncDurationField } from '@umstack/core'
 import type { DurationFieldProps } from './date-fields-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/number-input'
 import '@umstack/core/css/duration-field'
 
@@ -23,11 +24,12 @@ const emit = defineEmits<{
 const id = `${useId()}-duration-field`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new DurationFieldState(id, { ...props })
+const contextI18n = useI18n()
+const state = new DurationFieldState(id, { ...props, i18n: props.i18n ?? contextI18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? contextI18n.value })
   return state.view
 })
 

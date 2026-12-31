@@ -4,6 +4,7 @@
   import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core/types'
   import { onMount, untrack, type Snippet } from 'svelte'
   import type { HTMLInputAttributes } from 'svelte/elements'
+  import { useI18n } from './i18n.svelte.js'
 
   const fieldId = $props.id()
 
@@ -72,6 +73,7 @@
   }: Props = $props()
 
   const initial = untrack(() => value)
+  const i18n = useI18n()
   let inputRef: HTMLInputElement | undefined = $state(undefined)
   let isInside = $derived(labelPlacement === 'inside')
   let isInvalid = $derived(!!errorMessage)
@@ -148,7 +150,7 @@
         <button
           type="button"
           class="input-clear-btn"
-          aria-label="Clear input"
+          aria-label={i18n.t('input.clear', 'Clear input')}
           onclick={clear}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={xIcon} /></svg>

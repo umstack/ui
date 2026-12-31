@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, connectRepeatRule, RepeatRuleState, syncRepeatRule } from '@umstack/core'
 import type { DayOfWeek, RepeatRuleLabels, RepeatRuleOptions, SemanticColor, ValidationBehavior } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { RepeatRuleLabels }
 
@@ -213,6 +214,7 @@ export class UmRepeatRule {
 
   protected readonly cls = cls
   protected readonly id = `um-repeat-rule-${++nextRepeatRuleId}`
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
   private state: RepeatRuleState | undefined
@@ -241,6 +243,7 @@ export class UmRepeatRule {
       errorMessage: this.errorMessage(),
       validationBehavior: this.validationBehavior(),
       labels: this.labels(),
+      i18n: this.i18n(),
       formatSentence: this.formatSentence(),
     }
     this.state ??= new RepeatRuleState(this.id, options)

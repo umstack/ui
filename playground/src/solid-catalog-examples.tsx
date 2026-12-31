@@ -11,6 +11,7 @@ import { Alert } from '@umstack/solid/alert'
 import { Badge } from '@umstack/solid/badge'
 import { Slider } from '@umstack/solid/slider'
 import { Progress } from '@umstack/solid/progress'
+import { PlaygroundSolidI18n } from './solid-i18n'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/solid/layout'
 import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
 import { UmIcon } from '@umstack/icons/solid'
@@ -2615,5 +2616,5 @@ function RepeatRuleDemo() {
 }
 
 export function mount(container: HTMLElement, kind: CatalogKind) {
-  return render(() => <Example kind={kind} />, container)
+  return render(() => <PlaygroundSolidI18n><Example kind={kind} /></PlaygroundSolidI18n>, container)
 }

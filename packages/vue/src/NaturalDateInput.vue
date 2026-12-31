@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectNaturalDateInput, NaturalDateInputState, syncNaturalDateInput, xIcon } from '@umstack/core'
 import type { NaturalDateInputProps } from './natural-date-input-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/natural-date-input'
 
 const props = withDefaults(defineProps<NaturalDateInputProps>(), {
@@ -16,13 +17,18 @@ const emit = defineEmits<{
 }>()
 
 const id = `${useId()}-natural-date-input`
+const contextI18n = useI18n()
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new NaturalDateInputState(id, { ...props })
+const resolveOptions = () => {
+  const resolvedI18n = props.i18n ?? contextI18n.value
+  return { ...props, locale: props.locale ?? resolvedI18n.locale, i18n: resolvedI18n }
+}
+const state = new NaturalDateInputState(id, resolveOptions())
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync(resolveOptions())
   return state.view
 })
 

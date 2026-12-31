@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type Ref } from 'react'
 import { cls, ColorPickerState, connectColorPicker, syncColorPicker } from '@umstack/core'
 import type { AccessibilityProps, ColorPickerOptions, InputVariant, Radius, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/color-picker'
 
@@ -38,8 +39,9 @@ export function ColorPicker({
   ...field
 }: ColorPickerProps) {
   'use no memo'
+  const contextI18n = useI18n()
   const id = `um-cp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: ColorPickerOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const options: ColorPickerOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new ColorPickerState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

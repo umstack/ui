@@ -9,6 +9,7 @@ import type {
   FileViewerTool,
 } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { FileViewerError, FileViewerFile, FileViewerLabels, FileViewerRenderer, FileViewerSource } from '@umstack/core'
 
@@ -49,6 +50,7 @@ export class UmFileViewer extends HTMLElement {
   ]
   private _controller: FileViewerController | undefined
   private _disconnect: (() => void) | undefined
+  private _stopI18n: (() => void) | undefined
   private _fileList: readonly FileViewerSource[] | undefined
   private _labelOverrides: Partial<FileViewerLabels> | undefined
   private _rendererList: readonly FileViewerRenderer[] | undefined
@@ -72,6 +74,8 @@ export class UmFileViewer extends HTMLElement {
     }
     this._disconnect?.()
     this._disconnect = undefined
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
     this._render()
     this._disconnect = this._controller.connect(this._root, {
       onIndexChange: index => this._emit('um-index-change', { index }),
@@ -81,6 +85,8 @@ export class UmFileViewer extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -150,6 +156,7 @@ export class UmFileViewer extends HTMLElement {
       files: this.files,
       label: this.getAttribute('label') ?? undefined,
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       hideDownload: this.hasAttribute('hide-download'),
       maxTextSize: this._number('max-text-size'),
       renderers: this._rendererList,

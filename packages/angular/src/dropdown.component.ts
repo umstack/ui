@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core'
 import { bindOverlay } from './overlay.js'
+import { injectI18n } from './i18n.js'
 
 let dropdownCounter = 0
 
@@ -52,6 +53,7 @@ function focusItem(menuEl: HTMLElement | null, index: number): void {
       #menuEl
       [id]="menuId"
       class="dropdown"
+      [attr.dir]="i18n().hasProvider ? i18n().direction : null"
       [attr.popover]="overlay.controlled() ? 'manual' : 'auto'"
       role="menu"
       [attr.aria-labelledby]="overlay.hasTrigger() ? (overlay.triggerId() ?? null) : null"
@@ -79,6 +81,7 @@ export class UmDropdown {
 
   readonly menuId: string
   readonly triggerId: string
+  protected readonly i18n = injectI18n()
   protected readonly overlay
 
   constructor() {

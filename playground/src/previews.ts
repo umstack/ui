@@ -163,6 +163,7 @@ const loadOverlays = memoizeModule(() => import('./overlays-previews'))
 const loadWizardAndEditors = memoizeModule(() => import('./wizard-and-editors-previews'))
 const loadQuality = memoizeModule(() => import('./quality-previews'))
 const loadPickers = memoizeModule(() => import('./pickers-previews'))
+const loadLocalePreview = memoizeModule(() => import('./locale-preview'))
 const loadReadyScreens = memoizeModule(() => import('./ready-screens-previews'))
 const loadInteractionHooks = memoizeModule(() => import('./interaction-hooks-previews'))
 
@@ -446,6 +447,7 @@ const previewLoaders: Record<string, PreviewLoader> = {
   'time-zone-picker': lazyCatalog(loadPickers, (m) => m.timeZonePickerPreview, 'time-zone-picker'),
   'currency-picker': lazyCatalog(loadPickers, (m) => m.currencyPickerPreview, 'currency-picker'),
   'emoji-picker': lazyCatalog(loadPickers, (m) => m.emojiPickerPreview, 'emoji-picker'),
+  locale: () => loadLocalePreview().then((m) => m.localePreview),
   ...Object.fromEntries(SCREEN_NAMES.map((name): [string, PreviewLoader] => [
     `screen-${name}`,
     () => loadReadyScreens().then((m) => m.readyScreenPreviews[`screen-${name}`]!),

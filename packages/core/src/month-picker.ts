@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { CalendarDate, DateFormatter } from '@internationalized/date'
 import { mergeAriaIds } from './a11y.js'
 import { addYearMonths, calendarDate, compareYearMonth, currentDate, dateLocale, formatYearMonth, parseYearMonth } from './date.js'
@@ -49,6 +51,8 @@ export interface MonthPickerOptions {
   errorMessage?: string
   validationBehavior?: ValidationBehavior
   labels?: Partial<MonthPickerLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
 export interface MonthPickerCell {
@@ -92,20 +96,20 @@ export interface MonthPickerBinding {
   render(): void
 }
 
-const defaultLabels: MonthPickerLabels = {
-  field: 'Month and year',
-  previousYear: 'Previous year',
-  nextYear: 'Next year',
-  year: 'Year',
-  clear: 'Clear month',
-  required: 'Please select a month.',
-  invalid: 'Enter a valid month.',
-  min: 'Month must be on or after {min}.',
-  max: 'Month must be on or before {max}.',
-  unavailable: 'This month is unavailable. Choose another month.',
-  selected: 'Selected {month}',
-  cleared: 'Selection cleared',
-}
+const monthPickerLabels = /* @__PURE__ */ labelTable<MonthPickerLabels>(({ t }) => ({
+  field: t('monthPicker.field', 'Month and year'),
+  previousYear: t('monthPicker.previousYear', 'Previous year'),
+  nextYear: t('monthPicker.nextYear', 'Next year'),
+  year: t('monthPicker.year', 'Year'),
+  clear: t('monthPicker.clear', 'Clear month'),
+  required: t('monthPicker.required', 'Please select a month.'),
+  invalid: t('monthPicker.invalid', 'Enter a valid month.'),
+  min: t('monthPicker.min', 'Month must be on or after {min}.'),
+  max: t('monthPicker.max', 'Month must be on or before {max}.'),
+  unavailable: t('monthPicker.unavailable', 'This month is unavailable. Choose another month.'),
+  selected: t('monthPicker.selected', 'Selected {month}'),
+  cleared: t('monthPicker.cleared', 'Selection cleared'),
+}))
 
 function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (token, name: string) => values[name] ?? token)
@@ -138,7 +142,7 @@ export class MonthPickerState {
     this.options = options
     this.internalValue = this.normalize(options.defaultValue)
     this.lastValue = this.rawValue
-    const today = calendarDate(options.today, 'en-US', 'gregory') ?? currentDate(options.locale, 'gregory')
+    const today = calendarDate(options.today, 'en-US', 'gregory') ?? currentDate(options.locale ?? options.i18n?.locale, 'gregory')
     const todayYm = formatYearMonth(today.year, today.month)
     const initialFocus = this.normalize(options.focusedValue ?? options.defaultFocusedValue ?? this.rawValue) || todayYm
     this.focused = this.clamp(initialFocus)
@@ -148,8 +152,8 @@ export class MonthPickerState {
 
   private get rawValue() { return this.options.value !== undefined ? this.normalize(this.options.value) : this.internalValue }
   private get locked() { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): MonthPickerLabels { return { ...defaultLabels, ...this.options.labels } }
-  get locale() { return dateLocale(this.options.locale) }
+  private get labels(): MonthPickerLabels { return monthPickerLabels(this.options.labels, this.options.i18n) }
+  get locale() { return dateLocale(this.options.locale ?? this.options.i18n?.locale) }
   get value() { return this.rawValue }
   get focusedValue() { return this.focused }
   get year() { return this.viewYear }

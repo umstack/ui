@@ -2,6 +2,7 @@ import '@umstack/core/css/week-picker'
 import { accessibilityAttributes, connectWeekPicker, syncWeekPicker, WeekPickerState } from '@umstack/core'
 import type { DayOfWeek, ValidationBehavior, WeekPickerLabels, WeekPickerOptions } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { WeekPickerLabels }
 
@@ -40,6 +41,7 @@ export class UmWeekPicker extends HTMLElement {
   private _initialValue = ''
   private _disconnect: (() => void) | undefined
   private _labelOverrides: Partial<WeekPickerLabels> | undefined
+  private _stopI18n: (() => void) | undefined
   private _predicate: WeekPickerOptions['isWeekUnavailable']
 
   private readonly _root = el('div', 'week-picker')
@@ -76,9 +78,13 @@ export class UmWeekPicker extends HTMLElement {
       onFocusChange: value => this._emit('um-focus-change', { value }),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -142,6 +148,7 @@ export class UmWeekPicker extends HTMLElement {
       errorMessage: attr('error-message'),
       validationBehavior: attr('validation-behavior') as ValidationBehavior | undefined,
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
     }
   }
 

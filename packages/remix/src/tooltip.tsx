@@ -2,6 +2,7 @@ import { on, ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
 import { cls, describeTooltipTrigger, tooltipPlacementSide } from '@umstack/core'
 import type { TooltipPlacement, TooltipColor, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/tooltip'
 
 export interface TooltipSetup {
@@ -16,6 +17,7 @@ export interface TooltipSetup {
 
 export interface TooltipProps {
   content: RemixNode
+  dir?: 'ltr' | 'rtl' | 'auto'
   isDisabled?: boolean
   class?: string
   children?: RemixNode
@@ -38,6 +40,7 @@ export function Tooltip(handle: Handle<TooltipProps & { setup?: TooltipSetup }>)
   let offset = showArrow ? 7 : 3
 
   const id = `tooltip-${handle.id}`
+  const i18n = useI18n(handle)
   const anchorName = `--tooltip-anchor-${handle.id}`
   let triggerEl: HTMLElement | undefined
   let tooltipEl: HTMLElement | undefined
@@ -137,8 +140,10 @@ export function Tooltip(handle: Handle<TooltipProps & { setup?: TooltipSetup }>)
   }
 
   return () => {
+    const ctx = i18n()
     const {
     content,
+    dir,
     isDisabled = false,
     class: className,
     children,
@@ -194,6 +199,7 @@ export function Tooltip(handle: Handle<TooltipProps & { setup?: TooltipSetup }>)
         </span>
         <div
           id={id}
+          dir={dir ?? (ctx.hasProvider ? ctx.direction : undefined)}
           class={cls('tooltip', className)}
           popover="manual"
           data-color={color}

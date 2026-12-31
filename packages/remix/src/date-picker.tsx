@@ -5,10 +5,12 @@ import type { DayOfWeek } from '@umstack/core'
 import { DateInput } from './date-input.js'
 import type { DateInputSetup, DateInputProps } from './date-input.js'
 import { Calendar } from './calendar.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/date-picker'
 
 export interface DatePickerSetup extends DateInputSetup {}
 export interface DatePickerProps extends DateInputProps {
+  dir?: 'ltr' | 'rtl' | 'auto'
   firstDayOfWeek?: DayOfWeek
   visibleMonths?: number
   fixedWeeks?: boolean
@@ -17,6 +19,7 @@ export interface DatePickerProps extends DateInputProps {
 
 export function DatePicker(handle: Handle<DatePickerProps & { setup?: DatePickerSetup }>) {
   const setup = handle.props.setup ?? {}
+  const contextI18n = useI18n(handle)
 
   let props: DatePickerProps = {}
   let value = ''
@@ -75,6 +78,8 @@ export function DatePicker(handle: Handle<DatePickerProps & { setup?: DatePicker
 
   return () => {
     const next = handle.props
+    const resolvedI18n = next.i18n ?? contextI18n()
+    const resolvedLocale = next.locale ?? resolvedI18n.locale
 
     props = next
     if (!initialized) { value = props.defaultValue ?? ''; initialized = true }
@@ -89,34 +94,35 @@ export function DatePicker(handle: Handle<DatePickerProps & { setup?: DatePicker
           if (open && root && !root.contains(document.activeElement)) close(false)
         })
       })]}>
-        <DateInput setup={setup} {...props} value={resolvedValue()} onValueChange={change}
+        <DateInput setup={setup} {...props} locale={resolvedLocale} i18n={resolvedI18n} value={resolvedValue()} onValueChange={change}
           mix={[fieldRef, ...(Array.isArray(props.mix) ? props.mix : props.mix ? [props.mix] : [])]}
-          endContent={<>{props.endContent}<button type="button" class="date-picker-selector-button" aria-label="Open calendar"
+          endContent={<>{props.endContent}<button type="button" class="date-picker-selector-button" aria-label={resolvedI18n.t('date.openCalendar', 'Open calendar')}
             aria-haspopup="dialog" aria-controls={`${id}-popover`} aria-expanded={open} disabled={props.disabled || props.readOnly}
             mix={[triggerRef, on('click', () => open ? close(true) : show())]}>
             <svg class="date-picker-selector-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M8 2v5m8-5v5M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
             </svg>
           </button></>} />
-        <div id={`${id}-popover`} class="date-picker-popover" popover="auto" role="dialog" aria-label={props.label ? `${props.label} calendar` : 'Choose date'}
+        <div id={`${id}-popover`} dir={props.dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)} class="date-picker-popover" popover="auto" role="dialog"
+          aria-label={props.label ? resolvedI18n.t('date.calendarWithLabel', '{label} calendar', { label: props.label }) : resolvedI18n.t('date.chooseDate', 'Choose date')}
           style={{ 'position-anchor': `--${id}-anchor` }} mix={[popoverRef, on('toggle', event => {
             const nextOpen = (event as ToggleEvent).newState === 'open'
             if (open !== nextOpen) { open = nextOpen; void handle.update() }
           }), on('keydown', event => {
             if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true) }
           })]}>
-          <Calendar value={selected} focusedValue={calendarFocus || undefined} locale={props.locale} calendar={props.calendar}
+          <Calendar value={selected} focusedValue={calendarFocus || undefined} locale={resolvedLocale} i18n={resolvedI18n} calendar={props.calendar}
             min={props.min} max={props.max} disabled={props.disabled} readOnly={props.readOnly} color={setup.color}
             unavailableDates={props.unavailableDates} isDateUnavailable={props.isDateUnavailable}
             firstDayOfWeek={props.firstDayOfWeek} visibleMonths={props.visibleMonths} fixedWeeks={props.fixedWeeks}
             showMonthAndYearPickers={props.showMonthAndYearPickers}
             onFocusChange={next => { calendarFocus = next; void handle.update() }}
             onValueChange={next => {
-              const state = new DateFieldState({ ...props, value: resolvedValue() })
+              const state = new DateFieldState({ ...props, locale: resolvedLocale, i18n: resolvedI18n, value: resolvedValue() })
               const selectedValue = state.setDate(next)
               if (selectedValue !== undefined) { change(selectedValue); close(true) }
             }} />
-          <button type="button" class="date-picker-close-calendar" mix={[on('click', () => close(true))]}>Close calendar</button>
+          <button type="button" class="date-picker-close-calendar" mix={[on('click', () => close(true))]}>{resolvedI18n.t('date.closeCalendar', 'Close calendar')}</button>
         </div>
       </div>
     )

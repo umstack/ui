@@ -1,5 +1,6 @@
 import { ComparisonTableController } from '@umstack/core'
 import type { ComparisonColumn, ComparisonRow, ComparisonTableLabels, ComparisonTableOptions } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/comparison-table'
 
 export type { ComparisonCellObject, ComparisonCellStatus, ComparisonCellValue, ComparisonColumn, ComparisonRow, ComparisonTableLabels, ComparisonTableOptions } from '@umstack/core'
@@ -20,6 +21,7 @@ export class UmComparisonTable extends HTMLElement {
   private _rows: readonly ComparisonRow[] = []
   private _differencesOnly: boolean | undefined
   private _labels: Partial<ComparisonTableLabels> | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLElement | undefined
   private controller: ComparisonTableController | undefined
 
@@ -47,9 +49,15 @@ export class UmComparisonTable extends HTMLElement {
     }
     this.patch()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (old === value) return
@@ -71,6 +79,7 @@ export class UmComparisonTable extends HTMLElement {
       hideToolbar: this.hasAttribute('hide-toolbar'),
       collapsibleGroups: this.hasAttribute('collapsible-groups'),
       labels: this._labels,
+      i18n: getElementI18n(this),
       onDifferencesOnlyChange: differencesOnly => this.emit('um-differences-only-change', { differencesOnly }),
       onColumnAction: (columnKey, column) => this.emit('um-column-action', { columnKey, column }),
     }

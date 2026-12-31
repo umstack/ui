@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Wraps a native <audio preload="metadata"> element with play/pause, skip back/forward, seek slider, playback speed selector, mute/volume controls, keyboard shortcuts, and clickable chapter time marks. Markers are sorted chronologically and the current section carries aria-current="true". Players on one page are independent; to stop the others, pause them in onPlayChange. A browser may refuse to start playback: the player then says so and calls onError. When currentTime is controlled, give back the value of onTimeChange unchanged. Translate every string through labels.
+Wraps a native <audio preload="metadata"> element with play/pause, skip back/forward, seek slider, playback speed selector, mute/volume controls, keyboard shortcuts, and clickable chapter time marks. Markers are sorted chronologically and the current section carries aria-current="true". Players on one page are independent; to stop the others, pause them in onPlayChange. A browser may refuse to start playback: the player then says so and calls onError. When currentTime is controlled, give back the value of onTimeChange unchanged. Built-in texts follow the localization provider; labels replace single texts.
 
 ## Web Components
 

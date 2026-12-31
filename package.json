@@ -45,7 +45,8 @@
     "html-parity:update": "node scripts/html-parity.mjs --update",
     "size:css": "node scripts/bench/bundle-size.mjs --css",
     "test:mutate": "node scripts/mutate-core.mjs",
-    "test:react-compiler": "pnpm --filter @umstack/react test:compiler"
+    "test:react-compiler": "pnpm --filter @umstack/react test:compiler",
+    "check:localization": "node scripts/check-localization.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.6",

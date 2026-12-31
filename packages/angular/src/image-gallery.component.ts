@@ -14,6 +14,7 @@ import {
 } from '@angular/core'
 import { cls, ImageGalleryController, imageGalleryStyle, imageGalleryView } from '@umstack/core'
 import type { ImageGalleryItem, ImageGalleryLabels, ImageGalleryOptions } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { ImageGalleryItem, ImageGalleryLabels }
 
@@ -69,6 +70,7 @@ export class UmImageGallery {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<ImageGalleryOptions>(() => ({
     items: this.items(),
     label: this.label(),
@@ -80,6 +82,7 @@ export class UmImageGallery {
     loop: this.loop(),
     zoomable: this.zoomable(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onIndexChange: index => this.indexChange.emit(index),
     onOpenChange: open => this.openChange.emit(open),
   }))

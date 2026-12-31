@@ -452,6 +452,18 @@ export type { BarcodeScannerProps, BarcodeDetectorFn, BarcodeFormat, BarcodeScan
 export { ImageAnnotator } from './image-annotator.js'
 export type { ImageAnnotatorProps, AnnotationColorSwatch, AnnotationTool, ImageAnnotationDocument, ImageAnnotationItem, ImageAnnotatorLabels, ImageAnnotatorVariant } from './image-annotator.js'
 export * from './state-hooks.js'
+export {
+  I18nProvider,
+  useI18n,
+  useLocale,
+  useDateFormatter,
+  useNumberFormatter,
+  useListFormatter,
+  useRelativeTimeFormatter,
+  useCollator,
+  useFilter,
+} from './i18n.js'
+export type { I18nProviderProps, I18nConfig, I18nContextValue, LocaleInfo, LocaleFilter, TextDirection } from './i18n.js'
 export { NaturalDateInput } from './natural-date-input.js'
 export type { NaturalDateInputProps, NaturalDateInputLabels } from './natural-date-input.js'
 export { AppFrame } from './app-frame.js'

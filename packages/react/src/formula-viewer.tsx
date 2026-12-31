@@ -12,7 +12,7 @@ export interface FormulaViewerProps extends FormulaViewerOptions, Omit<HTMLAttri
 
 export function FormulaViewer(props: FormulaViewerProps) {
   const {
-    formula, display, label: _label, showCopyButton, showSourceToggle, maxLength, onCopy, labels,
+    formula, display, label: _label, showCopyButton, showSourceToggle, maxLength, onCopy, labels, i18n,
     className, ref, ...rest
   } = props
   const view = useView(props, ref, FormulaViewerController)

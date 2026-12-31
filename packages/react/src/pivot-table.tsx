@@ -14,7 +14,7 @@ export function PivotTable(props: PivotTableProps) {
   const {
     data, rows, columns, valueField, aggregator, defaultAggregator, customAggregator,
     sort, defaultSort, expandedKeys, defaultExpandedKeys, showRowTotals, showColumnTotals,
-    showAggregatorControl, virtualized, rowHeight, maxHeight, formatValue, locale, selectableCells, label, labels,
+    showAggregatorControl, virtualized, rowHeight, maxHeight, formatValue, locale, selectableCells, label, labels, i18n,
     onAggregatorChange, onSortChange, onExpandedChange, onCellSelect,
     className, ref, ...rest
   } = props

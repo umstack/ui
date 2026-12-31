@@ -3,6 +3,7 @@
   import { cls, connectDurationField, DurationFieldState, syncDurationField } from '@umstack/core'
   import type { DurationFieldOptions } from '@umstack/core'
   import type { DurationFieldProps } from './duration-field.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/number-input'
   import '@umstack/core/css/duration-field'
 
@@ -24,6 +25,7 @@
     errorMessage,
     validationBehavior,
     labels,
+    i18n,
     variant = 'flat',
     color = 'default',
     size = 'md',
@@ -44,10 +46,11 @@
 
   const componentId = $props.id()
   const id = `${componentId}-duration-field`
+  const contextI18n = useI18n(() => root)
   function fieldOptions(): DurationFieldOptions {
     return {
       value, defaultValue, minutes, defaultMinutes, min, max, step, allowZero, clearable,
-      required, disabled, readOnly, label, description, errorMessage, validationBehavior, labels,
+      required, disabled, readOnly, label, description, errorMessage, validationBehavior, labels, i18n: i18n ?? contextI18n.current,
       ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined, ariaDescribedby: ariaDescribedby ?? undefined,
     }
   }

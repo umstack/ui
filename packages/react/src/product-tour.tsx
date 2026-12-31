@@ -3,14 +3,17 @@ import '@umstack/core/css/product-tour'
 import { ProductTourController, ProductTourState, cls, featureHintTour, featureHintView, productTourView } from '@umstack/core'
 import type { FeatureHintOptions, ProductTourOptions, TourEndDetails, TourStep, TourTarget } from '@umstack/core'
 import { useId, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { useI18n } from './i18n.js'
 
 export type { TourEndDetails, TourStep, TourTarget }
 
 export interface ProductTourProps extends ProductTourOptions {
+  dir?: string
   className?: string
 }
 
 export interface FeatureHintProps extends FeatureHintOptions {
+  dir?: string
   className?: string
 }
 
@@ -36,12 +39,15 @@ function useTour(options: ProductTourOptions, passive: boolean) {
   return { state, ref }
 }
 
-export function ProductTour({ className, ...options }: ProductTourProps) {
+export function ProductTour({ dir, className, ...options }: ProductTourProps) {
   'use no memo'
-  const { state, ref } = useTour(options, false)
-  const view = productTourView(state, options)
+  const contextI18n = useI18n()
+  const resolvedI18n = options.i18n ?? contextI18n
+  const resolvedOptions: ProductTourOptions = { ...options, i18n: resolvedI18n }
+  const { state, ref } = useTour(resolvedOptions, false)
+  const view = productTourView(state, resolvedOptions)
   return (
-    <div ref={ref} className={cls('product-tour', className)} popover="manual" hidden={!view.open} data-disable-animation={options.disableAnimation ? '' : undefined}>
+    <div ref={ref} dir={dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)} className={cls('product-tour', className)} popover="manual" hidden={!view.open} data-disable-animation={options.disableAnimation ? '' : undefined}>
       <div className="product-tour-ring" aria-hidden="true" />
       <div className="product-tour-card" role="dialog" tabIndex={-1} aria-labelledby={view.labelledBy} aria-describedby={view.describedBy}>
         <div aria-live="polite" aria-atomic="true">
@@ -59,12 +65,15 @@ export function ProductTour({ className, ...options }: ProductTourProps) {
   )
 }
 
-export function FeatureHint({ className, ...options }: FeatureHintProps) {
+export function FeatureHint({ dir, className, ...options }: FeatureHintProps) {
   'use no memo'
-  const { state, ref } = useTour(featureHintTour(options), true)
-  const view = featureHintView(state, options)
+  const contextI18n = useI18n()
+  const resolvedI18n = options.i18n ?? contextI18n
+  const resolvedOptions: FeatureHintOptions = { ...options, i18n: resolvedI18n }
+  const { state, ref } = useTour(featureHintTour(resolvedOptions), true)
+  const view = featureHintView(state, resolvedOptions)
   return (
-    <div ref={ref} className={cls('product-tour', className)} popover="manual" hidden={!view.open} data-disable-animation={options.disableAnimation ? '' : undefined}>
+    <div ref={ref} dir={dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)} className={cls('product-tour', className)} popover="manual" hidden={!view.open} data-disable-animation={options.disableAnimation ? '' : undefined}>
       <div className="product-tour-card" role="group" aria-labelledby={view.labelledBy} aria-describedby={view.describedBy}>
         <div>
           <div id={view.titleId} className="product-tour-title" hidden={!view.title}>{view.title}</div>

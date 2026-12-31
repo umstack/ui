@@ -25,7 +25,7 @@ export function ResourcePlanner(props: ResourcePlannerProps) {
   const {
     resources, allocations, view, defaultView, onViewChange, date, defaultDate, onDateChange,
     group, defaultGroup, onGroupChange, today, locale, timeZone, firstDayOfWeek,
-    startHour, endHour, stepMinutes, label, readOnly, onSelectAllocation, onAllocationMove, labels,
+    startHour, endHour, stepMinutes, label, readOnly, onSelectAllocation, onAllocationMove, labels, i18n,
     className, 'aria-label': ariaLabel, ref, ...rest
   } = props
   const content = useView(props, ref, ResourcePlannerController)

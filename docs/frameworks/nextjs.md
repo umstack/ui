@@ -49,6 +49,7 @@ These components work directly in a Server Component. The browser downloads no c
 - A listed component needs `'use client'` too as soon as you pass it an event handler such as `onClose` or `onPress`. A Server Component cannot send a function to the browser.
 - `Breadcrumbs` needs `'use client'` when you set `maxItems`, because the menu for the hidden part of the path runs in the browser.
 - Import from the subpath, not from `@umstack/react`. The root file also loads the interactive components.
+- A Server Component cannot read `I18nProvider`, so the built-in text of these components is English there. Pass the name yourself, for example `aria-label` on `Breadcrumbs` or `label` on `Spinner` and `ProgressCircle`, or render the component from a `'use client'` file.
 
 [scripts/tests/server-components.test.mjs](../../scripts/tests/server-components.test.mjs) renders this table with the server build of React.
 

@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectWeekPicker, syncWeekPicker, WeekPickerState } from '@umstack/core'
 import type { WeekPickerProps } from './date-fields-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/week-picker'
 
 const props = withDefaults(defineProps<WeekPickerProps>(), { color: 'primary' })
@@ -14,11 +15,12 @@ const emit = defineEmits<{
 const id = `${useId()}-week-picker`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new WeekPickerState(id, { ...props })
+const contextI18n = useI18n()
+const state = new WeekPickerState(id, { ...props, i18n: props.i18n ?? contextI18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? contextI18n.value })
   return state.view
 })
 

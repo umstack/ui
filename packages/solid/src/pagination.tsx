@@ -3,6 +3,7 @@ import type { JSX } from '@solidjs/web'
 import { clampPage, cls, pageCount, paginationControls, paginationKeyTarget, paginationTarget, isRtl } from '@umstack/core'
 import type { PaginationControl, PaginationOptions } from '@umstack/core'
 import { callHandler } from './events.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/pagination'
 
 export interface PaginationProps extends PaginationOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'children' | 'color' | 'onChange' | 'onKeyDown'> {
@@ -14,11 +15,13 @@ export interface PaginationProps extends PaginationOptions, Omit<JSX.HTMLAttribu
 export type { PaginationControl, PaginationControlValue } from '@umstack/core'
 
 export function Pagination(props: PaginationProps) {
-  const rest = omit(props, 'total', 'page', 'defaultPage', 'siblings', 'boundaries', 'dotsJump', 'disabled', 'showControls', 'loop', 'compact', 'size', 'color', 'radius', 'label', 'getItemAriaLabel', 'classNames', 'class', 'ref', 'onPageChange', 'onKeyDown', 'renderItem', 'renderSummary', 'aria-label')
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
+  const rest = omit(props, 'total', 'page', 'defaultPage', 'siblings', 'boundaries', 'dotsJump', 'disabled', 'showControls', 'loop', 'compact', 'size', 'color', 'radius', 'label', 'getItemAriaLabel', 'i18n', 'classNames', 'class', 'ref', 'onPageChange', 'onKeyDown', 'renderItem', 'renderSummary', 'aria-label')
   const [value, setValue] = createSignal(untrack(() => props.defaultPage ?? 1))
   const total = createMemo(() => pageCount(props.total))
   const page = createMemo(() => clampPage(props.page ?? value(), total()))
-  const options = merge(props, { get page() { return page() } })
+  const options = merge(props, { get page() { return page() }, get i18n() { return i18n() } })
   const controls = createMemo(() => new Map(paginationControls(options).map(item => [item.value, item])))
   let nav: HTMLElement | undefined
   let disposed = false
@@ -58,7 +61,7 @@ export function Pagination(props: PaginationProps) {
   }
   return (
     <nav {...rest} ref={node => { nav = node; if (typeof props.ref === 'function') props.ref(node) }}
-      class={['pagination', props.classNames?.base, props.class]} aria-label={props['aria-label'] ?? props.label ?? 'Pagination'}
+      class={['pagination', props.classNames?.base, props.class]} aria-label={props['aria-label'] ?? props.label ?? i18n().t('pagination.label', 'Pagination')}
       data-size={props.size} data-color={props.color} data-radius={props.radius} onKeyDown={keydown}>
       <For each={[...controls().keys()]}>{key => {
         // Keep the last model while a disappearing keyed control is being disposed.

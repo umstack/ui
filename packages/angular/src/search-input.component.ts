@@ -1,6 +1,7 @@
 import {
   Component,
   ChangeDetectionStrategy,
+  computed,
   input,
   output,
   signal,
@@ -23,6 +24,7 @@ import type {
 } from '@umstack/core'
 import '@umstack/core/css/input'
 import '@umstack/core/css/search-input'
+import { injectI18n } from './i18n.js'
 
 let nextId = 0
 @Component({
@@ -74,11 +76,11 @@ let nextId = 0
             [id]="p.id ?? generatedId"
             [name]="p.name"
             [attr.form]="p.form"
-            [placeholder]="p.placeholder ?? 'Search…'"
+            [placeholder]="p.placeholder ?? i18n().t('searchInput.placeholder', 'Search…')"
             [attr.autocomplete]="p.autoComplete ?? 'off'"
             [attr.aria-label]="
               p.ariaLabel ??
-              (p.label || p.ariaLabelledby ? undefined : 'Search')
+              (p.label || p.ariaLabelledby ? undefined : i18n().t('searchInput.label', 'Search'))
             "
             [attr.aria-labelledby]="p.ariaLabelledby"
             [attr.aria-describedby]="
@@ -97,9 +99,7 @@ let nextId = 0
             <button
               type="button"
               class="search-input-clear"
-              [attr.aria-label]="
-                p.clearLabel ?? 'Clear ' + (p.label ?? p.ariaLabel ?? 'search')
-              "
+              [attr.aria-label]="resolvedClearLabel()"
               [disabled]="!displayValue()"
               [attr.tabindex]="displayValue() ? 0 : -1"
               (click)="controller?.clear()"
@@ -158,6 +158,16 @@ export class UmSearchInput {
   readonly class = input<string | undefined>(undefined)
   readonly generatedId = `um-search-input-${++nextId}`
   readonly cls = cls
+  protected readonly i18n = injectI18n()
+  protected readonly resolvedClearLabel = computed(() => {
+    const explicit = this.clearLabel()
+    if (explicit !== undefined) return explicit
+    const label = this.label() ?? this.ariaLabel()
+    const i18n = this.i18n()
+    return label
+      ? i18n.t('searchInput.clear', 'Clear {label}', { label })
+      : i18n.t('searchInput.clearDefault', 'Clear search')
+  })
   get p() {
     return {
       id: this.id(),

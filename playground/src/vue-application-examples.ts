@@ -1,13 +1,14 @@
-import { createApp, h, ref } from 'vue'
+import { h, ref } from 'vue'
 import { EmptyState } from '@umstack/vue/empty-state'
 import { Stat } from '@umstack/vue/stat'
 import { NavLink } from '@umstack/vue/nav-link'
 import { CopyButton } from '@umstack/vue/copy-button'
 import { SearchInput } from '@umstack/vue/search-input'
 import { Stepper, StepperItem } from '@umstack/vue/stepper'
+import { createDemoApp } from './vue-i18n'
 export function mount(container: HTMLElement, kind: string) {
   const result = ref('')
-  const app = createApp({
+  const app = createDemoApp({
     render: () =>
       h('div', [
         kind === 'empty-state'

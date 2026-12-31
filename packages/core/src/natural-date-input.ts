@@ -3,6 +3,7 @@ import { dateLocale, dateValidation, parseDateValue } from './date.js'
 import type { DateConstraints } from './date.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import { LiveStatus } from './live-status.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { formatNaturalDate, parseNaturalDate } from './natural-date.js'
 import type { NaturalDateMatch } from './natural-date.js'
 import type { ValidationBehavior } from './types.js'
@@ -42,6 +43,7 @@ export interface NaturalDateInputOptions extends DateConstraints {
   defaultValue?: string
   /** Locale for formatting previews and resolving ambiguous dates. */
   locale?: string
+  i18n?: I18nContextValue
   /** Reference "today" date (`YYYY-MM-DD`) for relative expressions like `"tomorrow"` or `"завтра"`. */
   referenceDate?: string
   /** When a year is omitted (e.g. `"15 січня"`), pick the next upcoming occurrence. */
@@ -139,9 +141,29 @@ export class NaturalDateInputState {
   }
 
   private get rawValue(): string { return this.options.value ?? this.internalValue }
-  private get locale(): string { return dateLocale(this.options.locale) }
+  private get locale(): string { return dateLocale(this.options.locale ?? this.options.i18n?.locale) }
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): NaturalDateInputLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): NaturalDateInputLabels {
+    const i18n = this.options.i18n
+    const base: NaturalDateInputLabels = i18n
+      ? {
+          field: i18n.t('naturalDate.field', defaultLabels.field),
+          accept: i18n.t('naturalDate.accept', defaultLabels.accept),
+          clear: i18n.t('naturalDate.clear', defaultLabels.clear),
+          interpreted: formatted => i18n.t('naturalDate.interpreted', 'Interpreted as {formatted}', { formatted }),
+          hint: i18n.t('naturalDate.hint', defaultLabels.hint),
+          accepted: formatted => i18n.t('naturalDate.accepted', 'Date set to {formatted}', { formatted }),
+          cleared: i18n.t('naturalDate.cleared', defaultLabels.cleared),
+          required: i18n.t('naturalDate.required', defaultLabels.required),
+          invalid: i18n.t('naturalDate.invalid', defaultLabels.invalid),
+          beforeMin: min => i18n.t('naturalDate.beforeMin', 'Date must be on or after {min}.', { min }),
+          afterMax: max => i18n.t('naturalDate.afterMax', 'Date must be on or before {max}.', { max }),
+          unavailable: i18n.t('naturalDate.unavailable', defaultLabels.unavailable),
+          unaccepted: i18n.t('naturalDate.unaccepted', defaultLabels.unaccepted),
+        }
+      : defaultLabels
+    return { ...base, ...this.options.labels }
+  }
 
   /** Committed canonical ISO value (`YYYY-MM-DD`) or empty string. */
   get value(): string { return normalizeIso(this.rawValue) }

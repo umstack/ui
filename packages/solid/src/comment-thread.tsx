@@ -13,7 +13,7 @@ export interface CommentThreadProps extends CommentThreadOptions, Omit<JSX.HTMLA
 
 export function CommentThread(props: CommentThreadProps) {
   const rest = omit(props, 'comments', 'label', 'resolved', 'defaultResolved', 'allowCommentResolve', 'allowNewComment', 'allowDelete',
-    'collapseWhenResolved', 'readOnly', 'disabled', 'labels', 'onReply', 'onResolveChange', 'onDelete', 'class', 'ref')
+    'collapseWhenResolved', 'readOnly', 'disabled', 'labels', 'onReply', 'onResolveChange', 'onDelete', 'i18n', 'class', 'ref')
   const view = useView(
     props,
     () => [props.comments, props.label, props.resolved, props.allowCommentResolve, props.allowNewComment, props.allowDelete, props.collapseWhenResolved, props.readOnly, props.disabled, props.labels],

@@ -3,24 +3,27 @@
   import { QrCodeController, qrCodeStyle, qrCodeView } from '@umstack/core'
   import type { QrCodeOptions } from '@umstack/core'
   import type { QrCodeProps } from './qr-code.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/qr-code'
 
   let {
-    value, level, size, quietZone, label, caption, showDownload, downloadName, onDownload, labels,
+    value, level, size, quietZone, label, caption, showDownload, downloadName, onDownload, labels, i18n,
     class: className, ...rest
   }: QrCodeProps = $props()
 
-  let root: HTMLElement
+  let root: HTMLElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
   let controller: QrCodeController | undefined
   const options: QrCodeOptions = $derived({
     value, level, size, quietZone, label, caption, showDownload, downloadName, onDownload, labels,
+    i18n: i18n ?? contextI18n.current,
   })
   const view = $derived(qrCodeView(options))
   // The first render only, also on the server. After that the controller owns everything inside the root.
   const initial = untrack(() => view)
 
   onMount(() => {
-    controller = new QrCodeController(root, () => options)
+    controller = new QrCodeController(root!, () => options)
     controller.connect()
     return () => controller?.disconnect()
   })

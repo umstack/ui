@@ -3,6 +3,7 @@
   import '@umstack/core/css/autocomplete'
   import { mergeAriaIds, xIcon } from '@umstack/core'
   import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement, AutocompleteItem } from '@umstack/core'
+  import { useI18n } from './i18n.svelte.js'
 
   const fieldId = $props.id()
 
@@ -53,12 +54,13 @@
     readOnly = false,
     required = false,
     clearable = false,
-    emptyContent = 'No results found',
+    emptyContent,
     onSelectionChange,
     onInputChange,
   }: Props = $props()
 
-  let wrapperRef: HTMLElement | undefined
+  let wrapperRef: HTMLElement | undefined = $state(undefined)
+  const i18n = useI18n(() => wrapperRef)
   let inputRef: HTMLInputElement | undefined
   let listboxRef: HTMLElement | undefined
   let itemsRef: HTMLElement | undefined = $state(undefined)
@@ -300,7 +302,7 @@
         </div>
         {#if clearable && !disabled && !readOnly}
           <span class="autocomplete-clear">
-            <button type="button" class="autocomplete-clear-btn" aria-label="Clear input"
+            <button type="button" class="autocomplete-clear-btn" aria-label={i18n.t('autocomplete.clearInput', 'Clear input')}
               onmousedown={(e) => { e.preventDefault(); e.stopPropagation() }}
               onclick={(e) => { e.stopPropagation(); clearInput() }}
             >
@@ -314,7 +316,7 @@
           <button
             type="button"
             class="autocomplete-icon"
-            aria-label="Toggle suggestions"
+            aria-label={i18n.t('autocomplete.toggleSuggestions', 'Toggle suggestions')}
             aria-haspopup="listbox"
             aria-expanded={isOpen}
             aria-controls={listboxId}
@@ -335,6 +337,7 @@
       class="autocomplete-listbox"
       popover="manual"
       role="listbox"
+      dir={i18n.hasProvider ? i18n.direction : undefined}
       tabindex={-1}
       style="position-anchor: {anchorName}"
       onmousedown={handleItemsMousedown}
@@ -365,7 +368,7 @@
           {/each}
         </div>
       {:else}
-        <div class="autocomplete-empty">{emptyContent}</div>
+        <div class="autocomplete-empty">{emptyContent ?? i18n.t('autocomplete.empty', 'No results found')}</div>
       {/if}
     </div>
     {#if errorMessage || description}

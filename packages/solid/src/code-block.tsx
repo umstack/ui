@@ -13,7 +13,7 @@ export interface CodeBlockProps extends CodeBlockOptions, Omit<JSX.HTMLAttribute
 
 export function CodeBlock(props: CodeBlockProps) {
   const rest = omit(props, 'code', 'language', 'title', 'label', 'showLineNumbers', 'startLine', 'markedLines',
-    'wrapLines', 'hideCopyButton', 'onCopy', 'labels', 'class', 'ref')
+    'wrapLines', 'hideCopyButton', 'onCopy', 'labels', 'i18n', 'class', 'ref')
   const view = useView(
     props,
     () => [props.code, props.language, props.title, props.label, props.showLineNumbers, props.startLine, props.markedLines, props.wrapLines, props.hideCopyButton, props.labels],

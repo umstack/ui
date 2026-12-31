@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectRepeatRule, RepeatRuleState, syncRepeatRule } from '@umstack/core'
-import type { RepeatRuleOptions, SemanticColor } from '@umstack/core'
+import type { I18nContextValue, RepeatRuleOptions, SemanticColor } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/repeat-rule'
 
 export type { RepeatRuleLabels } from '@umstack/core'
@@ -16,7 +17,7 @@ export interface RepeatRuleProps extends FieldOptions, Omit<JSX.HTMLAttributes<H
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: RepeatRuleProps): RepeatRuleOptions => ({
+const fieldOptions = (props: RepeatRuleProps, i18n: I18nContextValue): RepeatRuleOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   startDate: props.startDate,
@@ -35,6 +36,7 @@ const fieldOptions = (props: RepeatRuleProps): RepeatRuleOptions => ({
   errorMessage: props.errorMessage,
   validationBehavior: props.validationBehavior,
   labels: props.labels,
+  i18n: props.i18n ?? i18n,
   formatSentence: props.formatSentence,
   ariaLabel: text(props['aria-label']),
   ariaLabelledby: text(props['aria-labelledby']),
@@ -45,17 +47,18 @@ export function RepeatRule(props: RepeatRuleProps) {
   const rest = omit(
     props,
     'value', 'defaultValue', 'startDate', 'min', 'max', 'unavailableDates', 'isDateUnavailable', 'previewCount',
-    'locale', 'firstDayOfWeek', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels', 'formatSentence',
+    'locale', 'firstDayOfWeek', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels', 'i18n', 'formatSentence',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'color', 'name', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-repeat-rule`
-  const state = untrack(() => new RepeatRuleState(id, fieldOptions(props)))
+  const contextI18n = useI18n()
+  const state = untrack(() => new RepeatRuleState(id, fieldOptions(props, contextI18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     return state.view
   })
 

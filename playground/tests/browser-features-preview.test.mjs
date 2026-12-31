@@ -10,14 +10,15 @@ await import('@umstack/web')
 const { browserFeaturesPreview } = await import('../src/browser-features-previews.ts')
 const { runScopedRegistryTrial } = await import('../src/scoped-registry-trial.ts')
 const { setLocale } = await import('../src/i18n.ts')
+await setLocale('en')
 const main = document.querySelector('main')
 let dispose
 
-afterEach(() => {
+afterEach(async () => {
   dispose?.()
   dispose = undefined
   main.replaceChildren()
-  setLocale('en')
+  await setLocale('en')
 })
 
 test('renders all 10 live browser-feature demos and clearly indicates fallback usage', async () => {
@@ -104,7 +105,7 @@ test('renders all 10 live browser-feature demos and clearly indicates fallback u
   assert.equal(passage.querySelectorAll('mark.um-search-mark').length, 0)
 })
 
-test('renders native badges when browser features are supported and translates to Ukrainian', () => {
+test('renders native badges when browser features are supported and translates to Ukrainian', async () => {
   class FakeRegistry {
     map = new Map()
     define(name, ctor) { this.map.set(name, ctor) }
@@ -125,7 +126,7 @@ test('renders native badges when browser features are supported and translates t
     matchMedia: () => ({ matches: false }),
   }
 
-  setLocale('uk')
+  await setLocale('uk')
   dispose = browserFeaturesPreview(main, { env: supportedEnv })
 
   assert.match(main.querySelector('#bf-summary').textContent, /Що підтримує ваш браузер/)

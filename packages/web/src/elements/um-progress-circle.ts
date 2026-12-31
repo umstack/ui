@@ -1,6 +1,7 @@
 import { progressPercent } from '@umstack/core'
 import '@umstack/core/css/progress-circle'
 import { setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 const RADIUS = 16
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
@@ -17,10 +18,20 @@ export class UmProgressCircle extends HTMLElement {
   private _progress: HTMLProgressElement | null = null
   private _bgCircle: SVGCircleElement | null = null
   private _fillCircle: SVGCircleElement | null = null
+  private _stopI18n: (() => void) | undefined
 
   connectedCallback() {
     if (!this._el) this._buildDom()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => {
+      if (this._el) this._patch()
+    })
     this._patch()
+  }
+
+  disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
   }
 
   attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null) {
@@ -94,7 +105,7 @@ export class UmProgressCircle extends HTMLElement {
     const size = this.getAttribute('size') || null
     const indeterminate = this.hasAttribute('indeterminate')
     const disableAnimation = this.hasAttribute('disable-animation')
-    const label = this.getAttribute('label') || 'Progress'
+    const label = this.getAttribute('label') || getElementI18n(this).t('progressCircle.label', 'Progress')
 
     if (progress.getAttribute('aria-label') !== label) progress.setAttribute('aria-label', label)
     if (indeterminate) {

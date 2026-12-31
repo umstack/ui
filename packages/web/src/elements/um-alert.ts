@@ -1,5 +1,6 @@
 import '@umstack/core/css/alert'
 import { createXIcon } from '../icons.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmAlert extends HTMLElement {
   static observedAttributes = [
@@ -9,11 +10,19 @@ export class UmAlert extends HTMLElement {
   private _el: HTMLElement | null = null
   private _closeBtn: HTMLButtonElement | null = null
   private _titleEl: HTMLElement | null = null
+  private _i18nUnsub: (() => void) | undefined
 
   connectedCallback() {
-    // An element that moves connects again. Wrapping it once more would lose or double its content.
-    if (this._el?.parentNode === this) this._patch()
-    else this._buildDom()
+    // An element that only moved keeps the content it already holds.
+    if (this._el?.parentNode !== this) this._buildDom()
+    this._i18nUnsub?.()
+    this._i18nUnsub = observeElementI18n(this, () => this._patch())
+    this._patch()
+  }
+
+  disconnectedCallback() {
+    this._i18nUnsub?.()
+    this._i18nUnsub = undefined
   }
 
   attributeChangedCallback() {
@@ -58,7 +67,6 @@ export class UmAlert extends HTMLElement {
     const closeBtn = document.createElement('button')
     closeBtn.type = 'button'
     closeBtn.className = 'alert-close'
-    closeBtn.setAttribute('aria-label', 'Dismiss')
     closeBtn.appendChild(createXIcon())
 
     closeBtn.addEventListener('click', () => {
@@ -106,6 +114,7 @@ export class UmAlert extends HTMLElement {
     }
 
     // Close button
+    closeBtn.setAttribute('aria-label', getElementI18n(this).t('alert.dismiss', 'Dismiss'))
     if (isDismissible) {
       if (!closeBtn.parentElement) {
         el.appendChild(closeBtn)

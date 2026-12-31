@@ -3,6 +3,7 @@
   import '@umstack/core/css/select'
   import { mergeAriaIds, NativeSelectController } from '@umstack/core'
   import type { AccessibilityProps, InputVariant, SemanticColor, Size, Radius, LabelPlacement, SelectOption } from '@umstack/core'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props extends AccessibilityProps {
     variant?: InputVariant
@@ -52,6 +53,7 @@
 
 
   untrack(() => { if (value === undefined && defaultValue !== undefined) value = defaultValue })
+  const i18n = useI18n()
   const id = $props.id()
   const helperId = `${id}-helper`
   let revision = $state(0)
@@ -88,7 +90,7 @@
           <option value={option.value} disabled={option.disabled}>{option.label}</option>
         {/each}
       </select>
-      {#if clearable && !disabled}<button type="button" class="select-clear-btn" aria-label="Clear selection" onclick={() => controller.clear()}>×</button>{/if}
+      {#if clearable && !disabled}<button type="button" class="select-clear-btn" aria-label={i18n.t('select.clear', 'Clear selection')} onclick={() => controller.clear()}>×</button>{/if}
     </div>
   </div>
   {#if errorMessage || description}<div class="select-helper" id={helperId}>

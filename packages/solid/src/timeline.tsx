@@ -1,6 +1,7 @@
 import { children, omit, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { TimelineItemOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/timeline'
 
 function hasResolvedContent(value: unknown): boolean {
@@ -16,9 +17,10 @@ export interface TimelineProps extends Omit<JSX.HTMLAttributes<HTMLOListElement>
 }
 
 export function Timeline(props: TimelineProps) {
+  const i18n = useI18n()
   const rest = omit(props, 'label', 'aria-label', 'aria-labelledby', 'class', 'children')
   const labelledBy = () => props['aria-labelledby']
-  const ariaLabel = () => props.label ?? props['aria-label'] ?? (labelledBy() ? undefined : 'Timeline')
+  const ariaLabel = () => props.label ?? props['aria-label'] ?? (labelledBy() ? undefined : i18n().t('timeline.label', 'Timeline'))
   return (
     <ol
       {...rest}

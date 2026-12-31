@@ -4,6 +4,7 @@ import { TreeController, TreeState } from '@umstack/core'
 import type { TreeItem, TreeOptions, TreeRow } from '@umstack/core'
 import { computed, onMounted, onUnmounted, onUpdated, ref, useAttrs } from 'vue'
 import type { TreeViewProps } from './tree-view-types.js'
+import { useI18n } from './i18n.js'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<TreeViewProps>()
@@ -20,6 +21,7 @@ defineSlots<{
 }>()
 
 const attrs = useAttrs()
+const i18n = useI18n()
 const attributes = computed(() => {
   const { 'aria-label': label, 'aria-labelledby': labelledby, 'aria-describedby': describedby, ...root } = attrs
   return { root, tree: { 'aria-label': label as string | undefined ?? props.label, 'aria-labelledby': labelledby as string | undefined, 'aria-describedby': describedby as string | undefined } }
@@ -27,6 +29,7 @@ const attributes = computed(() => {
 
 const readOptions = (): TreeOptions => ({
   ...props,
+  i18n: props.i18n ?? i18n.value,
   onExpandedChange: (keys) => { emit('update:expandedKeys', keys); emit('expandedChange', keys) },
   onSelectionChange: (keys) => { emit('update:selectedKeys', keys); emit('selectionChange', keys) },
   onAction: key => emit('action', key),

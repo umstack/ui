@@ -2,12 +2,14 @@ import '@umstack/core/css/date-picker'
 import { calendarDate } from '@umstack/core'
 import { UmDateInput } from './um-date-input.js'
 import type { UmCalendar } from './um-calendar.js'
+import { getElementI18n } from './um-locale.js'
 
 export class UmDatePicker extends UmDateInput {
   static override observedAttributes = [...UmDateInput.observedAttributes, 'first-day-of-week', 'visible-months', 'fixed-weeks', 'show-month-and-year-pickers']
   private _popover: HTMLDivElement | undefined
   private _calendar: UmCalendar | undefined
   private _selector: HTMLButtonElement | undefined
+  private _closeBtn: HTMLButtonElement | undefined
   private _opened = false
 
   override disconnectedCallback() {
@@ -47,7 +49,7 @@ export class UmDatePicker extends UmDateInput {
     this._field!.style.setProperty('anchor-name', `--${this._id}-anchor`)
     popover.style.setProperty('position-anchor', `--${this._id}-anchor`)
     this._calendar = document.createElement('um-calendar') as UmCalendar
-    const close = document.createElement('button')
+    const close = this._closeBtn = document.createElement('button')
     close.type = 'button'
     close.className = 'date-picker-close-calendar'
     close.textContent = 'Close calendar'
@@ -84,9 +86,17 @@ export class UmDatePicker extends UmDateInput {
     super._patch()
     if (!this._calendar || !this._selector) return
     const options = this._options()
+    const i18n = options.i18n ?? getElementI18n(this)
     this._selector.disabled = !!options.disabled || !!options.readOnly
     this._selector.setAttribute('aria-expanded', String(this._opened))
-    this._popover!.setAttribute('aria-label', this.getAttribute('label') ? `${this.getAttribute('label')} calendar` : 'Choose date')
+    this._selector.setAttribute('aria-label', i18n.t('date.openCalendar', 'Open calendar'))
+    if (this._closeBtn) this._closeBtn.textContent = i18n.t('date.closeCalendar', 'Close calendar')
+    const label = this.getAttribute('label')
+    this._popover!.setAttribute('aria-label', label
+      ? i18n.t('date.calendarWithLabel', '{label} calendar', { label })
+      : i18n.t('date.chooseDate', 'Choose date'))
+    if (i18n.hasProvider) this._popover!.dir = i18n.direction
+    else this._popover!.removeAttribute('dir')
     for (const name of ['locale', 'calendar', 'min', 'max', 'unavailable-dates', 'disabled', 'readonly', 'first-day-of-week', 'visible-months', 'fixed-weeks', 'show-month-and-year-pickers', 'color']) {
       const value = this.getAttribute(name)
       if (value === null) this._calendar.removeAttribute(name)

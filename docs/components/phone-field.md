@@ -32,7 +32,7 @@ The value is `+` and digits, such as `+380671234567`, or an empty string. It con
 
 `countries` limits the list. A number from another country is then an error. `defaultCountry` selects a country while there is no number. Without it the field shows no country and asks for one; it never guesses from the language.
 
-Other built-in text is English. Pass `labels` to translate it (a property in Web Components).
+Built-in text and the default `locale` follow the [language of the page](./localization.md). `labels` replaces single texts (a property in Web Components).
 
 ## Validation
 

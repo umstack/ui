@@ -8,14 +8,14 @@
 
   let {
     items, label, orientation, selectionMode, selectedKeys, defaultSelectedKeys,
-    expandedKeys, defaultExpandedKeys, searchable, hideToolbar, disabled, labels,
+    expandedKeys, defaultExpandedKeys, searchable, hideToolbar, disabled, labels, i18n,
     onSelectionChange, onExpandedChange, onAction, class: className, ...rest
   }: OrgChartProps = $props()
 
   let root: HTMLElement
   const options: OrgChartOptions = $derived({
     items, label, orientation, selectionMode, selectedKeys, defaultSelectedKeys,
-    expandedKeys, defaultExpandedKeys, searchable, hideToolbar, disabled, labels,
+    expandedKeys, defaultExpandedKeys, searchable, hideToolbar, disabled, labels, i18n,
     onSelectionChange, onExpandedChange, onAction,
   })
   const view = useView(() => root, () => options, OrgChartController)

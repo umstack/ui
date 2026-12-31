@@ -14,7 +14,7 @@ export function ActivityFeed(props: ActivityFeedProps) {
   const {
     items, label, groupBy, groupWindowMs, timeZone, filterable, filter, defaultFilter,
     expandedGroups, defaultExpandedGroups, pageSize, hasMore, loadingMore,
-    typeLabels, labels, onFilterChange, onExpandedGroupsChange, onLoadMore,
+    typeLabels, labels, i18n, onFilterChange, onExpandedGroupsChange, onLoadMore,
     className, ref, ...rest
   } = props
   const view = useView(props, ref, ActivityFeedController)

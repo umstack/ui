@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Shows items that fit in a single horizontal row and collapses the rest into a "+N" button that opens an accessible keyboard menu. It measures the real width and follows late fonts and new items. Set maxVisible for predictable server-rendered output. Translate texts with labels; a text with a count takes {count} or a function, for languages with several plural forms.
+Shows items that fit in a single horizontal row and collapses the rest into a "+N" button that opens an accessible keyboard menu. It measures the real width and follows late fonts and new items. Set maxVisible for predictable server-rendered output. Built-in texts follow the localization provider; labels replace single texts; a text with a count takes {count} or a function, for languages with several plural forms.
 
 ## Web Components
 

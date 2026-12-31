@@ -6,6 +6,7 @@ import { CommandPaletteController, CommandPaletteState, cls, xIcon } from '@umst
 import type { CommandItem, CommandPaletteEntry, CommandPaletteOptions } from '@umstack/core'
 import { createEffect, createMemo, createSignal, createUniqueId, For, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
+import { useI18n } from './i18n.js'
 
 export type { CommandItem }
 
@@ -19,6 +20,8 @@ export interface CommandPaletteProps extends CommandPaletteOptions {
 }
 
 export function CommandPalette(props: CommandPaletteProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const state = new CommandPaletteState(`um-command-palette-${createUniqueId()}`, untrack(() => props.defaultOpen))
   const [version, setVersion] = createSignal(0)
   let dialog!: HTMLDialogElement
@@ -28,13 +31,15 @@ export function CommandPalette(props: CommandPaletteProps) {
 
   const current = createMemo(() => {
     version()
+    const currentI18n = i18n()
     const options: CommandPaletteOptions = {
       items: props.items,
       open: props.open,
       hotkey: props.hotkey,
       defaultQuery: props.defaultQuery,
       filter: props.filter,
-      locale: props.locale,
+      locale: props.locale ?? currentI18n.locale,
+      i18n: currentI18n,
       loading: props.loading,
       closeOnSelect: props.closeOnSelect,
       label: props.label,
@@ -153,6 +158,7 @@ export function CommandPalette(props: CommandPaletteProps) {
       data-backdrop="opaque"
       data-scroll-behavior="inside"
       data-disable-animation={props.disableAnimation ? '' : undefined}
+      dir={i18n().hasProvider ? i18n().direction : undefined}
     >
       <div class="command-palette-header">
         <svg class="command-palette-search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">

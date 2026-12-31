@@ -5,6 +5,7 @@ import type { ParentProps } from 'solid-js'
 import type { DrawerSize, DrawerPlacement } from '@umstack/core'
 import { bindDialog, DialogCloseButton, dialogPropKeys } from './dialog.js'
 import type { DialogProps } from './dialog.js'
+import { useI18n } from './i18n.js'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -43,6 +44,7 @@ export interface DrawerFooterProps extends ParentProps {
 // ---------------------------------------------------------------------------
 
 export function Drawer(props: DrawerProps) {
+  const i18n = useI18n()
   const rest = omit(props,
     ...dialogPropKeys, 'placement', 'size', 'noDismiss', 'hideCloseButton', 'nonModal', 'disableAnimation', 'onClose'
   )
@@ -61,6 +63,7 @@ export function Drawer(props: DrawerProps) {
       data-size={props.size}
       data-non-modal={props.nonModal ? '' : undefined}
       data-disable-animation={props.disableAnimation ? '' : undefined}
+      dir={i18n().hasProvider ? i18n().direction : undefined}
       {...rest}
     >
       <DialogCloseButton class="drawer-close" hidden={props.hideCloseButton} />

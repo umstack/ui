@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
 import { cls, controlledDismiss } from '@umstack/core'
 import type { PopoverPlacement } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/popover'
 import '@umstack/core/css/button'
 
@@ -16,6 +17,7 @@ export interface PopoverSetup {
 
 export interface PopoverProps {
   id?: string
+  dir?: 'ltr' | 'rtl' | 'auto'
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
@@ -28,6 +30,7 @@ export function Popover(handle: Handle<PopoverProps & { setup?: PopoverSetup }>)
   const setup = handle.props.setup ?? {}
 
   let { placement = 'bottom', showArrow, role = 'dialog', disableAnimation } = setup
+  const i18n = useI18n(handle)
 
   let popoverEl: HTMLElement | undefined
   let triggerEl: HTMLButtonElement | undefined
@@ -94,9 +97,10 @@ export function Popover(handle: Handle<PopoverProps & { setup?: PopoverSetup }>)
 
   return () => {
     const props = handle.props
+    const ctx = i18n()
 
     current = props
-    const { id: propsId, open, trigger, class: className, children } = props
+    const { id: propsId, dir, open, trigger, class: className, children } = props
     if (!initialized) {
       internalOpen = props.defaultOpen ?? false
       initialized = true
@@ -125,6 +129,7 @@ export function Popover(handle: Handle<PopoverProps & { setup?: PopoverSetup }>)
         )}
         <div
           id={resolvedId}
+          dir={dir ?? (ctx.hasProvider ? ctx.direction : undefined)}
           class={cls('popover', className)}
           popover={controlled ? 'manual' : 'auto'}
           role={role}

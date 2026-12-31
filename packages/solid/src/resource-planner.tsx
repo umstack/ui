@@ -27,7 +27,7 @@ export function ResourcePlanner(props: ResourcePlannerProps) {
     props,
     'resources', 'allocations', 'view', 'defaultView', 'onViewChange', 'date', 'defaultDate', 'onDateChange',
     'group', 'defaultGroup', 'onGroupChange', 'today', 'locale', 'timeZone', 'firstDayOfWeek',
-    'startHour', 'endHour', 'stepMinutes', 'label', 'readOnly', 'onSelectAllocation', 'onAllocationMove', 'labels', 'class', 'ref',
+    'startHour', 'endHour', 'stepMinutes', 'label', 'readOnly', 'onSelectAllocation', 'onAllocationMove', 'labels', 'i18n', 'class', 'ref',
   )
   const view = useView(props, () => [
     props.resources, props.allocations, props.view, props.date, props.group, props.today,

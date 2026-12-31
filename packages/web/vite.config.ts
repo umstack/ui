@@ -69,6 +69,7 @@ export default defineConfig({
         'elements/um-address-field': resolve(import.meta.dirname, 'src/elements/um-address-field.ts'),
         'elements/um-consent-field': resolve(import.meta.dirname, 'src/elements/um-consent-field.ts'),
         'elements/um-slug-field': resolve(import.meta.dirname, 'src/elements/um-slug-field.ts'),
+        'elements/um-locale': resolve(import.meta.dirname, 'src/elements/um-locale.ts'),
         'elements/um-overflow-list': resolve(import.meta.dirname, 'src/elements/um-overflow-list.ts'),
         'elements/um-container-visibility': resolve(import.meta.dirname, 'src/elements/um-container-visibility.ts'),
         'elements/um-sticky-section': resolve(import.meta.dirname, 'src/elements/um-sticky-section.ts'),

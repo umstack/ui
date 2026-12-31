@@ -1,6 +1,7 @@
 import '@umstack/core/css/select'
 import { accessibilityAttributes, mergeAriaIds, NativeSelectController } from '@umstack/core'
 import type { SelectOption } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let selectCounter = 0
 
@@ -20,6 +21,7 @@ export class UmSelect extends HTMLElement {
   private options: SelectOption[] = []
   private controller?: NativeSelectController
   private dispose?: () => void
+  private stopI18n?: () => void
 
   connectedCallback() {
     this.parseOptions()
@@ -34,11 +36,15 @@ export class UmSelect extends HTMLElement {
       })),
     })
     if (!this.wrapper) this.build()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.sync())
     this.sync()
     this.dispose = this.controller.connect(this.field!)
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.dispose?.()
     this.dispose = undefined
   }
@@ -76,7 +82,6 @@ export class UmSelect extends HTMLElement {
     const clear = this.clearButton = document.createElement('button')
     clear.type = 'button'
     clear.className = 'select-clear-btn'
-    clear.setAttribute('aria-label', 'Clear selection')
     clear.textContent = '×'
     clear.addEventListener('click', () => this.controller?.clear())
     const helper = this.helper = document.createElement('div')
@@ -142,6 +147,7 @@ export class UmSelect extends HTMLElement {
       if (reference == null) field.removeAttribute(name)
       else field.setAttribute(name, reference)
     }
+    this.clearButton!.setAttribute('aria-label', getElementI18n(this).t('select.clear', 'Clear selection'))
     this.clearButton!.hidden = !this.hasAttribute('clearable') || field.disabled
     this.clearButton!.disabled = field.disabled
   }

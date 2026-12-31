@@ -22,6 +22,7 @@ import type {
   ValidationBehavior,
 } from '@umstack/core'
 import { observeFormReset } from './form-reset.js'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/date-input'
 
@@ -79,9 +80,16 @@ export function DateInput(props: DateInputProps) {
     ...fieldOptions
   } = props
 
+  const i18n = useI18n()
+  const resolvedI18n = fieldOptions.i18n ?? i18n
+  const resolvedOptions: DateFieldOptions = {
+    ...fieldOptions,
+    i18n: resolvedI18n,
+    locale: fieldOptions.locale ?? resolvedI18n.locale,
+  }
   const rawId = useId()
   const id = `um-di-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const [state] = useState(() => new DateFieldState(fieldOptions))
+  const [state] = useState(() => new DateFieldState(resolvedOptions))
   const [, setTick] = useState(0)
   const [showValidation, setShowValidation] = useState(false)
   const [editing, setEditing] = useState<{ type: string; text: string } | undefined>(undefined)
@@ -91,10 +99,10 @@ export function DateInput(props: DateInputProps) {
   const proxyRef = useRef<HTMLInputElement | null>(null)
   const pendingFocusRef = useRef<PendingFocus | undefined>(undefined)
 
-  state.sync(fieldOptions)
+  state.sync(resolvedOptions)
   const rerender = () => setTick(t => t + 1)
 
-  const accessibleName = ariaLabel || label || 'Date'
+  const accessibleName = ariaLabel || label || resolvedI18n.t('date.field', 'Date')
   const behavior = validationBehavior ?? (formNoValidate ? 'aria' : 'native')
   const validation = errorMessage || state.validationMessage
   const error = errorMessage || (showValidation || behavior === 'aria' ? validation : '')
@@ -277,7 +285,7 @@ export function DateInput(props: DateInputProps) {
                   aria-valuemin={segment.min}
                   aria-valuemax={segment.max}
                   aria-valuenow={segment.value}
-                  aria-valuetext={segment.valueText || 'Empty'}
+                  aria-valuetext={segment.valueText || resolvedI18n.t('date.empty', 'Empty')}
                   onFocus={event => event.currentTarget.select()}
                   onBlur={() => setEditing(undefined)}
                   onChange={() => {}}
@@ -296,7 +304,7 @@ export function DateInput(props: DateInputProps) {
             <button
               type="button"
               className="date-picker-clear-btn"
-              aria-label="Clear date"
+              aria-label={resolvedI18n.t('date.clear', 'Clear date')}
               disabled={fieldOptions.disabled || fieldOptions.readOnly}
               onClick={handleClear}
             >

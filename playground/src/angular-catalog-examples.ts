@@ -185,6 +185,8 @@ import { UmTransferList } from '@umstack/angular/transfer-list'
 import { moveKanbanCard, UmKanban, type KanbanMove } from '@umstack/angular/kanban'
 import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
 import { UmTimeline, UmTimelineItem } from '@umstack/angular/timeline'
+import { provideUmI18n } from '@umstack/angular/i18n'
+import { getActiveDemoI18n } from './i18n'
 import { keepWebElementsOut } from './angular-renderer'
 import { angularAppNavigationHosts } from './angular-app-navigation-examples'
 import {
@@ -3254,8 +3256,12 @@ const chartInputs: Partial<Record<CatalogKind, object>> = {
 }
 
 export async function mount(container: HTMLElement, kind: CatalogKind): Promise<() => void> {
+  const demo = getActiveDemoI18n()
   const app = await createApplication({
-    providers: [provideZonelessChangeDetection()],
+    providers: [
+      provideZonelessChangeDetection(),
+      provideUmI18n({ locale: demo.locale, direction: demo.direction, locales: demo.locales }),
+    ],
   })
   keepWebElementsOut(app.injector)
   const host = document.createElement('div')

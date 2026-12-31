@@ -8,8 +8,9 @@
     <title>umstack — Playground</title>
     <meta name="theme-color" content="#f6f4f0" />
     <script>
-      // Apply the saved preference before styles load, including restricted storage.
+      // Apply saved theme and language/direction before styles load, including restricted storage.
       (() => {
+        const root = document.documentElement
         let preference = 'system'
         try {
           const saved = localStorage.getItem('umstack.playground.theme')
@@ -17,12 +18,30 @@
         } catch {}
         const dark = preference === 'dark' || (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
         const resolved = dark ? 'dark' : 'light'
-        const root = document.documentElement
         root.dataset.theme = resolved
         root.classList.add(resolved)
         root.style.colorScheme = resolved
         const meta = document.querySelector('meta[name="theme-color"]')
         if (meta) meta.setAttribute('content', dark ? '#11100f' : '#f6f4f0')
+
+        const supported = new Set(['en', 'uk', 'pl', 'de', 'fr', 'es', 'ar', 'pseudo'])
+        const urlLang = new URLSearchParams(location.search).get('lang')
+        let lang = supported.has(urlLang) ? urlLang : ''
+        try {
+          const savedLang = localStorage.getItem('umstack-playground-locale')
+          if (!lang && supported.has(savedLang)) lang = savedLang
+        } catch {}
+        if (!lang && typeof navigator !== 'undefined') {
+          const langs = navigator.languages && navigator.languages.length ? navigator.languages : (navigator.language ? [navigator.language] : [])
+          for (const tag of langs) {
+            const primary = String(tag || '').trim().toLowerCase().split(/[-_]/)[0]
+            if (supported.has(primary) && primary !== 'pseudo') { lang = primary; break }
+          }
+        }
+        if (!lang) lang = 'en'
+        root.lang = lang === 'pseudo' ? 'qps-ploc' : lang
+        root.dir = lang === 'ar' ? 'rtl' : 'ltr'
+        root.dataset.i18nLoading = 'true'
       })()
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -81,6 +100,10 @@
         --accent-dim: #3c251b;
         --green: #6bdbad;
         --yellow: #f4cb68;
+      }
+
+      :root[data-i18n-loading="true"] body {
+        visibility: hidden;
       }
 
       body {
@@ -176,7 +199,8 @@
       .playground-setting__select, .playground-settings select {
         min-width: 0;
         min-height: 44px;
-        padding: 8px 26px 8px 10px;
+        padding-block: 8px;
+        padding-inline: 10px 26px;
         border: 1px solid var(--border);
         border-radius: 6px;
         background: var(--bg-raised);
@@ -522,7 +546,7 @@
       .home__card {
         display: block;
         width: 100%;
-        text-align: left;
+        text-align: start;
         background: var(--bg-surface);
         border: 1px solid var(--border);
         border-radius: var(--radius);
@@ -903,7 +927,7 @@
     </style>
   </head>
   <body>
-    <a class="skip-link" href="#main" id="skip-link">Skip to content</a>
+    <a class="skip-link" href="#main" id="skip-link"></a>
     <header class="topbar" id="topbar">
       <a href="#" class="topbar__brand">
         <span class="topbar__mark" aria-hidden="true"></span>
@@ -914,17 +938,18 @@
           <circle cx="9" cy="9" r="5.75" stroke="currentColor" stroke-width="1.6" />
           <path d="M13.4 13.4L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
         </svg>
-        <span class="topbar__search-label">Search</span>
-        <kbd class="topbar__search-kbd" aria-hidden="true">⌘K</kbd>
+        <span class="topbar__search-label"></span>
+        <kbd class="topbar__search-kbd" aria-hidden="true" dir="ltr">⌘K</kbd>
       </button>
-      <button type="button" class="topbar__navigation" id="navigation-toggle" aria-expanded="false" aria-controls="sidebar">Components</button>
-      <div class="topbar__meta">
+      <button type="button" class="topbar__navigation" id="navigation-toggle" aria-expanded="false" aria-controls="sidebar"></button>
+      <div class="topbar__meta" dir="ltr">
         <span>v0.1.0</span>
       </div>
       <div id="playground-settings" class="playground-settings"></div>
     </header>
+    <div id="locale-error-banner" class="locale-error-banner" role="alert" hidden></div>
     <div class="nav-backdrop" id="nav-backdrop" hidden></div>
-    <nav class="sidebar" id="sidebar" aria-label="Components"></nav>
+    <nav class="sidebar" id="sidebar"></nav>
     <div class="sr-only" id="route-announcer" role="status" aria-live="polite" aria-atomic="true"></div>
     <main id="main" tabindex="-1"></main>
     <script type="module" src="/src/main.ts"></script>

@@ -35,7 +35,7 @@ Each list is one tab stop and follows the ARIA [listbox pattern](https://www.w3.
 
 After a move, focus goes to the list the items came from, at the item that took their place, so several moves need no travelling. When that list has nothing left to show, focus goes to the other list. If a controlled owner accepts a move after the user has already gone on, the move is only announced. After reordering, focus stays where it was. A button with nothing to do uses `aria-disabled` and keeps the focus.
 
-A polite live region announces moves, new positions, and the number of matches. All built-in text is English. Pass `labels` to translate it (a property in Web Components). Counts and announcements are functions, so a language can use its own plural forms.
+A polite live region announces moves, new positions, and the number of matches. Built-in text follows the [language of the page](./localization.md) and is English without a language pack. `labels` replaces single texts (a property in Web Components). Counts and announcements are functions, so a language can use its own plural forms.
 
 ## Reordering during a search
 

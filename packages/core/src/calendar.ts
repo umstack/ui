@@ -1,7 +1,9 @@
+import { labelTable } from './i18n/labels.js'
 import { DateFormatter, endOfMonth, endOfWeek, getWeeksInMonth, isSameMonth, startOfMonth, startOfWeek, toCalendar } from '@internationalized/date'
 import type { CalendarDate, DayOfWeek, CalendarIdentifier } from '@internationalized/date'
 import { calendarDate, currentDate, dateCalendar, dateLocale, normalizeDateList } from './date.js'
 import type { DateConstraints } from './date.js'
+import type { I18nContextValue } from './i18n/context.js'
 
 export type CalendarSelectionMode = 'single' | 'multiple'
 
@@ -19,13 +21,13 @@ export interface CalendarLabels {
   limitReached: string
 }
 
-const defaultLabels: CalendarLabels = {
-  selectedCount: 'Selected dates: {count}',
-  selectedCountOfMax: 'Selected dates: {count} of {max}',
-  added: '{date} added',
-  removed: '{date} removed',
-  limitReached: 'no more dates can be added',
-}
+const calendarLabels = /* @__PURE__ */ labelTable<CalendarLabels>(({ t }) => ({
+  selectedCount: t('calendar.selectedCount', 'Selected dates: {count}'),
+  selectedCountOfMax: t('calendar.selectedCountOfMax', 'Selected dates: {count} of {max}'),
+  added: t('calendar.added', '{date} added'),
+  removed: t('calendar.removed', '{date} removed'),
+  limitReached: t('calendar.limitReached', 'no more dates can be added'),
+}))
 
 interface CalendarFormatters {
   key: string
@@ -54,6 +56,7 @@ export interface CalendarOptions extends DateConstraints {
   firstDayOfWeek?: DayOfWeek
   visibleMonths?: number
   fixedWeeks?: boolean
+  i18n?: I18nContextValue
 }
 export interface CalendarCell {
   value: string
@@ -93,7 +96,7 @@ export class CalendarState {
     this.lastValuesKey = this.values.join(',')
     const initialDate = options.focusedValue ?? options.defaultFocusedValue
       ?? (this.selectionMode === 'multiple' ? this.values[0] : this.value)
-    this.focusDate = this.clamp(this.parse(initialDate) ?? currentDate(options.locale, options.calendar))
+    this.focusDate = this.clamp(this.parse(initialDate) ?? currentDate(options.locale ?? options.i18n?.locale, options.calendar))
     this.view = startOfMonth(this.focusDate)
     this.sync(options)
   }
@@ -110,7 +113,7 @@ export class CalendarState {
   get status(): string {
     if (this.selectionMode !== 'multiple') return ''
     const { maxSelected } = this.options
-    const labels = { ...defaultLabels, ...this.options.labels }
+    const labels = calendarLabels(this.options.labels, this.options.i18n)
     const fill = (template: string, date = '') => template
       .replace('{count}', String(this.values.length)).replace('{max}', String(maxSelected)).replace('{date}', () => date)
     const count = fill(maxSelected === undefined ? labels.selectedCount : labels.selectedCountOfMax)
@@ -118,7 +121,7 @@ export class CalendarState {
     const { label, date } = this.lastChange
     return `${count} · ${fill(labels[label], this.formatters(this.locale, date.calendar.identifier).fullDate.format(date.toDate('UTC')))}`
   }
-  get locale() { return dateLocale(this.options.locale) }
+  get locale() { return dateLocale(this.options.locale ?? this.options.i18n?.locale) }
   get focusedValue() { return this.focusDate.toString() }
   get month() { return this.view.month }
   get year() { return this.view.year }

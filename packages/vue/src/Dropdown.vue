@@ -21,6 +21,9 @@ import {
   showPopup,
   type OverlayTriggerSlotProps,
 } from './overlay.js'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const open = defineModel<boolean | undefined>('open', { default: undefined })
 
@@ -229,6 +232,7 @@ function RenderTrigger({ content }: { content?: Slot }) {
     :id="id"
     ref="menuRef"
     class="dropdown"
+    :dir="i18n.hasProvider ? i18n.direction : undefined"
     :popover="controlled ? 'manual' : 'auto'"
     role="menu"
     :aria-labelledby="hasTrigger ? resolvedTriggerId : undefined"

@@ -2,6 +2,7 @@
   import '@umstack/core/css/snippet'
   import type { SnippetVariant, SemanticColor, Size, Radius } from '@umstack/core/types'
   import { onDestroy, type Snippet as SvelteSnippet } from 'svelte'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props {
     variant?: SnippetVariant
@@ -25,6 +26,7 @@
     children,
   }: Props = $props()
 
+  const i18n = useI18n()
   let contentEl: HTMLSpanElement | undefined
   let copied = $state(false)
 
@@ -61,7 +63,7 @@
     <button
       type="button"
       class="snippet-copy"
-      aria-label="Copy to clipboard"
+      aria-label={i18n.t('snippet.copy', 'Copy to clipboard')}
       data-copied={copied ? 'true' : undefined}
       onclick={handleCopy}
     >

@@ -5,6 +5,7 @@ import type {
   DateFieldOptions,
   DateSegment,
   DateSegmentType,
+  I18nContextValue,
   InputVariant,
   LabelPlacement,
   Radius,
@@ -14,6 +15,7 @@ import type {
 } from '@umstack/core'
 import { callHandler } from './events.js'
 import { observeFormReset } from './form-reset.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/date-input'
 
 export interface DateInputProps extends DateFieldOptions, Omit<JSX.HTMLAttributes<HTMLDivElement>, 'color' | 'children' | 'onFocusOut'> {
@@ -36,12 +38,13 @@ export interface DateInputProps extends DateFieldOptions, Omit<JSX.HTMLAttribute
   endContent?: JSX.Element
 }
 
-function readDateFieldOptions(props: DateInputProps): DateFieldOptions {
+function readDateFieldOptions(props: DateInputProps, i18n: I18nContextValue): DateFieldOptions {
   return {
     value: props.value,
     defaultValue: props.defaultValue,
     placeholderValue: props.placeholderValue,
-    locale: props.locale,
+    locale: props.locale ?? i18n.locale,
+    i18n,
     calendar: props.calendar,
     granularity: props.granularity,
     hourCycle: props.hourCycle,
@@ -58,9 +61,11 @@ function readDateFieldOptions(props: DateInputProps): DateFieldOptions {
 }
 
 export function DateInput(props: DateInputProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'placeholderValue', 'locale', 'calendar', 'granularity',
+    'value', 'defaultValue', 'placeholderValue', 'locale', 'i18n', 'calendar', 'granularity',
     'hourCycle', 'timeZone', 'hideTimeZone', 'min', 'max', 'unavailableDates',
     'isDateUnavailable', 'disabled', 'readOnly', 'required',
     'variant', 'color', 'size', 'radius', 'labelPlacement', 'clearable', 'fullWidth',
@@ -70,7 +75,7 @@ export function DateInput(props: DateInputProps) {
   )
 
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-date-input`
-  const state = untrack(() => new DateFieldState(readDateFieldOptions(props)))
+  const state = untrack(() => new DateFieldState(readDateFieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   const [noValidate, setNoValidate] = createSignal(false)
   const [showValidation, setShowValidation] = createSignal(false)
@@ -83,7 +88,7 @@ export function DateInput(props: DateInputProps) {
 
   const snapshot = createMemo(() => {
     version()
-    state.sync(readDateFieldOptions(props))
+    state.sync(readDateFieldOptions(props, i18n()))
     const segments = state.segments
     const segmentMap = new Map<string, DateSegment>()
     const segmentKeys: string[] = []
@@ -172,7 +177,7 @@ export function DateInput(props: DateInputProps) {
 
   const labelPlacement = () => props.labelPlacement ?? 'outside'
   const fullWidth = () => props.fullWidth ?? true
-  const fieldName = () => props['aria-label'] || props.label || 'Date'
+  const fieldName = () => props['aria-label'] || props.label || i18n().t('date.field', 'Date')
 
   const handleFocusOut: JSX.EventHandler<HTMLDivElement, FocusEvent> = event => {
     callHandler(props.onFocusOut, event)
@@ -265,7 +270,7 @@ export function DateInput(props: DateInputProps) {
                   aria-valuemin={segment().min}
                   aria-valuemax={segment().max}
                   aria-valuenow={segment().value}
-                  aria-valuetext={segment().valueText || 'Empty'}
+                  aria-valuetext={segment().valueText || i18n().t('date.empty', 'Empty')}
                   onFocus={event => event.currentTarget.select()}
                   onBlur={() => {
                     if (untrack(editing)?.type === segType) {
@@ -316,7 +321,7 @@ export function DateInput(props: DateInputProps) {
             <button
               type="button"
               class="date-picker-clear-btn"
-              aria-label="Clear date"
+              aria-label={i18n().t('date.clear', 'Clear date')}
               disabled={props.disabled || props.readOnly}
               onClick={clear}
             >

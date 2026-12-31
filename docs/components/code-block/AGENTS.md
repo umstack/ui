@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-The code is untrusted text. Line numbers are not copied and not read aloud. markedLines takes an array or a range string such as "2, 4-6", and screen readers hear "Marked line" (labels.markedLine). The code stays left to right on RTL pages. Translate all strings through labels. See docs/components/code-and-text.md for limits.
+The code is untrusted text. Line numbers are not copied and not read aloud. markedLines takes an array or a range string such as "2, 4-6", and screen readers hear "Marked line" (labels.markedLine). The code stays left to right on RTL pages. Built-in texts follow the localization provider; labels replace single texts. See docs/components/code-and-text.md for limits.
 
 ## Web Components
 

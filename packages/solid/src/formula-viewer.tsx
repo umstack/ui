@@ -12,7 +12,7 @@ export interface FormulaViewerProps extends FormulaViewerOptions, Omit<JSX.HTMLA
 }
 
 export function FormulaViewer(props: FormulaViewerProps) {
-  const rest = omit(props, 'formula', 'display', 'label', 'showCopyButton', 'showSourceToggle', 'maxLength', 'onCopy', 'labels', 'class', 'ref')
+  const rest = omit(props, 'formula', 'display', 'label', 'showCopyButton', 'showSourceToggle', 'maxLength', 'onCopy', 'labels', 'i18n', 'class', 'ref')
   const view = useView(
     props,
     () => [props.formula, props.display, props.label, props.showCopyButton, props.showSourceToggle, props.maxLength, props.labels],

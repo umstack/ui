@@ -1,7 +1,8 @@
 import { on, ref } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
-import { cls, UploadController, formatFileSize } from '@umstack/core'
+import { cls, UploadController, formatLocalizedFileSize } from '@umstack/core'
 import type { UploadOptions, RejectedFile } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/upload'
 
 export interface UploadSetup extends UploadOptions {}
@@ -22,6 +23,7 @@ export interface UploadProps extends UploadOptions {
 
 export function Upload(handle: Handle<UploadProps & { setup?: UploadSetup }>) {
   const setup = handle.props.setup ?? {}
+  const i18n = useI18n(handle)
 
   let props: UploadProps = {}
   let controller: UploadController | undefined
@@ -32,6 +34,7 @@ export function Upload(handle: Handle<UploadProps & { setup?: UploadSetup }>) {
     input = node
     controller = new UploadController(node, {
       getOptions,
+      getI18n: () => i18n(),
       onUpdate: () => handle.update(),
       onChange: files => props.onFilesChange?.(files),
       onReject: rejected => props.onFilesRejected?.(rejected),
@@ -50,14 +53,26 @@ export function Upload(handle: Handle<UploadProps & { setup?: UploadSetup }>) {
 
   return () => {
     const next = handle.props
+    const ctx = i18n()
 
     props = next
-    const { name, label, description, hint, disabled, required, class: className, placeholder = 'Drop files here or click to browse' } = props
+    const {
+      name,
+      label,
+      description,
+      hint,
+      disabled,
+      required,
+      class: className,
+      placeholder = ctx.t('upload.placeholder', 'Drop files here or click to browse'),
+    } = props
     const { accept, multiple, maxSize } = getOptions()
     const files = controller?.files ?? []
     const customError = props.errorMessage || controller?.errorMessage || ''
-    const error = customError || (controller?.invalid && required && !files.length ? 'Please select a file.' : '')
-    const sizeHint = maxSize !== undefined && Number.isFinite(maxSize) ? `Max size: ${formatFileSize(maxSize)}` : ''
+    const error = customError || (controller?.invalid && required && !files.length ? ctx.t('upload.required', 'Please select a file.') : '')
+    const sizeHint = maxSize !== undefined && Number.isFinite(maxSize)
+      ? ctx.t('upload.maxSize', 'Max size: {size}', { size: formatLocalizedFileSize(maxSize, ctx.locale) })
+      : ''
     const described = [description && `${id}-description`, (hint || accept) && `${id}-hint`, sizeHint && `${id}-size`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
     handle.queueTask(() => input?.setCustomValidity(customError))
 
@@ -66,7 +81,7 @@ export function Upload(handle: Handle<UploadProps & { setup?: UploadSetup }>) {
         {label && <label class="upload-label" for={id}>{label}</label>}
         <div class="upload-dropzone" data-disabled={disabled ? 'true' : undefined} data-dragging={!disabled && controller?.dragging ? 'true' : undefined}>
           <input id={id} type="file" name={name} accept={accept} multiple={multiple} disabled={disabled} required={required}
-            aria-label={!label ? 'Upload files' : undefined} aria-describedby={described} aria-invalid={!!error} mix={bind} />
+            aria-label={!label ? ctx.t('upload.label', 'Upload files') : undefined} aria-describedby={described} aria-invalid={!!error} mix={bind} />
           <svg class="upload-dropzone-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />
           </svg>
@@ -77,9 +92,9 @@ export function Upload(handle: Handle<UploadProps & { setup?: UploadSetup }>) {
         {files.length > 0 && <div class="upload-file-list">{files.map((file, index) => (
           <div key={`${file.name}-${file.lastModified}-${index}`} class="upload-file-item">
             <div class="upload-file-info"><div class="upload-file-details">
-              <span class="upload-file-name">{file.name}</span><span class="upload-file-size">{formatFileSize(file.size)}</span>
+              <span class="upload-file-name">{file.name}</span><span class="upload-file-size">{formatLocalizedFileSize(file.size, ctx.locale)}</span>
             </div></div>
-            <button type="button" class="upload-file-remove" disabled={disabled} aria-label={`Remove ${file.name}`} mix={[on('click', () => remove(index))]}>
+            <button type="button" class="upload-file-remove" disabled={disabled} aria-label={ctx.t('upload.removeFile', 'Remove {name}', { name: file.name })} mix={[on('click', () => remove(index))]}>
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 18 18 6M6 6l12 12" /></svg>
             </button>
           </div>

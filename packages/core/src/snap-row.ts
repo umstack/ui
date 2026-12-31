@@ -1,4 +1,6 @@
 import { Announcer } from './announcer.js'
+import { defaultI18nContext } from './i18n/context.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { observeChildSizes } from './child-size.js'
 import { inlineArrowStep, isRtl } from './direction.js'
 import { cssLength } from './layout.js'
@@ -41,21 +43,18 @@ export interface SnapRowOptions {
   onIndexChange?: (index: number) => void
 }
 
-const DEFAULT_SNAP_ROW_LABELS: SnapRowLabels = {
-  label: 'Card row',
-  previous: 'Previous card',
-  next: 'Next card',
-  position: '{current} / {total}',
-  item: 'Go to card {index} of {total}',
-}
-
-export function snapRowLabels(labels?: Partial<SnapRowLabels>, label?: string): SnapRowLabels {
+export function snapRowLabels(
+  labels?: Partial<SnapRowLabels>,
+  label?: string,
+  i18n: I18nContextValue = defaultI18nContext(),
+): SnapRowLabels {
+  const { t } = i18n
   return {
-    label: label ?? labels?.label ?? DEFAULT_SNAP_ROW_LABELS.label,
-    previous: labels?.previous ?? DEFAULT_SNAP_ROW_LABELS.previous,
-    next: labels?.next ?? DEFAULT_SNAP_ROW_LABELS.next,
-    position: labels?.position ?? DEFAULT_SNAP_ROW_LABELS.position,
-    item: labels?.item ?? DEFAULT_SNAP_ROW_LABELS.item,
+    label: label ?? labels?.label ?? t('snapRow.label', 'Card row'),
+    previous: labels?.previous ?? t('snapRow.previous', 'Previous card'),
+    next: labels?.next ?? t('snapRow.next', 'Next card'),
+    position: labels?.position ?? '{current} / {total}',
+    item: labels?.item ?? t('snapRow.item', 'Go to card {index} of {total}'),
   }
 }
 

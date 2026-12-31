@@ -12,6 +12,7 @@ import type { AfterViewChecked } from '@angular/core'
 import { cls, FlowDiagramController } from '@umstack/core'
 import type { FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, FlowEdge, FlowNode } from '@umstack/core'
 import { connectView } from './connect-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, FlowEdge, FlowNode, FlowNodeKind, FlowNodeStatus } from '@umstack/core'
 
@@ -40,6 +41,7 @@ export class UmFlowDiagram implements AfterViewChecked {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<FlowDiagramOptions>(() => ({
     nodes: this.nodes(),
     edges: this.edges(),
@@ -51,6 +53,7 @@ export class UmFlowDiagram implements AfterViewChecked {
     showDetails: this.showDetails(),
     disabled: this.disabled(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onSelect: (nodeId, node) => this.selectNode.emit({ nodeId, node }),
     onNodeAction: node => this.nodeAction.emit(node),
   }))

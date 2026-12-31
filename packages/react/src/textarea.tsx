@@ -8,6 +8,7 @@ import type {
   LabelPlacement,
 } from '@umstack/core'
 import { useId, useRef, useCallback, type ReactNode, type Ref, type ChangeEvent } from 'react'
+import { useI18n } from './i18n.js'
 import { setNativeValue } from './native-value.js'
 
 export interface TextareaProps {
@@ -73,6 +74,7 @@ export function Textarea({
   startContent,
   endContent,
 }: TextareaProps) {
+  const i18n = useI18n()
   const fieldId = useId()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -117,7 +119,7 @@ export function Textarea({
     <button
       type="button"
       className="clear-button"
-      aria-label="Clear textarea"
+      aria-label={i18n.t('textarea.clear', 'Clear textarea')}
       tabIndex={-1}
       onClick={handleClear}
     >

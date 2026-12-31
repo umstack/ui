@@ -8,13 +8,13 @@
 
   let {
     columns, rows, label, differencesOnly, defaultDifferencesOnly, highlightedColumn,
-    stickyHeader, hideToolbar, collapsibleGroups, labels, onDifferencesOnlyChange, onColumnAction, class: className, ...rest
+    stickyHeader, hideToolbar, collapsibleGroups, labels, i18n, onDifferencesOnlyChange, onColumnAction, class: className, ...rest
   }: ComparisonTableProps = $props()
 
   let root: HTMLElement
   const options: ComparisonTableOptions = $derived({
     columns, rows, label, differencesOnly, defaultDifferencesOnly, highlightedColumn,
-    stickyHeader, hideToolbar, collapsibleGroups, labels, onDifferencesOnlyChange, onColumnAction,
+    stickyHeader, hideToolbar, collapsibleGroups, labels, i18n, onDifferencesOnlyChange, onColumnAction,
   })
   const view = useView(() => root, () => options, ComparisonTableController)
 </script>

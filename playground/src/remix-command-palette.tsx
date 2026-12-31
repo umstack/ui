@@ -1,7 +1,8 @@
-import { createRoot, on } from '@remix-run/component'
+import { on } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { CommandPalette } from '@umstack/remix/command-palette'
 import { commands } from './catalog-example-data'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function CommandPaletteExample(handle: Handle) {
   let open = false
@@ -29,8 +30,5 @@ function CommandPaletteExample(handle: Handle) {
 }
 
 export function mountRemixCommandPalette(container: HTMLElement): () => void {
-  const root = createRoot(container)
-  root.render(<CommandPaletteExample />)
-  root.flush()
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <CommandPaletteExample />)
 }

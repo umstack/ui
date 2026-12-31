@@ -1,7 +1,8 @@
 import { createElement, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import { firstView } from '@umstack/core'
-import type { View, ViewAttributes, ViewNode } from '@umstack/core'
+import type { I18nContextValue, View, ViewAttributes, ViewNode } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 const reactNames: Readonly<Record<string, string>> = {
@@ -49,14 +50,16 @@ interface Controller {
  * browser it knows no more than an empty text, so it neither compares what the server sent, which can be in another
  * time zone, nor touches what the controller changes.
  */
-export function useView<Options extends object, Element extends HTMLElement>(
-  options: Options,
+export function useView<Options extends { i18n?: I18nContextValue }, Element extends HTMLElement>(
+  props: Options,
   ref: Ref<Element> | undefined,
   Controller: new (root: HTMLElement | undefined, readOptions: () => Options) => Controller,
   createView: (options: Options) => View = first => firstView(Controller, first),
 ): { ref: Ref<Element>; children: ReactNode; suppressHydrationWarning?: true } & Record<`data-${string}`, unknown> {
+  const contextI18n = useI18n()
+  const options = { ...props, i18n: props.i18n ?? contextI18n }
   const root = useRef<Element>(null)
-  const latest = useRef(options)
+  const latest = useRef<Options>(options)
   const controller = useRef<Controller>(undefined)
   const mergedRef = useMergedRef(root, ref)
 

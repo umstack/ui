@@ -3,18 +3,20 @@ import { computed, nextTick, onBeforeUpdate, onUpdated, ref, useAttrs } from 'vu
 import { clampPage, pageCount, paginationControls, paginationKeyTarget, paginationTarget, isRtl } from '@umstack/core'
 import type { PaginationControl } from '@umstack/core'
 import type { PaginationProps } from './pagination-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/pagination'
 
 const props = defineProps<PaginationProps>()
 defineOptions({ inheritAttrs: false })
 const attrs = useAttrs()
+const i18n = useI18n()
 const emit = defineEmits<{ 'update:page': [page: number]; pageChange: [page: number] }>()
 defineSlots<{ item?: (props: { item: PaginationControl }) => unknown; summary?: (props: { page: number; total: number }) => unknown }>()
 const value = ref(props.defaultPage ?? 1)
 const nav = ref<HTMLElement>()
 const total = computed(() => pageCount(props.total))
 const page = computed(() => clampPage(props.page ?? value.value, total.value))
-const controls = computed(() => paginationControls({ ...props, page: page.value }))
+const controls = computed(() => paginationControls({ ...props, page: page.value, i18n: props.i18n ?? i18n.value }))
 
 function focusCurrent() {
   const target = nav.value?.querySelector<HTMLButtonElement>('button[aria-current="page"]:not(:disabled)')
@@ -54,7 +56,7 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <nav v-bind="{ ...attrs, onKeydown: undefined }" ref="nav" :class="['pagination', classNames?.base, attrs.class]" :aria-label="(attrs['aria-label'] as string | undefined) ?? label ?? 'Pagination'"
+  <nav v-bind="{ ...attrs, onKeydown: undefined }" ref="nav" :class="['pagination', classNames?.base, attrs.class]" :aria-label="(attrs['aria-label'] as string | undefined) ?? label ?? i18n.t('pagination.label', 'Pagination')"
     :data-size="size" :data-color="color" :data-radius="radius" @keydown="onKeydown">
     <template v-for="item in controls" :key="item.value">
       <span v-if="compact && item.value === 'next'" :class="['pagination-summary', classNames?.summary]" aria-live="polite" aria-atomic="true">

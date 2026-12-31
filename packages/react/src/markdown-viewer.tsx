@@ -12,7 +12,7 @@ export interface MarkdownViewerProps extends MarkdownViewerOptions, Omit<HTMLAtt
 
 export function MarkdownViewer(props: MarkdownViewerProps) {
   const {
-    content, label, headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength, labels,
+    content, label, headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength, labels, i18n,
     className, ref, ...rest
   } = props
   const view = useView(props, ref, MarkdownViewerController)

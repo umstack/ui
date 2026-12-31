@@ -1,5 +1,5 @@
 import { docsPageTitle } from '../docs-pages'
-import { getLocale, translateDescription } from '../i18n'
+import { getContentLocale, translateDescription } from '../i18n'
 import { registry } from '../registry'
 import { clear, el, statusBadge } from '../ui'
 import {
@@ -40,7 +40,7 @@ const uk: Record<keyof typeof en, string> = {
 }
 
 function msg(key: keyof typeof en, params: Record<string, string | number> = {}): string {
-  return (getLocale() === 'uk' ? uk : en)[key].replace(/\{(\w+)\}/g, (token, name: string) => String(params[name] ?? token))
+  return (getContentLocale() === 'uk' ? uk : en)[key].replace(/\{(\w+)\}/g, (token, name: string) => String(params[name] ?? token))
 }
 
 /** Kept while the site is open, so Back from a component or a change of language returns to the same answer. */
@@ -48,7 +48,7 @@ let answers: readonly WizardStepRecord[] = []
 
 export function renderWhichComponent(container: HTMLElement): void {
   clear(container)
-  const locale = getLocale()
+  const locale = getContentLocale()
   const trail = el('section', { className: 'chooser__trail', 'aria-label': msg('yourAnswers') })
   const stage = el('div', { className: 'chooser__stage' })
 

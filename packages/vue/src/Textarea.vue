@@ -3,6 +3,9 @@ import '@umstack/core/css/textarea'
 import { mergeAriaIds, xIcon } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core/types'
 import { computed, nextTick, ref, useId, watchEffect } from 'vue'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const fieldId = useId()
 
@@ -110,7 +113,7 @@ watchEffect((onCleanup) => {
           v-if="clearable && !disabled && !readOnly"
           type="button"
           class="clear-button"
-          aria-label="Clear textarea"
+          :aria-label="i18n.t('textarea.clear', 'Clear textarea')"
           @click="clear"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="xIcon" /></svg>

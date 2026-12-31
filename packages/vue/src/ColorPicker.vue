@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { ColorPickerState, connectColorPicker, syncColorPicker } from '@umstack/core'
 import type { ColorPickerProps } from './color-picker-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/color-picker'
 
 const props = withDefaults(defineProps<ColorPickerProps>(), {
@@ -15,13 +16,14 @@ const emit = defineEmits<{
 }>()
 
 const id = `${useId()}-color-picker`
+const i18n = useI18n()
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new ColorPickerState(id, { ...props })
+const state = new ColorPickerState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

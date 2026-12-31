@@ -3,17 +3,20 @@
   import type { ChartMark } from '@umstack/core'
   import ChartFrame from './ChartFrame.svelte'
   import type { SmallMultiplesProps } from './chart.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/chart'
 
   let {
-    label, description, hideLabel, locale, formatValue, labels,
+    label, description, hideLabel, locale, formatValue, labels, i18n: propsI18n,
     type, categories, panels, layout, stacked, zeroBaseline, height, minPanelWidth, min, max, targets, ranges,
     class: className,
     ...rest
   }: SmallMultiplesProps = $props()
+  const contextI18n = useI18n()
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   const id = $props.id()
   const view = $derived(smallMultiplesView({
-    label, description, hideLabel, locale, formatValue, labels,
+    label, description, hideLabel, locale: locale ?? resolvedI18n.locale, i18n: resolvedI18n, formatValue, labels,
     type, categories, panels, layout, stacked, zeroBaseline, height, minPanelWidth, min, max, targets, ranges,
   }, id))
 </script>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { ChatMessageListController, chatLatestIcon, chatMessageListLabels } from '@umstack/core'
 import type { ChatMessageListProps } from './chat-message-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/chat-message'
 
 const props = defineProps<ChatMessageListProps>()
@@ -9,13 +10,15 @@ const emit = defineEmits<{ loadOlder: [] }>()
 /** ChatMessage components with stable keys, oldest first. */
 defineSlots<{ default?: () => unknown }>()
 const root = ref<HTMLElement>()
-const names = computed(() => chatMessageListLabels(props.labels))
+const i18n = useI18n()
+const names = computed(() => chatMessageListLabels(props.labels, props.i18n ?? i18n.value))
 let controller: ChatMessageListController | undefined
 
 onMounted(() => {
-  controller = new ChatMessageListController(root.value!, () => ({ ...props, onLoadOlder: () => emit('loadOlder') }))
+  controller = new ChatMessageListController(root.value!, () => ({ ...props, i18n: props.i18n ?? i18n.value, onLoadOlder: () => emit('loadOlder') }))
   controller.connect()
 })
+watch(() => ({ ...props, i18n: props.i18n ?? i18n.value }), () => controller?.sync(), { flush: 'post' })
 onUpdated(() => controller?.sync())
 onBeforeUnmount(() => controller?.disconnect())
 </script>

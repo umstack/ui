@@ -3,6 +3,7 @@
   import { cls, connectRepeatRule, RepeatRuleState, syncRepeatRule } from '@umstack/core'
   import type { RepeatRuleOptions } from '@umstack/core'
   import type { RepeatRuleProps } from './repeat-rule.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/repeat-rule'
 
   let {
@@ -24,6 +25,7 @@
     errorMessage,
     validationBehavior,
     labels,
+    i18n,
     formatSentence,
     color = 'primary',
     name,
@@ -37,10 +39,11 @@
 
   const componentId = $props.id()
   const id = `${componentId}-repeat-rule`
+  const contextI18n = useI18n(() => root)
   function fieldOptions(): RepeatRuleOptions {
     return {
       value, defaultValue, startDate, min, max, unavailableDates, isDateUnavailable, previewCount,
-      locale, firstDayOfWeek, required, disabled, readOnly, label, description, errorMessage, validationBehavior, labels, formatSentence,
+      locale, firstDayOfWeek, required, disabled, readOnly, label, description, errorMessage, validationBehavior, labels, i18n: i18n ?? contextI18n.current, formatSentence,
       ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined, ariaDescribedby: ariaDescribedby ?? undefined,
     }
   }

@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import { cls, statDirectionLabels, statDirectionSymbols } from '@umstack/core'
+  import { cls, statDirectionLabel, statDirectionSymbols } from '@umstack/core'
   import type { StatOptions } from '@umstack/core'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/stat'
   type Props = StatOptions & {
     label: string
@@ -13,6 +14,7 @@
     class?: string
   }
   let p: Props = $props()
+  const i18n = useI18n()
   const id = $props.id()
 </script>
 
@@ -52,7 +54,7 @@
         {#if p.direction}<span class="stat-trend-symbol" aria-hidden="true"
             >{statDirectionSymbols[p.direction!]}</span
           ><span class="stat-trend-direction"
-            >{statDirectionLabels[p.direction!]}</span
+            >{statDirectionLabel(p.direction!, i18n.current)}</span
           >{/if}<bdi>{p.trend}</bdi>
       </p>{/if}{#if p.children != null}<div class="stat-extra">
         {@render p.children?.()}

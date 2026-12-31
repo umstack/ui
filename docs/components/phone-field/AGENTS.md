@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Give the field a visible label and a form name. The form submits one international number such as +380671234567, whatever the user types or pastes. Set `defaultCountry` when most users share a country, and pass `locale` and translated labels when the page is not in English. The built-in check covers only the number of digits, so verify the number on the server.
+Give the field a visible label and a form name. The form submits one international number such as +380671234567, whatever the user types or pastes. Set `defaultCountry` when most users share a country. Built-in texts and country names follow the localization provider; labels replace single texts. The built-in check covers only the number of digits, so verify the number on the server.
 
 ## Web Components
 

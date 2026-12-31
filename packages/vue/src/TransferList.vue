@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId, watch } from 'vue'
 import { TransferListController, TransferListState } from '@umstack/core'
 import type { TransferListProps } from './transfer-list-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/transfer-list'
 
 const props = withDefaults(defineProps<TransferListProps>(), { searchable: true })
@@ -11,14 +12,15 @@ const emit = defineEmits<{
 }>()
 
 const id = `${useId()}-transfer-list`
+const i18n = useI18n()
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new TransferListState(id, { ...props })
+const state = new TransferListState(id, { ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value })
 let controller: TransferListController | undefined
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 const panels = computed(() => [view.value.available, view.value.chosen])

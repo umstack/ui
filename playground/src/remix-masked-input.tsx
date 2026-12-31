@@ -1,7 +1,8 @@
-import { createRoot, on } from '@remix-run/component'
+import { on } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { MaskedInput } from '@umstack/remix/masked-input'
 import { maskedInputCopy, rawText } from './masked-input-copy'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function MaskedInputExample(handle: Handle) {
   const copy = maskedInputCopy()
@@ -29,7 +30,5 @@ function MaskedInputExample(handle: Handle) {
 }
 
 export function mountRemixMaskedInput(container: HTMLElement) {
-  const root = createRoot(container)
-  root.render(<MaskedInputExample />)
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <MaskedInputExample />)
 }

@@ -7,14 +7,15 @@ installPage('<!doctype html><html lang="en"><body><main></main></body></html>', 
 
 const { registry } = await import('../src/registry.ts')
 const { setLocale } = await import('../src/i18n.ts')
+await setLocale('en')
 const { DECISION_QUESTIONS, ROOT_QUESTION_ID, evaluateWizard, resolveChoices } = await import('../src/which-component-model.ts')
 const { renderWhichComponent } = await import('../src/views/which-component.ts')
 
 const main = document.querySelector('main')
 const find = (selector, text) => [...main.querySelectorAll(selector)].find(item => item.textContent.includes(text))
 
-beforeEach(() => {
-  setLocale('en')
+beforeEach(async () => {
+  await setLocale('en')
   renderWhichComponent(main)
   find('button', 'Start over')?.click()
 })
@@ -49,6 +50,7 @@ test('every path gives one answer and at most three special cases, each with its
 const notOffered = {
   'umsystem-workflow': 'an example of a whole screen',
   hooks: 'functions, not a component',
+  locale: 'a setting for a whole page, not something that people see',
   toggle: 'the same element as ToggleButton',
   counter: 'NumberInput with other settings',
   'chart-zoom': 'functions behind the zoomable charts',
@@ -152,11 +154,11 @@ test('the page asks, answers, moves the focus and goes back', () => {
   assert.equal(main.querySelector('[aria-label="Your answers"]').hidden, true)
 })
 
-test('the answer stays after a visit to a component and after a change of language', () => {
+test('the answer stays after a visit to a component and after a change of language', async () => {
   find('.chooser__option', 'Enter information').click()
   find('.chooser__option', 'A phone number').click()
   main.replaceChildren()
-  setLocale('uk')
+  await setLocale('uk')
   renderWhichComponent(main)
   assert.equal(main.querySelector('h1').textContent, 'Який компонент мені потрібен?')
   assert.equal(main.querySelector('h2').textContent, 'Вам підійде PhoneField')

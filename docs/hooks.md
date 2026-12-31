@@ -1448,7 +1448,7 @@ Wraps `observeDrag` for mouse, touch, and keyboard dragging with live-region ann
 - The element must be focusable for keyboard dragging: use a button or add `tabindex="0"`.
 - `delta` counts from the start of the current drag. Add it to your own position in `onEnd`.
 - A finger on the element drags it and does not scroll the page. In a long list, pass `handle` so that the rest of the element still scrolls.
-- Announcements are in English by default. Translate them with `labels`.
+- Announcements follow the [language of the page](components/localization.md). `labels` replaces single texts.
 - Always add buttons that make the same move with single clicks, such as “Move up” or a “Move to…” menu. Some people cannot drag, and the keyboard does not help them on a phone (WCAG 2.5.7).
 
 #### Web Components and vanilla JavaScript

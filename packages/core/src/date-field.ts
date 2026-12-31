@@ -2,6 +2,7 @@ import { DateFormatter, toCalendar, toCalendarDateTime, toZoned } from '@interna
 import type { DateValue, CalendarIdentifier } from '@internationalized/date'
 import { currentDate, dateCalendar, dateLocale, dateValidation, parseDateValue } from './date.js'
 import type { DateConstraints } from './date.js'
+import type { I18nContextValue } from './i18n/context.js'
 
 export type DateGranularity = 'day' | 'hour' | 'minute' | 'second'
 export type DateSegmentType = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second' | 'dayPeriod'
@@ -15,6 +16,7 @@ export interface DateFieldOptions extends DateConstraints {
   hourCycle?: 12 | 24
   timeZone?: string
   hideTimeZone?: boolean
+  i18n?: I18nContextValue
 }
 export interface DateSegment {
   type: string
@@ -58,22 +60,24 @@ export class DateFieldState {
   private get rawValue() { return this.options.value ?? this.internalValue }
   get value() { return parseDateValue(this.rawValue) ? this.template(this.rawValue).toString() : this.rawValue }
   get serializedValue() { return this.candidate() ? this.value : '' }
-  get locale() { return dateLocale(this.options.locale) }
+  get locale() { return dateLocale(this.options.locale ?? this.options.i18n?.locale) }
   get granularity(): DateGranularity { return this.options.granularity ?? this.inferredGranularity }
   get empty() { return !this.parts.size }
   get incomplete() { return !this.empty && this.requiredParts.some(type => this.parts.get(type) === undefined) }
   get validationMessage() {
     if (this.options.disabled || this.options.readOnly) return ''
-    if (this.rawValue && !parseDateValue(this.rawValue)) return 'This date or time does not exist. Check each part.'
-    if (this.incomplete) return 'Complete the date.'
-    if (!this.empty && !this.candidate()) return 'This date or time does not exist. Check each part.'
-    return dateValidation(this.empty ? '' : this.value, this.options)
+    const { i18n } = this.options
+    if (this.rawValue && !parseDateValue(this.rawValue)) return i18n?.t('date.invalidParts', 'This date or time does not exist. Check each part.') ?? 'This date or time does not exist. Check each part.'
+    if (this.incomplete) return i18n?.t('date.incomplete', 'Complete the date.') ?? 'Complete the date.'
+    if (!this.empty && !this.candidate()) return i18n?.t('date.invalidParts', 'This date or time does not exist. Check each part.') ?? 'This date or time does not exist. Check each part.'
+    return dateValidation(this.empty ? '' : this.value, this.options, i18n)
   }
   sync(options: DateFieldOptions) {
     const previous = this.options
+    const prevLocale = this.locale
     this.options = options
     if (parseDateValue(this.rawValue) && 'hour' in parseDateValue(this.rawValue)!) this.inferredGranularity = 'minute'
-    if (this.rawValue !== this.lastRawValue || this.pendingControlledCommit || previous.locale !== options.locale || previous.calendar !== options.calendar || previous.granularity !== options.granularity || previous.timeZone !== options.timeZone || previous.hourCycle !== options.hourCycle) {
+    if (this.rawValue !== this.lastRawValue || this.pendingControlledCommit || prevLocale !== this.locale || previous.calendar !== options.calendar || previous.granularity !== options.granularity || previous.timeZone !== options.timeZone || previous.hourCycle !== options.hourCycle) {
       this.base = this.template(this.rawValue)
       this.populate(!!parseDateValue(this.rawValue))
     }
@@ -169,7 +173,8 @@ export class DateFieldState {
       else if (type === 'hour' && hour12 && !this.invalidHour && value !== undefined) value = value % 12 || 12
       const placeholder = type === 'year' ? 'yyyy' : type === 'month' ? 'mm' : type === 'day' ? 'dd' : type === 'dayPeriod' ? 'aa' : type === 'hour' ? 'hh' : type === 'minute' ? 'mm' : 'ss'
       const text = value === undefined ? '' : type === 'dayPeriod' ? (periods ??= this.periodNames(formatter))[value ? 1 : 0] : type === 'year' ? integer.format(value) : padded.format(value)
-      return { type, text, value, editable: true, placeholder, label: labels.of(type), valueText: value === undefined ? 'Empty' : type === 'month' ? new DateFormatter(this.locale, { month: 'long', calendar: candidate.calendar.identifier, timeZone: this.zone(candidate) }).format(nativeDate) : text, ...this.range(type, false, hour12) }
+      const emptyText = this.options.i18n?.t('date.empty', 'Empty') ?? 'Empty'
+      return { type, text, value, editable: true, placeholder, label: labels.of(type), valueText: value === undefined ? emptyText : type === 'month' ? new DateFormatter(this.locale, { month: 'long', calendar: candidate.calendar.identifier, timeZone: this.zone(candidate) }).format(nativeDate) : text, ...this.range(type, false, hour12) }
     })
   }
   /**

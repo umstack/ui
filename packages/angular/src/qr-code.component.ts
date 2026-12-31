@@ -14,6 +14,7 @@ import {
 } from '@angular/core'
 import { cls, QrCodeController, qrCodeStyle, qrCodeView } from '@umstack/core'
 import type { QrCodeEncoded, QrCodeError, QrCodeLabels, QrCodeLevel, QrCodeOptions, QrCodeResult } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { QrCodeEncoded, QrCodeError, QrCodeLabels, QrCodeLevel, QrCodeResult }
 
@@ -72,6 +73,7 @@ export class UmQrCode {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<QrCodeOptions>(() => ({
     value: this.value(),
     level: this.level(),
@@ -82,6 +84,7 @@ export class UmQrCode {
     showDownload: this.showDownload(),
     downloadName: this.downloadName(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onDownload: svg => this.download.emit(svg),
   }))
   protected readonly style = computed(() => qrCodeStyle(this.options()))

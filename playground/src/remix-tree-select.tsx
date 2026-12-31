@@ -1,7 +1,8 @@
-import { createRoot, on } from '@remix-run/component'
+import { on } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { TreeSelect } from '@umstack/remix/tree-select'
 import { createGroupLoader, defaultAudience, facultyTree } from './catalog-example-data'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function TreeSelectExample(handle: Handle) {
   let selected = defaultAudience
@@ -47,7 +48,5 @@ function TreeSelectExample(handle: Handle) {
 }
 
 export function mountRemixTreeSelect(container: HTMLElement) {
-  const root = createRoot(container)
-  root.render(<TreeSelectExample />)
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <TreeSelectExample />)
 }

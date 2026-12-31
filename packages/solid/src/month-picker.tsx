@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectMonthPicker, MonthPickerState, syncMonthPicker } from '@umstack/core'
-import type { MonthPickerOptions, SemanticColor } from '@umstack/core'
+import type { I18nContextValue, MonthPickerOptions, SemanticColor } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/month-picker'
 
 export type { MonthPickerLabels } from '@umstack/core'
@@ -17,7 +18,7 @@ export interface MonthPickerProps extends FieldOptions, Omit<JSX.HTMLAttributes<
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: MonthPickerProps): MonthPickerOptions => ({
+const fieldOptions = (props: MonthPickerProps, i18n: I18nContextValue): MonthPickerOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   focusedValue: props.focusedValue,
@@ -37,6 +38,7 @@ const fieldOptions = (props: MonthPickerProps): MonthPickerOptions => ({
   errorMessage: props.errorMessage,
   validationBehavior: props.validationBehavior,
   labels: props.labels,
+  i18n: props.i18n ?? i18n,
   ariaLabel: text(props['aria-label']),
   ariaLabelledby: text(props['aria-labelledby']),
   ariaDescribedby: text(props['aria-describedby']),
@@ -46,17 +48,18 @@ export function MonthPicker(props: MonthPickerProps) {
   const rest = omit(
     props,
     'value', 'defaultValue', 'focusedValue', 'defaultFocusedValue', 'min', 'max', 'unavailableMonths', 'isMonthUnavailable',
-    'locale', 'today', 'clearable', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels',
+    'locale', 'today', 'clearable', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels', 'i18n',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'color', 'name', 'onValueChange', 'onFocusChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-month-picker`
-  const state = untrack(() => new MonthPickerState(id, fieldOptions(props)))
+  const contextI18n = useI18n()
+  const state = untrack(() => new MonthPickerState(id, fieldOptions(props, contextI18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     return state.view
   })
 

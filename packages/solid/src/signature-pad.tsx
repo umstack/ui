@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectSignaturePad, SignaturePadState, syncSignaturePad } from '@umstack/core'
-import type { Radius, SignaturePadOptions, SignaturePadVariant } from '@umstack/core'
+import type { I18nContextValue, Radius, SignaturePadOptions, SignaturePadVariant } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/signature-pad'
 
 export { parseSignature, signatureToPng } from '@umstack/core'
@@ -19,10 +20,11 @@ export interface SignaturePadProps extends FieldOptions, Omit<JSX.HTMLAttributes
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: SignaturePadProps): SignaturePadOptions => ({
+const fieldOptions = (props: SignaturePadProps, i18n: I18nContextValue): SignaturePadOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -36,20 +38,22 @@ const fieldOptions = (props: SignaturePadProps): SignaturePadOptions => ({
 })
 
 export function SignaturePad(props: SignaturePadProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'labels', 'required', 'disabled', 'readOnly', 'label',
+    'value', 'defaultValue', 'labels', 'i18n', 'required', 'disabled', 'readOnly', 'label',
     'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby', 'aria-describedby',
     'variant', 'radius', 'name', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-signature-pad`
-  const state = untrack(() => new SignaturePadState(id, fieldOptions(props)))
+  const state = untrack(() => new SignaturePadState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

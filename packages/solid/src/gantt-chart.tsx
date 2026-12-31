@@ -26,7 +26,7 @@ export function GanttChart(props: GanttChartProps) {
   const rest = omit(
     props,
     'tasks', 'links', 'scale', 'defaultScale', 'onScaleChange', 'today',
-    'locale', 'firstDayOfWeek', 'label', 'readOnly', 'onSelectTask', 'onTaskChange', 'labels', 'class', 'ref',
+    'locale', 'firstDayOfWeek', 'label', 'readOnly', 'onSelectTask', 'onTaskChange', 'labels', 'i18n', 'class', 'ref',
   )
   const view = useView(
     props,

@@ -27,7 +27,15 @@ Follow [AGENTS.md](../../../AGENTS.md) and each target package's `AGENTS.md`. Pr
      - Build entry in `vite.config.ts` (except Angular, which reads `package.json` exports, and Svelte, which uses `svelte-package`), plus `packages/web/src/register.ts` for Web custom elements.
    - Mount the shared `packages/core/test-support/` contract in each adapter's test suite.
 
-3. **Update playground, examples, and documentation**
+3. **Connect the component to localization**
+   - Add every built-in UI text (visible copy, `aria-label`, live-region announcements, validation errors, `aria-roledescription`) as a typed key in `packages/core/src/i18n/keys.ts` (`LocalizedMessages`, using `PluralMessage` for count-based strings).
+   - Add matching translations in `packages/core/src/locales/{en,uk,pl,de}.ts` (Ukrainian and Polish must include `one`, `few`, `many`, and `other` plural forms) and in `playground/src/locales/{fr,es,ar}.ts`.
+   - Accept optional `i18n?: I18nContextValue` (and `locale?: string` when formatting dates, numbers, sorting, or searching) on core state/controller options, resolving strings through `i18n.t(key, fallback, params)` so component text props keep top priority (`prop > app messages > loaded locale > English`).
+   - In every adapter, read the active context (`getElementI18n` + `observeElementI18n` in Web, `useI18n` in React/Vue/Svelte/Solid/Remix, `injectI18n` in Angular) and pass `i18n` and `locale: props.locale ?? i18n.locale` into core helpers/state and inline fallbacks.
+   - For overlays, dialogs, popovers, tooltips, menus, and portals, propagate `dir={i18n.hasProvider ? i18n.direction : undefined}` so top-layer/portaled elements follow RTL direction and mirror inline arrow keys.
+   - Verify with `pnpm check:localization` and `pnpm check:direction`.
+
+4. **Update playground, examples, and documentation**
    - Add metadata and API table in `playground/src/registry.ts` and a live preview with cleanup in `playground/src/previews.ts` (or category `*-previews.ts`).
    - Add the Ukrainian description to `playground/src/catalog-uk.ts`, and the situations people describe in their own words (English and Ukrainian) to `packages/mcp/src/component-needs.json`, so that `find_component` finds it. Then run `pnpm props:manifest`.
    - Add canonical examples in `scripts/component-examples/` (`display.mjs`, `forms.mjs`, `navigation.mjs`, or `overlays.mjs`) and regenerate guides:

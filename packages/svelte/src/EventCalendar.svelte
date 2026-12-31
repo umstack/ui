@@ -10,7 +10,7 @@
   let {
     events, view, defaultView, onViewChange, date, defaultDate, onDateChange, today,
     locale, timeZone, firstDayOfWeek, showWeekNumbers, startHour, endHour, stepMinutes,
-    label, readOnly, onSelectEvent, onEventMove, labels,
+    label, readOnly, onSelectEvent, onEventMove, labels, i18n,
     class: className, 'aria-label': ariaLabel, ...rest
   }: EventCalendarProps = $props()
 
@@ -18,7 +18,7 @@
   const options: EventCalendarOptions = $derived({
     events, view, defaultView, onViewChange, date, defaultDate, onDateChange, today,
     locale, timeZone, firstDayOfWeek, showWeekNumbers, startHour, endHour, stepMinutes,
-    label, readOnly, onSelectEvent, onEventMove, labels,
+    label, readOnly, onSelectEvent, onEventMove, labels, i18n,
   })
   const content = useView(() => root, () => options, EventCalendarController)
 </script>

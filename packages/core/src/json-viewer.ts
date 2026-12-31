@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { inlineArrowStep } from './direction.js'
 import { foldSearchText } from './search-text.js'
 import { h, lastResult } from './view.js'
@@ -52,6 +54,8 @@ export interface JsonViewerOptions {
   maxNodes?: number
   onCopy?: (json: string) => void
   labels?: Partial<JsonViewerLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
 export type JsonValueKind = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null' | 'undefined' | 'circular'
@@ -71,31 +75,25 @@ export interface JsonTreeNode {
   posInSet: number
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
-const defaultLabels: JsonViewerLabels = {
-  tree: 'JSON data',
-  search: 'Search JSON',
-  searchPlaceholder: 'Search keys or values…',
-  clearSearch: 'Clear search',
-  expandAll: 'Expand all',
-  collapseAll: 'Collapse all',
-  copy: 'Copy JSON',
-  copied: 'Copied',
-  copyFailed: 'Not copied. Try again',
-  invalidJson: 'Invalid JSON',
-  empty: 'No data.',
-  noMatches: 'No matching entries.',
-  circular: '[Circular]',
-  items: count => plural(count, 'item', 'items'),
-  keys: count => plural(count, 'key', 'keys'),
-  matches: count => plural(count, 'match', 'matches'),
-  truncated: shown => `Only the first ${shown} entries are shown. Copying includes all of them.`,
-}
-
-export function jsonViewerLabels(labels?: Partial<JsonViewerLabels>): JsonViewerLabels {
-  return { ...defaultLabels, ...labels }
-}
+export const jsonViewerLabels = /* @__PURE__ */ labelTable<JsonViewerLabels>(({ t }) => ({
+  tree: t('jsonViewer.tree', 'JSON data'),
+  search: t('jsonViewer.search', 'Search JSON'),
+  searchPlaceholder: t('jsonViewer.searchPlaceholder', 'Search keys or values…'),
+  clearSearch: t('jsonViewer.clearSearch', 'Clear search'),
+  expandAll: t('jsonViewer.expandAll', 'Expand all'),
+  collapseAll: t('jsonViewer.collapseAll', 'Collapse all'),
+  copy: t('jsonViewer.copy', 'Copy JSON'),
+  copied: t('jsonViewer.copied', 'Copied'),
+  copyFailed: t('jsonViewer.copyFailed', 'Not copied. Try again'),
+  invalidJson: t('jsonViewer.invalidJson', 'Invalid JSON'),
+  empty: t('jsonViewer.empty', 'No data.'),
+  noMatches: t('jsonViewer.noMatches', 'No matching entries.'),
+  circular: t('jsonViewer.circular', '[Circular]'),
+  items: count => t('jsonViewer.items', { one: '{count} item', other: '{count} items' }, { count }),
+  keys: count => t('jsonViewer.keys', { one: '{count} key', other: '{count} keys' }, { count }),
+  matches: count => t('jsonViewer.matches', { one: '{count} match', other: '{count} matches' }, { count }),
+  truncated: count => t('jsonViewer.truncated', 'Only the first {count} entries are shown. Copying includes all of them.', { count }),
+}))
 
 /** Deeper data cannot be read as a tree, and only hostile data has it. */
 const MAX_DEPTH = 256
@@ -381,7 +379,7 @@ function createJsonView() {
   }
 
   return (options: JsonViewerOptions, readState: (tree: JsonTree | undefined) => JsonState): { view: View; model: JsonModel } => {
-    const labels = jsonViewerLabels(options.labels)
+    const labels = jsonViewerLabels(options.labels, options.i18n)
     if (!Object.is(holder.current, options.value)) holder = new JsonValueHolder(options.value)
     const resolved = resolve(options.source, holder)
     const hasData = resolved.ok && resolved.value !== undefined
@@ -476,7 +474,7 @@ export class JsonViewerController extends CopyViewController<JsonViewerOptions> 
     this.announcedQuery = this.query
     const { search } = this.model!
     if (!search) return
-    const labels = jsonViewerLabels(this.readOptions().labels)
+    const labels = jsonViewerLabels(this.readOptions().labels, this.readOptions().i18n)
     this.announce(search.matched.size > 0 ? labels.matches(search.matched.size) : labels.noMatches)
     this.sync()
   }
@@ -535,7 +533,7 @@ export class JsonViewerController extends CopyViewController<JsonViewerOptions> 
 
   private copyJson(): void {
     const { source, value } = this.readOptions()
-    const labels = () => jsonViewerLabels(this.readOptions().labels)
+    const labels = () => jsonViewerLabels(this.readOptions().labels, this.readOptions().i18n)
     const text = source ?? safeJsonStringify(value)
     if (text) return this.copy(text, labels, json => this.readOptions().onCopy?.(json))
     this.announce(labels().copyFailed)

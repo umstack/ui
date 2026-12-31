@@ -2,6 +2,7 @@ import { on, ref } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { cls } from '@umstack/core'
 import type { SemanticColor, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/input-otp'
 
 export interface InputOTPSetup {
@@ -10,6 +11,7 @@ export interface InputOTPSetup {
 }
 
 export interface InputOTPProps {
+  'aria-label'?: string
   value?: string
   defaultValue?: string
   length?: number
@@ -26,6 +28,7 @@ export function InputOTP(handle: Handle<InputOTPProps & { setup?: InputOTPSetup 
   const setup = handle.props.setup ?? {}
 
   let { color, size } = setup
+  const i18n = useI18n(handle)
   let props: InputOTPProps = {}
   let length = 6
   let cells: string[] | undefined
@@ -79,6 +82,7 @@ export function InputOTP(handle: Handle<InputOTPProps & { setup?: InputOTPSetup 
 
   return () => {
     const current = handle.props
+    const ctx = i18n()
 
     props = current
     const requestedLength = current.length ?? 6
@@ -104,7 +108,7 @@ export function InputOTP(handle: Handle<InputOTPProps & { setup?: InputOTPSetup 
       <div
         class={cls('input-otp', current.class)}
         role="group"
-        aria-label="One-time password"
+        aria-label={current['aria-label'] ?? ctx.t('inputOtp.label', 'One-time password')}
         data-color={color}
         data-size={size}
         data-disabled={current.disabled ? 'true' : undefined}
@@ -120,7 +124,7 @@ export function InputOTP(handle: Handle<InputOTPProps & { setup?: InputOTPSetup 
             maxLength={i === 0 ? length : 1}
             pattern="[0-9]"
             autocomplete={i === 0 ? 'one-time-code' : 'off'}
-            aria-label={`Digit ${i + 1} of ${length}`}
+            aria-label={ctx.t('inputOtp.digit', 'Digit {index} of {length}', { index: i + 1, length })}
             value={currentCells[i]}
             disabled={current.disabled}
             readOnly={current.readOnly}

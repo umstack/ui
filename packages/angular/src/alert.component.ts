@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core'
 import type { AlertVariant, SemanticColor, Radius } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 @Component({
   selector: 'um-alert',
@@ -39,7 +40,7 @@ import type { AlertVariant, SemanticColor, Radius } from '@umstack/core'
           <button
             type="button"
             class="alert-close"
-            aria-label="Dismiss"
+            [attr.aria-label]="i18n().t('alert.dismiss', 'Dismiss')"
             (click)="handleDismiss()"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -53,6 +54,7 @@ import type { AlertVariant, SemanticColor, Radius } from '@umstack/core'
 })
 export class UmAlert {
   protected readonly xIcon = xIcon
+  protected readonly i18n = injectI18n()
 
   readonly variant = input<AlertVariant>('flat')
   readonly color = input<SemanticColor>('default')

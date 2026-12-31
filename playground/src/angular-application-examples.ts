@@ -1,6 +1,8 @@
 import '@angular/compiler'
 import { createComponent, provideZonelessChangeDetection } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
+import { provideUmI18n } from '@umstack/angular/i18n'
+import { getActiveDemoI18n } from './i18n'
 import { UmEmptyState } from '@umstack/angular/empty-state'
 import { UmStat } from '@umstack/angular/stat'
 import { UmNavLink } from '@umstack/angular/nav-link'
@@ -8,8 +10,12 @@ import { UmCopyButton } from '@umstack/angular/copy-button'
 import { UmSearchInput } from '@umstack/angular/search-input'
 import { UmStepper, UmStepperItem } from '@umstack/angular/stepper'
 export async function mount(container: HTMLElement, kind: string) {
+  const demo = getActiveDemoI18n()
   const app = await createApplication({
-    providers: [provideZonelessChangeDetection()],
+    providers: [
+      provideZonelessChangeDetection(),
+      provideUmI18n({ locale: demo.locale, direction: demo.direction, locales: demo.locales }),
+    ],
   })
   const result = document.createElement('output')
   result.setAttribute('aria-live', 'polite')

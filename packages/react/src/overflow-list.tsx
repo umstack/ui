@@ -1,4 +1,5 @@
 import '@umstack/core/css/overflow-list'
+import { useI18n } from './i18n.js'
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type Ref } from 'react'
 import {
   OverflowListController,
@@ -67,7 +68,7 @@ export function OverflowList({
     controllerRef.current?.sync()
   }, [items, maxVisible, minVisible, gap, collapseFrom])
 
-  const copy = overflowListLabels(labels, label)
+  const copy = overflowListLabels(labels, label, useI18n())
   const { visible, hidden } = partitionOverflowItems(items, state.visibleCount, collapseFrom)
   const visibleKeys = new Set(visible.map(item => item.key))
   const trackVars = overflowListStyle({ gap })

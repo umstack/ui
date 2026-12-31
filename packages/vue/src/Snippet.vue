@@ -2,6 +2,9 @@
 import '@umstack/core/css/snippet'
 import type { SnippetVariant, SemanticColor, Size, Radius } from '@umstack/core/types'
 import { onBeforeUnmount, ref } from 'vue'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const props = withDefaults(defineProps<{
   variant?: SnippetVariant
@@ -50,7 +53,7 @@ async function handleCopy() {
       v-if="!hideCopyButton"
       type="button"
       class="snippet-copy"
-      aria-label="Copy to clipboard"
+      :aria-label="i18n.t('snippet.copy', 'Copy to clipboard')"
       :data-copied="copied ? 'true' : undefined"
       @click="handleCopy"
     >

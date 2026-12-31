@@ -1,6 +1,7 @@
 import '@umstack/core/css/user'
 import '@umstack/core/css/avatar'
 import { AvatarView } from './avatar.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmUser extends HTMLElement {
   static observedAttributes = ['name', 'description', 'avatar-src', 'avatar-name', 'avatar-alt', 'avatar-color', 'avatar-size', 'avatar-radius', 'avatar-fallback', 'focusable', 'disabled']
@@ -36,7 +37,8 @@ export class UmUser extends HTMLElement {
     this.avatar!.connect(this.events.signal)
     const observer = new MutationObserver(() => this.patch())
     observer.observe(this, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['slot'] })
-    this.events.signal.addEventListener('abort', () => observer.disconnect(), { once: true })
+    const stopI18n = observeElementI18n(this, () => this.patch())
+    this.events.signal.addEventListener('abort', () => { observer.disconnect(); stopI18n() }, { once: true })
     this.patch()
   }
   disconnectedCallback() { this.events?.abort() }
@@ -63,7 +65,7 @@ export class UmUser extends HTMLElement {
     const alt = this.getAttribute('avatar-alt') ?? undefined
     this.avatar!.update({ src: this.avatar!.root.hidden ? undefined : this.getAttribute('avatar-src') ?? undefined, name: this.getAttribute('avatar-name') ?? this.nameSlot.textContent ?? '', alt,
       decorative: alt === undefined, color: this.getAttribute('avatar-color') ?? undefined, size: this.getAttribute('avatar-size') ?? 'sm', radius: this.getAttribute('avatar-radius') ?? undefined,
-      fallback: this.getAttribute('avatar-fallback') ?? undefined, disabled,
+      fallback: this.getAttribute('avatar-fallback') ?? undefined, disabled, i18n: getElementI18n(this),
       onLoad: () => this.dispatchEvent(new CustomEvent('um-avatar-load', { bubbles: true, composed: true })),
       onError: () => this.dispatchEvent(new CustomEvent('um-avatar-error', { bubbles: true, composed: true })),
     })

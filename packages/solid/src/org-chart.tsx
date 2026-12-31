@@ -13,7 +13,7 @@ export interface OrgChartProps extends OrgChartOptions, Omit<JSX.HTMLAttributes<
 
 export function OrgChart(props: OrgChartProps) {
   const rest = omit(props, 'items', 'label', 'orientation', 'selectionMode', 'selectedKeys', 'defaultSelectedKeys',
-    'expandedKeys', 'defaultExpandedKeys', 'searchable', 'hideToolbar', 'disabled', 'labels',
+    'expandedKeys', 'defaultExpandedKeys', 'searchable', 'hideToolbar', 'disabled', 'labels', 'i18n',
     'onSelectionChange', 'onExpandedChange', 'onAction', 'class', 'ref')
   const view = useView(
     props,

@@ -1,6 +1,7 @@
 import '@umstack/core/css/dropdown'
 import { resolveToggleEventSource } from '@umstack/core'
 import { ControlledDismiss, OverlayTrigger, hidePopup, showPopup } from './um-popover.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let dropdownCounter = 0
 
@@ -17,6 +18,7 @@ export class UmDropdown extends HTMLElement {
   private _trigger: OverlayTrigger | null = null
   private _lastSource: Element | null = null
   private _dismiss = new ControlledDismiss(this, () => this._emit(false, this._lastSource ?? this._trigger?.invoker ?? null))
+  private _stopI18n: (() => void) | undefined
   private _id: string
   private _triggerId: string
 
@@ -33,10 +35,14 @@ export class UmDropdown extends HTMLElement {
   connectedCallback() {
     if (!this._menuEl) this._build()
     this._trigger!.connect()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => { if (this._menuEl) this._patch() }, { providerOnly: true })
     this._patch()
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._trigger?.disconnect()
     this._dismiss.update(false)
   }
@@ -163,6 +169,9 @@ export class UmDropdown extends HTMLElement {
     const placement = this.getAttribute('placement')
     if (placement) menu.dataset.placement = placement
     else delete menu.dataset.placement
+    const i18n = getElementI18n(this)
+    if (i18n.hasProvider) menu.dir = i18n.direction
+    else menu.removeAttribute('dir')
 
     if (controlled) showPopup(menu, this._trigger!.invoker)
     this._trigger!.sync()

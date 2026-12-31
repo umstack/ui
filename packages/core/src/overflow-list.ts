@@ -1,3 +1,5 @@
+import { defaultI18nContext } from './i18n/context.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { columnGap, elementWidth, observeChildSizes, readShown } from './child-size.js'
 import { isRtl } from './direction.js'
 import { cssLength } from './layout.js'
@@ -59,19 +61,18 @@ export interface OverflowListOptions {
   onOverflowChange?: (result: OverflowCountResult) => void
 }
 
-const DEFAULT_OVERFLOW_LABELS: OverflowListLabels = {
-  listLabel: 'Items',
-  overflowTriggerLabel: count => count === 1 ? 'Show 1 more item' : `Show ${count} more items`,
-  overflowMenuLabel: 'More items',
-  moreText: '+{count}',
-}
-
-export function overflowListLabels(labels?: Partial<OverflowListLabels>, listLabel?: string): OverflowListLabels {
+export function overflowListLabels(
+  labels?: Partial<OverflowListLabels>,
+  listLabel?: string,
+  i18n: I18nContextValue = defaultI18nContext(),
+): OverflowListLabels {
+  const { t } = i18n
   return {
-    listLabel: listLabel ?? labels?.listLabel ?? DEFAULT_OVERFLOW_LABELS.listLabel,
-    overflowTriggerLabel: labels?.overflowTriggerLabel ?? DEFAULT_OVERFLOW_LABELS.overflowTriggerLabel,
-    overflowMenuLabel: labels?.overflowMenuLabel ?? DEFAULT_OVERFLOW_LABELS.overflowMenuLabel,
-    moreText: labels?.moreText ?? DEFAULT_OVERFLOW_LABELS.moreText,
+    listLabel: listLabel ?? labels?.listLabel ?? t('overflowList.list', 'Items'),
+    overflowTriggerLabel: labels?.overflowTriggerLabel
+      ?? (count => t('overflowList.showMore', { one: 'Show {count} more item', other: 'Show {count} more items' }, { count })),
+    overflowMenuLabel: labels?.overflowMenuLabel ?? t('overflowList.menu', 'More items'),
+    moreText: labels?.moreText ?? '+{count}',
   }
 }
 

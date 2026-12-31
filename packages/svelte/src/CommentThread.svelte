@@ -8,13 +8,13 @@
 
   let {
     comments, label, resolved, defaultResolved, allowCommentResolve, allowNewComment, allowDelete,
-    collapseWhenResolved, readOnly, disabled, labels, onReply, onResolveChange, onDelete, class: className, ...rest
+    collapseWhenResolved, readOnly, disabled, labels, i18n, onReply, onResolveChange, onDelete, class: className, ...rest
   }: CommentThreadProps = $props()
 
   let root: HTMLElement
   const options: CommentThreadOptions = $derived({
     comments, label, resolved, defaultResolved, allowCommentResolve, allowNewComment, allowDelete,
-    collapseWhenResolved, readOnly, disabled, labels, onReply, onResolveChange, onDelete,
+    collapseWhenResolved, readOnly, disabled, labels, i18n, onReply, onResolveChange, onDelete,
   })
   const view = useView(() => root, () => options, CommentThreadController)
 </script>

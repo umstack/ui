@@ -12,6 +12,7 @@ import type { AfterViewChecked } from '@angular/core'
 import { cls, PivotTableController } from '@umstack/core'
 import type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotSort, PivotTableLabels, PivotTableOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotSort, PivotSortDirection, PivotTableLabels, PivotTableOptions } from '@umstack/core'
 
@@ -55,6 +56,7 @@ export class UmPivotTable implements AfterViewChecked {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<PivotTableOptions>(() => ({
     data: this.data(),
     rows: this.rows(),
@@ -78,6 +80,7 @@ export class UmPivotTable implements AfterViewChecked {
     selectableCells: this.selectableCells(),
     label: this.label(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onAggregatorChange: aggregator => this.aggregatorChange.emit(aggregator),
     onSortChange: sort => this.sortChange.emit(sort),
     onExpandedChange: keys => this.expandedChange.emit(keys),

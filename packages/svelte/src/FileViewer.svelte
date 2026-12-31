@@ -3,6 +3,7 @@
   import { cls, FileViewerController, fileViewerDownloadIcon } from '@umstack/core'
   import type { FileViewerOptions } from '@umstack/core'
   import type { FileViewerProps } from './file-viewer.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/file-viewer'
 
   let {
@@ -11,6 +12,7 @@
     defaultIndex,
     label,
     labels,
+    i18n: propsI18n,
     hideDownload,
     maxTextSize,
     renderers,
@@ -21,13 +23,15 @@
     ...rest
   }: FileViewerProps = $props()
 
+  let root: HTMLElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   function viewerOptions(): FileViewerOptions {
-    return { files, index, defaultIndex, label, labels, hideDownload, maxTextSize, renderers, fetchFile }
+    return { files, index, defaultIndex, label, labels, i18n: resolvedI18n, hideDownload, maxTextSize, renderers, fetchFile }
   }
 
   const controller = new FileViewerController(untrack(viewerOptions))
   let version = $state(0)
-  let root: HTMLElement | undefined = $state()
 
   const view = $derived.by(() => {
     version

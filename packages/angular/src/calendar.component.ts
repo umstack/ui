@@ -21,6 +21,7 @@ import type {
   DayOfWeek,
   SemanticColor,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { CalendarCell, CalendarIdentifier, CalendarLabels, CalendarMonth, CalendarOptions, CalendarSelectionMode, DayOfWeek }
 
@@ -36,7 +37,7 @@ let nextCalendarId = 0
       #rootEl
       [class]="cls('calendar', class())"
       role="group"
-      [attr.aria-label]="label() || 'Calendar'"
+      [attr.aria-label]="label() || i18n().t('calendar.label', 'Calendar')"
       [attr.aria-describedby]="errorMessage() || description() ? helperId : null"
       [attr.aria-disabled]="disabled() ? 'true' : 'false'"
       [attr.data-color]="color() || 'primary'"
@@ -47,7 +48,7 @@ let nextCalendarId = 0
         <button
           type="button"
           class="calendar-nav-button"
-          aria-label="Previous month"
+          [attr.aria-label]="i18n().t('calendar.previousMonth', 'Previous month')"
           [disabled]="view().previousDisabled"
           (click)="page(-1)"
         >‹</button>
@@ -55,7 +56,7 @@ let nextCalendarId = 0
         <button
           type="button"
           class="calendar-nav-button"
-          aria-label="Next month"
+          [attr.aria-label]="i18n().t('calendar.nextMonth', 'Next month')"
           [disabled]="view().nextDisabled"
           (click)="page(1)"
         >›</button>
@@ -63,7 +64,7 @@ let nextCalendarId = 0
       @if (showMonthAndYearPickers()) {
         <div class="calendar-pickers">
           <select
-            aria-label="Month"
+            [attr.aria-label]="i18n().t('calendar.month', 'Month')"
             [disabled]="disabled() ?? false"
             [value]="view().month"
             (change)="onMonthChange($event)"
@@ -74,7 +75,7 @@ let nextCalendarId = 0
           </select>
           <input
             type="number"
-            aria-label="Year"
+            [attr.aria-label]="i18n().t('calendar.year', 'Year')"
             min="1"
             [max]="view().yearsInEra"
             [value]="view().year"
@@ -169,6 +170,7 @@ export class UmCalendar {
   readonly focusChange = output<string>()
 
   protected readonly cls = cls
+  protected readonly i18n = injectI18n()
   protected readonly helperId = `um-calendar-${++nextCalendarId}-helper`
   private readonly rootEl = viewChild<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -185,7 +187,8 @@ export class UmCalendar {
     labels: this.labels(),
     focusedValue: this.focusedValue(),
     defaultFocusedValue: this.defaultFocusedValue(),
-    locale: this.locale(),
+    locale: this.locale() ?? this.i18n().locale,
+    i18n: this.i18n(),
     calendar: this.calendar(),
     firstDayOfWeek: this.firstDayOfWeek(),
     visibleMonths: this.visibleMonths(),

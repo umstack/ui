@@ -1,7 +1,7 @@
-import { createRoot } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { TreeView } from '@umstack/remix/tree-view'
 import { courseTree, createArchiveLoader } from './catalog-example-data'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function TreeViewExample(handle: Handle) {
   let selected = ['week-1']
@@ -23,7 +23,5 @@ function TreeViewExample(handle: Handle) {
 }
 
 export function mountRemixTreeView(container: HTMLElement) {
-  const root = createRoot(container)
-  root.render(<TreeViewExample />)
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <TreeViewExample />)
 }

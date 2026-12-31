@@ -1,8 +1,9 @@
-import { createRoot, on } from '@remix-run/component'
+import { on } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { ChatMessage, ChatMessageList } from '@umstack/remix/chat-message'
 import { CopyButton } from '@umstack/remix/copy-button'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function ChatMessageExample(handle: Handle) {
   const chat = new ChatExample(() => { void handle.update() })
@@ -37,7 +38,5 @@ function ChatMessageExample(handle: Handle) {
 }
 
 export function mountRemixChatMessage(container: HTMLElement) {
-  const root = createRoot(container)
-  root.render(<ChatMessageExample />)
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <ChatMessageExample />)
 }

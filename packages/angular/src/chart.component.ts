@@ -26,6 +26,7 @@ import type {
   SmallMultiplesPanel,
 } from '@umstack/core'
 import { UmChartFrame, UmChartTable } from './chart-frame.js'
+import { injectI18n } from './i18n.js'
 
 export type {
   AreaChartOptions,
@@ -82,6 +83,7 @@ export class UmLineChart {
   readonly series = input.required<readonly ChartSeries[]>()
   readonly height = input<number | undefined>(undefined)
   readonly zeroBaseline = input(true)
+  private readonly i18n = injectI18n()
   readonly min = input<number | undefined>(undefined)
   readonly max = input<number | undefined>(undefined)
   readonly targets = input<readonly ChartTargetLine[] | undefined>(undefined)
@@ -93,7 +95,8 @@ export class UmLineChart {
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       categories: this.categories,
@@ -128,6 +131,7 @@ export class UmBarChart {
   readonly categories = input.required<readonly string[]>()
   readonly series = input.required<readonly ChartSeries[]>()
   readonly height = input<number | undefined>(undefined)
+  private readonly i18n = injectI18n()
   readonly layout = input<BarChartLayout | undefined>(undefined)
   readonly min = input<number | undefined>(undefined)
   readonly max = input<number | undefined>(undefined)
@@ -140,7 +144,8 @@ export class UmBarChart {
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       categories: this.categories,
@@ -183,12 +188,14 @@ export class UmAreaChart {
   readonly ranges = input<readonly ChartMarkedRange[] | undefined>(undefined)
   readonly comparison = input<ChartComparison | undefined>(undefined)
   readonly hideLegend = input(false)
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number) =>
     areaChartView(read({
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       categories: this.categories,
@@ -238,12 +245,14 @@ export class UmComboChart {
   readonly ranges = input<readonly ChartMarkedRange[] | undefined>(undefined)
   readonly comparison = input<ChartComparison | undefined>(undefined)
   readonly hideLegend = input(false)
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number) =>
     comboChartView(read({
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       categories: this.categories,
@@ -346,11 +355,13 @@ export class UmSmallMultiples {
   readonly ranges = input<readonly ChartMarkedRange[] | undefined>(undefined)
 
   private readonly groupId = `${inject(APP_ID)}-multi-${++nextGroupId}`
+  private readonly i18n = injectI18n()
   protected readonly view = computed(() => smallMultiplesView(read({
     label: this.label,
     description: this.description,
     hideLabel: this.hideLabel,
-    locale: this.locale,
+    locale: () => this.locale() ?? this.i18n().locale,
+    i18n: this.i18n,
     formatValue: this.formatValue,
     labels: this.labels,
     type: this.type,
@@ -387,12 +398,14 @@ export class UmDonutChart {
   readonly items = input.required<readonly DonutChartItem[]>()
   readonly size = input<number | undefined>(undefined)
   readonly hideTotal = input(false)
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string) =>
     donutChartView(read({
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       items: this.items,
@@ -424,12 +437,14 @@ export class UmHeatmap {
   readonly min = input<number | undefined>(undefined)
   readonly max = input<number | undefined>(undefined)
   readonly rowHeight = input<number | undefined>(undefined)
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number) =>
     heatmapView(read({
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       rows: this.rows,
@@ -467,12 +482,14 @@ export class UmCalendarHeatmap {
   readonly min = input<number | undefined>(undefined)
   readonly max = input<number | undefined>(undefined)
   readonly rowHeight = input<number | undefined>(undefined)
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number) =>
     calendarHeatmapView(read({
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       items: this.items,
@@ -522,6 +539,7 @@ export class UmSparkline {
   readonly locale = input<string | undefined>(undefined)
   readonly formatValue = input<((value: number) => string) | undefined>(undefined)
   readonly labels = input<Partial<ChartLabels> | undefined>(undefined)
+  private readonly i18n = injectI18n()
   protected readonly view = computed(() => sparklineView(read({
     label: this.label,
     values: this.values,
@@ -531,7 +549,8 @@ export class UmSparkline {
     min: this.min,
     max: this.max,
     dataTable: this.dataTable,
-    locale: this.locale,
+    locale: () => this.locale() ?? this.i18n().locale,
+    i18n: this.i18n,
     formatValue: this.formatValue,
     labels: this.labels,
   })))

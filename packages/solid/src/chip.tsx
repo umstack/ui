@@ -3,6 +3,7 @@ import { cls, xIcon } from '@umstack/core'
 import type { ChipVariant, SemanticColor, Size, Radius } from '@umstack/core'
 import { omit, type ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
+import { useI18n } from './i18n.js'
 
 export interface ChipProps extends ParentProps {
   variant?: ChipVariant
@@ -18,6 +19,7 @@ export interface ChipProps extends ParentProps {
 }
 
 export function Chip(props: ChipProps) {
+  const i18n = useI18n()
   const others = omit(props,
     'variant', 'color', 'size', 'radius', 'disabled',
     'onClose', 'avatar', 'startContent', 'endContent',
@@ -44,7 +46,7 @@ export function Chip(props: ChipProps) {
       <span class="chip-content">{props.children}</span>
       {props.endContent}
       {isCloseable() && (
-        <button type="button" class="chip-close" aria-label="Close" disabled={props.disabled} onClick={props.onClose}>
+        <button type="button" class="chip-close" aria-label={i18n().t('chip.close', 'Close')} disabled={props.disabled} onClick={props.onClose}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d={xIcon} />
           </svg>

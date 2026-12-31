@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pass structured entries, or plain text in text. Give entries an id when old ones are removed, so that rows keep their line numbers and open details. Following the end stops when the reader scrolls up, and new lines are announced once per pause, not one by one. Every shown line is in the page, so keep the last 5,000 to 10,000. Translate all strings through labels. See docs/components/code-and-text.md for limits.
+Pass structured entries, or plain text in text. Give entries an id when old ones are removed, so that rows keep their line numbers and open details. Following the end stops when the reader scrolls up, and new lines are announced once per pause, not one by one. Every shown line is in the page, so keep the last 5,000 to 10,000. Built-in texts follow the localization provider; labels replace single texts. See docs/components/code-and-text.md for limits.
 
 ## Web Components
 

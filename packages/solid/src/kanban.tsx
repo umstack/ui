@@ -6,6 +6,7 @@ import type {
 } from '@umstack/core'
 import { createEffect, createMemo, createSignal, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
+import { useI18n } from './i18n.js'
 
 export { moveKanbanCard } from '@umstack/core'
 export type { KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove, KanbanMoveEvent }
@@ -20,12 +21,14 @@ export interface KanbanProps extends KanbanOptions, AccessibilityProps {
   ref?: (el: HTMLDivElement) => void
 }
 
-const LOCAL_KEYS = ['columns', 'onMove', 'readOnly', 'headingLevel', 'labels', 'label', 'aria-label', 'renderCard', 'class', 'ref'] as const
+const LOCAL_KEYS = ['columns', 'onMove', 'readOnly', 'headingLevel', 'labels', 'i18n', 'label', 'aria-label', 'renderCard', 'class', 'ref'] as const
 
 /** Rows by key, so that a card keeps its element while its attributes change. */
 const byKey = <T extends { key: string }>(rows: readonly T[]) => ({ keys: rows.map(row => row.key), map: new Map(rows.map(row => [row.key, row])) })
 
 export function Kanban(props: KanbanProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(props, ...LOCAL_KEYS)
   const readOptions = (): KanbanOptions => ({
     columns: props.columns,
@@ -33,6 +36,7 @@ export function Kanban(props: KanbanProps) {
     readOnly: props.readOnly,
     headingLevel: props.headingLevel,
     labels: props.labels,
+    i18n: i18n(),
   })
   const state = untrack(() => new KanbanState(readOptions()))
   const [version, setVersion] = createSignal(0)
@@ -120,7 +124,7 @@ export function Kanban(props: KanbanProps) {
         }}</For>
       </div>
       <Show when={!props.readOnly}>
-        <div class="kanban-menu dropdown" popover="auto" role="menu" aria-label={view().menuLabel}>
+        <div class="kanban-menu dropdown" popover="auto" role="menu" dir={i18n().hasProvider ? i18n().direction : undefined} aria-label={view().menuLabel}>
           <For each={view().items.keys}>{key => {
             const item = createMemo<KanbanMenuItem>(previous => view().items.map.get(key) ?? previous!)
             return (

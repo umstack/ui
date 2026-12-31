@@ -1,3 +1,5 @@
+import { defaultI18nContext } from './i18n/context.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { isRtl } from './direction.js'
 import { adopt, createIcon, setAttribute, setText } from './media-dom.js'
 import { safeMediaUrl } from './media-time.js'
@@ -42,18 +44,21 @@ export interface ImageCompareOptions {
   name?: string
   onPositionChange?: (position: number) => void
   labels?: Partial<ImageCompareLabels>
+  /** Language context. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
-const defaultCompareLabels: ImageCompareLabels = {
-  label: 'Image comparison',
-  before: 'Before',
-  after: 'After',
-  slider: (before, after) => `Comparison position between ${before} and ${after}`,
-  valueText: (percent, before, after) => `${Math.round(percent)}% ${before}, ${Math.round(100 - percent)}% ${after}`,
-}
-
-export function imageCompareLabels(labels?: Partial<ImageCompareLabels>): ImageCompareLabels {
-  return { ...defaultCompareLabels, ...labels }
+export function imageCompareLabels(labels?: Partial<ImageCompareLabels>, i18n: I18nContextValue = defaultI18nContext()): ImageCompareLabels {
+  const { t } = i18n
+  return {
+    label: t('imageCompare.label', 'Image comparison'),
+    before: t('imageCompare.before', 'Before'),
+    after: t('imageCompare.after', 'After'),
+    slider: (before, after) => t('imageCompare.slider', 'Comparison position between {before} and {after}', { before, after }),
+    valueText: (percent, before, after) => t('imageCompare.valueText', '{beforePercent}% {before}, {afterPercent}% {after}',
+      { before, after, beforePercent: Math.round(percent), afterPercent: Math.round(100 - percent) }),
+    ...labels,
+  }
 }
 
 /** Clamps a comparison position to [0, 100] and snaps to `step` when finite and positive. */
@@ -113,7 +118,7 @@ export function imageCompareView(
   options: ImageCompareOptions,
   position: number = options.position ?? options.defaultPosition ?? 50,
 ): ImageCompareView {
-  const labels = imageCompareLabels(options.labels)
+  const labels = imageCompareLabels(options.labels, options.i18n)
   const step = options.step && options.step > 0 ? options.step : 1
   const current = clampComparePosition(position, step)
   const beforeBadge = options.beforeLabel ?? labels.before

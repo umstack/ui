@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ImageGalleryController, imageGalleryStyle, imageGalleryView } from '@umstack/core'
 import type { ImageGalleryProps } from './image-gallery-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/image-gallery'
 
 const props = withDefaults(defineProps<ImageGalleryProps>(), {
@@ -16,7 +17,9 @@ const emit = defineEmits<{
   'update:open': [open: boolean]
   openChange: [open: boolean]
 }>()
-const view = computed(() => imageGalleryView(props))
+const contextI18n = useI18n()
+const options = computed(() => ({ ...props, i18n: props.i18n ?? contextI18n.value }))
+const view = computed(() => imageGalleryView(options.value))
 // `v-once`: the first render only, also on the server. After that the controller owns everything inside the root.
 const initial = view.value
 const root = ref<HTMLElement>()
@@ -24,7 +27,7 @@ let controller: ImageGalleryController | undefined
 
 onMounted(() => {
   controller = new ImageGalleryController(root.value!, () => ({
-    ...props,
+    ...options.value,
     onIndexChange(index) {
       emit('update:index', index)
       emit('indexChange', index)
@@ -36,7 +39,7 @@ onMounted(() => {
   }))
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(options, () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

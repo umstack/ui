@@ -4,6 +4,7 @@ import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, Destro
 import type { ElementRef, Signal } from '@angular/core'
 import { ProductTourController, ProductTourState, featureHintTour, featureHintView, productTourView } from '@umstack/core'
 import type { FeatureHintOptions, PopoverPlacement, ProductTourOptions, ProductTourView, TourEndDetails, TourStep, TourTarget } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { TourEndDetails, TourStep, TourTarget }
 
@@ -45,7 +46,7 @@ function bindTour(
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `
-    <div #root class="product-tour" popover="manual" [hidden]="!view().open" [attr.data-disable-animation]="disableAnimation() ? '' : null">
+    <div #root class="product-tour" popover="manual" [attr.dir]="i18n().hasProvider ? i18n().direction : null" [hidden]="!view().open" [attr.data-disable-animation]="disableAnimation() ? '' : null">
       <div class="product-tour-ring" aria-hidden="true"></div>
       <div class="product-tour-card" role="dialog" tabindex="-1" [attr.aria-labelledby]="view().labelledBy" [attr.aria-describedby]="view().describedBy ?? null">
         <div aria-live="polite" aria-atomic="true">
@@ -79,6 +80,7 @@ export class UmProductTour {
   readonly end = output<TourEndDetails>()
 
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root')
+  protected readonly i18n = injectI18n()
   protected readonly view = bindTour(this.root, false, state => {
     const options: ProductTourOptions = {
       steps: this.steps(),
@@ -90,6 +92,7 @@ export class UmProductTour {
       skipLabel: this.skipLabel(),
       formatProgress: this.formatProgress(),
       disableAnimation: this.disableAnimation(),
+      i18n: this.i18n(),
       onOpenChange: open => this.openChange.emit(open),
       onStepChange: (index, step) => this.stepChange.emit({ index, step }),
       onEnd: details => this.end.emit(details),
@@ -105,7 +108,7 @@ export class UmProductTour {
   // `title` would otherwise also become a native tooltip on the host.
   host: { style: 'display: contents', '[attr.title]': 'null' },
   template: `
-    <div #root class="product-tour" popover="manual" [hidden]="!view().open" [attr.data-disable-animation]="disableAnimation() ? '' : null">
+    <div #root class="product-tour" popover="manual" [attr.dir]="i18n().hasProvider ? i18n().direction : null" [hidden]="!view().open" [attr.data-disable-animation]="disableAnimation() ? '' : null">
       <div class="product-tour-card" role="group" [attr.aria-labelledby]="view().labelledBy" [attr.aria-describedby]="view().describedBy ?? null">
         <div>
           <div [attr.id]="view().titleId" class="product-tour-title" [hidden]="!view().title">{{ view().title }}</div>
@@ -133,6 +136,7 @@ export class UmFeatureHint {
   readonly end = output<TourEndDetails>()
 
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root')
+  protected readonly i18n = injectI18n()
   protected readonly view = bindTour(this.root, true, state => {
     const options: FeatureHintOptions = {
       target: this.target(),
@@ -143,6 +147,7 @@ export class UmFeatureHint {
       version: this.version(),
       closeLabel: this.closeLabel(),
       disableAnimation: this.disableAnimation(),
+      i18n: this.i18n(),
       onOpenChange: open => this.openChange.emit(open),
       onEnd: details => this.end.emit(details),
     }

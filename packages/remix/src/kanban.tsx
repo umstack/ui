@@ -4,6 +4,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { cls, KanbanController, KanbanState } from '@umstack/core'
 import type { KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove, KanbanMoveEvent, KanbanOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export { moveKanbanCard } from '@umstack/core'
 export type { KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove, KanbanMoveEvent }
@@ -12,6 +13,7 @@ export interface KanbanProps extends KanbanOptions {
   /** Names the board. */
   label?: string
   id?: string
+  dir?: 'ltr' | 'rtl' | 'auto'
   'aria-label'?: string
   'aria-labelledby'?: string
   'aria-describedby'?: string
@@ -22,7 +24,8 @@ export interface KanbanProps extends KanbanOptions {
 }
 
 export function Kanban(handle: Handle<KanbanProps>) {
-  const state = new KanbanState(handle.props)
+  const contextI18n = useI18n(handle)
+  const state = new KanbanState({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let controller: KanbanController | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     controller = new KanbanController(state, node, () => { if (!handle.signal.aborted) void handle.update() })
@@ -33,7 +36,8 @@ export function Kanban(handle: Handle<KanbanProps>) {
   return () => {
     const { props } = handle
     const { readOnly, renderCard } = props
-    state.sync(props)
+    const resolvedI18n = props.i18n ?? contextI18n()
+    state.sync({ ...props, i18n: resolvedI18n })
     const { menu } = state
     handle.queueTask(() => controller?.paint())
     return (
@@ -72,7 +76,7 @@ export function Kanban(handle: Handle<KanbanProps>) {
           ))}
         </div>
         {!readOnly && (
-          <div class="kanban-menu dropdown" popover="auto" role="menu" aria-label={menu.label}>
+          <div class="kanban-menu dropdown" dir={props.dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)} popover="auto" role="menu" aria-label={menu.label}>
             {menu.items.map(item => (
               <button key={item.key} type="button" {...item.attributes} class="dropdown-item" tabIndex={-1}>
                 {item.label}

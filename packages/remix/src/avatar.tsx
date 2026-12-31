@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, RemixNode, MixValue } from '@remix-run/component'
 import { AvatarGroupController, AvatarImageController, avatarInitials, cls } from '@umstack/core'
-import type { AvatarImageStatus, SemanticColor, Size, Radius } from '@umstack/core'
+import type { AvatarImageStatus, I18nContextValue, SemanticColor, Size, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/avatar'
 
 export interface AvatarSetup {
@@ -29,6 +30,7 @@ export interface AvatarProps extends AvatarSetup {
 
 export function Avatar(handle: Handle<AvatarProps & { setup?: AvatarSetup }>) {
   const setup = handle.props.setup ?? {}
+  const i18n = useI18n(handle)
 
   let current: AvatarProps = {}
   let controller: AvatarImageController | undefined
@@ -59,7 +61,7 @@ export function Avatar(handle: Handle<AvatarProps & { setup?: AvatarSetup }>) {
         {...(bordered ? { 'data-bordered': '' } : {})} data-disabled={disabled ? 'true' : undefined}
         {...(props.disableAnimation ? { 'data-disable-animation': '' } : {})}
         data-image-state={status} role={decorative ? undefined : 'img'} aria-hidden={decorative ? 'true' : undefined}
-        aria-label={decorative ? undefined : props.alt ?? (props.name?.trim() || 'Avatar')}
+        aria-label={decorative ? undefined : props.alt ?? (props.name?.trim() || i18n().t('avatar.default', 'Avatar'))}
         tabIndex={props.focusable && !disabled && !decorative ? 0 : undefined} mix={props.mix}>
         <img class="avatar-img" src={props.src || undefined} alt="" aria-hidden="true" hidden={status !== 'loaded'} data-loaded={String(status === 'loaded')} mix={[imageBinding]} />
         <span class={props.fallback != null ? 'avatar-fallback' : initials ? 'avatar-name' : 'avatar-icon'} aria-hidden="true" hidden={status === 'loaded'}>{fallback}</span>
@@ -78,6 +80,7 @@ export interface AvatarGroupProps {
   grid?: boolean
   label?: string
   countLabel?: (count: number) => string
+  i18n?: I18nContextValue
   class?: string
   children?: RemixNode
   mix?: MixValue<HTMLDivElement>
@@ -85,10 +88,11 @@ export interface AvatarGroupProps {
 
 export function AvatarGroup(handle: Handle<AvatarGroupProps & { setup?: AvatarGroupSetup }>) {
   const setup = handle.props.setup ?? {}
+  const contextI18n = useI18n(handle)
 
   let current: AvatarGroupProps = {}
   let controller: AvatarGroupController | undefined
-  const update = () => controller?.update({ max: current.max ?? setup.max, total: current.total, countLabel: current.countLabel })
+  const update = () => controller?.update({ max: current.max ?? setup.max, total: current.total, countLabel: current.countLabel, i18n: current.i18n ?? contextI18n() })
   const binding = ref((node: HTMLDivElement, signal: AbortSignal) => {
     controller = new AvatarGroupController(node, node.querySelector<HTMLElement>(':scope > .avatar-count')!)
     controller.connect(signal)
@@ -97,11 +101,12 @@ export function AvatarGroup(handle: Handle<AvatarGroupProps & { setup?: AvatarGr
   })
   return () => {
     const props = handle.props
+    const resolvedI18n = props.i18n ?? contextI18n()
 
     current = props
     handle.queueTask(update)
     return (
-      <div class={cls('avatar-group', props.class)} role="group" aria-label={props.label ?? 'Avatars'} {...(props.grid ? { 'data-grid': '' } : {})}
+      <div class={cls('avatar-group', props.class)} role="group" aria-label={props.label ?? resolvedI18n.t('avatar.group', 'Avatars')} {...(props.grid ? { 'data-grid': '' } : {})}
         mix={[binding, ...(Array.isArray(props.mix) ? props.mix : props.mix ? [props.mix] : [])]}>
         {props.children}
         <span class="avatar avatar-count" role="img" hidden />

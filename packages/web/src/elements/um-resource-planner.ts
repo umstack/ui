@@ -1,6 +1,7 @@
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/resource-planner'
 import { ResourcePlannerController } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import type {
   DayOfWeek,
   PlannerResource,
@@ -44,6 +45,7 @@ export class UmResourcePlanner extends HTMLElement {
   private _date: string | undefined
   private _group: string | undefined
   private _labels: Partial<ResourcePlannerLabels> | undefined
+  private _stopI18n: (() => void) | undefined
   private _root: HTMLElement | undefined
   private _controller: ResourcePlannerController | undefined
 
@@ -83,9 +85,13 @@ export class UmResourcePlanner extends HTMLElement {
     }
     this.syncHostAttrs()
     this._controller!.connect()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._controller?.sync())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._controller?.disconnect()
   }
 
@@ -140,6 +146,7 @@ export class UmResourcePlanner extends HTMLElement {
       label: this.getAttribute('aria-label') ?? this.getAttribute('label') ?? undefined,
       readOnly: this.readOnly,
       labels: this._labels,
+      i18n: getElementI18n(this),
       onViewChange: view => this.emit('um-view-change', { view }),
       onDateChange: date => this.emit('um-date-change', { date }),
       onGroupChange: group => this.emit('um-group-change', { group }),

@@ -1,6 +1,7 @@
 import { carouselNextIcon, carouselPreviousIcon } from './carousel.js'
 import { observeElementSize } from './element-size.js'
-import { formatFileSize } from './upload.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { formatFileSize, formatLocalizedFileSize } from './upload.js'
 
 export type FileViewerKind = 'pdf' | 'image' | 'text' | 'other'
 export type FileViewerStatus = 'empty' | 'loading' | 'ready' | 'error' | 'unsupported'
@@ -92,6 +93,7 @@ export interface FileViewerOptions {
   renderers?: readonly FileViewerRenderer[]
   /** Requests a URL, for example with an authorization header. Defaults to `fetch`. */
   fetchFile?: (url: string, init: { signal: AbortSignal }) => Promise<Response>
+  i18n?: I18nContextValue
 }
 
 export type FileViewerAction = 'previous' | 'next' | 'zoom-out' | 'zoom-reset' | 'zoom-in' | 'rotate'
@@ -365,7 +367,36 @@ export class FileViewerController {
     this.internalIndex = options.defaultIndex ?? 0
   }
 
-  private get labels(): FileViewerLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): FileViewerLabels {
+    const { i18n, labels } = this.options
+    if (!i18n) return { ...defaultLabels, ...labels }
+    return {
+      viewer: labels?.viewer ?? i18n.t('fileViewer.viewer', defaultLabels.viewer),
+      file: labels?.file ?? i18n.t('fileViewer.file', defaultLabels.file),
+      tools: labels?.tools ?? i18n.t('fileViewer.tools', defaultLabels.tools),
+      previous: labels?.previous ?? i18n.t('fileViewer.previous', defaultLabels.previous),
+      next: labels?.next ?? i18n.t('fileViewer.next', defaultLabels.next),
+      zoomIn: labels?.zoomIn ?? i18n.t('fileViewer.zoomIn', defaultLabels.zoomIn),
+      zoomOut: labels?.zoomOut ?? i18n.t('fileViewer.zoomOut', defaultLabels.zoomOut),
+      zoomReset: labels?.zoomReset ?? i18n.t('fileViewer.zoomReset', defaultLabels.zoomReset),
+      rotate: labels?.rotate ?? i18n.t('fileViewer.rotate', defaultLabels.rotate),
+      download: labels?.download ?? i18n.t('fileViewer.download', defaultLabels.download),
+      retry: labels?.retry ?? i18n.t('fileViewer.retry', defaultLabels.retry),
+      loading: labels?.loading ?? i18n.t('fileViewer.loading', defaultLabels.loading),
+      error: labels?.error ?? i18n.t('fileViewer.error', defaultLabels.error),
+      unsupported: labels?.unsupported ?? i18n.t('fileViewer.unsupported', defaultLabels.unsupported),
+      noPdfViewer: labels?.noPdfViewer ?? i18n.t('fileViewer.noPdfViewer', defaultLabels.noPdfViewer),
+      empty: labels?.empty ?? i18n.t('fileViewer.empty', defaultLabels.empty),
+      truncated: labels?.truncated ?? i18n.t('fileViewer.truncated', defaultLabels.truncated),
+      downloading: labels?.downloading ?? i18n.t('fileViewer.downloading', defaultLabels.downloading),
+      downloaded: labels?.downloaded ?? i18n.t('fileViewer.downloaded', defaultLabels.downloaded),
+      downloadFailed: labels?.downloadFailed ?? i18n.t('fileViewer.downloadFailed', defaultLabels.downloadFailed),
+      position: labels?.position ?? ((index, count) => i18n.t('fileViewer.position', '{index} of {count}', { index, count })),
+      size: labels?.size ?? (bytes => formatLocalizedFileSize(bytes, i18n.locale)),
+      zoomed: labels?.zoomed ?? defaultLabels.zoomed,
+      rotated: labels?.rotated ?? (degrees => i18n.t('fileViewer.rotated', 'Rotated {degrees}°', { degrees })),
+    }
+  }
 
   /** Current file, limited to the list. */
   get index(): number {

@@ -13,7 +13,7 @@ export interface SeatMapProps extends SeatMapOptions, Omit<JSX.HTMLAttributes<HT
 
 export function SeatMap(props: SeatMapProps) {
   const rest = omit(props, 'items', 'zones', 'mode', 'label', 'stageLabel', 'selectionMode', 'selectedIds', 'defaultSelectedIds',
-    'maxSelected', 'name', 'required', 'disabled', 'readOnly', 'errorMessage', 'showLegend', 'showZoom', 'labels',
+    'maxSelected', 'name', 'required', 'disabled', 'readOnly', 'errorMessage', 'showLegend', 'showZoom', 'labels', 'i18n',
     'onSelectionChange', 'onItemAction', 'class', 'ref')
   const view = useView(
     props,

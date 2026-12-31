@@ -13,7 +13,7 @@ export interface MarkdownViewerProps extends MarkdownViewerOptions, Omit<JSX.HTM
 
 export function MarkdownViewer(props: MarkdownViewerProps) {
   const rest = omit(props, 'content', 'label', 'headingOffset', 'openLinksInNewTab', 'allowImages',
-    'allowMailto', 'allowTel', 'maxLength', 'labels', 'class', 'ref')
+    'allowMailto', 'allowTel', 'maxLength', 'labels', 'i18n', 'class', 'ref')
   const view = useView(
     props,
     () => [props.content, props.label, props.headingOffset, props.openLinksInNewTab, props.allowImages, props.allowMailto, props.allowTel, props.maxLength, props.labels],

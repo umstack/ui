@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectPhoneField, PhoneFieldState, syncPhoneField } from '@umstack/core'
 import type { AccessibilityProps, InputVariant, PhoneFieldOptions, Radius, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/phone-field'
 
@@ -42,8 +43,17 @@ export function PhoneField({
   ...field
 }: PhoneFieldProps) {
   'use no memo'
+  const contextI18n = useI18n()
+  const resolvedI18n = field.i18n ?? contextI18n
   const id = `um-pf-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: PhoneFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const options: PhoneFieldOptions = {
+    ...field,
+    i18n: resolvedI18n,
+    locale: field.locale ?? resolvedI18n.locale,
+    ariaLabel,
+    ariaLabelledby,
+    ariaDescribedby,
+  }
   const [state] = useState(() => new PhoneFieldState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -100,7 +110,7 @@ export function PhoneField({
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
-        <div id={`${id}-popup`} className="phone-field-popup" popover="manual" role="dialog" aria-label={view.labels.country}>
+        <div id={`${id}-popup`} className="phone-field-popup" popover="manual" role="dialog" dir={resolvedI18n.hasProvider ? resolvedI18n.direction : undefined} aria-label={view.labels.country}>
           <input
             type="text"
             className="phone-field-search"

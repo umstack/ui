@@ -13,6 +13,7 @@ import { CheckboxGroupState, cls, mergeAriaIds } from '@umstack/core'
 import type { CheckboxGroupConfiguration, CheckboxGroupSnapshot } from '@umstack/core'
 import { CheckboxGroupContext } from './checkbox-group-context.js'
 import { observeFormReset } from './form-reset.js'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/checkbox-group'
 
@@ -47,6 +48,7 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
     radius,
     lineThrough,
     disableAnimation,
+    i18n: propsI18n,
     className,
     children,
     ref,
@@ -55,6 +57,7 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
     ...rest
   } = props
 
+  const contextI18n = useI18n()
   const rawId = useId()
   const helperId = `um-cg-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}-helper`
   const [state] = useState(() => new CheckboxGroupState())
@@ -83,6 +86,7 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
     radius,
     lineThrough,
     disableAnimation,
+    i18n: propsI18n ?? contextI18n,
   }
 
   state.update(currentOptions)

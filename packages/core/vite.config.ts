@@ -11,6 +11,11 @@ export default defineConfig({
       entry: {
         ripple: resolve(import.meta.dirname, 'src/ripple.ts'),
         'pagination': resolve(import.meta.dirname, 'src/pagination.ts'),
+        i18n: resolve(import.meta.dirname, 'src/i18n/index.ts'),
+        'locales/en': resolve(import.meta.dirname, 'src/locales/en.ts'),
+        'locales/uk': resolve(import.meta.dirname, 'src/locales/uk.ts'),
+        'locales/pl': resolve(import.meta.dirname, 'src/locales/pl.ts'),
+        'locales/de': resolve(import.meta.dirname, 'src/locales/de.ts'),
         'search-text': resolve(import.meta.dirname, 'src/search-text.ts'),
         'ukrainian-sort': resolve(import.meta.dirname, 'src/ukrainian-sort.ts'),
         plural: resolve(import.meta.dirname, 'src/plural.ts'),

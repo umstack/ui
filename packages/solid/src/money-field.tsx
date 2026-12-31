@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectMoneyField, MoneyFieldState, syncMoneyField } from '@umstack/core'
-import type { InputVariant, LabelPlacement, MoneyFieldOptions, Radius, SemanticColor, Size } from '@umstack/core'
+import type { I18nContextValue, InputVariant, LabelPlacement, MoneyFieldOptions, Radius, SemanticColor, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/number-input'
 import '@umstack/core/css/money-field'
 
@@ -29,13 +30,14 @@ export interface MoneyFieldProps extends FieldOptions, Omit<JSX.HTMLAttributes<H
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: MoneyFieldProps): MoneyFieldOptions => ({
+const fieldOptions = (props: MoneyFieldProps, i18n: I18nContextValue): MoneyFieldOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   currency: props.currency,
   defaultCurrency: props.defaultCurrency,
   currencies: props.currencies,
-  locale: props.locale,
+  locale: props.locale ?? i18n.locale,
+  i18n,
   min: props.min,
   max: props.max,
   step: props.step,
@@ -54,21 +56,23 @@ const fieldOptions = (props: MoneyFieldProps): MoneyFieldOptions => ({
 })
 
 export function MoneyField(props: MoneyFieldProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'currency', 'defaultCurrency', 'currencies', 'locale', 'min', 'max', 'step', 'allowNegative',
+    'value', 'defaultValue', 'currency', 'defaultCurrency', 'currencies', 'locale', 'i18n', 'min', 'max', 'step', 'allowNegative',
     'labels', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'color', 'size', 'radius', 'labelPlacement', 'hideStepper',
     'fullWidth', 'name', 'currencyName', 'placeholder', 'onValueChange', 'onCurrencyChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-money-field`
-  const state = untrack(() => new MoneyFieldState(id, fieldOptions(props)))
+  const state = untrack(() => new MoneyFieldState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
   // Compared by content, so typing does not rebuild the options of an open select.

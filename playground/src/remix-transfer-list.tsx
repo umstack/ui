@@ -1,7 +1,7 @@
-import { createRoot } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { TransferList } from '@umstack/remix/transfer-list'
 import { transferListExample } from './transfer-list-example'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function TransferListExample(handle: Handle) {
   const { columns, chosenColumns, labels, text } = transferListExample()
@@ -22,7 +22,5 @@ function TransferListExample(handle: Handle) {
 }
 
 export function mountRemixTransferList(container: HTMLElement) {
-  const root = createRoot(container)
-  root.render(<TransferListExample />)
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <TransferListExample />)
 }

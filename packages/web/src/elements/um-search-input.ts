@@ -2,6 +2,7 @@ import '@umstack/core/css/input'
 import '@umstack/core/css/search-input'
 import { createXIcon } from '../icons.js'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 /** Native form-compatible search field. Emits immediate um-value-change and debounced um-search. */
 export class UmSearchInput extends HTMLElement {
@@ -30,6 +31,7 @@ export class UmSearchInput extends HTMLElement {
   private _pending: string | undefined
   private _controller: AbortController | undefined
   private _formController: AbortController | undefined
+  private _stopI18n: (() => void) | undefined
   private _boundForm: HTMLFormElement | null = null
 
   get value() { return this._input?.value ?? this._value }
@@ -51,10 +53,16 @@ export class UmSearchInput extends HTMLElement {
     }
     if (!this._wrapper) this._buildDom()
     this._bindEvents()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => {
+      if (this._wrapper) this._patch()
+    })
     this._patch()
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._cancel()
     this._composing = false
     this._controller?.abort()
@@ -269,9 +277,10 @@ export class UmSearchInput extends HTMLElement {
       this._labelEl.remove()
     }
 
+    const i18n = getElementI18n(this)
     if (input.id !== inputId) input.id = inputId
     if (input.defaultValue !== this.defaultValue) input.defaultValue = this.defaultValue
-    const placeholder = this.getAttribute('placeholder') ?? 'Search…'
+    const placeholder = this.getAttribute('placeholder') ?? i18n.t('searchInput.placeholder', 'Search…')
     if (input.placeholder !== placeholder) input.placeholder = placeholder
     const autocomplete = (this.getAttribute('autocomplete') ?? 'off') as AutoFill
     if (input.autocomplete !== autocomplete) input.autocomplete = autocomplete
@@ -282,7 +291,7 @@ export class UmSearchInput extends HTMLElement {
     for (const name of ['name', 'form', 'minlength', 'maxlength', 'aria-labelledby']) {
       setAttr(input, name, this.getAttribute(name))
     }
-    const ariaLabel = this.getAttribute('aria-label') ?? (!labelText && !this.hasAttribute('aria-labelledby') ? 'Search' : null)
+    const ariaLabel = this.getAttribute('aria-label') ?? (!labelText && !this.hasAttribute('aria-labelledby') ? i18n.t('searchInput.label', 'Search') : null)
     setAttr(input, 'aria-label', ariaLabel)
     setAttr(input, 'aria-invalid', errorMessage ? 'true' : null)
     setAttr(input, 'aria-describedby', description || errorMessage ? helperId : null)
@@ -299,7 +308,11 @@ export class UmSearchInput extends HTMLElement {
         this._clear = clear
         if (this._controller) this._bindClearButton(clear, this._controller.signal)
       }
-      setAttr(this._clear, 'aria-label', this.getAttribute('clear-label') ?? `Clear ${labelText ?? ariaLabel ?? 'search'}`)
+      const explicitTarget = labelText ?? this.getAttribute('aria-label')
+      const defaultClear = explicitTarget
+        ? i18n.t('searchInput.clear', 'Clear {label}', { label: explicitTarget })
+        : i18n.t('searchInput.clearDefault', 'Clear search')
+      setAttr(this._clear, 'aria-label', this.getAttribute('clear-label') ?? defaultClear)
       if (this._clear.parentNode !== inner) inner.append(this._clear)
     } else if (this._clear?.parentNode) {
       this._clear.remove()

@@ -3,16 +3,19 @@
   import { ChatMessageListController, chatLatestIcon, chatMessageListLabels } from '@umstack/core'
   import type { ChatMessageListOptions } from '@umstack/core'
   import type { ChatMessageListProps } from './chat-message.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/chat-message'
 
   let {
-    label, hasOlder, loadingOlder, onLoadOlder, followOwn, disableAnimation, labels, class: className, children, ...rest
+    label, hasOlder, loadingOlder, onLoadOlder, followOwn, disableAnimation, labels, i18n: propsI18n, class: className, children, ...rest
   }: ChatMessageListProps = $props()
 
   let root: HTMLElement
   let controller: ChatMessageListController | undefined
-  const options: ChatMessageListOptions = $derived({ label, hasOlder, loadingOlder, onLoadOlder, followOwn, disableAnimation, labels })
-  const names = $derived(chatMessageListLabels(labels))
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
+  const options: ChatMessageListOptions = $derived({ label, hasOlder, loadingOlder, onLoadOlder, followOwn, disableAnimation, labels, i18n: resolvedI18n })
+  const names = $derived(chatMessageListLabels(labels, resolvedI18n))
 
   onMount(() => {
     controller = new ChatMessageListController(root, () => options)

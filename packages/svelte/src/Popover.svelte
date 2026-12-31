@@ -12,6 +12,7 @@
     type OverlayTriggerProps,
     type PopoverRole,
   } from './overlay.js'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props {
     id?: string
@@ -44,6 +45,7 @@
   let triggerRef: HTMLElement | undefined = $state(undefined)
   let popoverRef: HTMLElement | undefined = $state(undefined)
 
+  const i18n = useI18n()
   const generatedId = $props.id()
   const resolvedId = $derived(propsId || generatedId)
   const attachmentKey = createAttachmentKey()
@@ -158,6 +160,7 @@
   class="popover"
   popover={controlled ? 'manual' : 'auto'}
   {role}
+  dir={i18n.hasProvider ? i18n.direction : undefined}
   data-placement={placement}
   data-disable-animation={disableAnimation || undefined}
   ontoggle={handleToggle}

@@ -1,6 +1,7 @@
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/event-calendar'
 import { EventCalendarController } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import type {
   DayOfWeek,
   EventCalendarLabels,
@@ -40,6 +41,7 @@ export class UmEventCalendar extends HTMLElement {
   private _view: EventCalendarView | undefined
   private _date: string | undefined
   private _labels: Partial<EventCalendarLabels> | undefined
+  private _stopI18n: (() => void) | undefined
   private _root: HTMLElement | undefined
   private _controller: EventCalendarController | undefined
 
@@ -76,9 +78,13 @@ export class UmEventCalendar extends HTMLElement {
     }
     this.syncHostAttrs()
     this._controller!.connect()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._controller?.sync())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._controller?.disconnect()
   }
 
@@ -130,6 +136,7 @@ export class UmEventCalendar extends HTMLElement {
       label: this.getAttribute('aria-label') ?? this.getAttribute('label') ?? undefined,
       readOnly: this.readOnly,
       labels: this._labels,
+      i18n: getElementI18n(this),
       onViewChange: view => this.emit('um-view-change', { view }),
       onDateChange: date => this.emit('um-date-change', { date }),
       onSelectEvent: event => this.emit('um-select-event', { event }),

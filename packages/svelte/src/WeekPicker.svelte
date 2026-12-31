@@ -3,6 +3,7 @@
   import { cls, connectWeekPicker, syncWeekPicker, WeekPickerState } from '@umstack/core'
   import type { WeekPickerOptions } from '@umstack/core'
   import type { WeekPickerProps } from './week-picker.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/week-picker'
 
   let {
@@ -27,6 +28,7 @@
     errorMessage,
     validationBehavior,
     labels,
+    i18n,
     color = 'primary',
     name,
     onValueChange,
@@ -40,11 +42,12 @@
 
   const componentId = $props.id()
   const id = `${componentId}-week-picker`
+  const contextI18n = useI18n(() => root)
   function fieldOptions(): WeekPickerOptions {
     return {
       value, defaultValue, focusedValue, defaultFocusedValue, min, max, unavailableWeeks, isWeekUnavailable,
       locale, today, firstDayOfWeek, fixedWeeks, clearable, required, disabled, readOnly, label, description, errorMessage,
-      validationBehavior, labels,
+      validationBehavior, labels, i18n: i18n ?? contextI18n.current,
       ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined, ariaDescribedby: ariaDescribedby ?? undefined,
     }
   }

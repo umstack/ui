@@ -10,6 +10,7 @@ import type {
 } from '@umstack/core'
 import type { Ref, ReactNode } from 'react'
 import { useDialog, type DialogProps } from './dialog.js'
+import { useI18n } from './i18n.js'
 
 export interface ModalProps extends DialogProps {
   size?: ModalSize
@@ -51,6 +52,7 @@ export function Modal({
   onClose,
   ...props
 }: ModalProps) {
+  const i18n = useI18n()
   const setRef = useDialog('modal', props, {
     dismissable: props.dismissable ?? !noDismiss,
     keyboardDismissDisabled: props.keyboardDismissDisabled ?? noKeyboardDismiss ?? false,
@@ -61,6 +63,7 @@ export function Modal({
   return (
     <dialog
       id={props.id}
+      dir={props.dir ?? (i18n.hasProvider ? i18n.direction : undefined)}
       aria-label={props['aria-label']}
       aria-labelledby={props['aria-labelledby']}
       aria-describedby={props['aria-describedby']}
@@ -79,7 +82,7 @@ export function Modal({
       data-non-modal={nonModal ? '' : undefined}
       data-disable-animation={props.disableAnimation ? '' : undefined}
     >
-      <button type="button" className="modal-close-btn" aria-label="Close" data-dialog-close="" hidden={hideCloseButton}>
+      <button type="button" className="modal-close-btn" aria-label={i18n.t('dialog.close', 'Close')} data-dialog-close="" hidden={hideCloseButton}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d={xIcon} />
         </svg>

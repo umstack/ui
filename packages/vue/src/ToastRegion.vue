@@ -3,13 +3,14 @@ import '@umstack/core/css/toast'
 import { openToastRegion } from '@umstack/core'
 import type { ToastPlacement } from '@umstack/core/types'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from './i18n.js'
 
-withDefaults(defineProps<{
+const i18n = useI18n()
+
+defineProps<{
   placement?: ToastPlacement
   label?: string
-}>(), {
-  label: 'Notifications',
-})
+}>()
 
 const regionRef = ref<HTMLDivElement | null>(null)
 
@@ -24,9 +25,10 @@ onBeforeUnmount(() => close())
   <div
     ref="regionRef"
     class="toast-region"
+    :dir="i18n.hasProvider ? i18n.direction : undefined"
     popover="manual"
     role="region"
-    :aria-label="label"
+    :aria-label="label ?? i18n.t('toast.notifications', 'Notifications')"
     :data-placement="placement"
     aria-live="polite"
   >

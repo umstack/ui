@@ -4,6 +4,7 @@ import { Drawer, DrawerBody, DrawerHeader } from '@umstack/react/drawer'
 import { Modal, ModalBody, ModalHeader } from '@umstack/react/modal'
 import { useState, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { PlaygroundReactI18n } from './react-i18n'
 import type { DialogCloseDetails, DialogProps } from '@umstack/react'
 
 type DialogKind = 'modal' | 'drawer' | 'alert-dialog'
@@ -66,6 +67,6 @@ function ReactDialogExample({ kind }: { kind: DialogKind }) {
 
 export function mountReactDialog(container: HTMLElement, kind: DialogKind): () => void {
   const root = createRoot(container)
-  root.render(<StrictMode><ReactDialogExample kind={kind} /></StrictMode>)
+  root.render(<StrictMode><PlaygroundReactI18n><ReactDialogExample kind={kind} /></PlaygroundReactI18n></StrictMode>)
   return () => root.unmount()
 }

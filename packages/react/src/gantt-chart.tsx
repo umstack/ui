@@ -24,7 +24,7 @@ export interface GanttChartProps
 export function GanttChart(props: GanttChartProps) {
   const {
     tasks, links, scale, defaultScale, onScaleChange, today,
-    locale, firstDayOfWeek, label, readOnly, onSelectTask, onTaskChange, labels,
+    locale, firstDayOfWeek, label, readOnly, onSelectTask, onTaskChange, labels, i18n,
     className, 'aria-label': ariaLabel, ref, ...rest
   } = props
   const view = useView(props, ref, GanttChartController)

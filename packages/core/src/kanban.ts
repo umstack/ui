@@ -1,6 +1,7 @@
 import { Announcer } from './announcer.js'
 import { CollectionTypeahead } from './collection.js'
-import { inlineArrowStep } from './direction.js'
+import { inlineArrowStep, isRtl } from './direction.js'
+import type { I18nContextValue } from './i18n/context.js'
 
 export interface KanbanCard {
   /** Stable identity, unique on the whole board. Later duplicates are ignored. */
@@ -71,6 +72,7 @@ export interface KanbanOptions {
   /** Level of the column headings. Defaults to 3. */
   headingLevel?: number
   labels?: Partial<KanbanLabels>
+  i18n?: I18nContextValue
 }
 
 type Attributes = Record<string, string | undefined>
@@ -182,7 +184,31 @@ export class KanbanState {
   /** Accept the owner's current options. Safe while rendering. */
   sync(options: KanbanOptions) {
     this.options = options
-    this.labels = { ...defaultLabels, ...options.labels }
+    const { i18n, labels } = options
+    this.labels = !i18n
+      ? { ...defaultLabels, ...labels }
+      : {
+          instructions: labels?.instructions ?? i18n.t('kanban.instructions', defaultLabels.instructions),
+          move: labels?.move ?? (card => i18n.t('kanban.move', 'Move {card}', { card })),
+          moveTo: labels?.moveTo ?? (card => i18n.t('kanban.moveTo', 'Move {card} to…', { card })),
+          moveUp: labels?.moveUp ?? i18n.t('kanban.moveUp', defaultLabels.moveUp),
+          moveDown: labels?.moveDown ?? i18n.t('kanban.moveDown', defaultLabels.moveDown),
+          toColumn: labels?.toColumn ?? (column => i18n.t('kanban.toColumn', 'Move to {column}', { column })),
+          full: labels?.full ?? i18n.t('kanban.full', defaultLabels.full),
+          empty: labels?.empty ?? i18n.t('kanban.empty', defaultLabels.empty),
+          count: labels?.count ?? ((count, limit) => {
+            const cards = i18n.t('kanban.cards', { one: '{count} card', other: '{count} cards' }, { count })
+            return limit === undefined ? cards : i18n.t('kanban.cardsWithLimit', '{cards}, limit {limit}', { cards, limit })
+          }),
+          lifted: labels?.lifted ?? ((card, column, position, count) => i18n.t('kanban.lifted', 'Picked up {card}. {column}, position {position} of {count}.', { card, column, position, count })),
+          over: labels?.over ?? ((column, position, count) => i18n.t('kanban.over', '{column}, position {position} of {count}.', { column, position, count })),
+          columnFull: labels?.columnFull ?? (column => i18n.t('kanban.columnFull', '{column} is full.', { column })),
+          cancelled: labels?.cancelled ?? ((card, column) => i18n.t('kanban.cancelled', 'Move cancelled. {card} stays in {column}.', { card, column })),
+          moving: labels?.moving ?? ((card, column) => i18n.t('kanban.moving', 'Moving {card} to {column}…', { card, column })),
+          moved: labels?.moved ?? ((card, column, position, count) => i18n.t('kanban.moved', '{card} moved to {column}, position {position} of {count}.', { card, column, position, count })),
+          returned: labels?.returned ?? ((card, column) => i18n.t('kanban.returned', '{card} was not moved. It is back in {column}.', { card, column })),
+          fixed: labels?.fixed ?? (card => i18n.t('kanban.fixed', '{card} cannot be moved.', { card })),
+        }
     const columnKeys = new Set<string>()
     const cardKeys = new Set<string>()
     this.data = []
@@ -914,6 +940,7 @@ export class KanbanController {
     ghost.setAttribute('aria-hidden', 'true')
     ghost.inert = true
     ghost.popover = 'manual'
+    ghost.dir = isRtl(this.root) ? 'rtl' : 'ltr'
     Object.assign(ghost.style, { left: `${left}px`, top: `${top}px`, inlineSize: `${width}px` })
     this.root.append(ghost)
     ghost.showPopover?.()

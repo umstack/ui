@@ -8,6 +8,7 @@ import type {
   TransferListView,
 } from '@umstack/core'
 import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { TransferListItem, TransferListLabels } from '@umstack/core'
@@ -35,8 +36,9 @@ export function TransferList({
   ...field
 }: TransferListProps) {
   'use no memo'
+  const contextI18n = useI18n()
   const id = `um-tl-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: TransferListOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const options: TransferListOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new TransferListState(id, options))
   const [, rerender] = useReducer((count: number) => count + 1, 0)
   const rootRef = useRef<HTMLDivElement | null>(null)

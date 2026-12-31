@@ -3,12 +3,14 @@ import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omi
 import type { JSX } from '@solidjs/web'
 import { TransferListController, TransferListState } from '@umstack/core'
 import type {
+  I18nContextValue,
   TransferListActionView,
   TransferListOptions,
   TransferListPanel,
   TransferListRow,
   TransferListView,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { TransferListItem, TransferListLabels } from '@umstack/core'
 
@@ -23,12 +25,14 @@ export interface TransferListProps extends FieldOptions, Omit<JSX.HTMLAttributes
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: TransferListProps): TransferListOptions => ({
+const fieldOptions = (props: TransferListProps, i18n: I18nContextValue): TransferListOptions => ({
   items: props.items,
   value: props.value,
   defaultValue: props.defaultValue,
   reorderable: props.reorderable,
   searchable: props.searchable,
+  locale: props.locale ?? i18n.locale,
+  i18n,
   labels: props.labels,
   required: props.required,
   disabled: props.disabled,
@@ -43,21 +47,23 @@ const fieldOptions = (props: TransferListProps): TransferListOptions => ({
 })
 
 export function TransferList(props: TransferListProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'items', 'value', 'defaultValue', 'reorderable', 'searchable', 'labels', 'required', 'disabled', 'readOnly', 'label',
+    'items', 'value', 'defaultValue', 'reorderable', 'searchable', 'locale', 'i18n', 'labels', 'required', 'disabled', 'readOnly', 'label',
     'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby', 'aria-describedby',
     'name', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-transfer-list`
-  const state = untrack(() => new TransferListState(id, fieldOptions(props)))
+  const state = untrack(() => new TransferListState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
   let controller: TransferListController | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

@@ -1,6 +1,7 @@
 import { ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
 import { cls, controlledDismiss } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/button'
 
@@ -10,6 +11,7 @@ export interface DropdownSetup {
 
 export interface DropdownProps {
   trigger?: RemixNode
+  dir?: 'ltr' | 'rtl' | 'auto'
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (isOpen: boolean) => void
@@ -21,6 +23,7 @@ export function Dropdown(handle: Handle<DropdownProps & { setup?: DropdownSetup 
   const setup = handle.props.setup ?? {}
 
   let { disableAnimation } = setup
+  const i18n = useI18n(handle)
 
   let menuEl: HTMLElement | undefined
   let triggerEl: HTMLButtonElement | undefined
@@ -138,9 +141,10 @@ export function Dropdown(handle: Handle<DropdownProps & { setup?: DropdownSetup 
 
   return () => {
     const props = handle.props
+    const ctx = i18n()
 
     current = props
-    const { trigger, open, class: className, children } = props
+    const { trigger, dir, open, class: className, children } = props
     let controlled = open !== undefined
     handle.queueTask(commitOpenState)
 
@@ -164,6 +168,7 @@ export function Dropdown(handle: Handle<DropdownProps & { setup?: DropdownSetup 
         )}
         <div
           id={id}
+          dir={dir ?? (ctx.hasProvider ? ctx.direction : undefined)}
           class={cls('dropdown', className)}
           popover={controlled ? 'manual' : 'auto'}
           role="menu"

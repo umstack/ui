@@ -4,6 +4,7 @@
   import type { TreeOptions } from '@umstack/core'
   import { onMount, untrack } from 'svelte'
   import type { TreeViewProps } from './tree-view.js'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     items,
@@ -28,9 +29,14 @@
     'aria-labelledby': ariaLabelledby,
     'aria-describedby': ariaDescribedby,
     renderItem,
+    i18n: propsI18n,
     class: className,
     ...rest
   }: TreeViewProps = $props()
+
+  let treeElement: HTMLDivElement
+  const contextI18n = useI18n(() => treeElement)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
 
   const readOptions = (): TreeOptions => ({
     items,
@@ -47,6 +53,7 @@
     loadedContent,
     errorContent,
     emptyContent,
+    i18n: resolvedI18n,
     onExpandedChange: (keys) => {
       expandedKeys = keys
       onExpandedChange?.(keys)
@@ -60,7 +67,6 @@
 
   const tree = new TreeState(untrack(readOptions))
   let version = $state(0)
-  let treeElement: HTMLDivElement
   let controller: TreeController | undefined
 
   // Indexing reads every item, so in-place edits of a reactive list are tracked here, not on each key press.

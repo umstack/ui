@@ -1,5 +1,6 @@
 import { OrgChartController } from '@umstack/core'
 import type { OrgChartLabels, OrgChartNode, OrgChartOptions } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/org-chart'
 
 export type { OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation, OrgChartSelectionMode } from '@umstack/core'
@@ -23,6 +24,7 @@ export class UmOrgChart extends HTMLElement {
   private _expandedKeys: Iterable<string> | undefined
   private _defaultExpandedKeys: Iterable<string> | undefined
   private _labels: Partial<OrgChartLabels> | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLElement | undefined
   private controller: OrgChartController | undefined
 
@@ -54,9 +56,15 @@ export class UmOrgChart extends HTMLElement {
     }
     this.patch()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (old === value) return
@@ -84,6 +92,7 @@ export class UmOrgChart extends HTMLElement {
       hideToolbar: this.hasAttribute('hide-toolbar'),
       disabled: this.hasAttribute('disabled'),
       labels: this._labels,
+      i18n: getElementI18n(this),
       onSelectionChange: keys => this.emit('um-selection-change', { keys }),
       onExpandedChange: keys => this.emit('um-expanded-change', { keys }),
       onAction: node => this.emit('um-action', { node }),

@@ -1,6 +1,7 @@
 import { DiffViewerController } from '@umstack/core'
 import type { DiffViewerLabels, DiffViewerOptions, DiffViewerView } from '@umstack/core'
 import '@umstack/core/css/diff-viewer'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { DiffViewerLabels, DiffViewerOptions, DiffViewerResult, DiffViewerView } from '@umstack/core'
 
@@ -16,6 +17,7 @@ export class UmDiffViewer extends HTMLElement {
   private root: HTMLElement | undefined
   private queued = false
   private controller: DiffViewerController | undefined
+  private stopI18n: (() => void) | undefined
 
   /** Properties keep long texts out of the attributes. */
   get oldText(): string { return this.texts.oldText }
@@ -45,11 +47,17 @@ export class UmDiffViewer extends HTMLElement {
       this.append(this.root)
       this.controller = new DiffViewerController(this.root, () => this.options())
     }
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.patch())
     this.patch()
     this.controller!.connect()
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string, _previous: string | null, value: string | null) {
     if (name === 'old-text') this.setText('oldText', value)
@@ -90,6 +98,7 @@ export class UmDiffViewer extends HTMLElement {
       hideViewSwitch: this.hasAttribute('hide-view-switch'),
       textLang: this.getAttribute('text-lang') ?? undefined,
       labels: this.localized,
+      i18n: getElementI18n(this),
       onViewChange: view => { this.emit('um-view-change', { view }) },
       onCompare: result => { this.emit('um-compare', result) },
     }

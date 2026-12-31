@@ -1,6 +1,7 @@
 import { LogViewerController } from '@umstack/core'
 import type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from '@umstack/core'
 import { takeContent } from './text-content.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/log-viewer'
 
 export type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from '@umstack/core'
@@ -21,6 +22,7 @@ export class UmLogViewer extends HTMLElement {
   private _levels: readonly LogLevel[] | undefined
   private _defaultLevels: readonly LogLevel[] | undefined
   private _labels: Partial<LogViewerLabels> | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLElement | undefined
   private controller: LogViewerController | undefined
 
@@ -49,9 +51,15 @@ export class UmLogViewer extends HTMLElement {
     }
     this.patch()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback() { this.patch() }
 
@@ -77,6 +85,7 @@ export class UmLogViewer extends HTMLElement {
       wrapLines: this.optBool('wrap-lines'),
       hideCopyButton: this.hasAttribute('hide-copy-button') && this.getAttribute('hide-copy-button') !== 'false',
       labels: this._labels,
+      i18n: getElementI18n(this),
       onLevelsChange: levels => { this.emit('um-levels-change', { levels }) },
       onQueryChange: query => { this.emit('um-query-change', { query }) },
       onFollowChange: follow => { this.emit('um-follow-change', { follow }) },

@@ -1,6 +1,7 @@
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/timetable'
 import { TimetableController } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import type {
   TimetableDay,
   TimetableEntry,
@@ -44,6 +45,7 @@ export class UmTimetable extends HTMLElement {
   private _room: string | undefined
   private _week: TimetableWeek | '' | undefined
   private _labels: Partial<TimetableLabels> | undefined
+  private _stopI18n: (() => void) | undefined
   private _root: HTMLElement | undefined
   private _controller: TimetableController | undefined
 
@@ -89,9 +91,13 @@ export class UmTimetable extends HTMLElement {
     }
     this.syncHostAttrs()
     this._controller!.connect()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._controller?.sync())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._controller?.disconnect()
   }
 
@@ -139,6 +145,7 @@ export class UmTimetable extends HTMLElement {
       label: this.getAttribute('aria-label') ?? this.getAttribute('label') ?? undefined,
       readOnly: this.readOnly,
       labels: this._labels,
+      i18n: getElementI18n(this),
       onRoomChange: room => this.emit('um-room-change', { room }),
       onWeekChange: week => this.emit('um-week-change', { week }),
       onSelectEntry: entry => this.emit('um-select-entry', { entry }),

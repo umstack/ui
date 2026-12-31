@@ -14,7 +14,7 @@ export function SeatMap(props: SeatMapProps) {
   const {
     items, zones, mode, label, stageLabel, selectionMode, selectedIds, defaultSelectedIds,
     maxSelected, name, required, disabled, readOnly, errorMessage, showLegend, showZoom,
-    labels, onSelectionChange, onItemAction,
+    labels, i18n, onSelectionChange, onItemAction,
     className, ref, ...rest
   } = props
   const view = useView(props, ref, SeatMapController)

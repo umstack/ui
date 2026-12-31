@@ -5,6 +5,7 @@ import type { ParentProps } from 'solid-js'
 import type { AlertDialogSize, ModalPlacement, ModalBackdrop, SemanticColor } from '@umstack/core'
 import { bindDialog, dialogPropKeys } from './dialog.js'
 import type { DialogProps } from './dialog.js'
+import { useI18n } from './i18n.js'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -54,6 +55,7 @@ export interface AlertDialogIconProps extends ParentProps {
 // ---------------------------------------------------------------------------
 
 export function AlertDialog(props: AlertDialogProps) {
+  const i18n = useI18n()
   const rest = omit(props,
     ...dialogPropKeys, 'size', 'placement', 'backdrop', 'noDismiss', 'noKeyboardDismiss', 'disableAnimation'
   )
@@ -72,6 +74,7 @@ export function AlertDialog(props: AlertDialogProps) {
       data-placement={props.placement}
       data-backdrop={props.backdrop ?? 'opaque'}
       data-disable-animation={props.disableAnimation ? '' : undefined}
+      dir={i18n().hasProvider ? i18n().direction : undefined}
       {...rest}
     >
       {props.children}

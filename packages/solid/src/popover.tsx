@@ -6,6 +6,7 @@ import type { ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { PopoverPlacement } from '@umstack/core'
 import { useOverlay, useOverlayTrigger, type AriaHasPopup } from './overlay.js'
+import { useI18n } from './i18n.js'
 
 export type PopoverRole = 'dialog' | 'menu' | 'listbox' | 'tooltip' | 'alertdialog' | 'tree'
 
@@ -38,6 +39,7 @@ function resolveAriaHasPopup(role: PopoverRole): AriaHasPopup {
 }
 
 export function Popover(props: PopoverProps) {
+  const i18n = useI18n()
   const rest = omit(props, ...POPOVER_LOCAL_KEYS)
   const autoId = createUniqueId()
   const resolvedId = () => props.id || `popover-${autoId}`
@@ -76,6 +78,7 @@ export function Popover(props: PopoverProps) {
         role={resolvedRole()}
         data-placement={props.placement || 'bottom'}
         data-disable-animation={props.disableAnimation || undefined}
+        dir={i18n().hasProvider ? i18n().direction : undefined}
         {...rest}
       >
         <Show when={props.showArrow}>

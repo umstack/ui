@@ -1,3 +1,4 @@
+import type { I18nContextValue } from './i18n/context.js'
 import { InputMask } from './input-mask.js'
 import type { InputMaskSource, InputMaskValue } from './input-mask.js'
 
@@ -11,6 +12,7 @@ export interface InputMaskOptions {
   submitValue?: 'raw' | 'masked'
   /** Browser message that blocks submission of a half-filled field. An empty string allows it. */
   incompleteMessage?: string
+  i18n?: I18nContextValue
 }
 
 export interface InputMaskBinding {
@@ -190,7 +192,8 @@ export class InputMaskController {
     const { hiddenInput } = this.binding
     const submitted = this.options.submitValue === 'masked' ? masked : value
     if (hiddenInput && hiddenInput.value !== submitted) hiddenInput.value = submitted
-    this.input.setCustomValidity(masked && !complete ? this.options.incompleteMessage ?? defaultIncompleteMessage : '')
+    const fallback = this.options.i18n?.t('inputMask.incomplete', defaultIncompleteMessage) ?? defaultIncompleteMessage
+    this.input.setCustomValidity(masked && !complete ? this.options.incompleteMessage ?? fallback : '')
   }
 
   /** Works out what the browser changed and applies the same edit to the slots. */

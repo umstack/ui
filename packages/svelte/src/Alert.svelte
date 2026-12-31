@@ -3,6 +3,7 @@
   import { xIcon } from '@umstack/core'
   import type { AlertVariant, SemanticColor, Radius } from '@umstack/core/types'
   import type { Snippet } from 'svelte'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props {
     variant?: AlertVariant
@@ -26,6 +27,7 @@
     onDismiss,
   }: Props = $props()
 
+  const i18n = useI18n()
   let dismissing = $state(false)
   let dismissed = $state(false)
 
@@ -69,7 +71,7 @@
       <button
         type="button"
         class="alert-close"
-        aria-label="Dismiss"
+        aria-label={i18n.t('alert.dismiss', 'Dismiss')}
         onclick={handleDismiss}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={xIcon} /></svg>

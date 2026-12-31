@@ -1,6 +1,7 @@
 import { DialogController, moveIcon } from '@umstack/core'
 import type { DialogCloseReason, OverlayPriority, OverlayQueue } from '@umstack/core'
 import { createStrokeIcon, createXIcon } from '../icons.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let nextDialog = 0
 export class UmDialogBase extends HTMLElement {
@@ -45,7 +46,8 @@ export class UmDialogBase extends HTMLElement {
     this.controller!.connect(this.events.signal)
     const observer = new MutationObserver(() => this.adoptChildren())
     observer.observe(this, { childList: true })
-    this.events.signal.addEventListener('abort', () => observer.disconnect(), { once: true })
+    const unsubI18n = observeElementI18n(this, () => this.patch())
+    this.events.signal.addEventListener('abort', () => { observer.disconnect(); unsubI18n() }, { once: true })
     this.patch()
   }
   disconnectedCallback() { this.events?.abort() }
@@ -104,7 +106,11 @@ export class UmDialogBase extends HTMLElement {
     dialog.toggleAttribute('data-disable-animation', this.hasAttribute('disable-animation'))
     dialog.toggleAttribute('data-dismissable', dismissable)
     dialog.toggleAttribute('data-fullscreen-mobile', this.hasAttribute('full-screen-on-mobile'))
+    const i18n = getElementI18n(this)
+    if (i18n.hasProvider) dialog.setAttribute('dir', i18n.direction)
+    else dialog.removeAttribute('dir')
     if (this.closeButton) {
+      this.closeButton.setAttribute('aria-label', i18n.t('dialog.close', 'Close'))
       this.closeButton.hidden = this.hasAttribute('hide-close-button')
       if (this.closeButton.hidden) dialog.removeAttribute('data-has-close-button')
       else dialog.dataset.hasCloseButton = 'true'

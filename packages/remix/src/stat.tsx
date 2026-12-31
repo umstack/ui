@@ -1,6 +1,7 @@
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
-import { cls } from '@umstack/core'
+import { cls, statDirectionLabel } from '@umstack/core'
 import type { SemanticColor } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/stat'
 
 export type StatTone = SemanticColor | 'blue' | 'green' | 'purple'
@@ -26,16 +27,12 @@ export interface StatProps {
   mix?: MixValue<HTMLDivElement>
 }
 
-const directionLabels: Record<StatDirection, string> = {
-  up: 'Increasing: ',
-  down: 'Decreasing: ',
-  neutral: 'Unchanged: ',
-}
 const directionSymbols: Record<StatDirection, string> = { up: '↑', down: '↓', neutral: '→' }
 
 /** A labeled metric with the surfaces and icon wells used by UMSystem StatTile. */
 export function Stat(handle: Handle<StatProps & { setup?: StatSetup }>) {
   const setup = handle.props.setup ?? {}
+  const i18n = useI18n(handle)
 
   const { tone = 'default', variant = 'card', accentValue, disableAnimation } = setup
   const id = `${handle.id}-stat`
@@ -69,7 +66,7 @@ export function Stat(handle: Handle<StatProps & { setup?: StatSetup }>) {
           {hasTrend && (
             <p class="stat-trend" id={`${id}-trend`} data-direction={props.direction}>
               {props.direction && <span class="stat-trend-symbol" aria-hidden="true">{directionSymbols[props.direction]}</span>}
-              {props.direction && <span class="stat-trend-direction">{directionLabels[props.direction]}</span>}
+              {props.direction && <span class="stat-trend-direction">{statDirectionLabel(props.direction, i18n())}</span>}
               {typeof props.trend === 'string' || typeof props.trend === 'number' ? <bdi>{props.trend}</bdi> : props.trend}
             </p>
           )}

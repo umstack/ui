@@ -2,6 +2,7 @@ import '@umstack/core/css/navbar'
 import { cls } from '@umstack/core'
 import type { NavbarMaxWidth } from '@umstack/core'
 import { omit, type ParentProps } from 'solid-js'
+import { useI18n } from './i18n.js'
 
 export interface NavbarProps extends ParentProps {
   maxWidth?: NavbarMaxWidth
@@ -87,6 +88,7 @@ export interface NavbarMenuToggleProps extends ParentProps {
 }
 
 export function NavbarMenuToggle(props: NavbarMenuToggleProps) {
+  const i18n = useI18n()
   const others = omit(props, 'isOpen', 'onChange', 'class', 'children')
 
   const handleClick = () => {
@@ -97,7 +99,7 @@ export function NavbarMenuToggle(props: NavbarMenuToggleProps) {
     <button
       type="button"
       class={cls('navbar-toggle', props.class)}
-      aria-label="Toggle navigation"
+      aria-label={i18n().t('navbar.toggleNavigation', 'Toggle navigation')}
       aria-expanded={props.isOpen ? 'true' : 'false'}
       onClick={handleClick}
       {...others}

@@ -3,6 +3,7 @@
   import { cls, connectMonthPicker, MonthPickerState, syncMonthPicker } from '@umstack/core'
   import type { MonthPickerOptions } from '@umstack/core'
   import type { MonthPickerProps } from './month-picker.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/month-picker'
 
   let {
@@ -25,6 +26,7 @@
     errorMessage,
     validationBehavior,
     labels,
+    i18n,
     color = 'primary',
     name,
     onValueChange,
@@ -38,10 +40,11 @@
 
   const componentId = $props.id()
   const id = `${componentId}-month-picker`
+  const contextI18n = useI18n(() => root)
   function fieldOptions(): MonthPickerOptions {
     return {
       value, defaultValue, focusedValue, defaultFocusedValue, min, max, unavailableMonths, isMonthUnavailable,
-      locale, today, clearable, required, disabled, readOnly, label, description, errorMessage, validationBehavior, labels,
+      locale, today, clearable, required, disabled, readOnly, label, description, errorMessage, validationBehavior, labels, i18n: i18n ?? contextI18n.current,
       ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined, ariaDescribedby: ariaDescribedby ?? undefined,
     }
   }

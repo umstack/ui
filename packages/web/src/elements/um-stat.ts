@@ -1,4 +1,6 @@
+import { statDirectionLabel } from '@umstack/core'
 import '@umstack/core/css/stat'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let nextStatId = 0
 
@@ -24,16 +26,23 @@ export class UmStat extends HTMLElement {
     trend: document.createTextNode(''),
   }
   private observer: MutationObserver | undefined
+  private stopI18n: (() => void) | undefined
 
   connectedCallback() {
     if (!this.root) this.build()
     this.observer?.disconnect()
     this.observer = new MutationObserver(() => this.patch())
     this.observer.observe(this, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['slot'] })
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.patch())
     this.patch()
   }
 
-  disconnectedCallback() { this.observer?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.observer?.disconnect()
+  }
   attributeChangedCallback() { if (this.isConnected && this.root) this.patch() }
 
   private build() {
@@ -95,10 +104,9 @@ export class UmStat extends HTMLElement {
     this.extras.hidden = !hasContent(this.extras)
     const direction = this.getAttribute('direction')
     const symbols: Record<string, string> = { up: '↑', down: '↓', neutral: '→' }
-    const labels: Record<string, string> = { up: 'Increasing: ', down: 'Decreasing: ', neutral: 'Unchanged: ' }
-    const validDirection = direction && Object.prototype.hasOwnProperty.call(symbols, direction) ? direction : undefined
+    const validDirection = direction && Object.prototype.hasOwnProperty.call(symbols, direction) ? direction as 'up' | 'down' | 'neutral' : undefined
     const symbol = validDirection ? symbols[validDirection]! : ''
-    const label = validDirection ? labels[validDirection]! : ''
+    const label = validDirection ? statDirectionLabel(validDirection, getElementI18n(this)) : ''
     if (this.trendSymbol.textContent !== symbol) this.trendSymbol.textContent = symbol
     if (this.trendDirection.textContent !== label) this.trendDirection.textContent = label
     if (validDirection) this.trend.dataset.direction = validDirection

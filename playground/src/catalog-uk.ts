@@ -1438,7 +1438,13 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "RFC 5545 RRULE string, empty when nothing repeats. Edits FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT, and keeps WKST. Any other rule is shown as a custom rule and submitted unchanged until the user picks a frequency.": "Рядок RFC 5545 RRULE, порожній, коли нічого не повторюється. Редагує FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT і зберігає WKST. Будь-яке інше правило показує як власне й надсилає без змін, доки користувач не обере частоту.",
   "Plain ISO anchor date (YYYY-MM-DD) and number of preview occurrences (default 5).": "Опорна ISO-дата (YYYY-MM-DD) і кількість дат у попередньому перегляді (типово 5).",
   "End-date bounds and unavailable dates flagged in the preview list.": "Межі кінцевої дати та недоступні дати, позначені у списку перегляду.",
-  "Language of the weekday chips, the preview dates, and the summary sentence. The sentence and texts are built in for English and Ukrainian; pass labels and formatSentence for other languages.": "Мова кнопок днів тижня, дат перегляду та речення-підсумку. Речення й тексти вбудовано для англійської та української; для інших мов передайте labels і formatSentence.",
+  "Language of the weekday chips, the preview dates, and the summary sentence. By default it is the language of the localization provider; pass formatSentence for your own wording.": "Мова кнопок днів тижня, дат перегляду та речення-підсумку. Типово це мова провайдера локалізації; для власного формулювання передайте formatSentence.",
+  "Sets the language, reading direction and built-in texts of every component inside it.": "Задає мову, напрямок письма й вбудовані тексти всіх компонентів усередині.",
+  "Language of the subtree, such as \"uk\" or \"de-AT\". The Web element uses the native lang attribute.": "Мова цієї частини сторінки, наприклад «uk» або «de-AT». Вебелемент використовує нативний атрибут lang.",
+  "Language packs that the application imports from @umstack/core/locales or makes with defineLocale().": "Словники, які застосунок імпортує з @umstack/core/locales або створює через defineLocale().",
+  "Single texts that replace those of the language pack in the whole subtree.": "Окремі тексти, які замінюють тексти словника в усій цій частині сторінки.",
+  "Reading direction. By default it comes from the language.": "Напрямок письма. Типово визначається мовою.",
+  "React, Remix, Vue, Svelte and Solid: renders an element with lang and dir. Turn it off around <html> and set both there.": "React, Remix, Vue, Svelte і Solid: створює елемент із lang і dir. Вимкніть навколо <html> і задайте обидва атрибути там.",
   "Native form submission of the RRULE string, validation, and form reset.": "Надсилання рядка RRULE нативною формою, перевірка та скидання форми.",
   "Emitted with the updated RFC 5545 RRULE string. Adapters: onValueChange.": "Надсилається з оновленим рядком RFC 5545 RRULE. В адаптерах: onValueChange.",
   "Interactive workspace settings workflow combining tabs, switches, selects, inputs, slider, dirty-state badge, inline alert, and reset.": "Інтерактивний екран налаштувань робочого простору, що поєднує вкладки, перемикачі, списки вибору, поля введення, повзунок, індикатор незбережених змін, вбудоване сповіщення та скидання.",
@@ -1594,18 +1600,4 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Fitzpatrick skin-tone modifier and recently used emoji list.": "Модифікатор тону шкіри за Фіцпатріком і список недавно використаних емодзі.",
   "Remembers the recently used emojis in the browser under this key (Web: recent-storage-key).": "Запам’ятовує нещодавні емодзі в браузері під цим ключем (Web: recent-storage-key).",
   "Called when an emoji, recent list, or skin tone changes (Web: um-value-change, um-recent-change, um-skin-tone-change).": "Викликається при зміні емодзі, списку недавніх або тону шкіри (Web: um-value-change, um-recent-change, um-skin-tone-change).",
-}
-
-/** Ukrainian category labels, shared by the interface and the bilingual search index. */
-export const categoryNamesUk: Readonly<Record<string, string>> = {
-  Actions: "Дії",
-  Forms: "Форми",
-  Layout: "Компонування",
-  "Data Display": "Відображення даних",
-  Feedback: "Зворотний зв’язок",
-  Navigation: "Навігація",
-  Overlay: "Накладки",
-  Hooks: "Хуки",
-  Frameworks: "Фреймворки",
-  Screens: "Екрани",
 }

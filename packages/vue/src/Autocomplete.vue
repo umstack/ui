@@ -3,6 +3,9 @@ import '@umstack/core/css/autocomplete'
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { mergeAriaIds, xIcon } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement, AutocompleteItem } from '@umstack/core'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const props = withDefaults(defineProps<{
   ariaLabel?: string
@@ -28,7 +31,6 @@ const props = withDefaults(defineProps<{
 }>(), {
   labelPlacement: 'outside',
   items: () => [],
-  emptyContent: 'No results found',
 })
 
 const inputValue = defineModel<string>('value', { default: '' })
@@ -281,7 +283,7 @@ function handleKeyDown(e: KeyboardEvent) {
             @mousedown.prevent.stop
             @click.stop="clearInput"
           >
-            <button type="button" class="autocomplete-clear-btn" aria-label="Clear input" tabindex="-1">
+            <button type="button" class="autocomplete-clear-btn" :aria-label="i18n.t('autocomplete.clearInput', 'Clear input')" tabindex="-1">
               <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path :d="xIcon" />
               </svg>
@@ -291,7 +293,7 @@ function handleKeyDown(e: KeyboardEvent) {
             v-if="!readOnly"
             type="button"
             class="autocomplete-icon"
-            aria-label="Toggle suggestions"
+            :aria-label="i18n.t('autocomplete.toggleSuggestions', 'Toggle suggestions')"
             aria-haspopup="listbox"
             :aria-expanded="isOpen"
             :aria-controls="listboxId"
@@ -309,6 +311,7 @@ function handleKeyDown(e: KeyboardEvent) {
         ref="listboxRef"
         :id="listboxId"
         class="autocomplete-listbox"
+        :dir="i18n.hasProvider ? i18n.direction : undefined"
         popover="manual"
         role="listbox"
         :style="{ positionAnchor: anchorName }"
@@ -340,7 +343,7 @@ function handleKeyDown(e: KeyboardEvent) {
             </span>
           </div>
         </div>
-        <div v-else class="autocomplete-empty">{{ emptyContent }}</div>
+        <div v-else class="autocomplete-empty">{{ emptyContent ?? i18n.t('autocomplete.empty', 'No results found') }}</div>
       </div>
       <div v-if="errorMessage || description" :id="helperId" class="autocomplete-helper">
         <span v-if="errorMessage" class="autocomplete-error">{{ errorMessage }}</span>

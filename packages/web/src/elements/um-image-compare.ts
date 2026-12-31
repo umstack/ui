@@ -1,6 +1,7 @@
 import { ImageCompareController } from '@umstack/core'
 import type { ImageCompareLabels, ImageCompareOptions, ImageCompareOrientation } from '@umstack/core'
 import '@umstack/core/css/image-compare'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { ImageCompareLabels, ImageCompareOptions, ImageCompareOrientation } from '@umstack/core'
 
@@ -24,6 +25,7 @@ export class UmImageCompare extends HTMLElement {
   private _labels: Partial<ImageCompareLabels> | undefined
   private root: HTMLElement | undefined
   private controller: ImageCompareController | undefined
+  private stopI18n: (() => void) | undefined
 
   get position(): number | undefined { return this._position !== undefined ? this._position : parseNum(this.getAttribute('position')) }
   set position(v: number | undefined) { this._position = v; this.controller?.sync() }
@@ -45,9 +47,15 @@ export class UmImageCompare extends HTMLElement {
       this.controller = new ImageCompareController(this.root, () => this.options())
     }
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string) {
     if (name === 'position') this._position = undefined
@@ -73,6 +81,7 @@ export class UmImageCompare extends HTMLElement {
       readOnly: this.hasAttribute('readonly'),
       name: this.getAttribute('name') ?? undefined,
       labels: this._labels,
+      i18n: getElementI18n(this),
       onPositionChange: position => {
         this.dispatchEvent(new CustomEvent('um-position-change', { detail: { position }, bubbles: true, composed: true }))
       },

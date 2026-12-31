@@ -1,3 +1,4 @@
+import type { I18nContextValue } from './i18n/context.js'
 import type { Radius, SemanticColor, Size } from './types.js'
 
 export type PaginationItem = number | 'start-ellipsis' | 'end-ellipsis'
@@ -20,6 +21,7 @@ export interface PaginationOptions {
   label?: string
   getItemAriaLabel?: (value: PaginationControlValue, page: number) => string
   classNames?: Partial<Record<'base' | 'item' | 'previous' | 'next' | 'summary', string>>
+  i18n?: I18nContextValue
 }
 
 /** Content renderers receive this model; the adapter owns the native button. */
@@ -56,15 +58,28 @@ export function paginationControls(options: PaginationOptions): PaginationContro
     return { value, page: target, text, label: options.getItemAriaLabel?.(value, target) ?? label,
       selected: value === page, disabled: Boolean(options.disabled || blocked) }
   }
+  const { i18n } = options
   const result: PaginationControl[] = []
-  if (options.showControls || options.compact) result.push(control('previous', page - 1, '‹', 'Previous page', !options.loop && page === 1))
+  if (options.showControls || options.compact) {
+    result.push(control('previous', page - 1, '‹', i18n?.t('pagination.previous', 'Previous page') ?? 'Previous page', !options.loop && page === 1))
+  }
   if (!options.compact) {
     for (const value of paginationItems(total, page, options.siblings, options.boundaries)) {
-      result.push(typeof value === 'number' ? control(value, value, String(value), `Page ${value}`)
-        : control(value, clampPage(page + (value === 'start-ellipsis' ? -jump : jump), total), '…', value === 'start-ellipsis' ? 'Jump backward' : 'Jump forward'))
+      result.push(typeof value === 'number'
+        ? control(value, value, String(value), i18n?.t('pagination.page', 'Page {page}', { page: value }) ?? `Page ${value}`)
+        : control(
+            value,
+            clampPage(page + (value === 'start-ellipsis' ? -jump : jump), total),
+            '…',
+            value === 'start-ellipsis'
+              ? (i18n?.t('pagination.jumpBackward', 'Jump backward') ?? 'Jump backward')
+              : (i18n?.t('pagination.jumpForward', 'Jump forward') ?? 'Jump forward'),
+          ))
     }
   }
-  if (options.showControls || options.compact) result.push(control('next', page + 1, '›', 'Next page', !options.loop && page === total))
+  if (options.showControls || options.compact) {
+    result.push(control('next', page + 1, '›', i18n?.t('pagination.next', 'Next page') ?? 'Next page', !options.loop && page === total))
+  }
   return result
 }
 

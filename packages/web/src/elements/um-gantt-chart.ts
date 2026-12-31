@@ -1,6 +1,7 @@
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/gantt-chart'
 import { GanttChartController } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import type {
   DayOfWeek,
   GanttChartLabels,
@@ -41,6 +42,7 @@ export class UmGanttChart extends HTMLElement {
   private _links: readonly GanttLink[] = []
   private _scale: GanttScale | undefined
   private _labels: Partial<GanttChartLabels> | undefined
+  private _stopI18n: (() => void) | undefined
   private _root: HTMLElement | undefined
   private _controller: GanttChartController | undefined
 
@@ -74,9 +76,13 @@ export class UmGanttChart extends HTMLElement {
     }
     this.syncHostAttrs()
     this._controller!.connect()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._controller?.sync())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._controller?.disconnect()
   }
 
@@ -116,6 +122,7 @@ export class UmGanttChart extends HTMLElement {
       label: this.getAttribute('aria-label') ?? this.getAttribute('label') ?? undefined,
       readOnly: this.readOnly,
       labels: this._labels,
+      i18n: getElementI18n(this),
       onScaleChange: scale => this.emit('um-scale-change', { scale }),
       onSelectTask: task => this.emit('um-select-task', { task }),
       onTaskChange: change => this.emit('um-task-change', change),

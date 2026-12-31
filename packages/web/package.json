@@ -764,6 +764,10 @@
     "./emoji-picker": {
       "types": "./dist/elements/um-emoji-picker.d.ts",
       "import": "./dist/elements/um-emoji-picker.js"
+    },
+    "./i18n": {
+      "types": "./dist/elements/um-locale.d.ts",
+      "import": "./dist/elements/um-locale.js"
     }
   },
   "sideEffects": [

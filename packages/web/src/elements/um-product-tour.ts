@@ -2,6 +2,7 @@ import '@umstack/core/css/button'
 import '@umstack/core/css/product-tour'
 import { ProductTourController, ProductTourState, featureHintTour, featureHintView, productTourView } from '@umstack/core'
 import type { FeatureHintOptions, PopoverPlacement, ProductTourOptions, ProductTourView, TourStep, TourTarget } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let nextId = 0
 
@@ -41,6 +42,7 @@ abstract class TourElement extends HTMLElement {
   private root: HTMLElement | undefined
   private controller: ProductTourController | undefined
   private events: AbortController | undefined
+  private stopI18n: (() => void) | undefined
   private opened = false
 
   /** There is no `open` attribute, so page markup alone can never start a tour or show a hint. */
@@ -67,9 +69,13 @@ abstract class TourElement extends HTMLElement {
     this.events?.abort()
     this.events = new AbortController()
     this.controller.connect(this.events.signal)
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.patch())
     this.patch()
   }
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.events?.abort()
     // Putting the page back must not start the tour again.
     this.opened = false
@@ -93,6 +99,7 @@ abstract class TourElement extends HTMLElement {
       open: this.opened,
       version: this.text('version'),
       disableAnimation: this.hasAttribute('disable-animation'),
+      i18n: getElementI18n(this),
       onOpenChange: (open: boolean) => {
         if (this.emit('um-open-change', { open }, true)) this.open = open
         else this.patch()
@@ -106,6 +113,9 @@ abstract class TourElement extends HTMLElement {
   protected patch() {
     if (!this.controller || !this.root || !this.isConnected) return
     const { options, view } = this.read()
+    const i18n = options.i18n ?? getElementI18n(this)
+    if (i18n.hasProvider) this.root.dir = i18n.direction
+    else this.root.removeAttribute('dir')
     this.root.hidden = !view.open
     this.root.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
     this.card.setAttribute('aria-labelledby', view.labelledBy)

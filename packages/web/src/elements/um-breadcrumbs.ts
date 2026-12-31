@@ -4,6 +4,7 @@ import {
   syncAriaAttributes,
 } from '@umstack/core'
 import '@umstack/core/css/breadcrumbs'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 function parseOptionalInt(value: string | null): number | undefined {
   if (value === null || value === '') return undefined
@@ -21,16 +22,21 @@ export class UmBreadcrumbs extends HTMLElement {
   private _nav: HTMLElement | null = null
   private _el: HTMLOListElement | null = null
   private _collapse: BreadcrumbsCollapseController | null = null
+  private _i18nUnsub: (() => void) | undefined
 
   connectedCallback() {
     if (!this._el) this._buildDom()
     else this._patch()
+    this._i18nUnsub?.()
+    this._i18nUnsub = observeElementI18n(this, () => this._patch())
     syncAriaAttributes(this, this._nav)
   }
 
   disconnectedCallback() {
     this._collapse?.disconnect()
     this._collapse = null
+    this._i18nUnsub?.()
+    this._i18nUnsub = undefined
   }
 
   attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null) {
@@ -41,7 +47,6 @@ export class UmBreadcrumbs extends HTMLElement {
 
   private _buildDom() {
     const nav = document.createElement('nav')
-    nav.setAttribute('aria-label', 'Breadcrumb')
 
     const ol = document.createElement('ol')
     ol.className = 'breadcrumbs'
@@ -57,6 +62,9 @@ export class UmBreadcrumbs extends HTMLElement {
 
   private _patch() {
     const ol = this._el!
+    if (this._nav && !this.hasAttribute('aria-label') && !this.hasAttribute('aria-labelledby')) {
+      this._nav.setAttribute('aria-label', getElementI18n(this).t('breadcrumbs.label', 'Breadcrumb'))
+    }
 
     const size = this.getAttribute('size')
     const radius = this.getAttribute('radius')

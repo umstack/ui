@@ -8,14 +8,14 @@
 
   let {
     items, zones, mode, label, stageLabel, selectionMode, selectedIds, defaultSelectedIds,
-    maxSelected, name, required, disabled, readOnly, errorMessage, showLegend, showZoom, labels,
+    maxSelected, name, required, disabled, readOnly, errorMessage, showLegend, showZoom, labels, i18n,
     onSelectionChange, onItemAction, class: className, ...rest
   }: SeatMapProps = $props()
 
   let root: HTMLElement
   const options: SeatMapOptions = $derived({
     items, zones, mode, label, stageLabel, selectionMode, selectedIds, defaultSelectedIds,
-    maxSelected, name, required, disabled, readOnly, errorMessage, showLegend, showZoom, labels,
+    maxSelected, name, required, disabled, readOnly, errorMessage, showLegend, showZoom, labels, i18n,
     onSelectionChange, onItemAction,
   })
   const view = useView(() => root, () => options, SeatMapController)

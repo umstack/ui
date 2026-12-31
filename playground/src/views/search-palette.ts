@@ -1,9 +1,16 @@
 import type { CommandItem, UmCommandPalette } from '@umstack/web'
 import { registry } from '../registry'
-import { catalogUk, categoryNamesUk } from '../catalog-uk'
-import { categoryLabel, componentCount, getLocale, t, translateDescription } from '../i18n'
+import {
+  categoryLabel,
+  componentCount,
+  getContentLocale,
+  getLoadedCategoryMap,
+  getLoadedDescriptionMap,
+  t,
+  translateDescription,
+} from '../i18n'
 import { buildSearchIndex, searchComponents, type SearchableComponent } from '../shell-search'
-import { BUILTIN_DOCS_PAGES } from '../docs-pages'
+import { BUILTIN_DOCS_PAGES, docsPageSummary, docsPageTitle } from '../docs-pages'
 import {
   buildGuideSearchIndex,
   searchGuides,
@@ -28,24 +35,23 @@ export interface SearchPaletteHandle {
   updateLocale: () => void
 }
 
-/** Site search on `um-command-palette`. Ranks components and full-text guide sections across EN/UK. */
+/** Site search on `um-command-palette`. Ranks components and full-text guide sections in English and the active language. */
 export function createSearchPalette(options: SearchPaletteOptions): SearchPaletteHandle {
   const searchEntries: SearchableComponent[] = [...registry, ...developerToolSearchEntries]
-  const ukDescriptions = { ...catalogUk, ...developerToolUkDescriptions }
-  const ukCategories = { ...categoryNamesUk, [developerToolSearchCategory.en]: developerToolSearchCategory.uk }
-  const index = buildSearchIndex(searchEntries, ukDescriptions, ukCategories)
-  let guideIndex: readonly GuideSearchEntry[] = buildGuideSearchIndex([], BUILTIN_DOCS_PAGES)
-  let guidesLoaded = false
+  let descriptions: Readonly<Record<string, string>> = {}
+  let index = buildSearchIndex(searchEntries)
+  let guideIndex: readonly GuideSearchEntry[] = []
+  let loadGuideIndex: (() => readonly GuideSearchEntry[]) | null = null
   let guidesLoading: Promise<void> | null = null
   const palette = document.createElement('um-command-palette') as UmCommandPalette
   let query = ''
 
   function ensureGuidesLoaded() {
-    if (guidesLoaded || guidesLoading) return
+    if (loadGuideIndex || guidesLoading) return
     guidesLoading = import('../guide-loader')
       .then((mod) => {
-        guideIndex = mod.getGuideSearchIndex()
-        guidesLoaded = true
+        loadGuideIndex = mod.getGuideSearchIndex
+        guideIndex = loadGuideIndex()
         if (query.trim()) renderResults()
       })
       .catch(() => {
@@ -55,16 +61,13 @@ export function createSearchPalette(options: SearchPaletteOptions): SearchPalett
 
   function renderResults() {
     const trimmed = query.trim()
-    const locale = getLocale()
     palette.setAttribute('empty-content', `${t('search.emptyTitle', { query: trimmed })}. ${t('search.emptyHint')}`)
 
     const componentItems = searchComponents(index, query).map(({ entry }): CommandItem => {
       const category = entry.category === developerToolSearchCategory.en
-        ? (locale === 'uk' ? developerToolSearchCategory.uk : developerToolSearchCategory.en)
+        ? docsPageTitle('developer-tools')
         : categoryLabel(entry.category)
-      const description = locale === 'uk'
-        ? (ukDescriptions[entry.description] ?? translateDescription(entry.description))
-        : translateDescription(entry.description)
+      const description = descriptions[entry.description] ?? translateDescription(entry.description)
       // Headings would regroup ranked results, so a search names the category in each row instead.
       return trimmed
         ? { value: entry.slug, label: entry.name, description: `${category} · ${description}` }
@@ -72,10 +75,10 @@ export function createSearchPalette(options: SearchPaletteOptions): SearchPalett
     })
 
     if (!trimmed) {
-      const pageItems: CommandItem[] = BUILTIN_DOCS_PAGES.map(page => ({
-        value: page.route,
-        label: locale === 'uk' ? page.titleUk : page.titleEn,
-        description: locale === 'uk' ? page.summaryUk : page.summaryEn,
+      const pageItems: CommandItem[] = BUILTIN_DOCS_PAGES.map(({ route }) => ({
+        value: route,
+        label: docsPageTitle(route),
+        description: docsPageSummary(route),
         section: t('search.pagesSection'),
       }))
       palette.items = [...pageItems, ...componentItems]
@@ -84,8 +87,7 @@ export function createSearchPalette(options: SearchPaletteOptions): SearchPalett
 
     const guideMatches = searchGuides(guideIndex, trimmed, 10)
     const guideItems: CommandItem[] = guideMatches.map(({ item, excerpt }) => {
-      const baseTitle = locale === 'uk' && item.titleUk ? item.titleUk : item.titleEn
-      const label = item.sectionHeading ? `${baseTitle} — ${item.sectionHeading}` : baseTitle
+      const label = item.sectionHeading ? `${item.title} — ${item.sectionHeading}` : item.title
       const prefix = item.kind === 'page' ? t('search.pagesSection') : t('search.guidesSection')
       return {
         value: item.route,
@@ -98,6 +100,13 @@ export function createSearchPalette(options: SearchPaletteOptions): SearchPalett
   }
 
   function updateLocale() {
+    // The developer tools have Ukrainian texts only; the other languages show the English ones.
+    descriptions = { ...getLoadedDescriptionMap(), ...(getContentLocale() === 'uk' ? developerToolUkDescriptions : {}) }
+    index = buildSearchIndex(searchEntries, descriptions, {
+      ...getLoadedCategoryMap(),
+      [developerToolSearchCategory.en]: docsPageTitle('developer-tools'),
+    })
+    guideIndex = loadGuideIndex?.() ?? buildGuideSearchIndex([])
     palette.setAttribute('label', t('search.dialogTitle'))
     palette.setAttribute('placeholder', t('search.placeholder'))
     palette.setAttribute('close-label', t('search.close'))

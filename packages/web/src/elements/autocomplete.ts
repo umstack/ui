@@ -3,6 +3,7 @@ import { AutocompleteController, AutocompleteState } from '@umstack/core'
 import type { AutocompleteItem, AutocompleteOptions, ValidationBehavior } from '@umstack/core'
 import { createXIcon } from '../icons.js'
 import { parseStringArray } from './attributes.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let nextId = 0
 export type AutocompleteItemRenderer = (item: AutocompleteItem, selected: boolean) => Node | string
@@ -21,6 +22,7 @@ export class UmAutocompleteBase extends HTMLElement {
   private state: AutocompleteState | undefined
   private controller: AutocompleteController | undefined
   private events: AbortController | undefined
+  private stopI18n: (() => void) | undefined
   private initialKeys: string[] = []
   private itemData: readonly AutocompleteItem[] = []
   private customFilter: AutocompleteOptions['filter']
@@ -34,6 +36,7 @@ export class UmAutocompleteBase extends HTMLElement {
   private popup: HTMLDivElement | undefined
   private tags: HTMLDivElement | undefined
   private clear: HTMLSpanElement | undefined
+  private clearBtn: HTMLButtonElement | undefined
   private selector: HTMLButtonElement | undefined
   private description: HTMLSpanElement | undefined
   private error: HTMLSpanElement | undefined
@@ -73,9 +76,15 @@ export class UmAutocompleteBase extends HTMLElement {
     this.events?.abort()
     this.events = new AbortController()
     this.controller!.connect(this.events.signal)
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.patch())
     this.patch()
   }
-  disconnectedCallback() { this.events?.abort() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.events?.abort()
+  }
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (old === value || !this.state) return
     if (name === 'items') this.itemData = items(value)
@@ -94,18 +103,19 @@ export class UmAutocompleteBase extends HTMLElement {
   private emit(name: string, detail: object) { this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true })) }
   private options(): AutocompleteOptions {
     const defaultValue = this.getAttribute('default-value')
+    const i18n = getElementI18n(this)
     return {
       items: this.itemData, selectionMode: this.multiple ? 'multiple' : 'single',
       defaultSelectedKeys: this.hasAttribute('default-selected-keys') ? parseStringArray(this.getAttribute('default-selected-keys')) : defaultValue !== null ? (this.multiple ? parseStringArray(defaultValue) : defaultValue ? [defaultValue] : []) : this.initialKeys,
       defaultInputValue: this.getAttribute('default-input-value') ?? undefined,
       disabledKeys: parseStringArray(this.getAttribute('disabled-keys')), disabled: this.hasAttribute('disabled'), readOnly: this.hasAttribute('read-only') || this.hasAttribute('readonly'), required: this.hasAttribute('required'),
-      allowsCustomValue: this.hasAttribute('allows-custom-value'), locale: this.getAttribute('locale') ?? undefined,
+      allowsCustomValue: this.hasAttribute('allows-custom-value'), locale: this.getAttribute('locale') ?? i18n.locale, i18n,
       filter: this.customFilter ?? (this.getAttribute('filter') === 'false' ? false : undefined), loading: this.hasAttribute('loading'),
       menuTrigger: (this.getAttribute('menu-trigger') ?? undefined) as AutocompleteOptions['menuTrigger'],
       virtualized: this.hasAttribute('virtualized') ? this.getAttribute('virtualized') !== 'false' : undefined,
       itemHeight: this.hasAttribute('item-height') ? Number(this.getAttribute('item-height')) : undefined,
       maxListboxHeight: this.hasAttribute('max-listbox-height') ? Number(this.getAttribute('max-listbox-height')) : undefined,
-      name: this.getAttribute('name') ?? undefined, label: this.getAttribute('aria-label') || this.getAttribute('label') || 'Suggestions',
+      name: this.getAttribute('name') ?? undefined, label: this.getAttribute('aria-label') || this.getAttribute('label') || i18n.t('autocomplete.suggestions', 'Suggestions'),
       errorMessage: this.getAttribute('error-message') ?? undefined,
       validationBehavior: (this.getAttribute('validation-behavior') ?? this.closest('um-form')?.getAttribute('validation-behavior') ?? undefined) as ValidationBehavior | undefined,
       onSelectionChange: keys => this.emit('um-selection-change', this.multiple ? { selectedKeys: keys } : { value: keys[0] ?? '', label: this.state!.selectedItems.find(item => item.value === keys[0])?.label ?? this.itemData.find(item => item.value === keys[0])?.label ?? '' }),
@@ -141,7 +151,7 @@ export class UmAutocompleteBase extends HTMLElement {
     this.input.setAttribute('aria-haspopup', 'listbox')
     this.input.setAttribute('aria-controls', `${this.idPrefix}-listbox`)
     this.clear = create('span', 'autocomplete-clear')
-    const clear = create('button', 'autocomplete-clear-btn')
+    const clear = this.clearBtn = create('button', 'autocomplete-clear-btn')
     clear.type = 'button'
     clear.setAttribute('aria-label', this.multiple ? 'Clear selection' : 'Clear input')
     clear.dataset.autocompleteAction = 'clear'
@@ -185,6 +195,7 @@ export class UmAutocompleteBase extends HTMLElement {
   private patch() {
     if (!this.root) return
     const state = this.state!, controller = this.controller!
+    const i18n = getElementI18n(this)
     state.sync(this.options())
     for (const name of ['variant', 'color', 'size', 'radius']) {
       const value = this.getAttribute(name)
@@ -212,9 +223,15 @@ export class UmAutocompleteBase extends HTMLElement {
     const described = [this.description!.textContent && this.description!.id, controller.error && this.error!.id].filter(Boolean).join(' ')
     if (described) this.input!.setAttribute('aria-describedby', described); else this.input!.removeAttribute('aria-describedby')
     this.clear!.hidden = !this.hasAttribute('clearable') || !state.editable
+    this.clearBtn!.setAttribute('aria-label', this.multiple
+      ? i18n.t('autocomplete.clearSelection', 'Clear selection')
+      : i18n.t('autocomplete.clearInput', 'Clear input'))
     this.selector!.hidden = !!state.options.readOnly
     this.selector!.disabled = !!state.options.disabled
     this.selector!.setAttribute('aria-expanded', String(state.isOpen))
+    this.selector!.setAttribute('aria-label', i18n.t('autocomplete.showSuggestions', 'Show suggestions'))
+    if (i18n.hasProvider) this.popup!.dir = i18n.direction
+    else this.popup!.removeAttribute('dir')
     this.popup!.style.maxHeight = `min(${state.maxListboxHeight}px, 50dvb)`
     this.popup!.style.setProperty('--autocomplete-item-height', `${state.itemHeight}px`)
     this.popup!.toggleAttribute('data-virtualized', state.virtualized)
@@ -262,21 +279,28 @@ export class UmAutocompleteBase extends HTMLElement {
         group.append(node)
       }
     }
-    const tagSignature = JSON.stringify([state.multiple, state.selectedItems, state.options.disabledKeys, state.editable])
+    const tagSignature = JSON.stringify([i18n.locale, state.multiple, state.selectedItems, state.options.disabledKeys, state.editable])
     if (tagSignature !== this.tagsSignature) {
       this.tagsSignature = tagSignature
       this.tags!.replaceChildren(...(state.multiple ? state.selectedItems.map(item => {
         const tag = document.createElement('span'); tag.className = 'autocomplete-tag'
         const text = document.createElement('span'); text.append(this.tagRenderer?.(item) ?? item.label)
         const remove = document.createElement('button'); remove.type = 'button'; remove.dataset.removeKey = item.value
-        remove.setAttribute('aria-label', `Remove ${item.label}`); remove.disabled = !state.editable || state.isDisabled(item.value); remove.append(createXIcon())
+        remove.setAttribute('aria-label', i18n.t('autocomplete.removeItem', 'Remove {label}', { label: item.label })); remove.disabled = !state.editable || state.isDisabled(item.value); remove.append(createXIcon())
         tag.append(text, remove)
         return tag
       }) : []))
     }
     this.tags!.hidden = !state.multiple || !state.selectedKeys.length
-    this.tags!.setAttribute('aria-label', `${state.options.label} selected values`)
-    const status = state.options.loading ? this.getAttribute('loading-content') || 'Loading suggestions…' : !view.total ? this.getAttribute('empty-content') || 'No results found' : `${view.total} suggestion${view.total === 1 ? '' : 's'} available.`
+    this.tags!.setAttribute('aria-label', i18n.t('autocomplete.selectedValues', '{label} selected values', { label: state.options.label! }))
+    const status = state.options.loading
+      ? this.getAttribute('loading-content') || i18n.t('autocomplete.loading', 'Loading suggestions…')
+      : !view.total
+        ? this.getAttribute('empty-content') || i18n.t('autocomplete.empty', 'No results found')
+        : i18n.t('autocomplete.results', {
+            one: '{count} suggestion available.',
+            other: '{count} suggestions available.',
+          }, { count: view.total })
     this.status!.textContent = status
     this.status!.hidden = !state.options.loading && !!view.total
     this.announcement!.textContent = state.announcement(status)

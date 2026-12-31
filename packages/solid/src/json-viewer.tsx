@@ -13,7 +13,7 @@ export interface JsonViewerProps extends JsonViewerOptions, Omit<JSX.HTMLAttribu
 
 export function JsonViewer(props: JsonViewerProps) {
   const rest = omit(props, 'value', 'source', 'label', 'defaultExpandDepth', 'expandedPaths', 'defaultExpandedPaths',
-    'onExpandedPathsChange', 'searchable', 'copyable', 'rootName', 'sortKeys', 'maxNodes', 'onCopy', 'labels', 'class', 'ref')
+    'onExpandedPathsChange', 'searchable', 'copyable', 'rootName', 'sortKeys', 'maxNodes', 'onCopy', 'labels', 'i18n', 'class', 'ref')
   const view = useView(
     props,
     () => [props.value, props.source, props.label, props.defaultExpandDepth, props.expandedPaths, props.searchable, props.copyable, props.rootName, props.sortKeys, props.maxNodes, props.labels],

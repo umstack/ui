@@ -12,6 +12,7 @@ import type { AfterViewChecked } from '@angular/core'
 import { cls, OrgChartController } from '@umstack/core'
 import type { OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation, OrgChartSelectionMode } from '@umstack/core'
 import { connectView } from './connect-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation, OrgChartSelectionMode }
 
@@ -43,6 +44,7 @@ export class UmOrgChart implements AfterViewChecked {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<OrgChartOptions>(() => ({
     items: this.items(),
     label: this.label(),
@@ -56,6 +58,7 @@ export class UmOrgChart implements AfterViewChecked {
     hideToolbar: this.hideToolbar(),
     disabled: this.disabled(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onSelectionChange: keys => this.selectionChange.emit(keys),
     onExpandedChange: keys => this.expandedChange.emit(keys),
     onAction: node => this.action.emit(node),

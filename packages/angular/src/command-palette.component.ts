@@ -21,6 +21,7 @@ import type { ElementRef } from '@angular/core'
 import { NgTemplateOutlet } from '@angular/common'
 import { CommandPaletteController, CommandPaletteState, xIcon } from '@umstack/core'
 import type { CommandItem, CommandPaletteOptions, CommandPalettePage } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { CommandItem }
 
@@ -37,6 +38,7 @@ let nextCommandPaletteId = 0
     <dialog
       #dialogEl
       class="modal command-palette"
+      [attr.dir]="i18n().hasProvider ? i18n().direction : null"
       data-size="xl"
       data-radius="lg"
       data-placement="top"
@@ -210,6 +212,7 @@ export class UmCommandPalette {
   readonly action = output<{ value: string; item: CommandItem }>()
 
   protected readonly xIcon = xIcon
+  protected readonly i18n = injectI18n()
   protected readonly iconTemplate = contentChild<string, TemplateRef<{ $implicit: CommandItem }>>('icon', { read: TemplateRef })
 
   private readonly dialogEl = viewChild.required<ElementRef<HTMLDialogElement>>('dialogEl')
@@ -230,7 +233,8 @@ export class UmCommandPalette {
       hotkey: this.hotkey(),
       defaultQuery: this.defaultQuery(),
       filter: this.filter(),
-      locale: this.locale(),
+      locale: this.locale() ?? this.i18n().locale,
+      i18n: this.i18n(),
       loading: this.loading(),
       closeOnSelect: this.closeOnSelect(),
       label: this.label(),

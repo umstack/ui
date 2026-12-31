@@ -1,4 +1,5 @@
 import '@umstack/core/css/overflow-list'
+import { useI18n } from './i18n.js'
 import { For, Show, createEffect, createMemo, createSignal, createUniqueId, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import {
@@ -45,7 +46,8 @@ export function OverflowList(props: OverflowListProps) {
     activeMenuIndex: -1,
   })
 
-  const copy = createMemo(() => overflowListLabels(props.labels, props.label))
+  const i18n = useI18n()
+  const copy = createMemo(() => overflowListLabels(props.labels, props.label, i18n()))
   const collapseFrom = createMemo(() => props.collapseFrom ?? 'end')
   const partitioned = createMemo(() => partitionOverflowItems(props.items, state().visibleCount, collapseFrom()))
   const visibleKeys = createMemo(() => new Set(partitioned().visible.map(item => item.key)))

@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectMoneyField, MoneyFieldState, syncMoneyField } from '@umstack/core'
-import type { AccessibilityProps, InputVariant, LabelPlacement, MoneyFieldOptions, Radius, SemanticColor, Size } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, InputVariant, LabelPlacement, MoneyFieldOptions, Radius, SemanticColor, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/number-input'
 import '@umstack/core/css/money-field'
 
@@ -28,12 +29,17 @@ export interface MoneyFieldProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: MoneyFieldProps): MoneyFieldOptions => ({
-  ...props,
-  ariaLabel: props['aria-label'],
-  ariaLabelledby: props['aria-labelledby'],
-  ariaDescribedby: props['aria-describedby'],
-})
+const fieldOptions = (props: MoneyFieldProps, contextI18n: I18nContextValue): MoneyFieldOptions => {
+  const i18n = props.i18n ?? contextI18n
+  return {
+    ...props,
+    i18n,
+    locale: props.locale ?? i18n.locale,
+    ariaLabel: props['aria-label'],
+    ariaLabelledby: props['aria-labelledby'],
+    ariaDescribedby: props['aria-describedby'],
+  }
+}
 
 function stepButton(step: '1' | '-1', label: string, path: string, disabled: boolean | undefined) {
   return (
@@ -47,8 +53,9 @@ function stepButton(step: '1' | '-1', label: string, path: string, disabled: boo
 }
 
 export function MoneyField(handle: Handle<MoneyFieldProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-money-field`
-  const state = new MoneyFieldState(id, fieldOptions(handle.props))
+  const state = new MoneyFieldState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -66,7 +73,7 @@ export function MoneyField(handle: Handle<MoneyFieldProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', color = 'default', size = 'md', radius, labelPlacement = 'outside', fullWidth = true, disabled } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncMoneyField(root, view) })
     const inside = labelPlacement === 'inside'

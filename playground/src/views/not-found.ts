@@ -1,11 +1,15 @@
 import { registry } from '../registry'
-import { catalogUk, categoryNamesUk } from '../catalog-uk'
-import { categoryLabel, t, translateDescription } from '../i18n'
+import {
+  categoryLabel,
+  getLoadedCategoryMap,
+  getLoadedDescriptionMap,
+  hasTranslatedDescriptions,
+  t,
+  translateDescription,
+} from '../i18n'
 import { clear, el, statusBadge } from '../ui'
 import { buildSearchIndex, suggestSimilarComponents } from '../shell-search'
 import './not-found.css'
-
-const searchIndex = buildSearchIndex(registry, catalogUk, categoryNamesUk)
 
 export interface NotFoundOptions {
   slug: string
@@ -14,7 +18,9 @@ export interface NotFoundOptions {
 
 export function renderNotFound(container: HTMLElement, options: NotFoundOptions) {
   clear(container)
+  const searchIndex = buildSearchIndex(registry, getLoadedDescriptionMap(), getLoadedCategoryMap())
   const suggestions = suggestSimilarComponents(searchIndex, options.slug, 4)
+  const translatedDescriptions = hasTranslatedDescriptions()
 
   const header = el(
     'header',
@@ -22,7 +28,7 @@ export function renderNotFound(container: HTMLElement, options: NotFoundOptions)
     el('p', { className: 'not-found__eyebrow' }, t('notFound.eyebrow')),
     el('h1', { className: 'not-found__title' }, t('notFound.title')),
     el('p', { className: 'not-found__description' }, t('notFound.description')),
-    el('p', { className: 'not-found__slug-wrap' }, el('code', { className: 'not-found__slug' }, `#${options.slug}`)),
+    el('p', { className: 'not-found__slug-wrap' }, el('code', { className: 'not-found__slug', dir: 'ltr' }, `#${options.slug}`)),
     el(
       'div',
       { className: 'not-found__actions' },
@@ -56,7 +62,14 @@ export function renderNotFound(container: HTMLElement, options: NotFoundOptions)
             el('span', { className: 'home__card-name' }, item.name),
             statusBadge(item.status),
           ),
-          el('p', { className: 'home__card-desc' }, translateDescription(item.description)),
+          el(
+            'p',
+            {
+              className: 'home__card-desc',
+              ...(translatedDescriptions ? {} : { lang: 'en', dir: 'ltr' }),
+            },
+            translateDescription(item.description),
+          ),
           el('span', { className: 'home__card-availability' }, categoryLabel(item.category)),
         ),
       )

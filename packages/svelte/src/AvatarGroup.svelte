@@ -2,6 +2,7 @@
   import { AvatarGroupController } from '@umstack/core'
   import '@umstack/core/css/avatar'
   import type { Snippet } from 'svelte'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props {
     max?: number
@@ -13,6 +14,7 @@
   let root: HTMLElement | undefined = $state()
   let count: HTMLElement | undefined = $state()
   let controller: AvatarGroupController | undefined = $state.raw()
+  const i18n = useI18n(() => root)
 
   $effect(() => {
     if (!root || !count) return
@@ -23,7 +25,7 @@
     return () => events.abort()
   })
 
-  $effect(() => controller?.update({ max }))
+  $effect(() => controller?.update({ max, i18n: i18n.current }))
 </script>
 
 <div bind:this={root} class="avatar-group">

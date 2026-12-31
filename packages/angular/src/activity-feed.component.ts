@@ -12,6 +12,7 @@ import type { AfterViewChecked } from '@angular/core'
 import { cls, ActivityFeedController } from '@umstack/core'
 import type { ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGroupBy } from '@umstack/core'
 import { connectView } from './connect-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGroup, ActivityGroupBy } from '@umstack/core'
 
@@ -46,6 +47,7 @@ export class UmActivityFeed implements AfterViewChecked {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<ActivityFeedOptions>(() => ({
     items: this.items(),
     label: this.label(),
@@ -62,6 +64,7 @@ export class UmActivityFeed implements AfterViewChecked {
     loadingMore: this.loadingMore(),
     typeLabels: this.typeLabels(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onFilterChange: filter => this.filterChange.emit(filter),
     onExpandedGroupsChange: keys => this.expandedGroupsChange.emit(keys),
     onLoadMore: () => this.loadMore.emit(),

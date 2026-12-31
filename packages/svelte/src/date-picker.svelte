@@ -14,6 +14,7 @@
     xIcon,
   } from '@umstack/core'
   import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props {
     'aria-label'?: string
@@ -27,6 +28,7 @@
     name?: string
     value?: string
     defaultValue?: string
+    locale?: string
     min?: string
     max?: string
     placeholder?: string
@@ -52,6 +54,7 @@
     name,
     value = $bindable(''),
     defaultValue,
+    locale,
     min,
     max,
     placeholder = 'YYYY-MM-DD',
@@ -70,6 +73,8 @@
   let inputRef: HTMLInputElement | undefined = $state(undefined)
   let isOpen = $state(false)
   let displayedMonth = $state(getMonthStart(parseDatePickerValue(value) ?? new Date()))
+  const i18n = useI18n(() => wrapperRef)
+  const resolvedLocale = $derived(locale ?? i18n.locale)
 
   const componentId = $props.id()
   const id = `date-picker-${componentId}`
@@ -86,8 +91,8 @@
   let maxDate = $derived(parseDatePickerValue(max))
   let isInvalid = $derived(errorMessage != null && errorMessage !== '')
   let isInside = $derived(labelPlacement === 'inside')
-  let weekdayLabels = $derived(isOpen ? getDatePickerWeekdayLabels() : [])
-  let calendarDays = $derived(isOpen ? getDatePickerDays(displayedMonth, selectedDate, minDate, maxDate) : [])
+  let weekdayLabels = $derived(isOpen ? getDatePickerWeekdayLabels(resolvedLocale) : [])
+  let calendarDays = $derived(isOpen ? getDatePickerDays(displayedMonth, selectedDate, minDate, maxDate, resolvedLocale) : [])
 
   function syncPopover(show: boolean) {
     if (!popoverRef) return
@@ -194,7 +199,7 @@
         />
         {#if clearable && !disabled}
           <span data-slot="clearButton">
-            <button type="button" class="date-picker-clear-btn" aria-label="Clear date"
+            <button type="button" class="date-picker-clear-btn" aria-label={i18n.t('date.clear', 'Clear date')}
               onmousedown={(e) => { e.preventDefault(); e.stopPropagation() }}
               onclick={(e) => { e.stopPropagation(); clearDate() }}
             >
@@ -207,7 +212,7 @@
         <button
           type="button"
           class="date-picker-selector-button"
-          aria-label="Open calendar"
+          aria-label={i18n.t('date.openCalendar', 'Open calendar')}
           aria-controls={popoverId}
           aria-haspopup="dialog"
           aria-expanded={isOpen}
@@ -231,16 +236,17 @@
       class="date-picker-popover"
       popover="manual"
       role="dialog"
-      aria-label={label ? `${label} calendar` : 'Calendar'}
+      dir={i18n.hasProvider ? i18n.direction : undefined}
+      aria-label={label ? i18n.t('date.calendarWithLabel', '{label} calendar', { label }) : i18n.t('calendar.label', 'Calendar')}
       style="position-anchor: {anchorName}"
     >
       <div class="date-picker-calendar">
         <div class="date-picker-calendar-content">
           <div class="date-picker-calendar-header">
-            <div class="date-picker-calendar-title">{getDatePickerMonthTitle(displayedMonth)}</div>
+            <div class="date-picker-calendar-title">{getDatePickerMonthTitle(displayedMonth, resolvedLocale)}</div>
             <div class="date-picker-calendar-nav">
-              <button type="button" class="date-picker-calendar-nav-button" aria-label="Previous month" onclick={prevMonth}>&#8249;</button>
-              <button type="button" class="date-picker-calendar-nav-button" aria-label="Next month" onclick={nextMonth}>&#8250;</button>
+              <button type="button" class="date-picker-calendar-nav-button" aria-label={i18n.t('calendar.previousMonth', 'Previous month')} onclick={prevMonth}>&#8249;</button>
+              <button type="button" class="date-picker-calendar-nav-button" aria-label={i18n.t('calendar.nextMonth', 'Next month')} onclick={nextMonth}>&#8250;</button>
             </div>
           </div>
           <div class="date-picker-calendar-grid">

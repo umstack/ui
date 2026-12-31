@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { bindStepper, cls } from '@umstack/core'
-import type { Orientation } from '@umstack/core'
+import type { I18nContextValue, Orientation } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/stepper'
 
 export interface StepperProps {
@@ -13,6 +14,7 @@ export interface StepperProps {
   error?: boolean
   orientation?: Orientation
   disableAnimation?: boolean
+  i18n?: I18nContextValue
   class?: string
   children?: RemixNode
   mix?: MixValue<HTMLElement>
@@ -21,6 +23,7 @@ export interface StepperProps {
 /** Value-based wizard progress, with the circles and finite ping from UMSystem WizardStepper. */
 export function Stepper(handle: Handle<StepperProps & { setup?: StepperProps }>) {
   const setup = handle.props.setup ?? {}
+  const contextI18n = useI18n(handle)
 
   let current: StepperProps = {}
   let binding: ReturnType<typeof bindStepper> | undefined
@@ -30,10 +33,11 @@ export function Stepper(handle: Handle<StepperProps & { setup?: StepperProps }>)
   })
   return () => {
     const props = handle.props
+    const resolvedI18n = props.i18n ?? setup.i18n ?? contextI18n()
 
-    current = { ...setup, ...props }
+    current = { ...setup, ...props, i18n: resolvedI18n }
     handle.queueTask(() => binding?.sync())
-    return <nav class={cls('stepper', current.class)} aria-label={current.label ?? 'Progress'}
+    return <nav class={cls('stepper', current.class)} aria-label={current.label ?? resolvedI18n.t('stepper.label', 'Progress')}
       data-orientation={current.orientation} data-disabled={current.disabled || undefined}
       data-disable-animation={current.disableAnimation ? '' : undefined} mix={[bind, current.mix]}>
       <ol class="stepper-list">{current.children}</ol>

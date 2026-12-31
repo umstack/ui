@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pass URLs, File objects, or { src, name, type, alt, encoding } in files. Keep the same File objects between renders, because a new one loads again. URLs other than images are requested with fetch, so another origin must allow it; use fetchFile to add an authorization header. The browser shows PDF files; use renderers to plug in a PDF engine or another format. HTML and other markup is always shown as text. Give images an alt text. Set the height with --file-viewer-block-size, and translate every name through labels.
+Pass URLs, File objects, or { src, name, type, alt, encoding } in files. Keep the same File objects between renders, because a new one loads again. URLs other than images are requested with fetch, so another origin must allow it; use fetchFile to add an authorization header. The browser shows PDF files; use renderers to plug in a PDF engine or another format. HTML and other markup is always shown as text. Give images an alt text. Set the height with --file-viewer-block-size. Built-in texts follow the localization provider; labels replace single texts.
 
 ## Web Components
 

@@ -2,6 +2,7 @@ import '@umstack/core/css/progress-circle'
 import { cls, progressPercent } from '@umstack/core'
 import type { SemanticColor, Size } from '@umstack/core'
 import type { ReactNode, Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 const RADIUS = 16
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
@@ -35,6 +36,7 @@ export function ProgressCircle({
   label,
   ref,
 }: ProgressCircleProps) {
+  const i18n = useI18n()
   const pct = progressPercent(value, minValue, maxValue)
   const offset = indeterminate ? 0 : CIRCUMFERENCE - (pct / 100) * CIRCUMFERENCE
 
@@ -48,7 +50,7 @@ export function ProgressCircle({
       {...(disableAnimation ? { 'data-disable-animation': '' } : {})}
     >
       <progress className="progress-native" max={100} value={indeterminate ? undefined : pct}
-        aria-label={label ?? 'Progress'} aria-valuetext={indeterminate ? undefined : pct + '%'} />
+        aria-label={label ?? i18n.t('progressCircle.label', 'Progress')} aria-valuetext={indeterminate ? undefined : pct + '%'} />
       <svg aria-hidden="true" className="progress-circle-track" viewBox="0 0 36 36" fill="none">
         <circle className="progress-circle-bg" cx={18} cy={18} r={RADIUS} strokeWidth={strokeWidth} />
         <circle

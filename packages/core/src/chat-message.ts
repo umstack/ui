@@ -1,5 +1,6 @@
 import { liveStatusInterval } from './live-status.js'
 import { observeElementSize } from './element-size.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { createMediaQuery, reducedMotionQuery } from './media-query.js'
 import { safeLink } from './safe-link.js'
 
@@ -46,6 +47,7 @@ export interface ChatMessageOptions {
   continued?: boolean
   sources?: readonly ChatMessageSource[]
   labels?: Partial<ChatMessageLabels>
+  i18n?: I18nContextValue
 }
 
 const defaultMessageLabels: ChatMessageLabels = {
@@ -101,7 +103,21 @@ export interface ChatMessageView {
 
 /** Everything an adapter renders for one message, apart from the content its owner passes in. */
 export function chatMessageView(options: ChatMessageOptions): ChatMessageView {
-  const labels = { ...defaultMessageLabels, ...options.labels }
+  const { i18n } = options
+  const labels: ChatMessageLabels = !i18n
+    ? { ...defaultMessageLabels, ...options.labels }
+    : {
+        message: options.labels?.message ?? defaultMessageLabels.message,
+        sending: options.labels?.sending ?? i18n.t('chat.sending', defaultMessageLabels.sending),
+        sent: options.labels?.sent ?? i18n.t('chat.sent', defaultMessageLabels.sent),
+        delivered: options.labels?.delivered ?? i18n.t('chat.delivered', defaultMessageLabels.delivered),
+        read: options.labels?.read ?? i18n.t('chat.read', defaultMessageLabels.read),
+        streaming: options.labels?.streaming ?? i18n.t('chat.streaming', defaultMessageLabels.streaming),
+        failed: options.labels?.failed ?? i18n.t('chat.failed', defaultMessageLabels.failed),
+        sources: options.labels?.sources ?? i18n.t('chat.sources', defaultMessageLabels.sources),
+        actions: options.labels?.actions ?? i18n.t('chat.actions', defaultMessageLabels.actions),
+        newTab: options.labels?.newTab ?? i18n.t('chat.newTab', defaultMessageLabels.newTab),
+      }
   const { status } = options
   return {
     labels,
@@ -145,6 +161,7 @@ export interface ChatMessageListOptions {
   /** Jumps to the newest message without smooth scrolling. */
   disableAnimation?: boolean
   labels?: Partial<ChatMessageListLabels>
+  i18n?: I18nContextValue
 }
 
 const defaultListLabels: ChatMessageListLabels = {
@@ -158,8 +175,21 @@ const defaultListLabels: ChatMessageListLabels = {
   announcement: (author, text) => `${author}: ${text}`,
 }
 
-export function chatMessageListLabels(labels?: Partial<ChatMessageListLabels>): ChatMessageListLabels {
-  return { ...defaultListLabels, ...labels }
+export function chatMessageListLabels(
+  labels?: Partial<ChatMessageListLabels>,
+  i18n?: I18nContextValue,
+): ChatMessageListLabels {
+  if (!i18n) return { ...defaultListLabels, ...labels }
+  return {
+    messages: labels?.messages ?? i18n.t('chat.messages', defaultListLabels.messages),
+    latest: labels?.latest ?? i18n.t('chat.latest', defaultListLabels.latest),
+    newMessages: labels?.newMessages ?? (count => i18n.t('chat.newMessages', { one: '1 new message', other: '{count} new messages' }, { count })),
+    loadOlder: labels?.loadOlder ?? i18n.t('chat.loadOlder', defaultListLabels.loadOlder),
+    loadingOlder: labels?.loadingOlder ?? i18n.t('chat.loadingOlder', defaultListLabels.loadingOlder),
+    olderLoaded: labels?.olderLoaded ?? (count => i18n.t('chat.olderLoaded', { one: '1 older message loaded', other: '{count} older messages loaded' }, { count })),
+    writing: labels?.writing ?? (author => i18n.t('chat.writing', '{author} is writing', { author })),
+    announcement: labels?.announcement ?? defaultListLabels.announcement,
+  }
 }
 
 export const chatLatestIcon = 'M12 5v14M6 13l6 6 6-6'
@@ -289,7 +319,7 @@ export class ChatMessageListController {
 
   private track(): void {
     const { followOwn, labels: overrides } = this.options()
-    const labels = chatMessageListLabels(overrides)
+    const labels = chatMessageListLabels(overrides, this.options().i18n)
     const previous = this.known
     const messages = this.messages = [...this.items.querySelectorAll<HTMLElement>('.chat-message')]
     const known = new Map<HTMLElement, string | null>()
@@ -477,7 +507,7 @@ export class ChatMessageListController {
 
   private paint(): void {
     if (this.following) this.unseen.clear()
-    const labels = chatMessageListLabels(this.options().labels)
+    const labels = chatMessageListLabels(this.options().labels, this.options().i18n)
     const text = this.unseen.size ? labels.newMessages(this.unseen.size) : labels.latest
     const label = this.latest.querySelector('span')!
     if (label.textContent !== text) label.textContent = text

@@ -1,5 +1,6 @@
 <script lang="ts">
   import '@umstack/core/css/overflow-list'
+  import { useI18n } from './i18n.svelte.js'
   import { untrack } from 'svelte'
   import {
     OverflowListController,
@@ -37,7 +38,8 @@
   let activeMenuIndex = $state(-1)
   let controller: OverflowListController | undefined
 
-  const copy = $derived(overflowListLabels(labels, label))
+  const i18n = useI18n(() => rootEl)
+  const copy = $derived(overflowListLabels(labels, label, i18n.current))
   const partitioned = $derived(partitionOverflowItems(items, visibleCount, collapseFrom))
   const visibleKeys = $derived(new Set(partitioned.visible.map(item => item.key)))
   const hiddenItems = $derived(partitioned.hidden)

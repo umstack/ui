@@ -24,6 +24,7 @@ import {
   type SplitSide,
   type SplitTabsMode,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { ContainerBreakpoint, SplitSide, SplitTabsMode }
 
@@ -46,7 +47,7 @@ let nextSplitId = 0
       <div
         class="split-tabs-tablist"
         role="tablist"
-        [attr.aria-label]="label()"
+        [attr.aria-label]="label() ?? i18n().t('splitTabs.label', 'Panels')"
         (keydown)="onKeyDown($event)"
       >
         <button
@@ -104,7 +105,7 @@ let nextSplitId = 0
 export class UmSplitTabs {
   readonly startLabel = input.required<string>()
   readonly endLabel = input.required<string>()
-  readonly label = input('Panels')
+  readonly label = input<string | undefined>(undefined)
   readonly breakpoint = input<ContainerBreakpoint | number | undefined>(undefined)
   readonly ratio = input<string | undefined>(undefined)
   readonly gap = input<number | string | undefined>(undefined)
@@ -116,6 +117,7 @@ export class UmSplitTabs {
   readonly modeChange = output<SplitTabsMode>()
 
   protected readonly cls = cls
+  protected readonly i18n = injectI18n()
   protected readonly uid = `um-ng-split-${++nextSplitId}`
 
   private readonly uncontrolledSide = signal<SplitSide | undefined>(undefined)

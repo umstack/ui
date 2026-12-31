@@ -1,6 +1,7 @@
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { cls } from '@umstack/core'
 import type { TimelineItemOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/timeline'
 
 export interface TimelineProps {
@@ -14,10 +15,11 @@ export interface TimelineProps {
 }
 
 export function Timeline(handle: Handle<TimelineProps>) {
+  const i18n = useI18n(handle)
   return () => {
     const props = handle.props
     const labelledBy = props['aria-labelledby']
-    const ariaLabel = props.label ?? props['aria-label'] ?? (labelledBy ? undefined : 'Timeline')
+    const ariaLabel = props.label ?? props['aria-label'] ?? (labelledBy ? undefined : i18n().t('timeline.label', 'Timeline'))
     return (
       <ol
         class={cls('timeline', props.class)}

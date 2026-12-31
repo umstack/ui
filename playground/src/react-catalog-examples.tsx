@@ -11,6 +11,7 @@ import { Alert } from '@umstack/react/alert'
 import { Badge } from '@umstack/react/badge'
 import { Slider } from '@umstack/react/slider'
 import { Progress } from '@umstack/react/progress'
+import { PlaygroundReactI18n } from './react-i18n'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/react/layout'
 import { OverflowList } from '@umstack/react/overflow-list'
 import { ContainerVisibility } from '@umstack/react/container-visibility'
@@ -2641,6 +2642,6 @@ function RepeatRuleDemo() {
 
 export function mount(container: HTMLElement, kind: CatalogKind) {
   const root = createRoot(container)
-  root.render(<Example kind={kind} />)
+  root.render(<PlaygroundReactI18n><Example kind={kind} /></PlaygroundReactI18n>)
   return () => root.unmount()
 }

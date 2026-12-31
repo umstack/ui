@@ -12,6 +12,7 @@ import type { AfterViewChecked } from '@angular/core'
 import { cls, LogViewerController } from '@umstack/core'
 import type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { LogEntry, LogLevel, LogViewerLabels }
 
@@ -46,6 +47,7 @@ export class UmLogViewer implements AfterViewChecked {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<LogViewerOptions>(() => ({
     entries: this.entries(),
     text: this.text(),
@@ -61,6 +63,7 @@ export class UmLogViewer implements AfterViewChecked {
     wrapLines: this.wrapLines(),
     hideCopyButton: this.hideCopyButton(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onLevelsChange: levels => this.levelsChange.emit(levels),
     onQueryChange: query => this.queryChange.emit(query),
     onFollowChange: follow => this.followChange.emit(follow),

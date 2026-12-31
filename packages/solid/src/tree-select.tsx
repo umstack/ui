@@ -1,9 +1,10 @@
 import '@umstack/core/css/tree-view'
 import '@umstack/core/css/tree-select'
 import { TreeSelectController, TreeSelectState } from '@umstack/core'
-import type { InputVariant, Radius, Size, TreeRow, TreeSelectOptions } from '@umstack/core'
+import type { I18nContextValue, InputVariant, Radius, Size, TreeRow, TreeSelectOptions } from '@umstack/core'
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
+import { useI18n } from './i18n.js'
 
 export type { TreeSelectLabels } from '@umstack/core'
 
@@ -22,7 +23,7 @@ export interface TreeSelectProps extends FieldOptions, Omit<JSX.HTMLAttributes<H
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: TreeSelectProps): TreeSelectOptions => ({
+const fieldOptions = (props: TreeSelectProps, i18n: I18nContextValue): TreeSelectOptions => ({
   items: props.items,
   selectionMode: props.selectionMode,
   independentSelection: props.independentSelection,
@@ -34,6 +35,8 @@ const fieldOptions = (props: TreeSelectProps): TreeSelectOptions => ({
   loadChildren: props.loadChildren,
   searchable: props.searchable,
   clearable: props.clearable,
+  locale: props.locale ?? i18n.locale,
+  i18n,
   labels: props.labels,
   required: props.required,
   disabled: props.disabled,
@@ -49,15 +52,17 @@ const fieldOptions = (props: TreeSelectProps): TreeSelectOptions => ({
 })
 
 export function TreeSelect(props: TreeSelectProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
     'items', 'selectionMode', 'independentSelection', 'selectedKeys', 'defaultSelectedKeys', 'valueLabels', 'defaultExpandedKeys',
-    'disabledKeys', 'loadChildren', 'searchable', 'clearable', 'labels', 'required', 'disabled', 'readOnly', 'label', 'placeholder',
+    'disabledKeys', 'loadChildren', 'searchable', 'clearable', 'locale', 'i18n', 'labels', 'required', 'disabled', 'readOnly', 'label', 'placeholder',
     'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby', 'aria-describedby',
     'variant', 'size', 'radius', 'fullWidth', 'name', 'onSelectionChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-tree-select`
-  const state = untrack(() => new TreeSelectState(id, fieldOptions(props)))
+  const state = untrack(() => new TreeSelectState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
   let controller: TreeSelectController | undefined
@@ -69,7 +74,7 @@ export function TreeSelect(props: TreeSelectProps) {
   }
 
   // Indexing reads every item, so it follows the props and not each key press.
-  const synced = createMemo(() => { state.sync(fieldOptions(props)); return {} })
+  const synced = createMemo(() => { state.sync(fieldOptions(props, i18n())); return {} })
   const view = createMemo(() => {
     synced()
     version()
@@ -142,6 +147,7 @@ export function TreeSelect(props: TreeSelectProps) {
         class="tree-select-popover"
         popover="auto"
         role="dialog"
+        dir={i18n().hasProvider ? i18n().direction : undefined}
         tabindex={-1}
         aria-label={view().ariaLabel}
         aria-labelledby={view().ariaLabelledby}

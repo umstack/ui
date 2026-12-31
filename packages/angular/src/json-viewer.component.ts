@@ -12,6 +12,7 @@ import type { AfterViewChecked } from '@angular/core'
 import { cls, JsonViewerController } from '@umstack/core'
 import type { JsonTreeNode, JsonValueKind, JsonViewerLabels, JsonViewerOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { JsonTreeNode, JsonValueKind, JsonViewerLabels }
 
@@ -42,6 +43,7 @@ export class UmJsonViewer implements AfterViewChecked {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<JsonViewerOptions>(() => ({
     value: this.value(),
     source: this.source(),
@@ -55,6 +57,7 @@ export class UmJsonViewer implements AfterViewChecked {
     sortKeys: this.sortKeys(),
     maxNodes: this.maxNodes(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onExpandedPathsChange: paths => this.expandedPathsChange.emit(paths),
     onCopy: json => this.copy.emit(json),
   }))

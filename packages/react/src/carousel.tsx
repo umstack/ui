@@ -9,6 +9,7 @@ import {
   cls,
 } from '@umstack/core'
 import type { CarouselOptions, CarouselSlideOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/carousel'
 
@@ -36,6 +37,7 @@ export function Carousel(props: CarouselProps) {
     hideIndicators,
     disableAnimation,
     labels,
+    i18n: propsI18n,
     className,
     style,
     children,
@@ -43,13 +45,15 @@ export function Carousel(props: CarouselProps) {
     ...rest
   } = props
   const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
+  const contextI18n = useI18n(root)
+  const resolvedI18n = propsI18n ?? contextI18n
+  const latest = useRef<CarouselOptions>({ ...props, i18n: resolvedI18n })
   const controller = useRef<CarouselController>(undefined)
   const mergedRef = useMergedRef(root, ref)
 
   // Declared before the connection so that the first sync reads committed props.
   useLayoutEffect(() => {
-    latest.current = props
+    latest.current = { ...props, i18n: resolvedI18n }
     controller.current?.sync()
   })
   useLayoutEffect(() => {

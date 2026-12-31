@@ -1,6 +1,7 @@
 import { CopyController, createSvgIcon } from '@umstack/core'
 import '@umstack/core/css/button'
 import '@umstack/core/css/copy-button'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let nextStatusId = 0
 
@@ -18,6 +19,7 @@ export class UmCopyButton extends HTMLElement {
   private _status: HTMLSpanElement | undefined
   private _controller: CopyController | undefined
   private _abort: AbortController | undefined
+  private _stopI18n: (() => void) | undefined
 
   get text(): string { return this.getAttribute('text') ?? '' }
   set text(value: string) { this.setAttribute('text', value) }
@@ -31,6 +33,7 @@ export class UmCopyButton extends HTMLElement {
       text: () => this.text,
       disabled: () => this.disabled,
       resetDelay: () => this.hasAttribute('reset-delay') ? Number(this.getAttribute('reset-delay')) : 2000,
+      i18n: () => getElementI18n(this),
       onStateChange: () => this._paint(),
       onCopy: (text) => this.dispatchEvent(new CustomEvent<CopyButtonEventDetail>('um-copy', { detail: { text }, bubbles: true, composed: true })),
       onCopyError: (error, text) => this.dispatchEvent(new CustomEvent<CopyButtonErrorEventDetail>('um-copy-error', { detail: { text, error }, bubbles: true, composed: true })),
@@ -39,10 +42,14 @@ export class UmCopyButton extends HTMLElement {
     this._button!.addEventListener('click', (event) => {
       if (!event.defaultPrevented) this._controller?.copy()
     }, { signal: this._abort.signal })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._paint())
     this._paint()
   }
 
   disconnectedCallback(): void {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._abort?.abort()
     this._abort = undefined
     this._controller?.dispose()
@@ -114,11 +121,12 @@ export class UmCopyButton extends HTMLElement {
   private _paint(): void {
     const button = this._button
     if (!button || !this._label || !this._status) return
+    const i18n = getElementI18n(this)
     const state = this._controller?.state ?? 'idle'
-    const label = this.getAttribute('label') ?? 'Copy'
-    const feedback = state === 'pending' ? (this.getAttribute('pending-label') ?? 'Copying…')
-      : state === 'copied' ? (this.getAttribute('copied-label') ?? 'Copied')
-      : state === 'error' ? (this.getAttribute('error-label') ?? 'Not copied. Try again') : ''
+    const label = this.getAttribute('label') ?? i18n.t('copyButton.copy', 'Copy')
+    const feedback = state === 'pending' ? (this.getAttribute('pending-label') ?? i18n.t('copyButton.copying', 'Copying…'))
+      : state === 'copied' ? (this.getAttribute('copied-label') ?? i18n.t('copyButton.copied', 'Copied'))
+      : state === 'error' ? (this.getAttribute('error-label') ?? i18n.t('copyButton.error', 'Not copied. Try again')) : ''
     button.disabled = this.disabled || !this.text || state === 'pending'
     button.dataset.state = state
     button.dataset.variant = this.getAttribute('variant') ?? 'bordered'

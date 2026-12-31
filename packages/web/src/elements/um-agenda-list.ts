@@ -1,5 +1,6 @@
 import '@umstack/core/css/agenda-list'
 import { AgendaListController } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import type {
   AgendaListLabels,
   AgendaListMoveEvent,
@@ -33,6 +34,7 @@ export class UmAgendaList extends HTMLElement {
 
   private _events: readonly ScheduleEvent[] = []
   private _labels: Partial<AgendaListLabels> | undefined
+  private _stopI18n: (() => void) | undefined
   private _onEventMove: ((move: AgendaListMoveEvent) => unknown) | undefined
   private _root: HTMLElement | undefined
   private _controller: AgendaListController | undefined
@@ -70,9 +72,13 @@ export class UmAgendaList extends HTMLElement {
     }
     this.syncHostAttrs()
     this._controller!.connect()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._controller?.sync())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._controller?.disconnect()
   }
 
@@ -110,6 +116,7 @@ export class UmAgendaList extends HTMLElement {
       label: this.getAttribute('aria-label') ?? this.getAttribute('label') ?? undefined,
       readOnly: this.readOnly,
       labels: this._labels,
+      i18n: getElementI18n(this),
       onSelectEvent: event => this.emit('um-select-event', { event }),
       onEventMove: moveEnabled
         ? move => {

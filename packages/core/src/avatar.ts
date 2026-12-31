@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+
 /** Keep complete Unicode graphemes when deriving the first two initials. */
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 export function avatarInitials(name: string): string {
@@ -67,6 +69,7 @@ export interface AvatarGroupOptions {
   /** Explicit number of additional people represented by the count. */
   total?: number
   countLabel?: (count: number) => string
+  i18n?: I18nContextValue
 }
 
 export function avatarGroupCount(length: number, options: AvatarGroupOptions = {}) {
@@ -105,6 +108,9 @@ export class AvatarGroupController {
       value.textContent = text
       this.count.replaceChildren(value)
     }
-    this.count.setAttribute('aria-label', options.countLabel?.(remaining) ?? `${remaining} more ${remaining === 1 ? 'user' : 'users'}`)
+    const defaultCountLabel = options.i18n
+      ? options.i18n.t('avatar.moreUsers', { one: '{count} more user', other: '{count} more users' }, { count: remaining })
+      : `${remaining} more ${remaining === 1 ? 'user' : 'users'}`
+    this.count.setAttribute('aria-label', options.countLabel?.(remaining) ?? defaultCountLabel)
   }
 }

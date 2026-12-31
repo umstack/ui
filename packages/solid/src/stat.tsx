@@ -1,7 +1,8 @@
 import { createUniqueId } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { cls, statDirectionLabels, statDirectionSymbols } from '@umstack/core'
+import { cls, statDirectionLabel, statDirectionSymbols } from '@umstack/core'
 import type { StatOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/stat'
 export interface StatProps extends StatOptions {
   label: JSX.Element
@@ -14,6 +15,7 @@ export interface StatProps extends StatOptions {
 }
 
 export function Stat(p: StatProps) {
+  const i18n = useI18n()
   const id = createUniqueId()
   return (
     <div
@@ -58,7 +60,7 @@ export function Stat(p: StatProps) {
                   {statDirectionSymbols[p.direction]}
                 </span>
                 <span class="stat-trend-direction">
-                  {statDirectionLabels[p.direction]}
+                  {statDirectionLabel(p.direction, i18n())}
                 </span>
               </>
             )}

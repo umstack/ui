@@ -1,17 +1,18 @@
 import type { CatalogKind } from './catalog-example-data'
 import { withFrameworkSelector, type FrameworkLoaders } from './framework-preview'
-import { getContentLocale } from './i18n'
+import { t } from './i18n'
 
 const loaders: FrameworkLoaders<CatalogKind> = {
   React: async () => (await import('./react-catalog-examples')).mount,
   Vue: async () => (await import('./vue-catalog-examples')).mount,
   Svelte: async () => {
-    const [{ mount, unmount }, { default: Example }] = await Promise.all([
+    const [{ mount, unmount }, { default: Wrapper }, { default: Example }] = await Promise.all([
       import('svelte'),
+      import('./PlaygroundSvelteI18n.svelte'),
       import('./SvelteCatalogExample.svelte'),
     ])
     return (target, kind) => {
-      const app = mount(Example, { target, props: { kind } })
+      const app = mount(Wrapper, { target, props: { component: Example, componentProps: { kind } } })
       return () => { void unmount(app) }
     }
   },
@@ -21,7 +22,8 @@ const loaders: FrameworkLoaders<CatalogKind> = {
 
 export function withCatalogPreview(base: (container: HTMLElement) => void | (() => void), kind: CatalogKind) {
   // Nothing mounts until a framework is chosen, so page-wide queries still match only the main demo.
-  return withFrameworkSelector(base, kind, loaders, () => getContentLocale() === 'uk'
-    ? { heading: 'Адаптер фреймворку', choice: 'Оберіть фреймворк' }
-    : { heading: 'Framework adapter', choice: 'Choose a framework' })
+  return withFrameworkSelector(base, kind, loaders, () => ({
+    heading: t('framework.adapter'),
+    choice: t('framework.choose'),
+  }))
 }

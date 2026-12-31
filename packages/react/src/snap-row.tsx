@@ -1,4 +1,5 @@
 import '@umstack/core/css/snap-row'
+import { useI18n } from './i18n.js'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react'
 import {
   SnapRowController,
@@ -71,7 +72,7 @@ export function SnapRow({
     controllerRef.current?.syncCount()
   }, [children])
 
-  const copy = snapRowLabels(labels, label)
+  const copy = snapRowLabels(labels, label, useI18n())
   const vars = snapRowStyle({ itemWidth, gap })
   const trackStyle: CSSProperties = {}
   if (vars['--snap-item-width']) (trackStyle as Record<string, string>)['--snap-item-width'] = vars['--snap-item-width']

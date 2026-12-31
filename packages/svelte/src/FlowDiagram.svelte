@@ -8,13 +8,13 @@
 
   let {
     nodes, edges, label, orientation, selectedNodeId, defaultSelectedNodeId,
-    showSummary, showDetails, disabled, labels, onSelect, onNodeAction, class: className, ...rest
+    showSummary, showDetails, disabled, labels, i18n, onSelect, onNodeAction, class: className, ...rest
   }: FlowDiagramProps = $props()
 
   let root: HTMLElement
   const options: FlowDiagramOptions = $derived({
     nodes, edges, label, orientation, selectedNodeId, defaultSelectedNodeId,
-    showSummary, showDetails, disabled, labels, onSelect, onNodeAction,
+    showSummary, showDetails, disabled, labels, i18n, onSelect, onNodeAction,
   })
   const view = useView(() => root, () => options, FlowDiagramController)
 </script>

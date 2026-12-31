@@ -2,6 +2,7 @@ import '@umstack/core/css/color-picker'
 import { accessibilityAttributes, ColorPickerState, connectColorPicker, syncColorPicker } from '@umstack/core'
 import type { ColorPickerLabels, ColorPickerOptions, ColorPickerView, ColorSwatch, ValidationBehavior } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { ColorPickerLabels, ColorSwatch }
 
@@ -36,6 +37,7 @@ export class UmColorPicker extends HTMLElement {
   private _state: ColorPickerState | undefined
   private _initialValue = ''
   private _disconnect: (() => void) | undefined
+  private _stopI18n: (() => void) | undefined
   private _swatchList: readonly (string | ColorSwatch)[] | undefined
   private _labelOverrides: Partial<ColorPickerLabels> | undefined
 
@@ -61,6 +63,8 @@ export class UmColorPicker extends HTMLElement {
       this._build()
     }
     this._disconnect?.()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
     this._render()
     this._disconnect = connectColorPicker(this._root, this._state, {
       onValueChange: value => {
@@ -71,6 +75,8 @@ export class UmColorPicker extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -116,6 +122,7 @@ export class UmColorPicker extends HTMLElement {
       alpha: this.hasAttribute('alpha'),
       swatches: this.swatches,
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),

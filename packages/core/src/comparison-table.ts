@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { h } from './view.js'
 import type { ViewContent, ViewElement } from './view.js'
 import { eventElement, ContentController } from './content-controller.js'
@@ -59,6 +61,8 @@ export interface ComparisonTableOptions {
   hideToolbar?: boolean
   collapsibleGroups?: boolean
   labels?: Partial<ComparisonTableLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
   onDifferencesOnlyChange?: (differencesOnly: boolean) => void
   onColumnAction?: (columnKey: string, column: ComparisonColumn) => void
 }
@@ -90,21 +94,24 @@ export interface ComparisonModel {
   differingRows: number
 }
 
-const defaultLabels: ComparisonTableLabels = {
-  table: 'Comparison table',
-  featureColumn: 'Feature',
-  differencesOnly: 'Differences only',
-  included: 'Included',
-  notIncluded: 'Not included',
-  partial: 'Partial',
-  notSpecified: 'Not specified',
-  empty: 'No features to compare',
-  noDifferences: 'All compared plans have identical values.',
-  summary: (visible, total) => `${visible} of ${total} ${total === 1 ? 'feature' : 'features'}`,
-  toggleGroup: (group, expanded) => `${expanded ? 'Collapse' : 'Expand'} ${group}`,
-  differencesAnnouncement: (only, visible) =>
-    only ? `Showing differences only: ${visible} ${visible === 1 ? 'feature' : 'features'}` : `Showing all ${visible} ${visible === 1 ? 'feature' : 'features'}`,
-}
+const comparisonTableLabels = /* @__PURE__ */ labelTable<ComparisonTableLabels>(({ t }) => ({
+  table: t('comparisonTable.table', 'Comparison table'),
+  featureColumn: t('comparisonTable.featureColumn', 'Feature'),
+  differencesOnly: t('comparisonTable.differencesOnly', 'Differences only'),
+  included: t('comparisonTable.included', 'Included'),
+  notIncluded: t('comparisonTable.notIncluded', 'Not included'),
+  partial: t('comparisonTable.partial', 'Partial'),
+  notSpecified: t('comparisonTable.notSpecified', 'Not specified'),
+  empty: t('comparisonTable.empty', 'No features to compare'),
+  noDifferences: t('comparisonTable.noDifferences', 'All compared plans have identical values.'),
+  summary: (visible, count) => t('comparisonTable.summary', { one: '{visible} of {count} feature', other: '{visible} of {count} features' }, { visible, count }),
+  toggleGroup: (group, expanded) => (expanded
+    ? t('comparisonTable.collapseGroup', 'Collapse {group}', { group })
+    : t('comparisonTable.expandGroup', 'Expand {group}', { group })),
+  differencesAnnouncement: (only, count) => (only
+    ? t('comparisonTable.showingDifferences', { one: 'Showing differences only: {count} feature', other: 'Showing differences only: {count} features' }, { count })
+    : t('comparisonTable.showingAll', { one: 'Showing all {count} feature', other: 'Showing all {count} features' }, { count })),
+}))
 
 const STATUS_SYMBOL: Record<ComparisonCellStatus, string> = { included: '✓', excluded: '−', partial: '◐', neutral: '' }
 const NO_VALUE = '—'
@@ -115,7 +122,7 @@ const statusName = (status: ComparisonCellStatus, labels: ComparisonTableLabels)
 /** Normalize a raw cell value into accessible text, status, symbol, and equality key. */
 export function normalizeComparisonCell(
   value: ComparisonCellValue,
-  labels: ComparisonTableLabels = defaultLabels,
+  labels: ComparisonTableLabels = comparisonTableLabels(),
 ): NormalizedComparisonCell {
   const cell: ComparisonCellObject = typeof value === 'boolean' ? { status: value ? 'included' : 'excluded' }
     : typeof value === 'object' ? value ?? {}
@@ -131,7 +138,7 @@ export function buildComparisonModel(
   rows: readonly ComparisonRow[],
   options: { differencesOnly?: boolean; labels?: ComparisonTableLabels } = {},
 ): ComparisonModel {
-  const labels = options.labels ?? defaultLabels
+  const labels = options.labels ?? comparisonTableLabels()
   const onlyDiffs = Boolean(options.differencesOnly)
   const groupOrder: (string | undefined)[] = []
   const groupMap = new Map<string | undefined, ComparisonRowView[]>()
@@ -179,7 +186,7 @@ export class ComparisonTableController extends ContentController<ComparisonTable
   private ownDifferencesOnly: boolean | undefined
   private readonly collapsedGroups = new Set<string>()
 
-  private get labels(): ComparisonTableLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): ComparisonTableLabels { return comparisonTableLabels(this.options.labels, this.options.i18n) }
   private get differencesOnly(): boolean { return this.options.differencesOnly ?? this.ownDifferencesOnly ?? false }
 
   protected listen(root: HTMLElement, signal: AbortSignal) {

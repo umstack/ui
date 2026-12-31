@@ -4,6 +4,9 @@ import { describeTooltipTrigger, tooltipPlacementSide } from '@umstack/core'
 import '@umstack/core/css/tooltip'
 import type { TooltipPlacement, TooltipColor, Radius } from '@umstack/core/types'
 import { computed, onUnmounted, ref, useId, watchEffect } from 'vue'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const props = withDefaults(defineProps<{
   content: string
@@ -100,6 +103,7 @@ onUnmounted(() => clearTimeouts())
     :id="id"
     ref="tooltipRef"
     class="tooltip"
+    :dir="i18n.hasProvider ? i18n.direction : undefined"
     popover="manual"
     :data-color="color"
     :data-radius="radius"

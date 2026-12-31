@@ -13,7 +13,7 @@ export interface LogViewerProps extends LogViewerOptions, Omit<HTMLAttributes<HT
 export function LogViewer(props: LogViewerProps) {
   const {
     entries, text, label, levels, defaultLevels, onLevelsChange, query, defaultQuery, onQueryChange,
-    follow, defaultFollow, onFollowChange, showLineNumbers, showTimestamps, wrapLines, hideCopyButton, onCopy, labels,
+    follow, defaultFollow, onFollowChange, showLineNumbers, showTimestamps, wrapLines, hideCopyButton, onCopy, labels, i18n,
     className, ref, ...rest
   } = props
   const view = useView(props, ref, LogViewerController)

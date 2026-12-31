@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Compares two images with a native range input and pointer dragging in horizontal or vertical orientation. Respects right-to-left direction automatically, guards disabled and readOnly states, and participates in native form submission and reset when name is set. On a phone a vertical swipe over a horizontal slider still scrolls the page. Give both images the same proportions; set --image-compare-aspect-ratio when they are not 16 / 9. Translate corner badges and spoken value text through labels.
+Compares two images with a native range input and pointer dragging in horizontal or vertical orientation. Respects right-to-left direction automatically, guards disabled and readOnly states, and participates in native form submission and reset when name is set. On a phone a vertical swipe over a horizontal slider still scrolls the page. Give both images the same proportions; set --image-compare-aspect-ratio when they are not 16 / 9. Built-in texts follow the localization provider; labels replace single texts.
 
 ## Web Components
 

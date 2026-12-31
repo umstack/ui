@@ -1,7 +1,8 @@
 import { h, inject, onBeforeUnmount, onMounted, ssrContextKey, watch } from 'vue'
 import type { VNode } from 'vue'
 import { firstView } from '@umstack/core'
-import type { View, ViewNode } from '@umstack/core'
+import type { I18nContextValue, View, ViewNode } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 interface Controller {
   view: () => View
@@ -29,13 +30,14 @@ export const ViewRoot = ({ binding: { first, setRoot }, tag = 'section' }: { bin
 ViewRoot.props = ['binding', 'tag']
 
 /** Connects a core controller to the element of `ViewRoot`. */
-export function useView<Props extends object, Options extends object>(
+export function useView<Props extends { i18n?: I18nContextValue }, Options extends object>(
   props: Props,
   events: Partial<Options>,
   Controller: new (root: HTMLElement | undefined, readOptions: () => Options) => Controller,
   createView: (options: Options) => View = options => firstView(Controller, options),
 ): Binding {
-  const readOptions = () => ({ ...props, ...events }) as unknown as Options
+  const contextI18n = useI18n()
+  const readOptions = () => ({ ...props, i18n: props.i18n ?? contextI18n.value, ...events }) as unknown as Options
   let root: HTMLElement
   let controller: Controller | undefined
 
@@ -43,7 +45,7 @@ export function useView<Props extends object, Options extends object>(
     controller = new Controller(root, readOptions)
     controller.connect()
   })
-  watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+  watch(() => ({ ...props, contextI18n: contextI18n.value }), () => controller?.sync(), { flush: 'post' })
   onBeforeUnmount(() => controller?.disconnect())
   return {
     first: inject(ssrContextKey, undefined) ? createView(readOptions()) : undefined,

@@ -1,8 +1,7 @@
 import { docsPageTitle } from '../docs-pages'
 import { clear, el } from '../ui'
 import { frameworkSupport } from '../framework-support'
-import { developerToolsLabel } from './developer-tools'
-import { themeBuilderLabel } from './theme-builder-messages'
+import { getContentLocale } from '../i18n'
 import './getting-started.css'
 
 const en = {
@@ -90,7 +89,7 @@ const uk: Record<keyof typeof en, string> = {
 }
 
 function messages() {
-  return document.documentElement.lang.startsWith('uk') ? uk : en
+  return getContentLocale() === 'uk' ? uk : en
 }
 
 function paragraph(text: string): HTMLElement {
@@ -143,7 +142,7 @@ export function renderGettingStarted(container: HTMLElement): void {
 
 document.documentElement.dataset.theme = 'dark'
 // Use 'light' to switch back.`), code(':root {\n  --um-primary: #2563eb;\n  --um-primary-foreground: #fff;\n}'),
-      el('a', { href: '#theme-builder', className: 'getting-started-link' }, themeBuilderLabel())),
+      el('a', { href: '#theme-builder', className: 'getting-started-link' }, docsPageTitle('theme-builder'))),
     section(t.agents, paragraph(t.agentsBody),
       el('h3', null, t.mcp), paragraph(t.mcpBody), code('pnpm --filter @umstack/mcp build'),
       code(JSON.stringify({ mcpServers: { umstack: { command: 'node', args: ['/absolute/path/to/umstack/packages/mcp/dist/index.js'] } } }, null, 2)),
@@ -157,7 +156,7 @@ document.documentElement.dataset.theme = 'dark'
         el('h3', null, 'Claude Code'), code('mkdir -p .claude/skills\ncp -R /absolute/path/to/umstack/skills/umstack-components .claude/skills/\ncp -R /absolute/path/to/umstack/skills/umstack-remix .claude/skills/'), paragraph(t.skillsPacked))),
     section(t.cli, paragraph(t.cliBody), paragraph(t.cliCommands), code('pnpm --filter @umstack/cli build'),
       code('node /absolute/path/to/umstack/packages/cli/dist/index.js list\nnode /absolute/path/to/umstack/packages/cli/dist/index.js add counter toggle -o src/components\nnode /absolute/path/to/umstack/packages/cli/dist/index.js doctor\nnode /absolute/path/to/umstack/packages/cli/dist/index.js init --write'),
-      el('a', { href: '#developer-tools', className: 'getting-started-link' }, developerToolsLabel())),
+      el('a', { href: '#developer-tools', className: 'getting-started-link' }, docsPageTitle('developer-tools'))),
     el('footer', null, paragraph(t.next), el('a', { href: '#', className: 'getting-started-link' }, t.back)),
   ))
 }

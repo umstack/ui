@@ -2,6 +2,7 @@ import '@umstack/core/css/snippet'
 import { cls } from './cls.js'
 import type { SnippetVariant, SemanticColor, Size, Radius } from '@umstack/core'
 import { useRef, useCallback, useEffect, useState, type ReactNode, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export interface SnippetProps {
   variant?: SnippetVariant
@@ -28,6 +29,7 @@ export function Snippet({
   children,
   ref,
 }: SnippetProps) {
+  const i18n = useI18n()
   const contentRef = useRef<HTMLSpanElement>(null)
   const [copied, setCopied] = useState(false)
 
@@ -67,7 +69,7 @@ export function Snippet({
         <button
           type="button"
           className="snippet-copy"
-          aria-label="Copy to clipboard"
+          aria-label={i18n.t('snippet.copy', 'Copy to clipboard')}
           data-copied={copied ? 'true' : undefined}
           onClick={handleCopy}
         >

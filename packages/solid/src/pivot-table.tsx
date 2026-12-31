@@ -14,7 +14,7 @@ export interface PivotTableProps extends PivotTableOptions, Omit<JSX.HTMLAttribu
 export function PivotTable(props: PivotTableProps) {
   const rest = omit(props, 'data', 'rows', 'columns', 'valueField', 'aggregator', 'defaultAggregator', 'customAggregator',
     'sort', 'defaultSort', 'expandedKeys', 'defaultExpandedKeys', 'showRowTotals', 'showColumnTotals',
-    'showAggregatorControl', 'virtualized', 'rowHeight', 'maxHeight', 'formatValue', 'locale', 'selectableCells', 'label', 'labels',
+    'showAggregatorControl', 'virtualized', 'rowHeight', 'maxHeight', 'formatValue', 'locale', 'selectableCells', 'label', 'labels', 'i18n',
     'onAggregatorChange', 'onSortChange', 'onExpandedChange', 'onCellSelect', 'class', 'ref')
   const view = useView(
     props,

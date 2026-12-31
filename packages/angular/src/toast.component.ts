@@ -35,6 +35,7 @@ import type {
   ToastQueueSnapshot,
   ToastVariant,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type {
   ToastQueue,
@@ -76,7 +77,8 @@ export function injectToast(queue?: ToastQueue<string>): ToastQueue<string> {
       class="toast-region"
       popover="manual"
       role="region"
-      [attr.aria-label]="label() || 'Notifications'"
+      [attr.aria-label]="label() || i18n().t('toast.notifications', 'Notifications')"
+      [attr.dir]="i18n().hasProvider ? i18n().direction : null"
       [attr.data-placement]="placement() || null"
       aria-live="polite"
     >
@@ -96,6 +98,7 @@ export class UmToastRegion {
       if (region) destroyRef.onDestroy(openToastRegion(region))
     })
   }
+  protected readonly i18n = injectI18n()
 }
 
 @Component({
@@ -132,7 +135,7 @@ export class UmToastRegion {
       }
       <ng-content select="[action]" />
       @if (closeable()) {
-        <button type="button" class="toast-close" aria-label="Dismiss" (click)="triggerClose()">
+        <button type="button" class="toast-close" [attr.aria-label]="i18n().t('toast.dismiss', 'Dismiss')" (click)="triggerClose()">
           <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="18" x2="6" y1="6" y2="18" />
             <line x1="6" x2="18" y1="6" y2="18" />
@@ -162,6 +165,7 @@ export class UmToast {
 
   private readonly toastEl = viewChild<ElementRef<HTMLDivElement>>('toastEl')
   private readonly progressEl = viewChild<ElementRef<HTMLDivElement>>('progressEl')
+  protected readonly i18n = injectI18n()
   private timer: ToastTimer | null = null
   private unbindTimer: (() => void) | null = null
   private lastTimerKey = ''

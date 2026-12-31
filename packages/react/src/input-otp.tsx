@@ -11,6 +11,7 @@ import {
   type Ref,
 } from 'react'
 import { observeFormReset } from './form-reset.js'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export interface InputOTPProps {
@@ -35,7 +36,7 @@ function buildCells(value: string, length: number): string[] {
 }
 
 export function InputOTP({
-  'aria-label': ariaLabel = 'One-time password',
+  'aria-label': ariaLabel,
   name,
   value: controlledValue,
   defaultValue = '',
@@ -49,6 +50,7 @@ export function InputOTP({
   onChange,
   onComplete,
 }: InputOTPProps) {
+  const i18n = useI18n()
   const resolvedLength = Number.isFinite(length) ? Math.max(1, Math.floor(length)) : 6
   const isControlled = controlledValue !== undefined
   const initialDefaultRef = useRef(defaultValue)
@@ -202,7 +204,7 @@ export function InputOTP({
       ref={setWrapperRef}
       className={cls('input-otp', className)}
       role="group"
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? i18n.t('inputOtp.label', 'One-time password')}
       data-color={color}
       data-size={size}
       data-disabled={disabled ? 'true' : undefined}
@@ -228,7 +230,7 @@ export function InputOTP({
           maxLength={i === 0 ? resolvedLength : 1}
           pattern="[0-9]"
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
-          aria-label={`Digit ${i + 1} of ${resolvedLength}`}
+          aria-label={i18n.t('inputOtp.digit', 'Digit {index} of {length}', { index: i + 1, length: resolvedLength })}
           value={currentCells[i] ?? ''}
           disabled={disabled}
           readOnly={readOnly}

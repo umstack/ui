@@ -36,6 +36,7 @@ import type {
   SmallMultiplesPanel,
   SparklineOptions,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/chart'
 
 export type {
@@ -97,10 +98,15 @@ export function ComboChart(props: ComboChartProps) {
 export function SmallMultiples(props: SmallMultiplesProps) {
   const {
     type, categories, panels, layout, stacked, zeroBaseline, height, minPanelWidth, min, max, targets, ranges,
-    label, description, hideLabel, locale, formatValue, labels, className, style, ...attributes
+    label, description, hideLabel, locale, formatValue, labels, i18n: propI18n, className, style, ...attributes
   } = props
+  const contextI18n = useI18n()
+  const resolvedI18n = propI18n ?? contextI18n
   const id = useId()
-  const view = useMemo(() => smallMultiplesView(props, id), [props, id])
+  const view = useMemo(
+    () => smallMultiplesView({ ...props, i18n: resolvedI18n, locale: locale ?? resolvedI18n.locale }, id),
+    [props, resolvedI18n, locale, id],
+  )
   const gridStyle = { '--chart-panel-min': `${view.minPanelWidth}px` } as CSSProperties
   return (
     <section
@@ -164,11 +170,14 @@ export function CalendarHeatmap(props: CalendarHeatmapProps) {
 /** Word-sized trend for a table cell or card. */
 export function Sparkline(props: SparklineProps) {
   const {
-    label, values, categories, variant, color, min, max, dataTable, locale, formatValue, labels, className, ...attributes
+    label, values, categories, variant, color, min, max, dataTable, locale, formatValue, labels, i18n: propI18n, className, ...attributes
   } = props
+  const contextI18n = useI18n()
+  const resolvedI18n = propI18n ?? contextI18n
+  const resolvedLocale = locale ?? resolvedI18n.locale
   const view = useMemo(() => sparklineView({
-    label, values, categories, variant, color, min, max, dataTable, locale, formatValue, labels,
-  }), [label, values, categories, variant, color, min, max, dataTable, locale, formatValue, labels])
+    label, values, categories, variant, color, min, max, dataTable, locale: resolvedLocale, formatValue, labels, i18n: resolvedI18n,
+  }), [label, values, categories, variant, color, min, max, dataTable, resolvedLocale, formatValue, labels, resolvedI18n])
   return (
     <div {...attributes} className={cls('sparkline', className)}>
       <svg className="sparkline-image" role="img" aria-label={view.imageLabel} viewBox={view.viewBox} preserveAspectRatio="none">
@@ -185,11 +194,17 @@ function ChartFrame<Options extends ChartOptions>({ options, create, rest }: {
   create: CreateView<Options>
   rest: ChartOptions & FigureProps
 }) {
+  const contextI18n = useI18n()
+  const resolvedI18n = options.i18n ?? contextI18n
+  const resolvedOptions = useMemo(
+    () => ({ ...options, i18n: resolvedI18n, locale: options.locale ?? resolvedI18n.locale }),
+    [options, resolvedI18n],
+  )
   const id = useId()
   const root = useRef<HTMLElement>(null)
   const [state, setState] = useState(initialChartState)
   // Exploring values re-renders this component alone, so `options` and the view keep their identity.
-  const view = useMemo(() => create(options, id, state.width), [create, options, id, state.width])
+  const view = useMemo(() => create(resolvedOptions, id, state.width), [create, resolvedOptions, id, state.width])
   const current = useRef(view)
   useLayoutEffect(() => { current.current = view }, [view])
   useLayoutEffect(() => {
@@ -201,7 +216,7 @@ function ChartFrame<Options extends ChartOptions>({ options, create, rest }: {
     }
   }, [])
 
-  const { label, description, hideLabel, locale, formatValue, labels, className, ...attributes } = rest
+  const { label, description, hideLabel, locale, formatValue, labels, i18n: _i18n, className, ...attributes } = rest
   const point = view.point(state.index)
   const active = state.active && view.count > 0
   return (

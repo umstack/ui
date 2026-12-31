@@ -1,4 +1,5 @@
 import '@umstack/core/css/overflow-list'
+import { useI18n } from './i18n.js'
 import { on, ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import {
@@ -21,6 +22,7 @@ export interface OverflowListProps extends OverflowListOptions {
 
 export function OverflowList(handle: Handle<OverflowListProps>) {
   const menuId = `${handle.id}-overflow-menu`
+  const i18n = useI18n(handle)
   let controller: OverflowListController | undefined
   let state = {
     visibleCount: handle.props.maxVisible !== undefined && Number.isFinite(handle.props.maxVisible)
@@ -48,7 +50,7 @@ export function OverflowList(handle: Handle<OverflowListProps>) {
   return () => {
     const props = handle.props
     const collapseFrom: OverflowCollapseFrom = props.collapseFrom === 'start' ? 'start' : 'end'
-    const copy = overflowListLabels(props.labels, props.label)
+    const copy = overflowListLabels(props.labels, props.label, i18n())
     const { visible, hidden } = partitionOverflowItems(props.items, state.visibleCount, collapseFrom)
     const visibleKeys = new Set(visible.map(item => item.key))
     handle.queueTask(() => controller?.sync())

@@ -1,7 +1,7 @@
-import { createRoot } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { FileViewer } from '@umstack/remix/file-viewer'
 import { createSampleFiles } from './file-viewer-samples'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function FileViewerExample(handle: Handle) {
   const files = createSampleFiles()
@@ -20,7 +20,5 @@ function FileViewerExample(handle: Handle) {
 }
 
 export function mountRemixFileViewer(container: HTMLElement) {
-  const root = createRoot(container)
-  root.render(<FileViewerExample />)
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <FileViewerExample />)
 }

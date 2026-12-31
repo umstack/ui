@@ -1,5 +1,6 @@
 import { CommentThreadController } from '@umstack/core'
 import type { CommentItem, CommentThreadLabels, CommentThreadOptions } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/comment-thread'
 
 export type { CommentCounts, CommentItem, CommentReplyEvent, CommentResolveEvent, CommentThreadLabels, CommentThreadOptions } from '@umstack/core'
@@ -19,6 +20,7 @@ export class UmCommentThread extends HTMLElement {
   private _comments: readonly CommentItem[] = []
   private _resolved: boolean | undefined
   private _labels: Partial<CommentThreadLabels> | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLElement | undefined
   private controller: CommentThreadController | undefined
 
@@ -44,9 +46,15 @@ export class UmCommentThread extends HTMLElement {
     }
     this.patch()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (old === value) return
@@ -73,6 +81,7 @@ export class UmCommentThread extends HTMLElement {
       readOnly: this.hasAttribute('read-only'),
       disabled: this.hasAttribute('disabled'),
       labels: this._labels,
+      i18n: getElementI18n(this),
       onReply: detail => this.emit('um-reply', detail),
       onResolveChange: detail => this.emit('um-resolve-change', detail),
       onDelete: commentId => this.emit('um-delete', { commentId }),

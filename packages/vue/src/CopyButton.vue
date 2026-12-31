@@ -9,6 +9,7 @@ import {
 } from 'vue'
 import { cls, CopyController } from '@umstack/core'
 import type { CopyButtonOptions, CopyState } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/button'
 import '@umstack/core/css/copy-button'
 defineOptions({ inheritAttrs: false })
@@ -16,6 +17,7 @@ type Props = CopyButtonOptions & { class?: string }
 const p = defineProps<Props>()
 defineSlots<{}>()
 const id = useId()
+const i18n = useI18n()
 const state = ref<CopyState>('idle')
 let controller: CopyController | undefined
 onMounted(() => {
@@ -23,6 +25,7 @@ onMounted(() => {
     text: () => p.text,
     disabled: () => !!p.disabled,
     resetDelay: () => p.resetDelay ?? 2000,
+    i18n: () => i18n.value,
     onStateChange: (value) => {
       state.value = value
     },
@@ -38,11 +41,11 @@ watchEffect(() => {
 onBeforeUnmount(() => controller?.dispose())
 const feedback = computed(() =>
   state.value === 'pending'
-    ? (p.pendingLabel ?? 'Copying…')
+    ? (p.pendingLabel ?? i18n.value.t('copyButton.copying', 'Copying…'))
     : state.value === 'copied'
-      ? (p.copiedLabel ?? 'Copied')
+      ? (p.copiedLabel ?? i18n.value.t('copyButton.copied', 'Copied'))
       : state.value === 'error'
-        ? (p.errorLabel ?? 'Not copied. Try again')
+        ? (p.errorLabel ?? i18n.value.t('copyButton.error', 'Not copied. Try again'))
         : '',
 )
 </script>
@@ -54,7 +57,7 @@ const feedback = computed(() =>
       :title="p.title"
       :disabled="p.disabled || !p.text || state === 'pending'"
       :aria-busy="state === 'pending' || undefined"
-      :aria-label="p.iconOnly ? feedback || p.label || 'Copy' : undefined"
+      :aria-label="p.iconOnly ? feedback || p.label || i18n.t('copyButton.copy', 'Copy') : undefined"
       :aria-describedby="id"
       :data-state="state"
       :data-variant="p.variant ?? 'bordered'"
@@ -99,7 +102,7 @@ const feedback = computed(() =>
         ></span></span
       ><template v-if="!p.iconOnly"
         ><span class="copy-button-label">{{
-          feedback || p.label || 'Copy'
+          feedback || p.label || i18n.t('copyButton.copy', 'Copy')
         }}</span></template
       ></button
     ><span

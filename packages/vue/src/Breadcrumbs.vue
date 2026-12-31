@@ -3,6 +3,9 @@ import '@umstack/core/css/breadcrumbs'
 import { onMounted, onUnmounted, onUpdated, ref, watch } from 'vue'
 import { BreadcrumbsCollapseController, type BreadcrumbsCollapseOptions } from '@umstack/core'
 import type { BreadcrumbUnderline, Size, Radius } from '@umstack/core/types'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const props = withDefaults(defineProps<{
   size?: Size
@@ -56,7 +59,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <nav aria-label="Breadcrumb">
+  <nav :aria-label="i18n.t('breadcrumbs.label', 'Breadcrumb')">
     <ol
       ref="listRef"
       class="breadcrumbs"

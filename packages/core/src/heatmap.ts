@@ -297,7 +297,7 @@ function shiftMonth(day: number, months: number): number {
 /** Days as weekday rows by week columns. `width` is the measured plot width; omit it on the server. */
 export function calendarHeatmapView(options: CalendarHeatmapOptions, id: string, measuredWidth?: number): ChartView {
   const labels = resolveLabels(options)
-  const locale = options.locale || 'en-US'
+  const locale = options.locale || options.i18n?.locale || 'en-US'
   const width = dimension(measuredWidth, 640, 120)
   const rowHeight = dimension(options.rowHeight, 14, 8)
   const format = numberFormats(options).value

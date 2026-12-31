@@ -3,6 +3,7 @@
   import { BreadcrumbsCollapseController, type BreadcrumbsCollapseOptions } from '@umstack/core'
   import type { BreadcrumbUnderline, Size, Radius } from '@umstack/core/types'
   import type { Snippet } from 'svelte'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props extends BreadcrumbsCollapseOptions {
     size?: Size
@@ -43,9 +44,11 @@
     controller.connect()
     return () => controller.disconnect()
   })
+
+  const i18n = useI18n()
 </script>
 
-<nav aria-label="Breadcrumb">
+<nav aria-label={i18n.t('breadcrumbs.label', 'Breadcrumb')}>
   <ol
     bind:this={listEl}
     class="breadcrumbs"

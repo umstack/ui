@@ -1,8 +1,9 @@
-import { createRoot, on, ref } from '@remix-run/component'
+import { on, ref } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { Autocomplete } from '@umstack/remix/autocomplete'
 import { MultiAutocomplete } from '@umstack/remix/multi-autocomplete'
 import type { AutocompleteItem } from '@umstack/remix'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function AutoSaveExample(handle: Handle<{ multiple: boolean; items: readonly AutocompleteItem[] }>) {
   const setup = handle.props
@@ -31,8 +32,5 @@ function AutoSaveExample(handle: Handle<{ multiple: boolean; items: readonly Aut
 }
 
 export function mountRemixAutocomplete(container: HTMLElement, multiple: boolean, items: readonly AutocompleteItem[]): () => void {
-  const root = createRoot(container)
-  root.render(<AutoSaveExample multiple={multiple} items={items} />)
-  root.flush()
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <AutoSaveExample multiple={multiple} items={items} />)
 }

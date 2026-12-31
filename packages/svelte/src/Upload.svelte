@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { formatFileSize, mergeAriaIds, selectUploadFiles, syncUploadInput, uploadRejectionMessage } from '@umstack/core'
+  import { formatLocalizedFileSize, mergeAriaIds, selectUploadFiles, syncUploadInput, uploadRejectionMessage } from '@umstack/core'
   import '@umstack/core/css/upload'
   import { onMount, type Snippet } from 'svelte'
+  import { useI18n } from './i18n.svelte.js'
 
   const fieldId = $props.id()
 
@@ -32,7 +33,7 @@
     label,
     description,
     errorMessage,
-    placeholder = 'Drop files here or click to browse',
+    placeholder,
     hint,
     accept,
     multiple,
@@ -43,6 +44,7 @@
   }: Props = $props()
 
   let inputRef: HTMLInputElement | undefined = $state(undefined)
+  const i18n = useI18n()
   let rejection = $state('')
   const error = $derived(errorMessage || rejection)
 
@@ -61,7 +63,7 @@
   function applyLimits(event: Event & { currentTarget: HTMLInputElement }) {
     const input = event.currentTarget
     const { files, rejected } = selectUploadFiles([], Array.from(input.files ?? []), { accept, multiple, maxFiles, maxSize })
-    rejection = uploadRejectionMessage(rejected)
+    rejection = uploadRejectionMessage(rejected, i18n.current)
     if (rejected.length) syncUploadInput(input, files)
   }
 </script>
@@ -109,12 +111,12 @@
         d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z"
       />
     </svg>
-    <p class="upload-dropzone-text">{placeholder}</p>
+    <p class="upload-dropzone-text">{placeholder ?? i18n.t('upload.placeholder', 'Drop files here or click to browse')}</p>
     {#if hint || accept}
       <p class="upload-dropzone-hint" id="{fieldId}-hint">{hint ?? accept}</p>
     {/if}
     {#if maxSize}
-      <p class="upload-dropzone-hint" id="{fieldId}-size">Max size: {formatFileSize(maxSize)}</p>
+      <p class="upload-dropzone-hint" id="{fieldId}-size">{i18n.t('upload.maxSize', 'Max size: {size}', { size: formatLocalizedFileSize(maxSize, i18n.locale) })}</p>
     {/if}
   </div>
 

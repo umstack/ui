@@ -2,6 +2,7 @@ import '@umstack/core/css/tooltip'
 import { cls, describeTooltipTrigger, tooltipPlacementSide } from '@umstack/core'
 import type { TooltipPlacement, TooltipColor, Radius } from '@umstack/core'
 import { useCallback, useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export interface TooltipProps {
@@ -14,6 +15,7 @@ export interface TooltipProps {
   showArrow?: boolean
   isDisabled?: boolean
   disableAnimation?: boolean
+  dir?: string
   className?: string
   children?: ReactNode
   ref?: Ref<HTMLElement>
@@ -29,10 +31,12 @@ export function Tooltip({
   showArrow,
   isDisabled,
   disableAnimation,
+  dir,
   className,
   children,
   ref,
 }: TooltipProps) {
+  const i18n = useI18n()
   const autoId = useId()
   const id = `tooltip-${autoId}`
   const anchorName = `--tooltip-anchor-${autoId}`
@@ -121,6 +125,7 @@ export function Tooltip({
       <div
         ref={setRef}
         id={id}
+        dir={dir ?? (i18n.hasProvider ? i18n.direction : undefined)}
         className={cls('tooltip', className)}
         popover="manual"
         data-color={color}

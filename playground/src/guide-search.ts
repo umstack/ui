@@ -1,5 +1,6 @@
-import { BUILTIN_DOCS_PAGES, type BuiltInDocsPage } from './docs-pages'
+import { BUILTIN_DOCS_PAGES, docsPageSummary, docsPageTitle } from './docs-pages'
 import { createSectionSlugger } from './section-anchors'
+import { normalizeSearchText as normalize } from './shell-search'
 
 export interface GuideDocument {
   readonly id: string
@@ -14,8 +15,7 @@ export interface GuideSearchEntry {
   readonly id: string
   readonly kind: 'page' | 'guide'
   readonly route: string
-  readonly titleEn: string
-  readonly titleUk?: string
+  readonly title: string
   readonly sectionHeading?: string
   readonly sectionId?: string
   readonly guideId?: string
@@ -30,10 +30,6 @@ export interface GuideSearchMatch {
   readonly item: GuideSearchEntry
   readonly score: number
   readonly excerpt: string
-}
-
-function normalize(value: string): string {
-  return value.normalize('NFKC').toLocaleLowerCase().trim()
 }
 
 export function stripMarkdown(markdown: string): string {
@@ -165,24 +161,22 @@ export function splitGuideSections(markdown: string): ParsedGuideSection[] {
     .filter(sec => sec.heading.length > 0 || sec.plainText.length > 0)
 }
 
-export function buildGuideSearchIndex(
-  documents: readonly GuideDocument[],
-  pages: readonly BuiltInDocsPage[] = BUILTIN_DOCS_PAGES,
-): GuideSearchEntry[] {
+/** The pages use the active language, so build the index again when the language changes. */
+export function buildGuideSearchIndex(documents: readonly GuideDocument[]): GuideSearchEntry[] {
   const entries: GuideSearchEntry[] = []
 
-  for (const page of pages) {
-    const combinedBody = `${page.summaryEn} ${page.summaryUk}`
+  for (const page of BUILTIN_DOCS_PAGES) {
+    const title = docsPageTitle(page.route)
+    const summary = docsPageSummary(page.route)
     entries.push({
       id: `page:${page.route}`,
       kind: 'page',
       route: page.route,
-      titleEn: page.titleEn,
-      titleUk: page.titleUk,
-      bodyText: page.summaryEn,
-      searchTitleLower: normalize(`${page.titleEn} ${page.titleUk}`),
+      title,
+      bodyText: summary,
+      searchTitleLower: normalize(title),
       searchHeadingLower: '',
-      searchBodyLower: normalize(combinedBody),
+      searchBodyLower: normalize(summary),
       searchKeywordsLower: normalize(page.keywords.join(' ')),
     })
   }
@@ -195,7 +189,7 @@ export function buildGuideSearchIndex(
         kind: 'guide',
         guideId: doc.id,
         route: `guide/${doc.id}`,
-        titleEn: doc.title,
+        title: doc.title,
         bodyText: doc.summary,
         searchTitleLower: normalize(doc.title),
         searchHeadingLower: '',
@@ -212,7 +206,7 @@ export function buildGuideSearchIndex(
         kind: 'guide',
         guideId: doc.id,
         route,
-        titleEn: doc.title,
+        title: doc.title,
         sectionHeading: section.heading || undefined,
         sectionId: section.sectionId || undefined,
         bodyText: section.plainText,

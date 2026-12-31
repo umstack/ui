@@ -13,7 +13,7 @@ export interface ComparisonTableProps extends ComparisonTableOptions, Omit<HTMLA
 export function ComparisonTable(props: ComparisonTableProps) {
   const {
     columns, rows, label, differencesOnly, defaultDifferencesOnly, highlightedColumn,
-    stickyHeader, hideToolbar, collapsibleGroups, labels, onDifferencesOnlyChange, onColumnAction,
+    stickyHeader, hideToolbar, collapsibleGroups, labels, i18n, onDifferencesOnlyChange, onColumnAction,
     className, ref, ...rest
   } = props
   const view = useView(props, ref, ComparisonTableController)

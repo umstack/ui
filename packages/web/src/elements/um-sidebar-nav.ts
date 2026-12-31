@@ -1,5 +1,6 @@
 import { sidebarNavToggleLabel, syncSidebarNavTitles } from '@umstack/core'
 import '@umstack/core/css/sidebar-nav'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { SidebarNavGroupOptions, SidebarNavOptions } from '@umstack/core'
 
@@ -52,6 +53,7 @@ export class UmSidebarNav extends HTMLElement {
     if (value) this.setAttribute('collapsed', '')
     else this.removeAttribute('collapsed')
   }
+  private stopI18n: (() => void) | undefined
 
   connectedCallback() {
     if (!this.initialized) {
@@ -71,11 +73,15 @@ export class UmSidebarNav extends HTMLElement {
       if (this.nav) syncSidebarNavTitles(this.nav, this.resolvedCollapsed)
     })
     this.observer.observe(this, { childList: true })
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.patch())
     this.adopt()
     this.patch()
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.observer?.disconnect()
   }
 
@@ -101,7 +107,7 @@ export class UmSidebarNav extends HTMLElement {
     if (labelledBy !== null) nav.setAttribute('aria-labelledby', labelledBy)
     else nav.removeAttribute('aria-labelledby')
     if (explicitLabel !== null) nav.setAttribute('aria-label', explicitLabel)
-    else if (labelledBy === null) nav.setAttribute('aria-label', 'Navigation')
+    else if (labelledBy === null) nav.setAttribute('aria-label', getElementI18n(this).t('sidebarNav.label', 'Navigation'))
     else nav.removeAttribute('aria-label')
 
     const collapsible = this.hasAttribute('collapsible')

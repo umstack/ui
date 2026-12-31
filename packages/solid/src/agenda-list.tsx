@@ -22,7 +22,7 @@ export function AgendaList(props: AgendaListProps) {
   const rest = omit(
     props,
     'events', 'startDate', 'endDate', 'showEmptyDays', 'today', 'locale', 'timeZone',
-    'headingLevel', 'label', 'readOnly', 'onSelectEvent', 'onEventMove', 'labels', 'class', 'ref',
+    'headingLevel', 'label', 'readOnly', 'onSelectEvent', 'onEventMove', 'labels', 'i18n', 'class', 'ref',
   )
   const view = useView(props, () => [
     props.events, props.startDate, props.endDate, props.showEmptyDays, props.today,

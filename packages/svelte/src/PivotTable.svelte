@@ -9,7 +9,7 @@
   let {
     data, rows, columns, valueField, aggregator, defaultAggregator, customAggregator,
     sort, defaultSort, expandedKeys, defaultExpandedKeys, showRowTotals, showColumnTotals,
-    showAggregatorControl, virtualized, rowHeight, maxHeight, formatValue, locale, selectableCells, label, labels,
+    showAggregatorControl, virtualized, rowHeight, maxHeight, formatValue, locale, selectableCells, label, labels, i18n,
     onAggregatorChange, onSortChange, onExpandedChange, onCellSelect, class: className, ...rest
   }: PivotTableProps = $props()
 
@@ -17,7 +17,7 @@
   const options: PivotTableOptions = $derived({
     data, rows, columns, valueField, aggregator, defaultAggregator, customAggregator,
     sort, defaultSort, expandedKeys, defaultExpandedKeys, showRowTotals, showColumnTotals,
-    showAggregatorControl, virtualized, rowHeight, maxHeight, formatValue, locale, selectableCells, label, labels,
+    showAggregatorControl, virtualized, rowHeight, maxHeight, formatValue, locale, selectableCells, label, labels, i18n,
     onAggregatorChange, onSortChange, onExpandedChange, onCellSelect,
   })
   const view = useView(() => root, () => options, PivotTableController)

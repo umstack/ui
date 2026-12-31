@@ -2,6 +2,7 @@ import '@umstack/core/css/snippet'
 import { cls } from '@umstack/core'
 import type { SnippetVariant, SemanticColor, Size, Radius } from '@umstack/core'
 import { omit, createSignal, onCleanup, type ParentProps } from 'solid-js'
+import { useI18n } from './i18n.js'
 
 export interface SnippetProps extends ParentProps {
   variant?: SnippetVariant
@@ -15,6 +16,7 @@ export interface SnippetProps extends ParentProps {
 }
 
 export function Snippet(props: SnippetProps) {
+  const i18n = useI18n()
   const others = omit(props,
     'variant', 'color', 'size', 'radius', 'symbol',
     'hideCopyButton', 'hideSymbol', 'class', 'children'
@@ -61,7 +63,7 @@ export function Snippet(props: SnippetProps) {
         <button
           type="button"
           class="snippet-copy"
-          aria-label="Copy to clipboard"
+          aria-label={i18n().t('snippet.copy', 'Copy to clipboard')}
           data-copied={copied() ? 'true' : undefined}
           onClick={handleCopy}
         >

@@ -23,6 +23,7 @@ import type {
   Size,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { ColorPickerLabels, ColorSwatch }
 
@@ -159,6 +160,7 @@ export class UmColorPicker {
 
   protected readonly cls = cls
   protected readonly id = `um-color-picker-${++nextColorPickerId}`
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
   private state: ColorPickerState | undefined
@@ -181,6 +183,7 @@ export class UmColorPicker {
       description: this.description(),
       errorMessage: this.errorMessage(),
       validationBehavior: this.validationBehavior(),
+      i18n: this.i18n(),
     }
     // Inputs are not readable in the constructor, so the state starts with the first render.
     this.state ??= new ColorPickerState(this.id, options)

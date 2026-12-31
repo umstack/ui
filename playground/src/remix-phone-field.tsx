@@ -1,8 +1,9 @@
-import { createRoot, on } from '@remix-run/component'
+import { on } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { PhoneField } from '@umstack/remix/phone-field'
 import { phoneExamples } from './catalog-example-data'
 import { getContentLocale } from './i18n'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function PhoneFieldExample(handle: Handle) {
   const example = phoneExamples[getContentLocale()]
@@ -54,8 +55,5 @@ function PhoneFieldExample(handle: Handle) {
 }
 
 export function mountRemixPhoneField(container: HTMLElement): () => void {
-  const root = createRoot(container)
-  root.render(<PhoneFieldExample />)
-  root.flush()
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <PhoneFieldExample />)
 }

@@ -5,6 +5,7 @@ import '@umstack/core/css/command-palette'
 import { CommandPaletteController, CommandPaletteState, cls, xIcon } from '@umstack/core'
 import type { CommandItem, CommandPaletteOptions } from '@umstack/core'
 import { useId, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { CommandItem }
@@ -14,12 +15,16 @@ export interface CommandPaletteProps extends CommandPaletteOptions {
   /** Replaces the icon drawn from `item.icon`. */
   renderIcon?: (item: CommandItem) => ReactNode
   disableAnimation?: boolean
+  dir?: string
   className?: string
   ref?: Ref<HTMLDialogElement>
 }
 
-export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, className, ref, ...options }: CommandPaletteProps) {
+export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, dir, className, ref, ...options }: CommandPaletteProps) {
   'use no memo'
+  const contextI18n = useI18n()
+  const resolvedI18n = options.i18n ?? contextI18n
+  const resolvedOptions: CommandPaletteOptions = { ...options, i18n: resolvedI18n }
   const id = useId()
   const [state] = useState(() => new CommandPaletteState(id, defaultOpen))
   const [, render] = useReducer((count: number) => count + 1, 0)
@@ -42,12 +47,13 @@ export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, clas
     }
   }, [state])
 
-  useLayoutEffect(() => { controller.current?.commit(options) })
+  useLayoutEffect(() => { controller.current?.commit(resolvedOptions) })
 
-  const view = state.view(options)
+  const view = state.view(resolvedOptions)
   return (
     <dialog
       ref={setDialogRef}
+      dir={dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)}
       className={cls('modal command-palette', className)}
       data-size="xl"
       data-radius="lg"

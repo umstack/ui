@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, onSettled, Show, untrack } from 'solid-js'
 import { cls, InputMaskController, maskedInputView } from '@umstack/core'
 import type { AccessibilityProps, InputMaskValue, MaskedInputOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/input'
 import '@umstack/core/css/masked-input'
 
@@ -14,6 +15,8 @@ export interface MaskedInputProps extends AccessibilityProps, MaskedInputOptions
 }
 
 export function MaskedInput(props: MaskedInputProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const id = createUniqueId()
   const options = (): MaskedInputOptions => ({
     mask: props.mask,
@@ -21,6 +24,7 @@ export function MaskedInput(props: MaskedInputProps) {
     defaultValue: props.defaultValue,
     submitValue: props.submitValue,
     incompleteMessage: props.incompleteMessage,
+    i18n: i18n(),
     inputMode: props.inputMode,
     description: props.description,
     errorMessage: props.errorMessage,

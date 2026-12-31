@@ -280,7 +280,31 @@
     "./css/language-picker": "./dist/language-picker.css",
     "./css/time-zone-picker": "./dist/time-zone-picker.css",
     "./css/currency-picker": "./dist/currency-picker.css",
-    "./css/emoji-picker": "./dist/emoji-picker.css"
+    "./css/emoji-picker": "./dist/emoji-picker.css",
+    "./i18n": {
+      "types": "./dist/i18n/index.d.ts",
+      "import": "./dist/i18n.js"
+    },
+    "./locales/en": {
+      "types": "./dist/locales/en.d.ts",
+      "import": "./dist/locales/en.js"
+    },
+    "./locales/uk": {
+      "types": "./dist/locales/uk.d.ts",
+      "import": "./dist/locales/uk.js"
+    },
+    "./locales/pl": {
+      "types": "./dist/locales/pl.d.ts",
+      "import": "./dist/locales/pl.js"
+    },
+    "./locales/de": {
+      "types": "./dist/locales/de.d.ts",
+      "import": "./dist/locales/de.js"
+    },
+    "./css/locale": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/locale.css"
+    }
   },
   "sideEffects": [
     "*.css"

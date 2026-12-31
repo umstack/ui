@@ -9,6 +9,7 @@ import {
 import type { ElementRef, OutputRef } from '@angular/core'
 import type { AlertDialogSize, ModalPlacement, ModalBackdrop, OverlayPriority, OverlayQueue, SemanticColor } from '@umstack/core'
 import { bindDialog } from './dialog-binding.js'
+import { injectI18n } from './i18n.js'
 
 @Component({
   selector: 'um-alert-dlg',
@@ -20,6 +21,7 @@ import { bindDialog } from './dialog-binding.js'
       [attr.id]="dialogId() ?? null"
       class="alert-dialog"
       role="alertdialog"
+      [attr.dir]="i18n().hasProvider ? i18n().direction : null"
       [attr.data-size]="size()"
       [attr.data-placement]="placement()"
       [attr.data-backdrop]="backdrop()"
@@ -47,6 +49,7 @@ export class UmAlertDialog {
   disableAnimation = input(false)
 
   private readonly dialogEl = viewChild.required<ElementRef<HTMLDialogElement>>('dialogEl')
+  protected readonly i18n = injectI18n()
 
   constructor() {
     bindDialog(this.dialogEl, this.open, () => ({

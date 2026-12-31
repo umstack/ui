@@ -9,6 +9,7 @@ import type {
 } from '@umstack/core'
 import { createUniqueId, omit, createSignal, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
+import { useI18n } from './i18n.js'
 
 export interface TextareaProps {
   'aria-label'?: string
@@ -41,6 +42,7 @@ export interface TextareaProps {
 }
 
 export function Textarea(props: TextareaProps) {
+  const i18n = useI18n()
   const fieldId = createUniqueId()
   const others = omit(props, 'aria-label', 'aria-labelledby', 'aria-describedby',
     'variant', 'color', 'size', 'radius', 'name', 'value',
@@ -104,7 +106,7 @@ export function Textarea(props: TextareaProps) {
 
   const clearButton = () =>
     props.clearable !== false && !props.disabled && !props.readOnly ? (
-      <button type="button" class="clear-button" onClick={handleClear} aria-label="Clear textarea">
+      <button type="button" class="clear-button" onClick={handleClear} aria-label={i18n().t('textarea.clear', 'Clear textarea')}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d={xIcon} />
         </svg>

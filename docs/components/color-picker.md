@@ -34,7 +34,7 @@ The native color, range, and button controls have no read-only state, so a read-
 - The native control's name includes the current color, for example "Accent: Choose color, Brand blue, #006fee".
 - Give swatches a `label`. It is announced in place of the bare hex value and is the way to name colors in the page's language.
 - A polite status announces a finished change. It stays quiet while someone is typing or dragging.
-- All built-in text is English. Pass `labels` to translate it (a property in Web Components).
+- Built-in text follows the [language of the page](./localization.md) and is English without a language pack. `labels` replaces single texts (a property in Web Components).
 
 ## Limits
 

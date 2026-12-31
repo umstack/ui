@@ -1,6 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 import { createSignal } from 'solid-js'
 import { render } from '@solidjs/web'
+import { PlaygroundSolidI18n } from './solid-i18n'
 import { EmptyState } from '@umstack/solid/empty-state'
 import { Stat } from '@umstack/solid/stat'
 import { NavLink } from '@umstack/solid/nav-link'
@@ -79,5 +80,5 @@ function Example(p: { kind: string }) {
 }
 
 export function mount(container: HTMLElement, kind: string) {
-  return render(() => <Example kind={kind} />, container)
+  return render(() => <PlaygroundSolidI18n><Example kind={kind} /></PlaygroundSolidI18n>, container)
 }

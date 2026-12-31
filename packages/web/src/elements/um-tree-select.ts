@@ -5,6 +5,7 @@ import type { SelectionMode, TreeItem, TreeSelectLabels, TreeSelectOptions, Vali
 import { parseStringArray } from './attributes.js'
 import { setAttr, setData } from './dom.js'
 import { parseTreeItems, TreeRowElements } from './tree-rows.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { TreeSelectLabels }
 
@@ -27,6 +28,7 @@ export class UmTreeSelect extends HTMLElement {
   private _state: TreeSelectState | undefined
   private _controller: TreeSelectController | undefined
   private _lifecycle: AbortController | undefined
+  private _stopI18n: (() => void) | undefined
   private _items: readonly TreeItem[] = []
   private _initialKeys: string[] = []
   private _loadChildren: TreeSelectOptions['loadChildren']
@@ -68,10 +70,16 @@ export class UmTreeSelect extends HTMLElement {
     this._lifecycle?.abort()
     this._lifecycle = new AbortController()
     this._controller!.connect(this._lifecycle.signal)
-    this._render()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._sync())
+    this._sync()
   }
 
-  disconnectedCallback() { this._lifecycle?.abort() }
+  disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
+    this._lifecycle?.abort()
+  }
 
   attributeChangedCallback(name: string, previous: string | null, next: string | null) {
     if (previous === next) return
@@ -139,6 +147,7 @@ export class UmTreeSelect extends HTMLElement {
       searchable: this.hasAttribute('searchable'),
       clearable: this.hasAttribute('clearable'),
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),
@@ -194,6 +203,9 @@ export class UmTreeSelect extends HTMLElement {
       setAttr(node, 'aria-label', view.ariaLabel ?? null)
       setAttr(node, 'aria-labelledby', view.ariaLabelledby ?? null)
     }
+    const i18n = getElementI18n(this)
+    if (i18n.hasProvider) popup.dir = i18n.direction
+    else popup.removeAttribute('dir')
     setAttr(trigger, 'aria-expanded', String(view.open))
     setAttr(trigger, 'aria-describedby', view.describedBy ?? null)
     setAttr(trigger, 'aria-required', flag('required'))

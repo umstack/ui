@@ -10,6 +10,7 @@ import { runSandboxFrame } from './support/sandbox-frame.mjs'
 installPage('<!doctype html><html lang="en"><body><main></main></body></html>', 'http://localhost:3000/#button')
 
 const { setLocale } = await import('../src/i18n.ts')
+await setLocale('en')
 const { guardLoops } = await import('../src/loop-guard.ts')
 const { SANDBOX_ATTR, SANDBOX_CSP, buildSandboxSrcdoc, parseSandboxMessage } = await import('../src/live-sandbox-model.ts')
 const { createLiveSandbox } = await import('../src/views/live-sandbox.ts')
@@ -22,11 +23,11 @@ before(async () => {
   runtime = await buildSandboxRuntime()
 })
 
-afterEach(() => {
+afterEach(async () => {
   sandbox?.dispose()
   sandbox = undefined
   main.replaceChildren()
-  setLocale('en')
+  await setLocale('en')
   mock.timers.reset()
 })
 
@@ -115,6 +116,9 @@ test('imports from the package work, and any other import explains itself', asyn
   const good = await runFrame('<um-toaster></um-toaster><script type="module">\nimport { defaultToastQueue,\n  createToastQueue as make } from "@umstack/web"\nwindow.result = [typeof defaultToastQueue.add, typeof make]\n</script>')
   assert.deepEqual(good.problems, [])
   assert.deepEqual([...good.frame.result], ['function', 'function'])
+  const german = await runFrame('<um-locale lang="de"><um-pagination total="3" show-controls></um-pagination></um-locale><script type="module">\nimport { de } from "@umstack/core/locales/de"\ndocument.querySelector("um-locale").locales = [de]\n</script>')
+  assert.deepEqual(german.problems, [])
+  assert.ok(german.frame.document.querySelector('[aria-label="Nächste Seite"]'))
   const bad = await runFrame('<script type="module">\nimport x from "https://example.com/x.js"\n</script>')
   assert.match(bad.problems[0].detail, /"https:\/\/example\.com\/x\.js" is not available here/)
 })
@@ -202,7 +206,7 @@ test('a frame that goes to another page or stops responding is closed with an ex
   assert.match(main.querySelector('[role="alert"]').textContent, /tried to open another page/)
 
   mock.timers.enable({ apis: ['setTimeout'] })
-  setLocale('uk')
+  await setLocale('uk')
   sandbox.dispose()
   main.replaceChildren()
   await open()

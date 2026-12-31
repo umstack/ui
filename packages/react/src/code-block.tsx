@@ -12,7 +12,7 @@ export interface CodeBlockProps extends CodeBlockOptions, Omit<HTMLAttributes<HT
 
 export function CodeBlock(props: CodeBlockProps) {
   const {
-    code, language, title, label, showLineNumbers, startLine, markedLines, wrapLines, hideCopyButton, onCopy, labels,
+    code, language, title, label, showLineNumbers, startLine, markedLines, wrapLines, hideCopyButton, onCopy, labels, i18n,
     className, ref, ...rest
   } = props
   const view = useView(props, ref, CodeBlockController)

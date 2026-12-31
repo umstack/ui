@@ -759,6 +759,10 @@
     "./emoji-picker": {
       "types": "./dist/emoji-picker.d.ts",
       "import": "./dist/emoji-picker.js"
+    },
+    "./i18n": {
+      "types": "./dist/i18n.d.ts",
+      "import": "./dist/i18n.js"
     }
   },
   "files": [

@@ -1,3 +1,5 @@
+import { defaultI18nContext } from './i18n/context.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { adopt, create, createButton, setAttribute, setIcon, setName, setText, syncChildren } from './media-dom.js'
 import { MediaPlayerController } from './media-player.js'
 import type { MediaPlayerLabels, MediaPlayerOptions } from './media-player.js'
@@ -55,32 +57,32 @@ export interface VideoPlayerOptions extends MediaPlayerOptions {
   labels?: Partial<VideoPlayerLabels>
 }
 
-const defaultVideoLabels: VideoPlayerLabels = {
-  player: 'Video player',
-  play: 'Play',
-  pause: 'Pause',
-  seek: 'Seek video',
-  mute: 'Mute',
-  unmute: 'Unmute',
-  volume: 'Volume',
-  speed: 'Playback speed',
-  captions: 'Captions',
-  captionsOff: 'Captions off',
-  captionTrack: 'Caption language',
-  fullscreen: 'Enter full screen',
-  exitFullscreen: 'Exit full screen',
-  pictureInPicture: 'Enter picture in picture',
-  exitPictureInPicture: 'Exit picture in picture',
-  transcript: 'Transcript',
-  timeDisplay: (current, total) => `${current} of ${total}`,
-  trackSelected: label => `Captions: ${label}`,
-  loading: 'Loading…',
-  playBlocked: 'The browser did not start playback. Press Play again.',
-  loadError: 'This video could not be played. Check your connection and press Play again.',
-}
-
-export function videoPlayerLabels(labels?: Partial<VideoPlayerLabels>): VideoPlayerLabels {
-  return { ...defaultVideoLabels, ...labels }
+export function videoPlayerLabels(labels?: Partial<VideoPlayerLabels>, i18n: I18nContextValue = defaultI18nContext()): VideoPlayerLabels {
+  const { t } = i18n
+  return {
+    player: t('videoPlayer.player', 'Video player'),
+    play: t('mediaPlayer.play', 'Play'),
+    pause: t('mediaPlayer.pause', 'Pause'),
+    seek: t('videoPlayer.seek', 'Seek video'),
+    mute: t('mediaPlayer.mute', 'Mute'),
+    unmute: t('mediaPlayer.unmute', 'Unmute'),
+    volume: t('mediaPlayer.volume', 'Volume'),
+    speed: t('mediaPlayer.speed', 'Playback speed'),
+    captions: t('videoPlayer.captions', 'Captions'),
+    captionsOff: t('videoPlayer.captionsOff', 'Captions off'),
+    captionTrack: t('videoPlayer.captionTrack', 'Caption language'),
+    trackSelected: label => t('videoPlayer.trackSelected', 'Captions: {label}', { label }),
+    fullscreen: t('videoPlayer.fullscreen', 'Enter full screen'),
+    exitFullscreen: t('videoPlayer.exitFullscreen', 'Exit full screen'),
+    pictureInPicture: t('videoPlayer.pictureInPicture', 'Enter picture in picture'),
+    exitPictureInPicture: t('videoPlayer.exitPictureInPicture', 'Exit picture in picture'),
+    transcript: t('videoPlayer.transcript', 'Transcript'),
+    timeDisplay: (current, total) => t('mediaPlayer.timeDisplay', '{current} of {total}', { current, total }),
+    loading: t('mediaPlayer.loading', 'Loading…'),
+    playBlocked: t('mediaPlayer.playBlocked', 'The browser did not start playback. Press Play again.'),
+    loadError: t('videoPlayer.loadError', 'This video could not be played. Check your connection and press Play again.'),
+    ...labels,
+  }
 }
 
 /** Finds the active caption cue text at `time`, or empty string if none matches. */
@@ -104,7 +106,7 @@ export interface VideoPlayerView {
 /** The video element and its caption files, without a DOM, so that adapters can render them on the server. */
 export function videoPlayerView(options: VideoPlayerOptions): VideoPlayerView {
   return {
-    label: options.label ?? options.title ?? videoPlayerLabels(options.labels).player,
+    label: options.label ?? options.title ?? videoPlayerLabels(options.labels, options.i18n).player,
     src: safeMediaUrl(options.src),
     poster: safeMediaUrl(options.poster),
     preload: options.preload ?? 'metadata',
@@ -163,7 +165,7 @@ export class VideoPlayerController extends MediaPlayerController<VideoPlayerOpti
     super.disconnect()
   }
 
-  protected labels(options: VideoPlayerOptions) { return videoPlayerLabels(options.labels) }
+  protected labels(options: VideoPlayerOptions) { return videoPlayerLabels(options.labels, options.i18n) }
 
   protected buildMedia() {
     const stage = adopt(this.root, 'div', 'video-player-stage')

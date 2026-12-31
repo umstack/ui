@@ -26,7 +26,7 @@ export function EventCalendar(props: EventCalendarProps) {
     props,
     'events', 'view', 'defaultView', 'onViewChange', 'date', 'defaultDate', 'onDateChange', 'today',
     'locale', 'timeZone', 'firstDayOfWeek', 'showWeekNumbers', 'startHour', 'endHour', 'stepMinutes',
-    'label', 'readOnly', 'onSelectEvent', 'onEventMove', 'labels', 'class', 'ref',
+    'label', 'readOnly', 'onSelectEvent', 'onEventMove', 'labels', 'i18n', 'class', 'ref',
   )
   const view = useView(props, () => [
     props.events, props.view, props.date, props.today, props.locale, props.timeZone,

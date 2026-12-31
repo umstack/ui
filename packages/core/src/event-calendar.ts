@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { DateFormatter } from '@internationalized/date'
 import type { DayOfWeek } from '@internationalized/date'
 import { dateLocale } from './date.js'
@@ -103,40 +105,42 @@ export interface EventCalendarOptions {
   /** Update `events` to accept the move, or leave them as they are to refuse it. Return a promise to answer later. */
   onEventMove?: (move: EventCalendarMoveEvent) => unknown
   labels?: Partial<EventCalendarLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
-export const defaultEventCalendarLabels: EventCalendarLabels = {
-  previous: 'Previous period',
-  next: 'Next period',
-  today: 'Today',
-  viewGroup: 'Calendar view',
-  month: 'Month',
-  week: 'Week',
-  day: 'Day',
-  allDay: 'All day',
-  noEvents: 'No events scheduled.',
-  moreEvents: count => `+${count} more`,
-  moveHandle: title => `Move ${title}`,
-  moveMenu: title => `Reschedule ${title}`,
-  moveEarlier: 'Move earlier',
-  moveLater: 'Move later',
-  movePreviousDay: 'Move to previous day',
-  moveNextDay: 'Move to next day',
-  extendDuration: 'Extend duration',
-  shortenDuration: 'Shorten duration',
-  continuesBefore: 'Continues from previous day',
-  continuesAfter: 'Continues into next day',
-  lifted: (title, target) => `Picked up ${title}. Target: ${target}. Use arrow keys, Enter to drop, Escape to cancel.`,
-  target: target => `New time: ${target}`,
-  moving: (title, target) => `Moving ${title} to ${target}…`,
-  movedTo: (title, target) => `${title} moved to ${target}.`,
-  returned: (title, target) => `${title} was not moved. It is back at ${target}.`,
-  cancelled: title => `Move cancelled for ${title}.`,
-  keyboardInstructions: 'Press Space or Enter to pick up, arrow keys to reschedule, Space or Enter to drop, Escape to cancel.',
-  openDay: dateLabel => `Open day ${dateLabel}`,
-  weekNumber: week => `Week ${week}`,
-  repeatedHour: time => `${time} (again)`,
-}
+const eventCalendarLabels = /* @__PURE__ */ labelTable<EventCalendarLabels>(({ t }) => ({
+  previous: t('eventCalendar.previous', 'Previous period'),
+  next: t('eventCalendar.next', 'Next period'),
+  today: t('eventCalendar.today', 'Today'),
+  viewGroup: t('eventCalendar.viewGroup', 'Calendar view'),
+  month: t('eventCalendar.month', 'Month'),
+  week: t('eventCalendar.week', 'Week'),
+  day: t('eventCalendar.day', 'Day'),
+  allDay: t('eventCalendar.allDay', 'All day'),
+  noEvents: t('eventCalendar.noEvents', 'No events scheduled.'),
+  moreEvents: count => t('eventCalendar.moreEvents', '+{count} more', { count }),
+  moveHandle: title => t('eventCalendar.moveHandle', 'Move {title}', { title }),
+  moveMenu: title => t('eventCalendar.moveMenu', 'Reschedule {title}', { title }),
+  moveEarlier: t('eventCalendar.moveEarlier', 'Move earlier'),
+  moveLater: t('eventCalendar.moveLater', 'Move later'),
+  movePreviousDay: t('eventCalendar.movePreviousDay', 'Move to previous day'),
+  moveNextDay: t('eventCalendar.moveNextDay', 'Move to next day'),
+  extendDuration: t('eventCalendar.extendDuration', 'Extend duration'),
+  shortenDuration: t('eventCalendar.shortenDuration', 'Shorten duration'),
+  continuesBefore: t('eventCalendar.continuesBefore', 'Continues from previous day'),
+  continuesAfter: t('eventCalendar.continuesAfter', 'Continues into next day'),
+  lifted: (title, target) => t('eventCalendar.lifted', 'Picked up {title}. Target: {target}. Use arrow keys, Enter to drop, Escape to cancel.', { title, target }),
+  target: target => t('eventCalendar.target', 'New time: {target}', { target }),
+  moving: (title, target) => t('eventCalendar.moving', 'Moving {title} to {target}…', { title, target }),
+  movedTo: (title, target) => t('eventCalendar.movedTo', '{title} moved to {target}.', { title, target }),
+  returned: (title, target) => t('eventCalendar.returned', '{title} was not moved. It is back at {target}.', { title, target }),
+  cancelled: title => t('eventCalendar.cancelled', 'Move cancelled for {title}.', { title }),
+  keyboardInstructions: t('eventCalendar.keyboardInstructions', 'Press Space or Enter to pick up, arrow keys to reschedule, Space or Enter to drop, Escape to cancel.'),
+  openDay: date => t('eventCalendar.openDay', 'Open day {date}', { date }),
+  weekNumber: week => t('eventCalendar.weekNumber', 'Week {week}', { week }),
+  repeatedHour: time => t('eventCalendar.repeatedHour', '{time} (again)', { time }),
+}))
 
 type CalendarMove = Omit<EventCalendarMoveEvent, 'waitUntil'>
 interface PointerOrigin { day: string; minutes: number | undefined }
@@ -172,7 +176,7 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
     this.byId = new Map(this.normalized.map(item => [item.id, item]))
   }
 
-  private get labels(): EventCalendarLabels { return { ...defaultEventCalendarLabels, ...this.options.labels } }
+  private get labels(): EventCalendarLabels { return eventCalendarLabels(this.options.labels, this.options.i18n) }
   private get today() { return this.options.today ?? todayIsoDate(this.options.timeZone) }
   private get stepMinutes() { return Math.max(5, this.options.stepMinutes ?? 30) }
   private event(id: string) { return this.byId.get(id)?.event }
@@ -207,7 +211,7 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
   protected describe(id: string, target?: ScheduleTimes): string {
     const event = target ? this.event(id) : this.options.events?.find(event => event.id === id)
     if (!event) return ''
-    const { locale, timeZone } = this.options
+    const { i18n, locale = i18n?.locale, timeZone } = this.options
     return describeScheduleTimes({ start: event.start, end: event.end, ...target, allDay: this.item(id)?.allDay }, { locale, timeZone })
   }
 
@@ -314,7 +318,7 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
 
   protected content(): ViewContent {
     const { labels, internalView: view, internalDate: anchor, options } = this
-    const locale = dateLocale(options.locale)
+    const locale = dateLocale(options.locale ?? options.i18n?.locale)
     const content = view === 'month' ? this.monthView(locale) : this.timeView(locale)
     const nav = (action: string, text: string, label?: string) =>
       h('button', { class: `event-calendar-nav-btn${label ? '' : ' event-calendar-today-btn'}`, type: 'button', 'data-nav': action, 'aria-label': label }, text)
@@ -356,7 +360,7 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
     const target = lifted?.target && labels.target(this.describe(event.id, lifted.target))
     const open = h('button', {
       class: 'event-calendar-event-btn', type: 'button', 'data-schedule-part': 'open',
-      'aria-label': [event.title, formatDayHeading(day, dateLocale(options.locale), { weekday: 'long', month: 'long' }), time, event.location, ...notes].filter(Boolean).join(', '),
+      'aria-label': [event.title, formatDayHeading(day, dateLocale(options.locale ?? options.i18n?.locale), { weekday: 'long', month: 'long' }), time, event.location, ...notes].filter(Boolean).join(', '),
     },
       h('span', { class: 'event-calendar-event-title' }, event.title),
       h('span', { class: 'event-calendar-event-time' }, [time, event.location].filter(Boolean).join(' · ')),

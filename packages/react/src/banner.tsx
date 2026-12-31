@@ -1,6 +1,7 @@
 import { useRef, useState, type HTMLAttributes, type ReactNode, type Ref } from 'react'
 import { cls, xIcon } from '@umstack/core'
 import type { BannerOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/banner'
 
 export interface BannerProps extends BannerOptions, Omit<HTMLAttributes<HTMLDivElement>, 'color'> {
@@ -22,6 +23,7 @@ export function Banner({
   'aria-label': ariaLabel,
   ...rest
 }: BannerProps) {
+  const i18n = useI18n()
   const [dismissed, setDismissed] = useState(false)
   const dismissedRef = useRef(false)
 
@@ -40,7 +42,7 @@ export function Banner({
       {...rest}
       className={cls('banner', className)}
       role="region"
-      aria-label={ariaLabel ?? label ?? 'Announcement'}
+      aria-label={ariaLabel ?? label ?? i18n.t('banner.region', 'Announcement')}
       data-color={color}
       data-dismissible={dismissible ? '' : undefined}
     >
@@ -50,7 +52,7 @@ export function Banner({
         <button
           type="button"
           className="banner-close"
-          aria-label={closeLabel ?? 'Dismiss'}
+          aria-label={closeLabel ?? i18n.t('banner.dismiss', 'Dismiss')}
           onClick={handleDismiss}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

@@ -11,22 +11,25 @@
   } from '@umstack/core'
   import type { CarouselOptions } from '@umstack/core'
   import type { CarouselProps } from './carousel.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/carousel'
 
   let {
     index, defaultIndex, onIndexChange, label, slidesPerView, slidesPerMove, loop, orientation, mouseDrag, autoplay, autoplayInterval,
-    hideControls, hideIndicators, disableAnimation, labels, class: className, style, children, ...rest
+    hideControls, hideIndicators, disableAnimation, labels, i18n: propsI18n, class: className, style, children, ...rest
   }: CarouselProps = $props()
 
   let root: HTMLElement
   let controller: CarouselController | undefined
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   const options: CarouselOptions = $derived({
     index, defaultIndex, onIndexChange, label, slidesPerView, slidesPerMove, loop, orientation, mouseDrag, autoplay, autoplayInterval,
-    hideControls, hideIndicators, disableAnimation, labels,
+    hideControls, hideIndicators, disableAnimation, labels, i18n: resolvedI18n,
   })
   const slides = $derived(carouselStyle({ slidesPerView })['--carousel-slides-per-view'])
 
-  const names = $derived(carouselLabels(labels))
+  const names = $derived(carouselLabels(labels, resolvedI18n))
 
   onMount(() => {
     controller = new CarouselController(root, () => options)

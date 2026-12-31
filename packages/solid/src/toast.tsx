@@ -33,6 +33,7 @@ import {
 } from 'solid-js'
 import type { ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
+import { useI18n } from './i18n.js'
 
 export type {
   ToastQueue,
@@ -71,6 +72,7 @@ const TOAST_REGION_LOCAL_KEYS = [
 ] as const
 
 export function ToastRegion(props: ToastRegionProps) {
+  const i18n = useI18n()
   const rest = omit(props, ...TOAST_REGION_LOCAL_KEYS)
   let region!: HTMLDivElement
   onSettled(() => openToastRegion(region))
@@ -85,8 +87,9 @@ export function ToastRegion(props: ToastRegionProps) {
       class={cls('toast-region', props.class)}
       data-placement={props.placement}
       role="region"
-      aria-label={props['aria-label'] ?? props.label ?? 'Notifications'}
+      aria-label={props['aria-label'] ?? props.label ?? i18n().t('toast.notifications', 'Notifications')}
       aria-live="polite"
+      dir={i18n().hasProvider ? i18n().direction : undefined}
       {...rest}
     >
       {props.children}
@@ -120,6 +123,7 @@ const TOAST_LOCAL_KEYS = [
 ] as const
 
 function ToastView(props: InternalToastProps) {
+  const i18n = useI18n()
   const rest = omit(props, ...TOAST_LOCAL_KEYS)
   const activeDuration = () => (
     props.duration !== undefined && Number.isFinite(props.duration) && props.duration > 0
@@ -217,7 +221,7 @@ function ToastView(props: InternalToastProps) {
         <button
           type="button"
           class="toast-close"
-          aria-label="Dismiss"
+          aria-label={i18n().t('toast.dismiss', 'Dismiss')}
           onClick={triggerClose}
         >
           <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

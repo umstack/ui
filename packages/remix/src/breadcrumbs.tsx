@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
 import { BreadcrumbsCollapseController, cls } from '@umstack/core'
 import type { BreadcrumbsCollapseOptions, BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/breadcrumbs'
 
 export interface BreadcrumbsSetup {
@@ -55,12 +56,13 @@ export function Breadcrumbs(handle: Handle<BreadcrumbsProps & { setup?: Breadcru
       listNode = undefined
     }, { once: true })
   })
+  const i18n = useI18n(handle)
 
   return () => {
     const { disabled, class: className, children } = handle.props
     handle.queueTask(syncCollapse)
     return (
-      <nav aria-label="Breadcrumb">
+      <nav aria-label={i18n().t('breadcrumbs.label', 'Breadcrumb')}>
         <ol
           class={cls('breadcrumbs', className)}
           data-size={size}

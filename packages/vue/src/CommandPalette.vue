@@ -7,6 +7,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { CommandPaletteController, CommandPaletteState, xIcon } from '@umstack/core'
 import type { CommandItem, CommandPaletteOptions, CommandPalettePage } from '@umstack/core'
 import type { CommandPaletteProps } from './command-palette.js'
+import { useI18n } from './i18n.js'
 
 const props = withDefaults(defineProps<CommandPaletteProps>(), {
   // Vue turns absent boolean props into `false`, which would mean a controlled, closed palette.
@@ -25,6 +26,7 @@ const emit = defineEmits<{
 }>()
 defineSlots<{ icon?: (props: { item: CommandItem }) => unknown }>()
 
+const i18n = useI18n()
 const state = new CommandPaletteState(`um-command-palette-${useId()}`, props.defaultOpen)
 const version = ref(0)
 const dialogRef = ref<HTMLDialogElement | null>(null)
@@ -37,6 +39,8 @@ const current = computed(() => {
   version.value
   const options: CommandPaletteOptions = {
     ...props,
+    locale: props.locale ?? i18n.value.locale,
+    i18n: props.i18n ?? i18n.value,
     onOpenChange: open => {
       emit('update:open', open)
       emit('openChange', open)
@@ -69,6 +73,7 @@ onBeforeUnmount(() => {
   <dialog
     ref="dialogRef"
     class="modal command-palette"
+    :dir="i18n.hasProvider ? i18n.direction : undefined"
     data-size="xl"
     data-radius="lg"
     data-placement="top"

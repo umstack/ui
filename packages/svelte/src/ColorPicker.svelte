@@ -3,6 +3,7 @@
   import { cls, ColorPickerState, connectColorPicker, syncColorPicker } from '@umstack/core'
   import type { ColorPickerOptions } from '@umstack/core'
   import type { ColorPickerProps } from './color-picker.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/color-picker'
 
   let {
@@ -11,6 +12,7 @@
     alpha,
     swatches,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -34,6 +36,9 @@
 
   const componentId = $props.id()
   const id = `${componentId}-color-picker`
+  let root: HTMLDivElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): ColorPickerOptions {
     return {
       value,
@@ -41,6 +46,7 @@
       alpha,
       swatches,
       labels,
+      i18n: resolvedI18n,
       required,
       disabled,
       readOnly,
@@ -56,7 +62,6 @@
 
   const fieldState = new ColorPickerState(id, untrack(fieldOptions))
   let version = $state(0)
-  let root: HTMLDivElement | undefined = $state()
 
   const view = $derived.by(() => {
     version

@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectMonthPicker, MonthPickerState, syncMonthPicker } from '@umstack/core'
 import type { MonthPickerProps } from './date-fields-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/month-picker'
 
 const props = withDefaults(defineProps<MonthPickerProps>(), { color: 'primary' })
@@ -14,11 +15,12 @@ const emit = defineEmits<{
 const id = `${useId()}-month-picker`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new MonthPickerState(id, { ...props })
+const contextI18n = useI18n()
+const state = new MonthPickerState(id, { ...props, i18n: props.i18n ?? contextI18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? contextI18n.value })
   return state.view
 })
 

@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectWeekPicker, syncWeekPicker, WeekPickerState } from '@umstack/core'
-import type { AccessibilityProps, SemanticColor, WeekPickerOptions } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, SemanticColor, WeekPickerOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/week-picker'
 
 export type { WeekPickerLabels } from '@umstack/core'
@@ -16,8 +17,9 @@ export interface WeekPickerProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: WeekPickerProps): WeekPickerOptions => ({
+const fieldOptions = (props: WeekPickerProps, i18n: I18nContextValue): WeekPickerOptions => ({
   ...props,
+  i18n: props.i18n ?? i18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
@@ -25,7 +27,8 @@ const fieldOptions = (props: WeekPickerProps): WeekPickerOptions => ({
 
 export function WeekPicker(handle: Handle<WeekPickerProps>) {
   const id = `${handle.id}-week-picker`
-  const state = new WeekPickerState(id, fieldOptions(handle.props))
+  const contextI18n = useI18n(handle)
+  const state = new WeekPickerState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -42,7 +45,7 @@ export function WeekPicker(handle: Handle<WeekPickerProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncWeekPicker(root, view) })
     return (

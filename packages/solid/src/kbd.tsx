@@ -1,7 +1,8 @@
 import '@umstack/core/css/kbd'
-import { cls } from '@umstack/core'
+import { cls, kbdKeyLabel } from '@umstack/core'
 import type { Size, KbdKey } from '@umstack/core'
 import { omit, For, type ParentProps } from 'solid-js'
+import { useI18n } from './i18n.js'
 
 const symbols: Record<KbdKey, string> = {
   command: '\u2318',
@@ -25,28 +26,6 @@ const symbols: Record<KbdKey, string> = {
   space: '\u2423',
 }
 
-const labels: Record<KbdKey, string> = {
-  command: 'Command',
-  shift: 'Shift',
-  ctrl: 'Control',
-  option: 'Option',
-  enter: 'Enter',
-  delete: 'Delete',
-  escape: 'Escape',
-  tab: 'Tab',
-  capslock: 'Caps Lock',
-  up: 'Up',
-  right: 'Right',
-  down: 'Down',
-  left: 'Left',
-  pageup: 'Page Up',
-  pagedown: 'Page Down',
-  home: 'Home',
-  end: 'End',
-  help: 'Help',
-  space: 'Space',
-}
-
 export interface KbdProps extends ParentProps {
   size?: Size
   keys?: KbdKey[]
@@ -54,13 +33,14 @@ export interface KbdProps extends ParentProps {
 }
 
 export function Kbd(props: KbdProps) {
+  const i18n = useI18n()
   const others = omit(props, 'size', 'keys', 'class', 'children')
 
   return (
     <kbd class={cls('kbd', props.class)} data-size={props.size} {...others}>
       <For each={props.keys}>
         {(key) => (
-          <abbr class="kbd-abbr" title={labels[key]}>
+          <abbr class="kbd-abbr" title={kbdKeyLabel(key, i18n())}>
             {symbols[key]}
           </abbr>
         )}

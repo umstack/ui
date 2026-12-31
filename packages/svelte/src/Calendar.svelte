@@ -3,6 +3,7 @@
   import { CalendarState, cls, mergeAriaIds, isRtl } from '@umstack/core'
   import type { CalendarOptions } from '@umstack/core'
   import type { CalendarProps } from './calendar.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/calendar'
 
   let {
@@ -35,6 +36,7 @@
     onValueChange,
     onValuesChange,
     onFocusChange,
+    i18n: propsI18n,
     class: className,
     onkeydown,
     onfocusin,
@@ -43,6 +45,9 @@
 
   const componentId = $props.id()
   const id = `${componentId}-calendar`
+  let root: HTMLDivElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   function calendarOptions(): CalendarOptions {
     return {
       selectionMode,
@@ -54,7 +59,8 @@
       labels,
       focusedValue,
       defaultFocusedValue,
-      locale,
+      locale: locale ?? resolvedI18n.locale,
+      i18n: resolvedI18n,
       calendar,
       firstDayOfWeek,
       visibleMonths,
@@ -71,7 +77,6 @@
 
   const calendarState = new CalendarState(untrack(calendarOptions))
   let version = $state(0)
-  let root: HTMLDivElement | undefined = $state()
 
   const snapshot = $derived.by(() => {
     version
@@ -175,7 +180,7 @@
   bind:this={root}
   class={cls('calendar', className as string | undefined)}
   role="group"
-  aria-label={rest['aria-label'] ?? (label || 'Calendar')}
+  aria-label={rest['aria-label'] ?? (label || resolvedI18n.t('calendar.label', 'Calendar'))}
   aria-describedby={mergeAriaIds(rest['aria-describedby'], helperId)}
   aria-disabled={disabled || undefined}
   data-color={color || 'primary'}
@@ -184,7 +189,7 @@
     <button
       type="button"
       class="calendar-nav-button"
-      aria-label="Previous month"
+      aria-label={resolvedI18n.t('calendar.previousMonth', 'Previous month')}
       disabled={snapshot.previousDisabled}
       onclick={() => page(-1)}
     >‹</button>
@@ -194,7 +199,7 @@
     <button
       type="button"
       class="calendar-nav-button"
-      aria-label="Next month"
+      aria-label={resolvedI18n.t('calendar.nextMonth', 'Next month')}
       disabled={snapshot.nextDisabled}
       onclick={() => page(1)}
     >›</button>
@@ -202,7 +207,7 @@
   {#if showMonthAndYearPickers}
     <div class="calendar-pickers">
       <select
-        aria-label="Month"
+        aria-label={resolvedI18n.t('calendar.month', 'Month')}
         {disabled}
         value={String(snapshot.month)}
         onchange={(event) => pick(Number(event.currentTarget.value), snapshot.year)}
@@ -213,7 +218,7 @@
       </select>
       <input
         type="number"
-        aria-label="Year"
+        aria-label={resolvedI18n.t('calendar.year', 'Year')}
         min={1}
         max={snapshot.yearsInEra}
         value={String(snapshot.year)}

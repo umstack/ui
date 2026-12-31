@@ -8,14 +8,14 @@
 
   let {
     events, startDate, endDate, showEmptyDays, today, locale, timeZone,
-    headingLevel, label, readOnly, onSelectEvent, onEventMove, labels,
+    headingLevel, label, readOnly, onSelectEvent, onEventMove, labels, i18n,
     class: className, 'aria-label': ariaLabel, ...rest
   }: AgendaListProps = $props()
 
   let root: HTMLElement
   const options: AgendaListOptions = $derived({
     events, startDate, endDate, showEmptyDays, today, locale, timeZone,
-    headingLevel, label, readOnly, onSelectEvent, onEventMove, labels,
+    headingLevel, label, readOnly, onSelectEvent, onEventMove, labels, i18n,
   })
   const view = useView(() => root, () => options, AgendaListController)
 </script>

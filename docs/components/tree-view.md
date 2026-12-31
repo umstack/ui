@@ -47,7 +47,7 @@ A rejected promise shows a focusable row with `errorContent`. Activating it, or 
 
 Without `loadChildren`, an open branch shows the loading row until the owner supplies `children`. To refresh a loaded branch, supply its `children` in `items`.
 
-`loadingContent`, `loadedContent`, `errorContent`, and `emptyContent` replace the English messages. A status region announces them together with the item label.
+`loadingContent`, `loadedContent`, `errorContent`, and `emptyContent` replace the built-in messages, which follow the [language of the page](./localization.md). A status region announces them together with the item label.
 
 ## Keyboard
 

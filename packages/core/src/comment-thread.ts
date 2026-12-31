@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { shortInitials } from './avatar.js'
 import { safeLink } from './safe-link.js'
 import { h } from './view.js'
@@ -84,6 +86,8 @@ export interface CommentThreadOptions {
   readOnly?: boolean
   disabled?: boolean
   labels?: Partial<CommentThreadLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
   /** Post the comment. Return a promise, or pass one to `event.waitUntil`, when saving takes time or can fail. */
   onReply?: (event: CommentReplyEvent) => unknown
   onResolveChange?: (event: CommentResolveEvent) => void
@@ -96,39 +100,39 @@ export interface CommentCounts {
   unresolved: number
 }
 
-const defaultLabels: CommentThreadLabels = {
-  thread: 'Comment thread',
-  empty: 'No comments yet',
-  resolvedBadge: 'Resolved',
-  resolveThread: 'Resolve',
-  reopenThread: 'Reopen',
-  resolveComment: 'Mark resolved',
-  reopenComment: 'Reopen',
-  showResolved: 'Show resolved',
-  hideResolved: 'Hide resolved',
-  reply: 'Reply',
-  deleteComment: 'Delete',
-  cancel: 'Cancel',
-  submitReply: 'Post reply',
-  submitComment: 'Add comment',
-  replyPlaceholder: 'Write a reply…',
-  commentPlaceholder: 'Add a comment…',
-  replyInputLabel: author => `Reply to ${author}`,
-  newCommentLabel: 'Write a comment',
-  emptyError: 'Enter a comment before posting.',
-  posting: 'Posting…',
-  postError: 'The comment was not posted. Try again.',
-  edited: 'Edited',
-  repliesCount: count => (count === 1 ? '1 reply' : `${count} replies`),
-  hideReplies: count => (count === 1 ? 'Hide 1 reply' : `Hide ${count} replies`),
-  threadCount: count => (count === 1 ? '1 comment' : `${count} comments`),
-  resolvedAnnouncement: 'Thread marked as resolved.',
-  reopenedAnnouncement: 'Thread reopened.',
-  commentResolvedAnnouncement: 'Comment marked as resolved.',
-  commentReopenedAnnouncement: 'Comment reopened.',
-  replyPostedAnnouncement: 'Comment posted.',
-  deletedAnnouncement: 'Comment deleted.',
-}
+const commentThreadLabels = /* @__PURE__ */ labelTable<CommentThreadLabels>(({ t }) => ({
+  thread: t('commentThread.thread', 'Comment thread'),
+  empty: t('commentThread.empty', 'No comments yet'),
+  resolvedBadge: t('commentThread.resolvedBadge', 'Resolved'),
+  resolveThread: t('commentThread.resolveThread', 'Resolve'),
+  reopenThread: t('commentThread.reopenThread', 'Reopen'),
+  resolveComment: t('commentThread.resolveComment', 'Mark resolved'),
+  reopenComment: t('commentThread.reopenComment', 'Reopen'),
+  showResolved: t('commentThread.showResolved', 'Show resolved'),
+  hideResolved: t('commentThread.hideResolved', 'Hide resolved'),
+  reply: t('commentThread.reply', 'Reply'),
+  deleteComment: t('commentThread.deleteComment', 'Delete'),
+  cancel: t('commentThread.cancel', 'Cancel'),
+  submitReply: t('commentThread.submitReply', 'Post reply'),
+  submitComment: t('commentThread.submitComment', 'Add comment'),
+  replyPlaceholder: t('commentThread.replyPlaceholder', 'Write a reply…'),
+  commentPlaceholder: t('commentThread.commentPlaceholder', 'Add a comment…'),
+  replyInputLabel: author => t('commentThread.replyInputLabel', 'Reply to {author}', { author }),
+  newCommentLabel: t('commentThread.newCommentLabel', 'Write a comment'),
+  emptyError: t('commentThread.emptyError', 'Enter a comment before posting.'),
+  posting: t('commentThread.posting', 'Posting…'),
+  postError: t('commentThread.postError', 'The comment was not posted. Try again.'),
+  edited: t('commentThread.edited', 'Edited'),
+  repliesCount: count => t('commentThread.repliesCount', { one: '{count} reply', other: '{count} replies' }, { count }),
+  hideReplies: count => t('commentThread.hideReplies', { one: 'Hide {count} reply', other: 'Hide {count} replies' }, { count }),
+  threadCount: count => t('commentThread.threadCount', { one: '{count} comment', other: '{count} comments' }, { count }),
+  resolvedAnnouncement: t('commentThread.resolvedAnnouncement', 'Thread marked as resolved.'),
+  reopenedAnnouncement: t('commentThread.reopenedAnnouncement', 'Thread reopened.'),
+  commentResolvedAnnouncement: t('commentThread.commentResolvedAnnouncement', 'Comment marked as resolved.'),
+  commentReopenedAnnouncement: t('commentThread.commentReopenedAnnouncement', 'Comment reopened.'),
+  replyPostedAnnouncement: t('commentThread.replyPostedAnnouncement', 'Comment posted.'),
+  deletedAnnouncement: t('commentThread.deletedAnnouncement', 'Comment deleted.'),
+}))
 
 /** Count comments and resolved comments across arbitrary nesting depth safely. */
 export function countComments(comments: readonly CommentItem[]): CommentCounts {
@@ -190,7 +194,7 @@ export class CommentThreadController extends ContentController<CommentThreadOpti
   private shown: string[] = []
   private shownBefore: string[] = []
 
-  private get labels(): CommentThreadLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): CommentThreadLabels { return commentThreadLabels(this.options.labels, this.options.i18n) }
   private get resolved(): boolean { return this.options.resolved ?? this.ownResolved ?? false }
   private get interactive(): boolean { return !this.options.disabled && !this.options.readOnly }
   private get bodyHidden(): boolean {

@@ -19,7 +19,7 @@
   let {
     queue,
     placement,
-    label = 'Notifications',
+    label,
     class: className,
     children,
   }: Props = $props()

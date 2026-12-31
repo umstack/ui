@@ -1,4 +1,5 @@
 import { mergeAriaIds } from './a11y.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { formatSignature, parseSignature, signatureHeight, signatureNameLayout, SignatureStroke, signatureWidth } from './signature.js'
 import type { Signature } from './signature.js'
 import type { ValidationBehavior } from './types.js'
@@ -37,6 +38,7 @@ export interface SignaturePadOptions {
   description?: string
   errorMessage?: string
   validationBehavior?: ValidationBehavior
+  i18n?: I18nContextValue
 }
 
 /** Everything an adapter renders. DOM properties are applied by `syncSignaturePad`. */
@@ -115,7 +117,21 @@ export class SignaturePadState {
 
   private get rawValue() { return this.options.value ?? this.internalValue }
   private get signature(): Signature { return parseSignature(this.rawValue) ?? { kind: 'empty' } }
-  private get labels(): SignaturePadLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): SignaturePadLabels {
+    const { i18n, labels } = this.options
+    if (!i18n) return { ...defaultLabels, ...labels }
+    return {
+      field: labels?.field ?? i18n.t('signaturePad.field', defaultLabels.field),
+      hint: labels?.hint ?? i18n.t('signaturePad.hint', defaultLabels.hint),
+      type: labels?.type ?? i18n.t('signaturePad.type', defaultLabels.type),
+      undo: labels?.undo ?? i18n.t('signaturePad.undo', defaultLabels.undo),
+      clear: labels?.clear ?? i18n.t('signaturePad.clear', defaultLabels.clear),
+      empty: labels?.empty ?? i18n.t('signaturePad.empty', defaultLabels.empty),
+      drawn: labels?.drawn ?? i18n.t('signaturePad.drawn', defaultLabels.drawn),
+      typed: labels?.typed ?? i18n.t('signaturePad.typed', defaultLabels.typed),
+      required: labels?.required ?? i18n.t('signaturePad.required', defaultLabels.required),
+    }
+  }
 
   get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
   get drawing(): boolean { return this.stroke !== undefined }

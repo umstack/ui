@@ -9,6 +9,7 @@ import {
   carouselStyle,
 } from '@umstack/core'
 import type { CarouselOptions, CarouselSlideOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/carousel'
 
 export type { CarouselLabels } from '@umstack/core'
@@ -21,18 +22,36 @@ export interface CarouselProps extends CarouselOptions, Omit<JSX.HTMLAttributes<
 
 export function Carousel(props: CarouselProps) {
   const rest = omit(props, 'index', 'defaultIndex', 'onIndexChange', 'label', 'slidesPerView', 'slidesPerMove', 'loop', 'orientation', 'mouseDrag', 'autoplay',
-    'autoplayInterval', 'hideControls', 'hideIndicators', 'disableAnimation', 'labels', 'class', 'style', 'ref', 'children')
+    'autoplayInterval', 'hideControls', 'hideIndicators', 'disableAnimation', 'labels', 'i18n', 'class', 'style', 'ref', 'children')
   let root!: HTMLElement
   let controller: CarouselController | undefined
+  const contextI18n = useI18n(() => root)
   const style = createMemo(() => ({ ...carouselStyle(props), ...props.style }))
   onSettled(() => {
-    const current = controller = new CarouselController(root, () => props)
+    const current = controller = new CarouselController(root, () => ({
+      index: props.index,
+      defaultIndex: props.defaultIndex,
+      onIndexChange: props.onIndexChange,
+      label: props.label,
+      slidesPerView: props.slidesPerView,
+      slidesPerMove: props.slidesPerMove,
+      loop: props.loop,
+      orientation: props.orientation,
+      mouseDrag: props.mouseDrag,
+      autoplay: props.autoplay,
+      autoplayInterval: props.autoplayInterval,
+      hideControls: props.hideControls,
+      hideIndicators: props.hideIndicators,
+      disableAnimation: props.disableAnimation,
+      labels: props.labels,
+      i18n: props.i18n ?? contextI18n(),
+    }))
     untrack(() => current.connect())
     return () => current.disconnect()
   })
   createEffect(
     () => [props.index, props.slidesPerView, props.slidesPerMove, props.loop, props.orientation, props.mouseDrag, props.autoplay, props.autoplayInterval,
-      props.hideControls, props.hideIndicators, props.labels, props.class, props.style],
+      props.hideControls, props.hideIndicators, props.labels, props.i18n, contextI18n(), props.class, props.style],
     () => { untrack(() => controller?.sync()) },
   )
 

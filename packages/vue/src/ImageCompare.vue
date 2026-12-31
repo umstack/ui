@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ImageCompareController, imageCompareView } from '@umstack/core'
 import type { ImageCompareProps } from './image-compare-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/image-compare'
 
 const props = withDefaults(defineProps<ImageCompareProps>(), {
@@ -9,14 +10,16 @@ const props = withDefaults(defineProps<ImageCompareProps>(), {
   readOnly: undefined,
 })
 const emit = defineEmits<{ 'update:position': [position: number]; positionChange: [position: number] }>()
-const view = computed(() => imageCompareView(props))
+const contextI18n = useI18n()
+const options = computed(() => ({ ...props, i18n: props.i18n ?? contextI18n.value }))
+const view = computed(() => imageCompareView(options.value))
 // `v-once`: the first render only, also on the server. After that the controller owns everything inside the root.
 const root = ref<HTMLElement>()
 let controller: ImageCompareController | undefined
 
 onMounted(() => {
   controller = new ImageCompareController(root.value!, () => ({
-    ...props,
+    ...options.value,
     onPositionChange(position) {
       emit('update:position', position)
       emit('positionChange', position)
@@ -24,7 +27,7 @@ onMounted(() => {
   }))
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(options, () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

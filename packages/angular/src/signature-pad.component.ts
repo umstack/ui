@@ -23,6 +23,7 @@ import type {
   SignaturePngOptions,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export { parseSignature, signatureToPng } from '@umstack/core'
 export type { Signature, SignaturePadLabels, SignaturePadVariant, SignaturePngOptions }
@@ -135,6 +136,7 @@ export class UmSignaturePad {
 
   protected readonly cls = cls
   protected readonly id = `um-signature-pad-${++nextSignaturePadId}`
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
   private state: SignaturePadState | undefined
@@ -155,6 +157,7 @@ export class UmSignaturePad {
       description: this.description(),
       errorMessage: this.errorMessage(),
       validationBehavior: this.validationBehavior(),
+      i18n: this.i18n(),
     }
     // Inputs are not readable in the constructor, so the state starts with the first render.
     this.state ??= new SignaturePadState(this.id, options)

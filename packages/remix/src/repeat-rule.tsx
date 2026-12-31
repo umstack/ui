@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectRepeatRule, RepeatRuleState, syncRepeatRule } from '@umstack/core'
-import type { AccessibilityProps, RepeatRuleOptions, SemanticColor } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, RepeatRuleOptions, SemanticColor } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/repeat-rule'
 
 export type { RepeatRuleLabels } from '@umstack/core'
@@ -15,8 +16,9 @@ export interface RepeatRuleProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: RepeatRuleProps): RepeatRuleOptions => ({
+const fieldOptions = (props: RepeatRuleProps, i18n: I18nContextValue): RepeatRuleOptions => ({
   ...props,
+  i18n: props.i18n ?? i18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
@@ -24,7 +26,8 @@ const fieldOptions = (props: RepeatRuleProps): RepeatRuleOptions => ({
 
 export function RepeatRule(handle: Handle<RepeatRuleProps>) {
   const id = `${handle.id}-repeat-rule`
-  const state = new RepeatRuleState(id, fieldOptions(handle.props))
+  const contextI18n = useI18n(handle)
+  const state = new RepeatRuleState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -40,7 +43,7 @@ export function RepeatRule(handle: Handle<RepeatRuleProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncRepeatRule(root, view) })
 

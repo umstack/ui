@@ -4,6 +4,7 @@ import { useMergedRef } from './merge-refs.js'
 
 export interface DialogProps {
   id?: string
+  dir?: string
   'aria-label'?: string
   'aria-labelledby'?: string
   'aria-describedby'?: string

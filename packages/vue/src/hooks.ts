@@ -36,6 +36,7 @@ import {
   serializeStoredPreference,
   trapFocus,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import type {
   AnnounceOptions,
   AnnouncementPoliteness,
@@ -547,6 +548,7 @@ export function useDrag(
   options?: MaybeRefOrGetter<DragOptions | undefined>,
 ): Readonly<Ref<DragState>> {
   const state = shallowRef<DragState>(initialDragState())
+  const contextI18n = useI18n()
   let stopWatch: WatchStopHandle | undefined
   let stopDrag: (() => void) | undefined
   onMounted(() => {
@@ -560,6 +562,7 @@ export function useDrag(
           const opts = toValue(options) ?? {}
           return {
             ...opts,
+            i18n: opts.i18n ?? contextI18n.value,
             onStateChange: next => {
               state.value = next
               opts.onStateChange?.(next)

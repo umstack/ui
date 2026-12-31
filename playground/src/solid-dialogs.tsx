@@ -1,6 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 import { createSignal } from 'solid-js'
 import { render } from '@solidjs/web'
+import { PlaygroundSolidI18n } from './solid-i18n'
 import { AlertDialog, AlertDialogBody, AlertDialogHeading } from '@umstack/solid/alert-dialog'
 import { Drawer, DrawerBody, DrawerHeader } from '@umstack/solid/drawer'
 import { Modal, ModalBody, ModalHeader } from '@umstack/solid/modal'
@@ -62,5 +63,5 @@ function Example(props: { kind: DialogKind }) {
 }
 
 export function mountSolidDialog(container: HTMLElement, kind: DialogKind): () => void {
-  return render(() => <Example kind={kind} />, container)
+  return render(() => <PlaygroundSolidI18n><Example kind={kind} /></PlaygroundSolidI18n>, container)
 }

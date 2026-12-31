@@ -56,6 +56,10 @@ the Web Components and framework adapters.
   `src/live-chart.ts`, and `src/interactive-chart.ts`: pure `ChartShapeView` functions. `src/chart-shapes-base.ts`
   holds their toolbar, labels, and controller, `src/chart-zoom.ts` the zoom math and gestures, and
   `src/chart-export.ts` the CSV and picture files. Treat names in a CSV as untrusted: a spreadsheet runs formulas.
+- `src/i18n/` (`@umstack/core/i18n`) and `src/locales/{en,uk,pl,de}.ts`: message keys, language context, cached `Intl`
+  formatters, number parsing, and the packs. Never import a pack from a component, and keep the English text next to its key:
+  `i18n.t(key, 'English')`. `labelTable()` in `src/i18n/labels.ts` builds the default `labels` of a component once per
+  language. See the [decision](../../docs/decisions/2026-12-25-localization.md).
 - `src/direction.ts`: `isRtl()` and `inlineArrowStep()`, the only places that read
   the text direction. Use them for every horizontal arrow key.
 - `src/signature.ts` and `src/signature-pad.ts`: the signature value (reading,

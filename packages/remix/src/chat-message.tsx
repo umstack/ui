@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { ChatMessageListController, chatLatestIcon, chatMessageListLabels, chatMessageView, cls } from '@umstack/core'
 import type { ChatMessageListOptions, ChatMessageOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/chat-message'
 
 export type { ChatMessageLabels, ChatMessageListLabels, ChatMessageSource, ChatMessageStatus } from '@umstack/core'
@@ -17,9 +18,10 @@ export interface ChatMessageProps extends ChatMessageOptions {
 }
 
 export function ChatMessage(handle: Handle<ChatMessageProps>) {
+  const contextI18n = useI18n(handle)
   return () => {
     const props = handle.props
-    const view = chatMessageView(props)
+    const view = chatMessageView({ ...props, i18n: props.i18n ?? contextI18n() })
     return (
       <article
         class={cls('chat-message', props.class)}
@@ -85,16 +87,17 @@ export interface ChatMessageListProps extends ChatMessageListOptions {
 }
 
 export function ChatMessageList(handle: Handle<ChatMessageListProps>) {
+  const contextI18n = useI18n(handle)
   let controller: ChatMessageListController | undefined
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    const current = controller = new ChatMessageListController(node, () => handle.props)
+    const current = controller = new ChatMessageListController(node, () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() }))
     current.connect()
     signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
   })
 
   return () => {
     const props = handle.props
-    const names = chatMessageListLabels(props.labels)
+    const names = chatMessageListLabels(props.labels, props.i18n ?? contextI18n())
     handle.queueTask(() => controller?.sync())
     return (
       <section class={cls('chat-message-list', props.class)} aria-label={props.label} mix={[bind, props.mix]}>

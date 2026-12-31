@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
 import { cls, FileViewerController, fileViewerDownloadIcon } from '@umstack/core'
 import type { FileViewerError, FileViewerOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/file-viewer'
 
@@ -19,11 +20,12 @@ const icon = (path: string) => (
 )
 
 export function FileViewer({
-  files, index, defaultIndex, label, labels, hideDownload, maxTextSize, renderers, fetchFile,
+  files, index, defaultIndex, label, labels, hideDownload, maxTextSize, renderers, fetchFile, i18n: propsI18n,
   onIndexChange, onFileError, className, ref, ...rest
 }: FileViewerProps) {
   'use no memo'
-  const options: FileViewerOptions = { files, index, defaultIndex, label, labels, hideDownload, maxTextSize, renderers, fetchFile }
+  const contextI18n = useI18n()
+  const options: FileViewerOptions = { files, index, defaultIndex, label, labels, hideDownload, maxTextSize, renderers, fetchFile, i18n: propsI18n ?? contextI18n }
   const [controller] = useState(() => new FileViewerController(options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLElement | null>(null)

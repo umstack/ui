@@ -138,6 +138,7 @@
 @import './auto-hide-header.css';
 @import './typography.css';
 @import './visually-hidden.css';
+@import './locale.css';
 @import './qr-code.css';
 @import './image-gallery.css';
 @import './image-compare.css';

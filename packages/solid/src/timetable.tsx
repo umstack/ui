@@ -28,7 +28,7 @@ export function Timetable(props: TimetableProps) {
     props,
     'days', 'periods', 'entries', 'room', 'defaultRoom', 'onRoomChange', 'hideRoomFilter',
     'week', 'defaultWeek', 'onWeekChange', 'hideWeekFilter', 'layout', 'today', 'headingLevel',
-    'label', 'readOnly', 'onSelectEntry', 'onEntryMove', 'labels', 'class', 'ref',
+    'label', 'readOnly', 'onSelectEntry', 'onEntryMove', 'labels', 'i18n', 'class', 'ref',
   )
   const view = useView(props, () => [
     props.days, props.periods, props.entries, props.room, props.hideRoomFilter, props.week, props.hideWeekFilter,

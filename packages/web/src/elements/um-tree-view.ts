@@ -5,6 +5,7 @@ import { parseStringArray } from './attributes.js'
 import { setAttr } from './dom.js'
 import { parseTreeItems, TreeRowElements } from './tree-rows.js'
 import type { TreeItemRenderer } from './tree-rows.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { TreeItem, TreeRow }
 export type { TreeItemRenderer }
@@ -16,6 +17,7 @@ export class UmTreeView extends HTMLElement {
   private _state: TreeState | undefined
   private _controller: TreeController | undefined
   private _lifecycle: AbortController | undefined
+  private _stopI18n: (() => void) | undefined
   private _root: HTMLDivElement | undefined
   private _tree: HTMLDivElement | undefined
   private _empty: HTMLDivElement | undefined
@@ -57,9 +59,15 @@ export class UmTreeView extends HTMLElement {
     this._lifecycle?.abort()
     this._lifecycle = new AbortController()
     this._controller!.connect(this._lifecycle.signal)
-    this.patch()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this.sync())
+    this.sync()
   }
-  disconnectedCallback() { this._lifecycle?.abort() }
+  disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
+    this._lifecycle?.abort()
+  }
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (old === value) return
     if (name === 'items') this._items = parseTreeItems(value)
@@ -83,6 +91,7 @@ export class UmTreeView extends HTMLElement {
       loadedContent: text('loaded-content'),
       errorContent: text('error-content'),
       emptyContent: text('empty-content'),
+      i18n: getElementI18n(this),
       onExpandedChange: expandedKeys => this.emit('um-expanded-change', { expandedKeys }),
       onSelectionChange: selectedKeys => this.emit('um-selection-change', { selectedKeys }),
       onAction: key => this.emit('um-action', { key }),

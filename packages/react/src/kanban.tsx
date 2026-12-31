@@ -3,6 +3,7 @@ import '@umstack/core/css/kanban'
 import { cls, KanbanController, KanbanState } from '@umstack/core'
 import type { KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove, KanbanMoveEvent, KanbanOptions } from '@umstack/core'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type HTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export { moveKanbanCard } from '@umstack/core'
@@ -20,18 +21,21 @@ const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEff
 
 export function Kanban(props: KanbanProps) {
   const {
-    columns, onMove, readOnly, headingLevel, labels,
+    columns, onMove, readOnly, headingLevel, labels, i18n: propsI18n,
     label, 'aria-label': ariaLabel, renderCard, className, ref, ...rest
   } = props
-  const options: KanbanOptions = { columns, onMove, readOnly, headingLevel, labels }
+  const contextI18n = useI18n()
+  const resolvedI18n = propsI18n ?? contextI18n
+  const options: KanbanOptions = { columns, onMove, readOnly, headingLevel, labels, i18n: resolvedI18n }
   const [state] = useState(() => new KanbanState(options))
   const [, rerender] = useReducer((count: number) => count + 1, 0)
   const rootRef = useRef<HTMLDivElement>(null)
   const mergedRef = useMergedRef(rootRef, ref)
   const controllerRef = useRef<KanbanController | null>(null)
   const committedProps = useRef(props)
+  const committedI18n = useRef(resolvedI18n)
   // React may discard this render, so new props reach the live state only after the commit.
-  const view = committedProps.current === props ? state : state.fork(options)
+  const view = committedProps.current === props && committedI18n.current === resolvedI18n ? state : state.fork(options)
 
   useIsomorphicLayoutEffect(() => {
     const abort = new AbortController()
@@ -41,8 +45,9 @@ export function Kanban(props: KanbanProps) {
     return () => { abort.abort(); controllerRef.current = null }
   }, [state])
   useIsomorphicLayoutEffect(() => {
-    if (committedProps.current !== props) {
+    if (committedProps.current !== props || committedI18n.current !== resolvedI18n) {
       committedProps.current = props
+      committedI18n.current = resolvedI18n
       state.sync(options)
     }
     controllerRef.current?.paint()

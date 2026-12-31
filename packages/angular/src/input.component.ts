@@ -16,6 +16,7 @@ import {
 } from '@angular/core'
 import { mergeAriaIds, xIcon } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 let nextInputId = 0
 
@@ -74,7 +75,7 @@ let nextInputId = 0
             <button
               type="button"
               class="input-clear-btn"
-              aria-label="Clear input"
+              [attr.aria-label]="i18n().t('input.clear', 'Clear input')"
               [attr.tabindex]="'-1'"
               (click)="onClear()"
             >
@@ -132,6 +133,7 @@ export class UmInput {
 
   readonly fieldId = `um-input-${++nextInputId}`
   protected readonly xIcon = xIcon
+  protected readonly i18n = injectI18n()
 
   private readonly inputEl = viewChild.required<ElementRef<HTMLInputElement>>('inputEl')
   private readonly hasDraft = signal(false)

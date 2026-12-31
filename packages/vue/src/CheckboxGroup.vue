@@ -4,11 +4,13 @@ import { CheckboxGroupState } from '@umstack/core'
 import type { CheckboxGroupSnapshot } from '@umstack/core'
 import type { CheckboxGroupProps } from './checkbox-group-types.js'
 import { checkboxGroupKey } from './checkbox-group-context.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/checkbox-group'
 
 const props = defineProps<CheckboxGroupProps>()
 defineOptions({ inheritAttrs: false })
 const attrs = useAttrs()
+const i18n = useI18n()
 const emit = defineEmits<{ 'update:value': [value: string[]]; valueChange: [value: string[]] }>()
 const state = new CheckboxGroupState()
 const version = ref(0)
@@ -18,7 +20,7 @@ const id = `${useId()}-checkbox-group-helper`
 const inputs = new Set<() => void>()
 const snapshot = computed<CheckboxGroupSnapshot>(() => {
   version.value
-  const options = { ...props, validationBehavior: props.validationBehavior ?? (noValidate.value ? 'aria' : 'native') }
+  const options = { ...props, i18n: props.i18n ?? i18n.value, validationBehavior: props.validationBehavior ?? (noValidate.value ? 'aria' : 'native') }
   state.update(options)
   const invalid = state.invalid
   const helper = invalid ? state.error : props.description

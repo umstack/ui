@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core'
 import type { SnippetVariant, SemanticColor, Size, Radius } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 @Component({
   selector: 'um-snippet',
@@ -34,7 +35,7 @@ import type { SnippetVariant, SemanticColor, Size, Radius } from '@umstack/core'
         <button
           type="button"
           class="snippet-copy"
-          aria-label="Copy to clipboard"
+          [attr.aria-label]="i18n().t('snippet.copy', 'Copy to clipboard')"
           [attr.data-copied]="copied() ? 'true' : null"
           (click)="handleCopy()"
         >
@@ -64,6 +65,7 @@ export class UmSnippet {
   readonly hideSymbol = input(false)
 
   protected readonly copied = signal(false)
+  protected readonly i18n = injectI18n()
   private readonly contentRef = viewChild<ElementRef<HTMLSpanElement>>('content')
 
   private resetTimer: ReturnType<typeof setTimeout> | undefined

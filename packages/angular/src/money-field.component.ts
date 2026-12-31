@@ -26,6 +26,7 @@ import type {
   Size,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { MoneyFieldLabels }
 
@@ -166,6 +167,7 @@ export class UmMoneyField {
 
   protected readonly cls = cls
   protected readonly id = `um-money-field-${++nextMoneyFieldId}`
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
   private state: MoneyFieldState | undefined
@@ -178,7 +180,8 @@ export class UmMoneyField {
       currency: this.currency(),
       defaultCurrency: this.defaultCurrency(),
       currencies: this.currencies(),
-      locale: this.locale(),
+      locale: this.locale() ?? this.i18n().locale,
+      i18n: this.i18n(),
       min: this.min(),
       max: this.max(),
       step: this.step(),

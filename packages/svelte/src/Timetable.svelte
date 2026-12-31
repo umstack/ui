@@ -10,7 +10,7 @@
   let {
     days, periods, entries, room, defaultRoom, onRoomChange, hideRoomFilter,
     week, defaultWeek, onWeekChange, hideWeekFilter, layout, today, headingLevel,
-    label, readOnly, onSelectEntry, onEntryMove, labels,
+    label, readOnly, onSelectEntry, onEntryMove, labels, i18n,
     class: className, 'aria-label': ariaLabel, ...rest
   }: TimetableProps = $props()
 
@@ -18,7 +18,7 @@
   const options: TimetableOptions = $derived({
     days, periods, entries, room, defaultRoom, onRoomChange, hideRoomFilter,
     week, defaultWeek, onWeekChange, hideWeekFilter, layout, today, headingLevel,
-    label, readOnly, onSelectEntry, onEntryMove, labels,
+    label, readOnly, onSelectEntry, onEntryMove, labels, i18n,
   })
   const view = useView(() => root, () => options, TimetableController)
 </script>

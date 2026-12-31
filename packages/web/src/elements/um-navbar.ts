@@ -1,4 +1,5 @@
 import '@umstack/core/css/navbar'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let menuIds = 0
 
@@ -142,7 +143,9 @@ export class UmNavbarItem extends NavbarPart {
 }
 
 export class UmNavbarMenuToggle extends NavbarPart<HTMLButtonElement> {
-  static observedAttributes = ['is-open']
+  static observedAttributes = ['is-open', 'aria-label']
+
+  private _stopI18n: (() => void) | undefined
 
   override connectedCallback() {
     const first = !this._el
@@ -154,7 +157,16 @@ export class UmNavbarMenuToggle extends NavbarPart<HTMLButtonElement> {
         this.dispatchEvent(new CustomEvent('toggle', { detail: { isOpen }, bubbles: true }))
       })
     }
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => {
+      if (this._el) this._patch()
+    })
     this._link()
+  }
+
+  disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
   }
 
   /** The rendered button, used to link the controlling relationship. */
@@ -165,7 +177,6 @@ export class UmNavbarMenuToggle extends NavbarPart<HTMLButtonElement> {
   protected _create() {
     const btn = element('button', 'navbar-toggle') as HTMLButtonElement
     btn.type = 'button'
-    btn.setAttribute('aria-label', 'Toggle navigation')
     const hasChildren = Array.from(this.childNodes).some(node =>
       node.nodeType === Node.ELEMENT_NODE || node.textContent?.trim())
     if (!hasChildren) {
@@ -179,6 +190,7 @@ export class UmNavbarMenuToggle extends NavbarPart<HTMLButtonElement> {
 
   protected override _patch() {
     this._el!.setAttribute('aria-expanded', String(this.hasAttribute('is-open')))
+    this._el!.setAttribute('aria-label', this.getAttribute('aria-label') || getElementI18n(this).t('navbar.toggleNavigation', 'Toggle navigation'))
   }
 
   private _link() {

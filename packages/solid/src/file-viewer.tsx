@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { FileViewerController, fileViewerDownloadIcon } from '@umstack/core'
-import type { FileViewerError, FileViewerOptions, FileViewerTool } from '@umstack/core'
+import type { FileViewerError, FileViewerOptions, FileViewerTool, I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/file-viewer'
 
 export type { FileViewerError, FileViewerFile, FileViewerLabels, FileViewerRenderer, FileViewerSource } from '@umstack/core'
@@ -13,12 +14,13 @@ export interface FileViewerProps extends FileViewerOptions, Omit<JSX.HTMLAttribu
   onFileError?: (error: FileViewerError) => void
 }
 
-const viewerOptions = (props: FileViewerProps): FileViewerOptions => ({
+const viewerOptions = (props: FileViewerProps, i18n: I18nContextValue): FileViewerOptions => ({
   files: props.files,
   index: props.index,
   defaultIndex: props.defaultIndex,
   label: props.label,
   labels: props.labels,
+  i18n,
   hideDownload: props.hideDownload,
   maxTextSize: props.maxTextSize,
   renderers: props.renderers,
@@ -30,18 +32,20 @@ function Icon(props: { path: string }) {
 }
 
 export function FileViewer(props: FileViewerProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'files', 'index', 'defaultIndex', 'label', 'labels', 'hideDownload', 'maxTextSize', 'renderers', 'fetchFile',
+    'files', 'index', 'defaultIndex', 'label', 'labels', 'i18n', 'hideDownload', 'maxTextSize', 'renderers', 'fetchFile',
     'onIndexChange', 'onFileError', 'class', 'ref',
   )
-  const controller = untrack(() => new FileViewerController(viewerOptions(props)))
+  const controller = untrack(() => new FileViewerController(viewerOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLElement | undefined
 
   const view = createMemo(() => {
     version()
-    controller.sync(viewerOptions(props))
+    controller.sync(viewerOptions(props, i18n()))
     return controller.view
   })
   const actions = createMemo(() => view().tools.map(tool => tool.action))

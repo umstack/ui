@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cls, xIcon } from '@umstack/core'
   import type { BannerProps } from './banner.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/banner'
 
   let {
@@ -15,6 +16,7 @@
     ...rest
   }: BannerProps = $props()
 
+  const i18n = useI18n()
   let dismissed = $state(false)
 
   function dismiss() {
@@ -29,7 +31,7 @@
     {...rest}
     class={cls('banner', className as string | undefined)}
     role="region"
-    aria-label={rest['aria-label'] ?? (label || 'Announcement')}
+    aria-label={rest['aria-label'] ?? (label || i18n.t('banner.region', 'Announcement'))}
     data-color={color}
     data-dismissible={dismissible ? '' : undefined}
   >
@@ -41,7 +43,7 @@
       <button
         type="button"
         class="banner-close"
-        aria-label={closeLabel || 'Dismiss'}
+        aria-label={closeLabel || i18n.t('banner.dismiss', 'Dismiss')}
         onclick={dismiss}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

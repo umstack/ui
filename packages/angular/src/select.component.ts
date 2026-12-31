@@ -2,6 +2,7 @@ import '@umstack/core/css/select'
 import { Component, input, model, output, signal, computed, viewChild, afterNextRender, afterRenderEffect, DestroyRef, inject, ElementRef, ChangeDetectionStrategy } from '@angular/core'
 import { mergeAriaIds, NativeSelectController } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement, SelectOption } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 let selectCounter = 0
 
@@ -31,7 +32,7 @@ let selectCounter = 0
               <option [value]="option.value" [disabled]="!!option.disabled">{{ option.label }}</option>
             }
           </select>
-          @if (clearable() && !disabled()) { <button type="button" class="select-clear-btn" aria-label="Clear selection" (click)="controller.clear()">×</button> }
+          @if (clearable() && !disabled()) { <button type="button" class="select-clear-btn" [attr.aria-label]="i18n().t('select.clear', 'Clear selection')" (click)="controller.clear()">×</button> }
         </div>
       </div>
       @if (errorMessage() || description()) { <div class="select-helper" [id]="id + '-helper'">
@@ -68,6 +69,7 @@ export class UmSelect {
 
   readonly id = `um-select-${selectCounter++}`
   protected readonly mergeAriaIds = mergeAriaIds
+  protected readonly i18n = injectI18n()
   private readonly field = viewChild<ElementRef<HTMLSelectElement>>('field')
   private readonly revision = signal(0)
   readonly controller = new NativeSelectController({

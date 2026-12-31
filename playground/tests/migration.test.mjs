@@ -9,15 +9,16 @@ installPage('<!doctype html><html lang="en"><body><main></main></body></html>', 
 
 const { registry } = await import('../src/registry.ts')
 const { setLocale } = await import('../src/i18n.ts')
+await setLocale('en')
 const { MIGRATION_GUIDES, filterMigrationMappings } = await import('../src/migration-model.ts')
 const { renderMigrationPage } = await import('../src/views/migration.ts')
 
 const main = document.querySelector('main')
 const guides = Object.entries(MIGRATION_GUIDES)
 
-afterEach(() => {
+afterEach(async () => {
   main.replaceChildren()
-  setLocale('en')
+  await setLocale('en')
 })
 
 /** Reports type errors of files that exist only here, next to the real packages. */
@@ -133,8 +134,8 @@ test('the page changes the library with the keyboard, keeps it in the address an
   assert.equal(found.textContent, '')
 })
 
-test('the page is translated and every scrolling area has its own name', () => {
-  setLocale('uk')
+test('the page is translated and every scrolling area has its own name', async () => {
+  await setLocale('uk')
   renderMigrationPage(main, 'react-aria')
   assert.equal(main.querySelector('h1').textContent, 'Перехід із HeroUI або React Aria')
   const names = [...main.querySelectorAll('[tabindex="0"][role="region"]')].map(item => item.getAttribute('aria-label'))

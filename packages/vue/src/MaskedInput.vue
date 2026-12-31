@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import { InputMaskController, maskedInputView } from '@umstack/core'
 import type { InputMaskValue } from '@umstack/core'
 import type { MaskedInputProps } from './masked-input-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/input'
 import '@umstack/core/css/masked-input'
 
@@ -13,6 +14,7 @@ const emit = defineEmits<{
 }>()
 
 const id = useId()
+const i18n = useI18n()
 const inputRef = ref<HTMLInputElement | null>(null)
 const hiddenRef = ref<HTMLInputElement | null>(null)
 const version = ref(0)
@@ -21,7 +23,7 @@ const initial = view.value
 let controller: InputMaskController | undefined
 
 onMounted(() => {
-  controller = new InputMaskController(inputRef.value!, { ...props }, {
+  controller = new InputMaskController(inputRef.value!, { ...props, i18n: props.i18n ?? i18n.value }, {
     hiddenInput: hiddenRef.value,
     onValueChange: details => {
       emit('update:value', details.value)
@@ -30,7 +32,7 @@ onMounted(() => {
     onSettle: () => { version.value++ },
   })
 })
-watch([() => ({ ...props }), version], ([options]) => controller?.update(options), { flush: 'post' })
+watch([() => ({ ...props, i18n: props.i18n ?? i18n.value }), version], ([options]) => controller?.update(options), { flush: 'post' })
 onUnmounted(() => controller?.dispose())
 </script>
 

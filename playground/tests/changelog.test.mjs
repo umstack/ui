@@ -16,11 +16,12 @@ const {
 const { getAllChanges } = await import('../src/changelog-loader.ts')
 const { renderChangelog } = await import('../src/views/changelog.ts')
 const { setLocale } = await import('../src/i18n.ts')
+await setLocale('en')
 
 const main = document.querySelector('main')
-afterEach(() => {
+afterEach(async () => {
   main.replaceChildren()
-  setLocale('en')
+  await setLocale('en')
 })
 
 test('parseChangeset extracts bump, breaking flag, packages, and component slugs automatically', () => {
@@ -89,9 +90,9 @@ test('the notes of this repository name their components', () => {
   assert.ok(onlyCarousel.length >= 1 && onlyCarousel.every(item => item.componentSlugs.includes('carousel')))
 })
 
-test('the page filters by component and shows no file names in either language', () => {
+test('the page filters by component and shows no file names in either language', async () => {
   for (const [locale, title, empty] of [['en', 'Changes by component', 'No changes'], ['uk', 'Зміни в компонентах', 'змін немає']]) {
-    setLocale(locale)
+    await setLocale(locale)
     renderChangelog(main, 'carousel')
     assert.equal(main.querySelector('h1').textContent, title)
     assert.deepEqual([...main.querySelectorAll('.changelog__group-title')].map(node => node.textContent), ['Carousel'])

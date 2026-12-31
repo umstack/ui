@@ -76,6 +76,8 @@ import { UmAgendaList } from './elements/um-agenda-list.js'
 import { UmGanttChart } from './elements/um-gantt-chart.js'
 import { UmResourcePlanner } from './elements/um-resource-planner.js'
 
+// First, so that the elements inside it start in the right language.
+if (!customElements.get('um-locale')) customElements.define('um-locale', UmLocale)
 customElements.define('um-calendar', UmCalendar)
 customElements.define('um-color-picker', UmColorPicker)
 customElements.define('um-masked-input', UmMaskedInput)
@@ -222,6 +224,7 @@ import { UmCameraCapture } from './elements/um-camera-capture.js'
 import { UmVoiceRecorder } from './elements/um-voice-recorder.js'
 import { UmBarcodeScanner } from './elements/um-barcode-scanner.js'
 import { UmImageAnnotator } from './elements/um-image-annotator.js'
+import { UmLocale } from './elements/um-locale.js'
 import { UmNaturalDateInput } from './elements/um-natural-date-input.js'
 import { UmAppFrame } from './elements/um-app-frame.js'
 import { UmBottomNav } from './elements/um-bottom-nav.js'

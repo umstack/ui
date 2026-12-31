@@ -11,12 +11,13 @@
     type SplitSide,
     type SplitTabsMode,
   } from '@umstack/core'
+  import { useI18n } from './i18n.svelte.js'
   import type { SplitTabsProps } from './split-tabs.js'
 
   let {
     startLabel,
     endLabel,
-    label = 'Panels',
+    label,
     breakpoint,
     ratio,
     gap,
@@ -33,6 +34,7 @@
 
   const uid = $props.id()
   let rootEl: HTMLDivElement | undefined = $state()
+  const i18n = useI18n(() => rootEl)
   let startTabEl: HTMLButtonElement | undefined = $state()
   let endTabEl: HTMLButtonElement | undefined = $state()
 
@@ -91,7 +93,7 @@
   data-mode={mode}
   style={mergedStyle}
 >
-  <div class="split-tabs-tablist" role="tablist" tabindex="-1" aria-label={label} onkeydown={handleKeyDown}>
+  <div class="split-tabs-tablist" role="tablist" tabindex="-1" aria-label={label ?? i18n.t('splitTabs.label', 'Panels')} onkeydown={handleKeyDown}>
     <button
       bind:this={startTabEl}
       id={`${uid}-tab-start`}

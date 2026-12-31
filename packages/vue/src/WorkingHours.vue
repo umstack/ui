@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectWorkingHours, syncWorkingHours, WorkingHoursState } from '@umstack/core'
 import type { WorkingHoursSchedule } from '@umstack/core'
 import type { WorkingHoursProps } from './date-fields-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/working-hours'
 
 const props = withDefaults(defineProps<WorkingHoursProps>(), { allowOvernight: true })
@@ -14,11 +15,12 @@ const emit = defineEmits<{
 const id = `${useId()}-working-hours`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new WorkingHoursState(id, { ...props })
+const contextI18n = useI18n()
+const state = new WorkingHoursState(id, { ...props, i18n: props.i18n ?? contextI18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? contextI18n.value })
   return state.view
 })
 
@@ -55,11 +57,11 @@ onUnmounted(() => disconnect())
           <span class="working-hours-day-name">{{ day.label }}</span>
           <label class="working-hours-closed-toggle">
             <input type="checkbox" :data-wh-closed="day.day" :checked="day.closed" :disabled="view.locked" :aria-label="day.closedLabel" />
-            <span>{{ labels?.closed ?? 'Closed' }}</span>
+            <span>{{ view.closedText }}</span>
           </label>
           <div class="working-hours-actions">
-            <button v-if="day.canAddBreak" type="button" class="working-hours-btn" :data-wh-add-break="day.day" :aria-label="day.addBreakLabel">{{ labels?.addBreak ?? 'Add break' }}</button>
-            <button v-if="!view.locked" type="button" class="working-hours-btn" :data-wh-copy-open="day.day" :aria-label="day.copyLabel" :aria-expanded="day.copyOpen">{{ labels?.copy ?? 'Copy to other days' }}</button>
+            <button v-if="day.canAddBreak" type="button" class="working-hours-btn" :data-wh-add-break="day.day" :aria-label="day.addBreakLabel">{{ view.addBreakText }}</button>
+            <button v-if="!view.locked" type="button" class="working-hours-btn" :data-wh-copy-open="day.day" :aria-label="day.copyLabel" :aria-expanded="day.copyOpen">{{ view.copyText }}</button>
           </div>
         </div>
         <div v-if="!day.closed" class="working-hours-shifts">

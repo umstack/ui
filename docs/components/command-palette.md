@@ -34,7 +34,7 @@ For another kind of icon use `renderIcon(item)` in React, Remix, Solid and the W
 | `locale` | `locale` | Locale for letter case. Defaults to the browser's. |
 | `loading` | `loading` | Shows progress and announces the loading text. |
 | `closeOnSelect` | `keep-open` | Set `closeOnSelect={false}`, or `keep-open`, to run several commands in a row. |
-| `label`, `placeholder`, `emptyContent`, `loadingContent`, `closeLabel` | kebab-case | Translate every one of them. The defaults are English. |
+| `label`, `placeholder`, `emptyContent`, `loadingContent`, `closeLabel` | kebab-case | Replace the built-in texts, which follow the [language of the page](./localization.md). |
 | `backLabel` | `back-label` | Name of the button that leaves a page. |
 | `showRecent`, `maxRecent` | `show-recent`, `max-recent` | Lists the commands that ran last, five by default, while the search is empty. |
 | `allowFavorites` | `allow-favorites` | Lets people mark favourites, which come first while the search is empty. |

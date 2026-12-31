@@ -2,6 +2,7 @@ import { on, ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
 import { cls, xIcon } from '@umstack/core'
 import type { AlertVariant, SemanticColor, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/alert'
 
 export interface AlertSetup {
@@ -29,6 +30,7 @@ export function Alert(handle: Handle<AlertProps & { setup?: AlertSetup }>) {
     dismissible = false,
   } = setup
 
+  const i18n = useI18n(handle)
   let alertEl: HTMLElement | undefined
   let currentOnDismiss: AlertProps['onDismiss']
 
@@ -81,7 +83,7 @@ export function Alert(handle: Handle<AlertProps & { setup?: AlertSetup }>) {
           <button
             type="button"
             class="alert-close"
-            aria-label="Dismiss"
+            aria-label={i18n().t('alert.dismiss', 'Dismiss')}
             mix={[on('click', handleDismiss)]}
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

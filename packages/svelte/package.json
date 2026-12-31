@@ -942,6 +942,11 @@
       "types": "./dist/emoji-picker.d.ts",
       "svelte": "./dist/emoji-picker.js",
       "import": "./dist/emoji-picker.js"
+    },
+    "./i18n": {
+      "types": "./dist/i18n.d.ts",
+      "svelte": "./dist/i18n.js",
+      "import": "./dist/i18n.js"
     }
   },
   "files": [

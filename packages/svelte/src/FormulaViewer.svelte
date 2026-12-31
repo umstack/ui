@@ -7,13 +7,13 @@
   import '@umstack/core/css/formula-viewer'
 
   let {
-    formula, display, label, showCopyButton, showSourceToggle, maxLength, onCopy, labels,
+    formula, display, label, showCopyButton, showSourceToggle, maxLength, onCopy, labels, i18n,
     class: className, ...rest
   }: FormulaViewerProps = $props()
 
   let root: HTMLSpanElement
   const options: FormulaViewerOptions = $derived({
-    formula, display, label, showCopyButton, showSourceToggle, maxLength, onCopy, labels,
+    formula, display, label, showCopyButton, showSourceToggle, maxLength, onCopy, labels, i18n,
   })
   const view = useView(() => root, () => options, FormulaViewerController)
 </script>

@@ -3,6 +3,7 @@
   import { cls, DateFieldState, dateSegmentKey, mergeAriaIds, parseDateValue, xIcon, isRtl } from '@umstack/core'
   import type { DateFieldOptions, DateSegmentType } from '@umstack/core'
   import type { DateInputProps } from './date-input.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/date-input'
 
   let {
@@ -38,6 +39,7 @@
     onValueChange,
     startContent,
     endContent,
+    i18n: propsI18n,
     class: className,
     onfocusout,
     ...rest
@@ -45,12 +47,17 @@
 
   const componentId = $props.id()
   const id = `${componentId}-date-input`
+  let root: HTMLDivElement | undefined = $state()
+  let proxy: HTMLInputElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): DateFieldOptions {
     return {
       value,
       defaultValue,
       placeholderValue,
-      locale,
+      locale: locale ?? resolvedI18n.locale,
+      i18n: resolvedI18n,
       calendar,
       granularity,
       hourCycle,
@@ -71,8 +78,6 @@
   let showValidation = $state(false)
   let editing: { type: string; text: string } | undefined = $state.raw(undefined)
   let noValidate = $state(false)
-  let root: HTMLDivElement | undefined = $state()
-  let proxy: HTMLInputElement | undefined = $state()
 
   const snapshot = $derived.by(() => {
     version
@@ -86,7 +91,7 @@
     }
   })
 
-  const accessibleName = $derived(rest['aria-label'] || label || 'Date')
+  const accessibleName = $derived(rest['aria-label'] || label || resolvedI18n.t('date.field', 'Date'))
   const behavior = $derived(validationBehavior ?? (noValidate ? 'aria' : 'native'))
   const validation = $derived(errorMessage || snapshot.validationMessage)
   const error = $derived(errorMessage || (showValidation || behavior === 'aria' ? validation : ''))
@@ -267,7 +272,7 @@
               aria-valuemin={segment.min}
               aria-valuemax={segment.max}
               aria-valuenow={segment.value}
-              aria-valuetext={segment.valueText || 'Empty'}
+              aria-valuetext={segment.valueText || resolvedI18n.t('date.empty', 'Empty')}
               onfocus={(event) => event.currentTarget.select()}
               onblur={() => { editing = undefined }}
               oninput={(event) => handleSegmentInput(segment.type as DateSegmentType, event.currentTarget)}
@@ -283,7 +288,7 @@
         <button
           type="button"
           class="date-picker-clear-btn"
-          aria-label="Clear date"
+          aria-label={resolvedI18n.t('date.clear', 'Clear date')}
           disabled={disabled || readOnly}
           onclick={handleClear}
         >

@@ -5,6 +5,7 @@ import { Pagination } from '@umstack/solid/pagination'
 import { Checkbox } from '@umstack/solid/checkbox'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
 import { Form } from '@umstack/solid/form'
+import { PlaygroundSolidI18n } from './solid-i18n'
 
 function PaginationExample() {
   const [state, setState] = createStore({ page: 5, total: 20, requests: 0, requested: 5, accept: true, disabled: false, compact: false, rtl: false })
@@ -71,5 +72,5 @@ function CheckboxGroupExample() {
   </div>
 }
 
-export function mountSolidPagination(container: HTMLElement): () => void { return render(PaginationExample, container) }
-export function mountSolidCheckboxGroup(container: HTMLElement): () => void { return render(CheckboxGroupExample, container) }
+export function mountSolidPagination(container: HTMLElement): () => void { return render(() => <PlaygroundSolidI18n><PaginationExample /></PlaygroundSolidI18n>, container) }
+export function mountSolidCheckboxGroup(container: HTMLElement): () => void { return render(() => <PlaygroundSolidI18n><CheckboxGroupExample /></PlaygroundSolidI18n>, container) }

@@ -1,4 +1,4 @@
-import { createApp, defineComponent, h, onBeforeUnmount, ref, shallowRef } from 'vue'
+import { defineComponent, h, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { Button } from '@umstack/vue/button'
 import { Input } from '@umstack/vue/input'
 import { Select } from '@umstack/vue/select'
@@ -233,6 +233,7 @@ import { naturalDateExample } from './natural-date-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { createDemoApp } from './vue-i18n'
 import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
 import {
   activityFeedData,
@@ -606,7 +607,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const notifications = ref(overlayData.notifications.map(i => ({ ...i })))
   const refreshCount = ref(0)
 
-  const app = createApp({
+  const app = createDemoApp({
     render: () => {
       if (kind === 'button') {
         return h('div', { style: 'display:grid;gap:0.75rem' }, [

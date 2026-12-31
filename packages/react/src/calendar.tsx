@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { CalendarState, cls, mergeAriaIds, isRtl } from '@umstack/core'
 import type { CalendarOptions, SemanticColor } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/calendar'
 
@@ -45,14 +46,21 @@ export function Calendar(props: CalendarProps) {
     ...calendarOptions
   } = props
 
+  const i18n = useI18n()
+  const resolvedI18n = calendarOptions.i18n ?? i18n
+  const resolvedOptions: CalendarOptions = {
+    ...calendarOptions,
+    i18n: resolvedI18n,
+    locale: calendarOptions.locale ?? resolvedI18n.locale,
+  }
   const helperId = `um-cal-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}-helper`
   const helper = errorMessage || description
-  const [state] = useState(() => new CalendarState(calendarOptions))
+  const [state] = useState(() => new CalendarState(resolvedOptions))
   const [, setTick] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const pendingFocusRef = useRef(false)
 
-  state.sync(calendarOptions)
+  state.sync(resolvedOptions)
   const rerender = () => setTick(t => t + 1)
 
   useEffect(() => {
@@ -130,7 +138,7 @@ export function Calendar(props: CalendarProps) {
       ref={setRootRef}
       className={cls('calendar', className)}
       role="group"
-      aria-label={ariaLabel ?? label ?? 'Calendar'}
+      aria-label={ariaLabel ?? label ?? resolvedI18n.t('calendar.label', 'Calendar')}
       aria-describedby={mergeAriaIds(ariaDescribedby, helper ? helperId : undefined)}
       aria-disabled={calendarOptions.disabled || undefined}
       data-color={color}
@@ -141,7 +149,7 @@ export function Calendar(props: CalendarProps) {
         <button
           type="button"
           className="calendar-nav-button"
-          aria-label="Previous month"
+          aria-label={resolvedI18n.t('calendar.previousMonth', 'Previous month')}
           disabled={state.previousDisabled}
           onClick={() => page(-1)}
         >
@@ -153,7 +161,7 @@ export function Calendar(props: CalendarProps) {
         <button
           type="button"
           className="calendar-nav-button"
-          aria-label="Next month"
+          aria-label={resolvedI18n.t('calendar.nextMonth', 'Next month')}
           disabled={state.nextDisabled}
           onClick={() => page(1)}
         >
@@ -163,7 +171,7 @@ export function Calendar(props: CalendarProps) {
       {showMonthAndYearPickers && (
         <div className="calendar-pickers">
           <select
-            aria-label="Month"
+            aria-label={resolvedI18n.t('calendar.month', 'Month')}
             disabled={calendarOptions.disabled}
             value={String(state.month)}
             onChange={event => pick(Number(event.currentTarget.value), state.year)}
@@ -176,7 +184,7 @@ export function Calendar(props: CalendarProps) {
           </select>
           <input
             type="number"
-            aria-label="Year"
+            aria-label={resolvedI18n.t('calendar.year', 'Year')}
             min={1}
             max={state.yearsInEra}
             value={String(state.year)}

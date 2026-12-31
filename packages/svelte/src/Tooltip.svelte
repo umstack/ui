@@ -3,6 +3,7 @@
   import '@umstack/core/css/tooltip'
   import type { TooltipPlacement, TooltipColor, Radius } from '@umstack/core/types'
   import type { Snippet } from 'svelte'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props {
     content: string
@@ -36,6 +37,7 @@
   let hideTimeout: ReturnType<typeof setTimeout> | undefined
   let escapeListening = false
 
+  const i18n = useI18n()
   const id = $props.id()
   const anchorName = `--tooltip-anchor-${id}`
 
@@ -127,6 +129,7 @@
   {id}
   class="tooltip"
   popover="manual"
+  dir={i18n.hasProvider ? i18n.direction : undefined}
   data-color={color}
   data-radius={radius}
   data-placement={placement}

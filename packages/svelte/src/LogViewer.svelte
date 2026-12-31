@@ -8,14 +8,14 @@
 
   let {
     entries, text, label, levels, defaultLevels, onLevelsChange, query, defaultQuery, onQueryChange,
-    follow, defaultFollow, onFollowChange, showLineNumbers, showTimestamps, wrapLines, hideCopyButton, onCopy, labels,
+    follow, defaultFollow, onFollowChange, showLineNumbers, showTimestamps, wrapLines, hideCopyButton, onCopy, labels, i18n,
     class: className, ...rest
   }: LogViewerProps = $props()
 
   let root: HTMLElement
   const options: LogViewerOptions = $derived({
     entries, text, label, levels, defaultLevels, onLevelsChange, query, defaultQuery, onQueryChange,
-    follow, defaultFollow, onFollowChange, showLineNumbers, showTimestamps, wrapLines, hideCopyButton, onCopy, labels,
+    follow, defaultFollow, onFollowChange, showLineNumbers, showTimestamps, wrapLines, hideCopyButton, onCopy, labels, i18n,
   })
   const view = useView(() => root, () => options, LogViewerController)
 </script>

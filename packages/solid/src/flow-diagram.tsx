@@ -13,7 +13,7 @@ export interface FlowDiagramProps extends FlowDiagramOptions, Omit<JSX.HTMLAttri
 
 export function FlowDiagram(props: FlowDiagramProps) {
   const rest = omit(props, 'nodes', 'edges', 'label', 'orientation', 'selectedNodeId', 'defaultSelectedNodeId',
-    'showSummary', 'showDetails', 'disabled', 'labels', 'onSelect', 'onNodeAction', 'class', 'ref')
+    'showSummary', 'showDetails', 'disabled', 'labels', 'onSelect', 'onNodeAction', 'i18n', 'class', 'ref')
   const view = useView(
     props,
     () => [props.nodes, props.edges, props.label, props.orientation, props.selectedNodeId, props.showSummary, props.showDetails, props.disabled, props.labels],

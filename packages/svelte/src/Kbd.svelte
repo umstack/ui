@@ -1,7 +1,9 @@
 <script lang="ts">
   import '@umstack/core/css/kbd'
+  import { kbdKeyLabel } from '@umstack/core'
   import type { Size, KbdKey } from '@umstack/core/types'
   import type { Snippet } from 'svelte'
+  import { useI18n } from './i18n.svelte.js'
 
   const symbols: Record<KbdKey, string> = {
     command: '\u2318',
@@ -25,28 +27,6 @@
     space: '\u2423',
   }
 
-  const labels: Record<KbdKey, string> = {
-    command: 'Command',
-    shift: 'Shift',
-    ctrl: 'Control',
-    option: 'Option',
-    enter: 'Enter',
-    delete: 'Delete',
-    escape: 'Escape',
-    tab: 'Tab',
-    capslock: 'Caps Lock',
-    up: 'Up',
-    right: 'Right',
-    down: 'Down',
-    left: 'Left',
-    pageup: 'Page Up',
-    pagedown: 'Page Down',
-    home: 'Home',
-    end: 'End',
-    help: 'Help',
-    space: 'Space',
-  }
-
   interface Props {
     size?: Size
     keys?: KbdKey[]
@@ -58,11 +38,13 @@
     keys = [],
     children,
   }: Props = $props()
+
+  const i18n = useI18n()
 </script>
 
 <kbd class="kbd" data-size={size}>
   {#each keys as key (key)}
-    <abbr class="kbd-abbr" title={labels[key]}>{symbols[key]}</abbr>
+    <abbr class="kbd-abbr" title={kbdKeyLabel(key, i18n.current)}>{symbols[key]}</abbr>
   {/each}
   {#if children}<span>{@render children()}</span>{/if}
 </kbd>

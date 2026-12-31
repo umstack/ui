@@ -24,7 +24,7 @@ export function EventCalendar(props: EventCalendarProps) {
   const {
     events, view, defaultView, onViewChange, date, defaultDate, onDateChange, today,
     locale, timeZone, firstDayOfWeek, showWeekNumbers, startHour, endHour, stepMinutes,
-    label, readOnly, onSelectEvent, onEventMove, labels,
+    label, readOnly, onSelectEvent, onEventMove, labels, i18n,
     className, 'aria-label': ariaLabel, ref, ...rest
   } = props
   const content = useView(props, ref, EventCalendarController)

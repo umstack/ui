@@ -19,6 +19,7 @@ import {
 } from '@angular/core'
 import { cls, TreeController, TreeState } from '@umstack/core'
 import type { SelectionMode, TreeItem, TreeOptions, TreeRow } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { TreeItem, TreeRow }
 
@@ -115,6 +116,7 @@ export class UmTreeView {
   /** `<ng-template #item let-item let-row="row">` replaces the label and description. Keep it free of controls. */
   protected readonly itemTemplate = contentChild<TemplateRef<{ $implicit: TreeItem; row: TreeRow }>>('item')
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly treeEl = viewChild.required<ElementRef<HTMLElement>>('treeEl')
   private readonly version = signal(0)
   private readonly state = new TreeState()
@@ -141,6 +143,7 @@ export class UmTreeView {
       loadedContent: this.loadedContent(),
       errorContent: this.errorContent(),
       emptyContent: this.emptyContent(),
+      i18n: this.i18n(),
       onExpandedChange: keys => this.expandedKeysChange.emit(keys),
       onSelectionChange: keys => this.selectedKeysChange.emit(keys),
       onAction: key => this.action.emit(key),

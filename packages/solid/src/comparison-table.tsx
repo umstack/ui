@@ -13,7 +13,7 @@ export interface ComparisonTableProps extends ComparisonTableOptions, Omit<JSX.H
 
 export function ComparisonTable(props: ComparisonTableProps) {
   const rest = omit(props, 'columns', 'rows', 'label', 'differencesOnly', 'defaultDifferencesOnly', 'highlightedColumn',
-    'stickyHeader', 'hideToolbar', 'collapsibleGroups', 'labels', 'onDifferencesOnlyChange', 'onColumnAction', 'class', 'ref')
+    'stickyHeader', 'hideToolbar', 'collapsibleGroups', 'labels', 'onDifferencesOnlyChange', 'onColumnAction', 'i18n', 'class', 'ref')
   const view = useView(
     props,
     () => [props.columns, props.rows, props.label, props.differencesOnly, props.highlightedColumn, props.stickyHeader, props.hideToolbar, props.collapsibleGroups, props.labels],

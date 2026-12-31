@@ -159,6 +159,6 @@ The plot is always left to right, also in a right-to-left page, so the arrow key
 | Angular | Not tested; `@angular/platform-server` is not part of the workspace. |
 | Web | Elements render in the browser only. |
 
-The server draws at 640 pixels, and the browser redraws at the measured width after mounting. The height never changes, so the page does not shift. Numbers use `en-US` unless `locale` is set; the browser's own locale is never used, because it could differ from the server. `labels` replaces every built-in string, and `formatValue` the number format.
+The server draws at 640 pixels, and the browser redraws at the measured width after mounting. The height never changes, so the page does not shift. Numbers follow `locale`, which comes from the [localization provider](localization.md). `labels` replaces every built-in string, and `formatValue` the number format.
 
 In Web, `categories`, `series`, `items`, `targets`, `ranges`, `comparison`, and `panels` accept a JSON attribute or a property, and a property wins until it is set to `undefined`. `labels`, `formatValue`, and `formatSecondaryValue` are properties.

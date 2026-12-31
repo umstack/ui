@@ -1,6 +1,7 @@
 import { clampPage, pageCount, paginationControls, paginationKeyTarget, paginationTarget, isRtl } from '@umstack/core'
 import type { PaginationControl, PaginationOptions } from '@umstack/core'
 import '@umstack/core/css/pagination'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmPagination extends HTMLElement {
   static observedAttributes = ['total', 'page', 'siblings', 'boundaries', 'dots-jump', 'disabled', 'show-controls', 'loop', 'compact', 'size', 'color', 'radius', 'label']
@@ -8,6 +9,7 @@ export class UmPagination extends HTMLElement {
   private _buttons = new Map<PaginationControl['value'], HTMLButtonElement>()
   private _summary: HTMLElement | undefined
   private _getItemAriaLabel: PaginationOptions['getItemAriaLabel']
+  private _stopI18n: (() => void) | undefined
 
   get page(): number { return clampPage(Number(this.getAttribute('page') ?? 1), this.total) }
   set page(value: number) { this.setAttribute('page', String(clampPage(value, this.total))) }
@@ -36,7 +38,14 @@ export class UmPagination extends HTMLElement {
       })
       this.replaceChildren(this._nav)
     }
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => { if (this._nav) this._render() })
     this._render()
+  }
+
+  disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
   }
 
   attributeChangedCallback() { if (this.isConnected && this._nav) this._render() }
@@ -59,9 +68,10 @@ export class UmPagination extends HTMLElement {
 
   private _render() {
     const nav = this._nav!
+    const i18n = getElementI18n(this)
     const page = this.page
     const focused = nav.contains(document.activeElement) ? document.activeElement as HTMLElement : undefined
-    nav.setAttribute('aria-label', this.getAttribute('label') || 'Pagination')
+    nav.setAttribute('aria-label', this.getAttribute('label') || i18n.t('pagination.label', 'Pagination'))
     nav.dataset.size = this.getAttribute('size') || 'md'
     for (const name of ['color', 'radius']) {
       const value = this.getAttribute(name)
@@ -76,6 +86,7 @@ export class UmPagination extends HTMLElement {
       disabled: this.hasAttribute('disabled'), showControls: this.hasAttribute('show-controls'),
       compact: this.hasAttribute('compact'), loop: this.hasAttribute('loop'),
       getItemAriaLabel: this._getItemAriaLabel,
+      i18n,
     })
     const nodes: HTMLElement[] = []
     const keys = new Set(items.map(item => item.value))

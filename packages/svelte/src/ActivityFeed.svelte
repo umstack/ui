@@ -8,14 +8,14 @@
 
   let {
     items, label, groupBy, groupWindowMs, timeZone, filterable, filter, defaultFilter,
-    expandedGroups, defaultExpandedGroups, pageSize, hasMore, loadingMore, typeLabels, labels,
+    expandedGroups, defaultExpandedGroups, pageSize, hasMore, loadingMore, typeLabels, labels, i18n,
     onFilterChange, onExpandedGroupsChange, onLoadMore, class: className, ...rest
   }: ActivityFeedProps = $props()
 
   let root: HTMLElement
   const options: ActivityFeedOptions = $derived({
     items, label, groupBy, groupWindowMs, timeZone, filterable, filter, defaultFilter,
-    expandedGroups, defaultExpandedGroups, pageSize, hasMore, loadingMore, typeLabels, labels,
+    expandedGroups, defaultExpandedGroups, pageSize, hasMore, loadingMore, typeLabels, labels, i18n,
     onFilterChange, onExpandedGroupsChange, onLoadMore,
   })
   const view = useView(() => root, () => options, ActivityFeedController)

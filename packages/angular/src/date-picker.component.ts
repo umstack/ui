@@ -23,6 +23,7 @@ import {
   parseDatePickerValue,
 } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 let datePickerCounter = 0
 
@@ -78,7 +79,7 @@ let datePickerCounter = 0
                 <button
                   type="button"
                   class="date-picker-clear-btn"
-                  aria-label="Clear date"
+                  [attr.aria-label]="i18n().t('date.clear', 'Clear date')"
                   tabindex="-1"
                   (mousedown)="$event.preventDefault(); $event.stopPropagation()"
                   (click)="$event.stopPropagation(); clearDate()"
@@ -93,7 +94,7 @@ let datePickerCounter = 0
             <button
               type="button"
               class="date-picker-selector-button"
-              aria-label="Open calendar"
+              [attr.aria-label]="i18n().t('date.openCalendar', 'Open calendar')"
               [attr.aria-controls]="popoverId"
               [attr.aria-expanded]="isOpen() ? 'true' : 'false'"
               aria-haspopup="dialog"
@@ -117,7 +118,8 @@ let datePickerCounter = 0
           class="date-picker-popover"
           popover="manual"
           role="dialog"
-          [attr.aria-label]="label() ? label() + ' calendar' : 'Calendar'"
+          [attr.dir]="i18n().hasProvider ? i18n().direction : null"
+          [attr.aria-label]="label() ? i18n().t('date.calendarWithLabel', '{label} calendar', { label: label()! }) : i18n().t('calendar.label', 'Calendar')"
           [style]="'position-anchor: ' + anchorName"
         >
           <div class="date-picker-calendar">
@@ -125,12 +127,12 @@ let datePickerCounter = 0
               <div class="date-picker-calendar-header">
                 <div class="date-picker-calendar-title">{{ monthTitle() }}</div>
                 <div class="date-picker-calendar-nav">
-                  <button type="button" class="date-picker-calendar-nav-button" aria-label="Previous month" (click)="prevMonth()">&#8249;</button>
-                  <button type="button" class="date-picker-calendar-nav-button" aria-label="Next month" (click)="nextMonth()">&#8250;</button>
+                  <button type="button" class="date-picker-calendar-nav-button" [attr.aria-label]="i18n().t('calendar.previousMonth', 'Previous month')" (click)="prevMonth()">&#8249;</button>
+                  <button type="button" class="date-picker-calendar-nav-button" [attr.aria-label]="i18n().t('calendar.nextMonth', 'Next month')" (click)="nextMonth()">&#8250;</button>
                 </div>
               </div>
               <div class="date-picker-calendar-grid">
-                @for (wd of weekdays(); track wd) {
+                @for (wd of weekdays(); track $index) {
                   <div class="date-picker-calendar-weekday">{{ wd }}</div>
                 }
                 @for (day of calendarDays(); track day.key) {
@@ -179,6 +181,7 @@ export class UmDatePicker {
   errorMessage = input<string>()
   value = model<string>('')
   defaultValue = input<string>()
+  locale = input<string | undefined>(undefined)
   min = input<string>()
   max = input<string>()
   disabled = input(false)
@@ -199,13 +202,16 @@ export class UmDatePicker {
   readonly popoverId: string
   readonly anchorName: string
 
+  protected readonly i18n = injectI18n()
+  protected readonly resolvedLocale = computed(() => this.locale() ?? this.i18n().locale)
+
   selectedDate = computed(() => parseDatePickerValue(this.value()))
   minDate = computed(() => parseDatePickerValue(this.min()))
   maxDate = computed(() => parseDatePickerValue(this.max()))
-  monthTitle = computed(() => getDatePickerMonthTitle(this.displayedMonth()))
-  weekdays = computed(() => this.isOpen() ? getDatePickerWeekdayLabels() : [])
+  monthTitle = computed(() => getDatePickerMonthTitle(this.displayedMonth(), this.resolvedLocale()))
+  weekdays = computed(() => this.isOpen() ? getDatePickerWeekdayLabels(this.resolvedLocale()) : [])
   calendarDays = computed(() =>
-    this.isOpen() ? getDatePickerDays(this.displayedMonth(), this.selectedDate(), this.minDate(), this.maxDate()) : []
+    this.isOpen() ? getDatePickerDays(this.displayedMonth(), this.selectedDate(), this.minDate(), this.maxDate(), this.resolvedLocale()) : []
   )
 
   constructor() {

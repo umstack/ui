@@ -7,6 +7,7 @@ import {
 } from 'solid-js'
 import { cls, SearchInputController } from '@umstack/core'
 import type { SearchInputConfiguration } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/input'
 import '@umstack/core/css/search-input'
 export interface SearchInputProps extends SearchInputConfiguration {
@@ -14,6 +15,7 @@ export interface SearchInputProps extends SearchInputConfiguration {
 }
 
 export function SearchInput(p: SearchInputProps) {
+  const i18n = useI18n()
   const generated = createUniqueId()
   let input!: HTMLInputElement
   let controller: SearchInputController | undefined
@@ -84,11 +86,11 @@ export function SearchInput(p: SearchInputProps) {
             id={id()}
             name={p.name}
             form={p.form}
-            placeholder={p.placeholder ?? 'Search…'}
+            placeholder={p.placeholder ?? i18n().t('searchInput.placeholder', 'Search…')}
             autocomplete={p.autoComplete ?? 'off'}
             aria-label={
               p.ariaLabel ??
-              (p.label || p.ariaLabelledby ? undefined : 'Search')
+              (p.label || p.ariaLabelledby ? undefined : i18n().t('searchInput.label', 'Search'))
             }
             aria-labelledby={p.ariaLabelledby}
             aria-describedby={
@@ -106,7 +108,11 @@ export function SearchInput(p: SearchInputProps) {
               class="search-input-clear"
               type="button"
               aria-label={
-                p.clearLabel ?? `Clear ${p.label ?? p.ariaLabel ?? 'search'}`
+                p.clearLabel ?? (
+                  (p.label ?? p.ariaLabel) !== undefined
+                    ? i18n().t('searchInput.clear', 'Clear {label}', { label: (p.label ?? p.ariaLabel)! })
+                    : i18n().t('searchInput.clearDefault', 'Clear search')
+                )
               }
               disabled={!value()}
               tabindex={value() ? 0 : -1}

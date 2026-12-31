@@ -1,9 +1,9 @@
 import { getAllGuides, getGuideById, getGuideSearchIndex, getKnownGuideIds } from '../guide-loader'
 import { renderMarkdownToDom } from '../guide-markdown'
 import { componentSlugForDoc } from '../component-docs'
-import { BUILTIN_DOCS_PAGES, docsPageTitle } from '../docs-pages'
+import { BUILTIN_DOCS_PAGES, docsPageSummary, docsPageTitle } from '../docs-pages'
 import { searchGuides, type GuideDocument } from '../guide-search'
-import { getLocale } from '../i18n'
+import { getContentLocale } from '../i18n'
 import { getBySlug } from '../registry'
 import { clear, el } from '../ui'
 import './guide-page.css'
@@ -51,7 +51,7 @@ const uk: Record<keyof typeof en, string> = {
 }
 
 function msg(key: keyof typeof en, params: Record<string, string | number> = {}): string {
-  const dict = getLocale() === 'uk' ? uk : en
+  const dict = getContentLocale() === 'uk' ? uk : en
   return dict[key].replace(/\{(\w+)\}/g, (token, name: string) =>
     params[name] === undefined ? token : String(params[name]),
   )
@@ -73,7 +73,6 @@ function focusHeading(id: string) {
 
 export function renderGuidesIndex(container: HTMLElement): void {
   clear(container)
-  const locale = getLocale()
   const guides = getAllGuides()
   const index = getGuideSearchIndex()
 
@@ -117,7 +116,6 @@ export function renderGuidesIndex(container: HTMLElement): void {
     statusEl.textContent = msg('resultsCount', { count: hits.length })
     const list = el('div', { className: 'guides__hit-list' })
     for (const hit of hits) {
-      const title = locale === 'uk' && hit.item.titleUk ? hit.item.titleUk : hit.item.titleEn
       list.append(
         el(
           'a',
@@ -125,7 +123,7 @@ export function renderGuidesIndex(container: HTMLElement): void {
           el(
             'div',
             { className: 'guides__hit-head' },
-            el('span', { className: 'guides__hit-title' }, title),
+            el('span', { className: 'guides__hit-title' }, hit.item.title),
             hit.item.sectionHeading
               ? el('span', { className: 'guides__hit-section' }, hit.item.sectionHeading)
               : null,
@@ -144,8 +142,8 @@ export function renderGuidesIndex(container: HTMLElement): void {
       el(
         'a',
         { className: 'guides__card', href: `#${page.route}` },
-        el('span', { className: 'guides__card-title' }, locale === 'uk' ? page.titleUk : page.titleEn),
-        el('p', { className: 'guides__card-desc' }, locale === 'uk' ? page.summaryUk : page.summaryEn),
+        el('span', { className: 'guides__card-title' }, docsPageTitle(page.route)),
+        el('p', { className: 'guides__card-desc' }, docsPageSummary(page.route)),
       ),
     ),
   )

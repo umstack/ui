@@ -7,13 +7,13 @@
   import '@umstack/core/css/markdown-viewer'
 
   let {
-    content, label, headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength, labels,
+    content, label, headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength, labels, i18n,
     class: className, ...rest
   }: MarkdownViewerProps = $props()
 
   let root: HTMLElement
   const options: MarkdownViewerOptions = $derived({
-    content, label, headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength, labels,
+    content, label, headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength, labels, i18n,
   })
   const view = useView(() => root, () => options, MarkdownViewerController)
 </script>

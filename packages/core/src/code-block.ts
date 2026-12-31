@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { highlightCode, normalizeCodeLanguage, parseLineRange } from './highlight.js'
 import type { HighlightLine } from './highlight.js'
 import { h, lastResult } from './view.js'
@@ -34,19 +36,17 @@ export interface CodeBlockOptions {
   hideCopyButton?: boolean
   onCopy?: (code: string) => void
   labels?: Partial<CodeBlockLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
-const defaultLabels: CodeBlockLabels = {
-  region: 'Code block',
-  copy: 'Copy code',
-  copied: 'Copied',
-  copyFailed: 'Not copied. Try again',
-  markedLine: 'Marked line',
-}
-
-export function codeBlockLabels(labels?: Partial<CodeBlockLabels>): CodeBlockLabels {
-  return { ...defaultLabels, ...labels }
-}
+export const codeBlockLabels = /* @__PURE__ */ labelTable<CodeBlockLabels>(({ t }) => ({
+  region: t('codeBlock.region', 'Code block'),
+  copy: t('codeBlock.copy', 'Copy code'),
+  copied: t('codeBlock.copied', 'Copied'),
+  copyFailed: t('codeBlock.copyFailed', 'Not copied. Try again'),
+  markedLine: t('codeBlock.markedLine', 'Marked line'),
+}))
 
 /** Plain text and one `<span>` for each coloured part. */
 export function highlightedLineView(line: HighlightLine, prefix: string): ViewNode[] {
@@ -80,7 +80,7 @@ function codeLines(
 function createCodeBlockView(): (options: CodeBlockOptions, state?: CopyViewState) => View {
   const linesOf = lastResult(codeLines)
   return (options, state = {}) => {
-    const labels = codeBlockLabels(options.labels)
+    const labels = codeBlockLabels(options.labels, options.i18n)
     const code = options.code ?? ''
     const language = normalizeCodeLanguage(options.language)
     const languageName = language === 'plain' ? '' : options.language!.trim()
@@ -124,7 +124,7 @@ export class CodeBlockController extends CopyViewController<CodeBlockOptions> {
       if (!(event.target as Element).closest('.code-block-copy')) return
       this.copy(
         this.readOptions().code ?? '',
-        () => codeBlockLabels(this.readOptions().labels),
+        () => codeBlockLabels(this.readOptions().labels, this.readOptions().i18n),
         code => this.readOptions().onCopy?.(code),
       )
     }, { signal })

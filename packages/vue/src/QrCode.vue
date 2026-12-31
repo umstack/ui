@@ -2,13 +2,16 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { QrCodeController, qrCodeStyle, qrCodeView } from '@umstack/core'
 import type { QrCodeProps } from './qr-code-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/qr-code'
 
 const props = withDefaults(defineProps<QrCodeProps>(), {
   showDownload: undefined,
 })
 const emit = defineEmits<{ download: [svg: string] }>()
-const view = computed(() => qrCodeView(props))
+const contextI18n = useI18n()
+const options = computed(() => ({ ...props, i18n: props.i18n ?? contextI18n.value }))
+const view = computed(() => qrCodeView(options.value))
 // `v-once`: the first render only, also on the server. After that the controller owns everything inside the root.
 const initial = view.value
 const root = ref<HTMLElement>()
@@ -16,12 +19,12 @@ let controller: QrCodeController | undefined
 
 onMounted(() => {
   controller = new QrCodeController(root.value!, () => ({
-    ...props,
+    ...options.value,
     onDownload(svg) { emit('download', svg) },
   }))
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(options, () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

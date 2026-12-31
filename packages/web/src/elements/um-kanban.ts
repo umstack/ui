@@ -2,6 +2,7 @@ import '@umstack/core/css/dropdown'
 import '@umstack/core/css/kanban'
 import { KanbanController, KanbanState } from '@umstack/core'
 import type { KanbanCard, KanbanCardView, KanbanColumn, KanbanColumnView, KanbanLabels, KanbanMoveEvent, KanbanOptions } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export { moveKanbanCard } from '@umstack/core'
 export type { KanbanCard, KanbanColumn, KanbanLabels, KanbanMoveEvent }
@@ -66,6 +67,7 @@ export class UmKanban extends HTMLElement {
   private _state: KanbanState | undefined
   private _controller: KanbanController | undefined
   private _lifecycle: AbortController | undefined
+  private _stopI18n: (() => void) | undefined
   private _root: HTMLDivElement | undefined
   private _columnsNode = create('div', 'kanban-columns')
   private _menu = create('div', 'kanban-menu dropdown')
@@ -103,9 +105,15 @@ export class UmKanban extends HTMLElement {
     this._lifecycle?.abort()
     this._lifecycle = new AbortController()
     this._controller!.connect(this._lifecycle.signal)
-    this.patch()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this.sync())
+    this.sync()
   }
-  disconnectedCallback() { this._lifecycle?.abort() }
+  disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
+    this._lifecycle?.abort()
+  }
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (old === value) return
     if (name === 'columns') this._columns = parseColumns(value)
@@ -116,6 +124,7 @@ export class UmKanban extends HTMLElement {
     return {
       columns: this._columns,
       labels: this._labels,
+      i18n: getElementI18n(this),
       readOnly: this.readOnly,
       headingLevel: Number(this.getAttribute('heading-level')) || undefined,
       onMove: move => { this.dispatchEvent(new CustomEvent<KanbanMoveEvent>('um-move', { detail: move, bubbles: true, composed: true })) },
@@ -196,6 +205,9 @@ export class UmKanban extends HTMLElement {
     if (this.readOnly) this._menu.remove()
     else if (!this._menu.parentNode) this._columnsNode.after(this._menu)
     setAttribute(this._menu, 'aria-label', menu.label)
+    const i18n = getElementI18n(this)
+    if (i18n.hasProvider) this._menu.dir = i18n.direction
+    else this._menu.removeAttribute('dir')
     const nodes = new Map([...this._menu.children].map(node => [(node as HTMLElement).dataset.kanbanItem, node as HTMLButtonElement]))
     const items = menu.items.map(item => {
       const node = nodes.get(item.key) ?? control('dropdown-item')

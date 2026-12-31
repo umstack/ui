@@ -3,6 +3,7 @@ import { cls } from '@umstack/core'
 import type { AlertDialogSize, ModalPlacement, ModalBackdrop, SemanticColor } from '@umstack/core'
 import { createDialogBinding } from './dialog.js'
 import type { DialogProps } from './dialog.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/alert-dialog'
 
 export interface AlertDialogSetup {
@@ -34,15 +35,17 @@ export interface AlertDialogIconProps {
 export function AlertDialog(handle: Handle<AlertDialogProps & { setup?: AlertDialogSetup }>) {
   const setup = handle.props.setup ?? {}
 
+  const i18n = useI18n(handle)
   const binding = createDialogBinding(handle, 'alert-dialog')
   return () => {
     const props = handle.props
+    const ctx = i18n()
 
     const { size = 'sm', placement = 'center', backdrop = 'opaque', dismissable = false,
       keyboardDismissDisabled = true, disableAnimation = false } = { ...setup, ...props }
     binding.update(props, { dismissable, keyboardDismissDisabled })
     return (
-      <dialog id={props.id} class={cls('alert-dialog', props.class)} role="alertdialog" aria-modal="true"
+      <dialog id={props.id} dir={props.dir ?? (ctx.hasProvider ? ctx.direction : undefined)} class={cls('alert-dialog', props.class)} role="alertdialog" aria-modal="true"
         aria-label={props['aria-label']} aria-labelledby={props['aria-labelledby']} aria-describedby={props['aria-describedby']}
         data-size={size} data-placement={placement} data-backdrop={backdrop} {...(disableAnimation ? { 'data-disable-animation': '' } : {})}
         mix={[binding.mix, ...(Array.isArray(props.mix) ? props.mix : props.mix ? [props.mix] : [])]}>

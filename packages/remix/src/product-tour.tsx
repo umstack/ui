@@ -2,16 +2,19 @@ import { ref } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { ProductTourController, ProductTourState, cls, featureHintTour, featureHintView, productTourView } from '@umstack/core'
 import type { FeatureHintOptions, ProductTourOptions, TourEndDetails, TourStep, TourTarget } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/button'
 import '@umstack/core/css/product-tour'
 
 export type { TourEndDetails, TourStep, TourTarget }
 
 export interface ProductTourProps extends ProductTourOptions {
+  dir?: 'ltr' | 'rtl' | 'auto'
   class?: string
 }
 
 export interface FeatureHintProps extends FeatureHintOptions {
+  dir?: 'ltr' | 'rtl' | 'auto'
   class?: string
 }
 
@@ -28,13 +31,15 @@ function bindTour(handle: Handle<ProductTourProps> | Handle<FeatureHintProps>, p
 }
 
 export function ProductTour(handle: Handle<ProductTourProps>) {
+  const contextI18n = useI18n(handle)
   const { state, bind, commit } = bindTour(handle, false)
   return () => {
-    const options = { ...handle.props }
+    const resolvedI18n = handle.props.i18n ?? contextI18n()
+    const options = { ...handle.props, i18n: resolvedI18n }
     const view = productTourView(state, options)
     commit(options)
     return (
-      <div class={cls('product-tour', options.class)} popover="manual" hidden={!view.open} {...(options.disableAnimation ? { 'data-disable-animation': '' } : {})} mix={[bind]}>
+      <div class={cls('product-tour', options.class)} dir={options.dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)} popover="manual" hidden={!view.open} {...(options.disableAnimation ? { 'data-disable-animation': '' } : {})} mix={[bind]}>
         <div class="product-tour-ring" aria-hidden="true" />
         <div class="product-tour-card" role="dialog" tabIndex={-1} aria-labelledby={view.labelledBy} aria-describedby={view.describedBy}>
           <div aria-live="polite" aria-atomic="true">
@@ -54,13 +59,15 @@ export function ProductTour(handle: Handle<ProductTourProps>) {
 }
 
 export function FeatureHint(handle: Handle<FeatureHintProps>) {
+  const contextI18n = useI18n(handle)
   const { state, bind, commit } = bindTour(handle, true)
   return () => {
-    const options = { ...handle.props }
+    const resolvedI18n = handle.props.i18n ?? contextI18n()
+    const options = { ...handle.props, i18n: resolvedI18n }
     const view = featureHintView(state, options)
     commit(featureHintTour(options))
     return (
-      <div class={cls('product-tour', options.class)} popover="manual" hidden={!view.open} {...(options.disableAnimation ? { 'data-disable-animation': '' } : {})} mix={[bind]}>
+      <div class={cls('product-tour', options.class)} dir={options.dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)} popover="manual" hidden={!view.open} {...(options.disableAnimation ? { 'data-disable-animation': '' } : {})} mix={[bind]}>
         <div class="product-tour-card" role="group" aria-labelledby={view.labelledBy} aria-describedby={view.describedBy}>
           <div>
             <div id={view.titleId} class="product-tour-title" hidden={!view.title}>{view.title}</div>

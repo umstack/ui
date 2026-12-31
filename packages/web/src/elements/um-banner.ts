@@ -1,5 +1,6 @@
 import '@umstack/core/css/banner'
 import { createXIcon } from '../icons.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { BannerOptions, SemanticColor } from '@umstack/core'
 
@@ -20,6 +21,7 @@ export class UmBanner extends HTMLElement {
   private dismissed = false
   private observer: MutationObserver | undefined
   private listeners: AbortController | undefined
+  private i18nUnsub: (() => void) | undefined
 
   connectedCallback() {
     if (!this.root) {
@@ -52,12 +54,16 @@ export class UmBanner extends HTMLElement {
       attributes: true,
       attributeFilter: ['slot'],
     })
+    this.i18nUnsub?.()
+    this.i18nUnsub = observeElementI18n(this, () => this.patch())
     this.patch()
   }
 
   disconnectedCallback() {
     this.observer?.disconnect()
     this.listeners?.abort()
+    this.i18nUnsub?.()
+    this.i18nUnsub = undefined
   }
 
   attributeChangedCallback() {
@@ -96,8 +102,9 @@ export class UmBanner extends HTMLElement {
     const explicitLabel = this.getAttribute('label') ?? this.getAttribute('aria-label')
     if (labelledBy !== null) root.setAttribute('aria-labelledby', labelledBy)
     else root.removeAttribute('aria-labelledby')
+    const i18n = getElementI18n(this)
     if (explicitLabel !== null) root.setAttribute('aria-label', explicitLabel)
-    else if (labelledBy === null) root.setAttribute('aria-label', 'Announcement')
+    else if (labelledBy === null) root.setAttribute('aria-label', i18n.t('banner.region', 'Announcement'))
     else root.removeAttribute('aria-label')
 
     const color = this.getAttribute('color')
@@ -107,7 +114,7 @@ export class UmBanner extends HTMLElement {
     const dismissible = this.hasAttribute('dismissible')
     if (dismissible) {
       root.dataset.dismissible = ''
-      this.closeButton.setAttribute('aria-label', this.getAttribute('close-label') || 'Dismiss')
+      this.closeButton.setAttribute('aria-label', this.getAttribute('close-label') || i18n.t('banner.dismiss', 'Dismiss'))
       if (this.closeButton.parentNode !== root) root.append(this.closeButton)
     } else {
       delete root.dataset.dismissible

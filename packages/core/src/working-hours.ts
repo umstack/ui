@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { CalendarDate, DateFormatter, startOfWeek } from '@internationalized/date'
 import type { DayOfWeek } from '@internationalized/date'
 import { mergeAriaIds } from './a11y.js'
@@ -86,6 +88,8 @@ export interface WorkingHoursOptions {
   errorMessage?: string
   validationBehavior?: ValidationBehavior
   labels?: Partial<WorkingHoursLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
 export interface WorkingHoursShiftView {
@@ -146,6 +150,10 @@ export interface WorkingHoursView {
   copyWeekendLabel: string
   copyApplyLabel: string
   copyCancelLabel: string
+  /** Visible texts of the switch and the two buttons of a day. */
+  closedText: string
+  addBreakText: string
+  copyText: string
 }
 
 export interface WorkingHoursBinding {
@@ -153,33 +161,33 @@ export interface WorkingHoursBinding {
   render(): void
 }
 
-const defaultLabels: WorkingHoursLabels = {
-  field: 'Working hours',
-  closed: 'Closed',
-  open: 'Open',
-  startTime: 'Start time',
-  endTime: 'End time',
-  addBreak: 'Add break',
-  removeShift: 'Remove shift',
-  copy: 'Copy to other days',
-  copyHeading: 'Copy {day} hours to',
-  copyAll: 'All days',
-  copyWeekdays: 'Weekdays',
-  copyWeekend: 'Weekend',
-  copyApply: 'Apply',
-  copyCancel: 'Cancel',
-  overnightBadge: 'Next day',
-  breakBadge: 'Break {start}–{end} ({duration})',
-  hoursUnit: 'h',
-  minutesUnit: 'm',
-  required: 'Set working hours for at least one day.',
-  invalidTime: 'Enter valid start and end times.',
-  emptyShift: 'End time must differ from start time.',
-  overnightDisallowed: 'End time must be after start time.',
-  overlap: 'Shifts overlap on {day}.',
-  overnightOverlap: 'Overnight shift from {from} overlaps {day}.',
-  copiedStatus: 'Copied {day} hours to {targets}.',
-}
+const workingHoursLabels = /* @__PURE__ */ labelTable<WorkingHoursLabels>(({ t }) => ({
+  field: t('workingHours.field', 'Working hours'),
+  closed: t('workingHours.closed', 'Closed'),
+  open: t('workingHours.open', 'Open'),
+  startTime: t('workingHours.startTime', 'Start time'),
+  endTime: t('workingHours.endTime', 'End time'),
+  addBreak: t('workingHours.addBreak', 'Add break'),
+  removeShift: t('workingHours.removeShift', 'Remove shift'),
+  copy: t('workingHours.copy', 'Copy to other days'),
+  copyHeading: t('workingHours.copyHeading', 'Copy {day} hours to'),
+  copyAll: t('workingHours.copyAll', 'All days'),
+  copyWeekdays: t('workingHours.copyWeekdays', 'Weekdays'),
+  copyWeekend: t('workingHours.copyWeekend', 'Weekend'),
+  copyApply: t('workingHours.copyApply', 'Apply'),
+  copyCancel: t('workingHours.copyCancel', 'Cancel'),
+  overnightBadge: t('workingHours.overnightBadge', 'Next day'),
+  breakBadge: t('workingHours.breakBadge', 'Break {start}–{end} ({duration})'),
+  hoursUnit: t('workingHours.hoursUnit', 'h'),
+  minutesUnit: t('workingHours.minutesUnit', 'm'),
+  required: t('workingHours.required', 'Set working hours for at least one day.'),
+  invalidTime: t('workingHours.invalidTime', 'Enter valid start and end times.'),
+  emptyShift: t('workingHours.emptyShift', 'End time must differ from start time.'),
+  overnightDisallowed: t('workingHours.overnightDisallowed', 'End time must be after start time.'),
+  overlap: t('workingHours.overlap', 'Shifts overlap on {day}.'),
+  overnightOverlap: t('workingHours.overnightOverlap', 'Overnight shift from {from} overlaps {day}.'),
+  copiedStatus: t('workingHours.copiedStatus', 'Copied {day} hours to {targets}.'),
+}))
 
 const WEEK_MINUTES = 7 * 1440
 const WEEKDAY_INDEX: Record<WeekdayKey, number> = { mon: 0, tue: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun: 6 }
@@ -322,11 +330,11 @@ interface IntervalSegment {
 /** Validates all 7 days for invalid times, empty shifts, overnight rules, same-day overlaps, and overnight cross-day overlaps. */
 export function validateWorkingHours(
   schedule: WorkingHoursSchedule,
-  options: { allowOvernight?: boolean; locale?: string; labels?: Partial<WorkingHoursLabels> } = {},
+  options: { allowOvernight?: boolean; locale?: string; labels?: Partial<WorkingHoursLabels>; i18n?: I18nContextValue } = {},
 ): WorkingHoursIssue[] {
   const allowOvernight = options.allowOvernight !== false
-  const labels = { ...defaultLabels, ...options.labels }
-  const names = weekdayNames(dateLocale(options.locale))
+  const labels = workingHoursLabels(options.labels, options.i18n)
+  const names = weekdayNames(dateLocale(options.locale ?? options.i18n?.locale))
   const issues: WorkingHoursIssue[] = []
   const segments: IntervalSegment[] = []
 
@@ -428,9 +436,9 @@ export class WorkingHoursState {
   }
 
   private get locked() { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): WorkingHoursLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): WorkingHoursLabels { return workingHoursLabels(this.options.labels, this.options.i18n) }
   private get maxShifts(): number { return Math.max(1, this.options.maxShiftsPerDay ?? 6) }
-  get locale() { return dateLocale(this.options.locale) }
+  get locale() { return dateLocale(this.options.locale ?? this.options.i18n?.locale) }
   get schedule(): WorkingHoursSchedule {
     return this.options.value !== undefined ? normalizeWorkingHours(this.options.value) : this.internalSchedule
   }
@@ -684,6 +692,9 @@ export class WorkingHoursState {
       copyWeekendLabel: labels.copyWeekend,
       copyApplyLabel: labels.copyApply,
       copyCancelLabel: labels.copyCancel,
+      closedText: labels.closed,
+      addBreakText: labels.addBreak,
+      copyText: labels.copy,
     }
   }
 

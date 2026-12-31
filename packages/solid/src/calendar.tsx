@@ -1,8 +1,9 @@
 import { createMemo, createSignal, createUniqueId, flush, For, omit, onCleanup, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { CalendarState, mergeAriaIds, isRtl } from '@umstack/core'
-import type { CalendarCell, CalendarMonth, CalendarOptions, SemanticColor } from '@umstack/core'
+import type { CalendarCell, CalendarMonth, CalendarOptions, I18nContextValue, SemanticColor } from '@umstack/core'
 import { callHandler } from './events.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/calendar'
 
 export interface CalendarProps extends CalendarOptions, Omit<JSX.HTMLAttributes<HTMLDivElement>, 'color' | 'children' | 'aria-describedby' | 'onKeyDown' | 'onFocusIn'> {
@@ -19,7 +20,7 @@ export interface CalendarProps extends CalendarOptions, Omit<JSX.HTMLAttributes<
   onFocusIn?: JSX.EventHandlerUnion<HTMLDivElement, FocusEvent>
 }
 
-function readCalendarOptions(props: CalendarProps): CalendarOptions {
+function readCalendarOptions(props: CalendarProps, i18n: I18nContextValue): CalendarOptions {
   return {
     selectionMode: props.selectionMode,
     value: props.value,
@@ -30,7 +31,8 @@ function readCalendarOptions(props: CalendarProps): CalendarOptions {
     labels: props.labels,
     focusedValue: props.focusedValue,
     defaultFocusedValue: props.defaultFocusedValue,
-    locale: props.locale,
+    locale: props.locale ?? i18n.locale,
+    i18n,
     calendar: props.calendar,
     firstDayOfWeek: props.firstDayOfWeek,
     visibleMonths: props.visibleMonths,
@@ -46,10 +48,12 @@ function readCalendarOptions(props: CalendarProps): CalendarOptions {
 }
 
 export function Calendar(props: CalendarProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
     'selectionMode', 'value', 'defaultValue', 'values', 'defaultValues', 'maxSelected', 'labels', 'focusedValue', 'defaultFocusedValue',
-    'locale', 'calendar', 'firstDayOfWeek', 'visibleMonths', 'fixedWeeks',
+    'locale', 'i18n', 'calendar', 'firstDayOfWeek', 'visibleMonths', 'fixedWeeks',
     'min', 'max', 'unavailableDates', 'isDateUnavailable', 'disabled', 'readOnly', 'required',
     'label', 'color', 'description', 'errorMessage', 'showMonthAndYearPickers',
     'onValueChange', 'onValuesChange', 'onFocusChange', 'onKeyDown', 'onFocusIn',
@@ -57,7 +61,7 @@ export function Calendar(props: CalendarProps) {
   )
   const helperId = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-calendar-helper`
 
-  const state = untrack(() => new CalendarState(readCalendarOptions(props)))
+  const state = untrack(() => new CalendarState(readCalendarOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
   let disposed = false
@@ -65,7 +69,7 @@ export function Calendar(props: CalendarProps) {
 
   const snapshot = createMemo(() => {
     version()
-    state.sync(readCalendarOptions(props))
+    state.sync(readCalendarOptions(props, i18n()))
     const months = state.months
     const monthOptions = Array.from({ length: state.monthsInYear }, (_, index) => ({
       value: index + 1,
@@ -166,7 +170,7 @@ export function Calendar(props: CalendarProps) {
       }}
       class={['calendar', props.class]}
       role="group"
-      aria-label={props['aria-label'] ?? props.label ?? 'Calendar'}
+      aria-label={props['aria-label'] ?? props.label ?? i18n().t('calendar.label', 'Calendar')}
       aria-describedby={mergeAriaIds(props['aria-describedby'], props.errorMessage || props.description ? helperId : undefined)}
       aria-disabled={props.disabled ? 'true' : undefined}
       data-color={props.color || 'primary'}
@@ -177,7 +181,7 @@ export function Calendar(props: CalendarProps) {
         <button
           type="button"
           class="calendar-nav-button"
-          aria-label="Previous month"
+          aria-label={i18n().t('calendar.previousMonth', 'Previous month')}
           disabled={snapshot().previousDisabled}
           onClick={() => page(-1)}
         >
@@ -189,7 +193,7 @@ export function Calendar(props: CalendarProps) {
         <button
           type="button"
           class="calendar-nav-button"
-          aria-label="Next month"
+          aria-label={i18n().t('calendar.nextMonth', 'Next month')}
           disabled={snapshot().nextDisabled}
           onClick={() => page(1)}
         >
@@ -200,7 +204,7 @@ export function Calendar(props: CalendarProps) {
       <Show when={props.showMonthAndYearPickers}>
         <div class="calendar-pickers">
           <select
-            aria-label="Month"
+            aria-label={i18n().t('calendar.month', 'Month')}
             disabled={props.disabled}
             value={String(snapshot().month)}
             onChange={event => pick(Number(event.currentTarget.value), state.year)}
@@ -213,7 +217,7 @@ export function Calendar(props: CalendarProps) {
           </select>
           <input
             type="number"
-            aria-label="Year"
+            aria-label={i18n().t('calendar.year', 'Year')}
             min={1}
             max={snapshot().yearsInEra}
             value={String(snapshot().year)}

@@ -1,6 +1,7 @@
 import { LiveStatus } from './live-status.js'
 import { inlineArrowStep, isRtl } from './direction.js'
 import { observeElementSize } from './element-size.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { createMediaQuery, reducedMotionQuery } from './media-query.js'
 
 /** Every string the carousel shows or announces. Override entries to localize it. */
@@ -47,6 +48,7 @@ export interface CarouselOptions {
   hideIndicators?: boolean
   disableAnimation?: boolean
   labels?: Partial<CarouselLabels>
+  i18n?: I18nContextValue
 }
 
 export interface CarouselSlideOptions {
@@ -68,8 +70,23 @@ const defaultLabels: CarouselLabels = {
   position: (first, last, count) => first === last ? `${first} of ${count}` : `${first} to ${last} of ${count}`,
 }
 
-export function carouselLabels(labels?: Partial<CarouselLabels>): CarouselLabels {
-  return { ...defaultLabels, ...labels }
+export function carouselLabels(labels?: Partial<CarouselLabels>, i18n?: I18nContextValue): CarouselLabels {
+  if (!i18n) return { ...defaultLabels, ...labels }
+  return {
+    carousel: labels?.carousel ?? i18n.t('carousel.carousel', defaultLabels.carousel),
+    slide: labels?.slide ?? i18n.t('carousel.slide', defaultLabels.slide),
+    viewport: labels?.viewport ?? i18n.t('carousel.viewport', defaultLabels.viewport),
+    previous: labels?.previous ?? i18n.t('carousel.previous', defaultLabels.previous),
+    next: labels?.next ?? i18n.t('carousel.next', defaultLabels.next),
+    start: labels?.start ?? i18n.t('carousel.start', defaultLabels.start),
+    stop: labels?.stop ?? i18n.t('carousel.stop', defaultLabels.stop),
+    indicators: labels?.indicators ?? i18n.t('carousel.indicators', defaultLabels.indicators),
+    position: labels?.position ?? ((first, last, count) => (
+      first === last
+        ? i18n.t('carousel.positionSingle', '{first} of {count}', { first, count })
+        : i18n.t('carousel.positionRange', '{first} to {last} of {count}', { first, last, count })
+    )),
+  }
 }
 
 /** Inline custom property for the root. Undefined keeps the stylesheet or consumer value. */
@@ -263,7 +280,7 @@ export class CarouselController {
   sync(): void {
     if (!this.listeners) return
     const options = this.options()
-    const labels = carouselLabels(options.labels)
+    const labels = carouselLabels(options.labels, options.i18n)
     const slides = Array.from(this.viewport.querySelectorAll<HTMLElement>('.carousel-slide')).filter(slide => this.owns(slide))
     const changed = slides.length !== this.slides.length || slides.some((slide, index) => slide !== this.slides[index])
     const shown = this.aligned === undefined ? undefined : this.slides[this.aligned]

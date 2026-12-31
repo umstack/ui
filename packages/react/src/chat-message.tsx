@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type HTMLAttributes, type ReactNode, type Ref } from 'react'
 import { ChatMessageListController, chatLatestIcon, chatMessageListLabels, chatMessageView, cls } from '@umstack/core'
 import type { ChatMessageListOptions, ChatMessageOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/chat-message'
 
@@ -26,13 +27,15 @@ export function ChatMessage({
   continued,
   sources,
   labels,
+  i18n: propsI18n,
   avatar,
   actions,
   className,
   children,
   ...rest
 }: ChatMessageProps) {
-  const view = chatMessageView({ author, time, side, variant, status, statusText, sources, labels })
+  const contextI18n = useI18n()
+  const view = chatMessageView({ author, time, side, variant, status, statusText, sources, labels, i18n: propsI18n ?? contextI18n })
   return (
     <article
       {...rest}
@@ -93,16 +96,18 @@ export interface ChatMessageListProps extends ChatMessageListOptions, Omit<HTMLA
 }
 
 export function ChatMessageList(props: ChatMessageListProps) {
-  const { label, hasOlder, loadingOlder, onLoadOlder, followOwn, disableAnimation, labels, className, children, ref, ...rest } = props
+  const { label, hasOlder, loadingOlder, onLoadOlder, followOwn, disableAnimation, labels, i18n: propsI18n, className, children, ref, ...rest } = props
+  const contextI18n = useI18n()
+  const resolvedI18n = propsI18n ?? contextI18n
   const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
+  const latest = useRef<ChatMessageListOptions>({ ...props, i18n: resolvedI18n })
   const controller = useRef<ChatMessageListController>(undefined)
   const mergedRef = useMergedRef(root, ref)
-  const names = chatMessageListLabels(labels)
+  const names = chatMessageListLabels(labels, resolvedI18n)
 
   // Declared before the connection so that the first sync reads committed props.
   useLayoutEffect(() => {
-    latest.current = props
+    latest.current = { ...props, i18n: resolvedI18n }
     controller.current?.sync()
   })
   useLayoutEffect(() => {

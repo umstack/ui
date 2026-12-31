@@ -5,7 +5,7 @@ import {
   groupChangesByComponent,
   type ChangeRecord,
 } from '../changelog-model'
-import { categoryLabel, getLocale } from '../i18n'
+import { categoryLabel, getContentLocale } from '../i18n'
 import { docsPageTitle } from '../docs-pages'
 import { appendInlineMarkdown } from '../guide-markdown'
 import { registry } from '../registry'
@@ -63,7 +63,7 @@ const uk: Record<keyof typeof en, string> = {
 }
 
 function msg(key: keyof typeof en, params: Record<string, string | number> = {}): string {
-  const dict = getLocale() === 'uk' ? uk : en
+  const dict = getContentLocale() === 'uk' ? uk : en
   return dict[key].replace(/\{(\w+)\}/g, (token, name: string) =>
     params[name] === undefined ? token : String(params[name]),
   )

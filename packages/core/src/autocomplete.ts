@@ -1,5 +1,6 @@
 import { CollectionState } from './collection.js'
 import { LiveStatus } from './live-status.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { alternateSearchText, foldSearchText, searchMatches } from './search-text.js'
 import type { AutocompleteItem, SelectionMode, ValidationBehavior } from './types.js'
 
@@ -18,6 +19,7 @@ export interface AutocompleteOptions {
   required?: boolean
   allowsCustomValue?: boolean
   locale?: string
+  i18n?: I18nContextValue
   filter?: false | ((text: string, query: string) => boolean)
   loading?: boolean
   menuTrigger?: 'focus' | 'input' | 'manual'
@@ -163,7 +165,8 @@ export class AutocompleteState {
   private getFiltered(): readonly AutocompleteItem[] {
     const query = !this.multiple && !this.editing ? '' : this.inputValue
     if (!query || this.options.filter === false || !this.currentItems.length) return this.currentItems
-    const { filter, locale } = this.options
+    const { filter } = this.options
+    const locale = this.options.locale ?? this.options.i18n?.locale
     if (filter) return this.currentItems.filter(item => filter.call(this.options, item.textValue ?? item.label, query))
     const normalizedQuery = foldSearchText(query, locale)
     const matching = (wanted: string) =>
@@ -225,8 +228,15 @@ export class AutocompleteState {
   get validationMessage() {
     if (!this.editable) return ''
     if (this.options.errorMessage) return this.options.errorMessage
-    if (this.options.required && !this.formValues.length) return this.multiple ? 'Select at least one option.' : 'Select an option.'
-    if (!this.multiple && this.inputValue && !this.formValues.length) return 'Choose an option from the list.'
+    const { i18n } = this.options
+    if (this.options.required && !this.formValues.length) {
+      return this.multiple
+        ? (i18n?.t('autocomplete.requiredMultiple', 'Select at least one option.') ?? 'Select at least one option.')
+        : (i18n?.t('autocomplete.requiredSingle', 'Select an option.') ?? 'Select an option.')
+    }
+    if (!this.multiple && this.inputValue && !this.formValues.length) {
+      return i18n?.t('autocomplete.chooseFromList', 'Choose an option from the list.') ?? 'Choose an option from the list.'
+    }
     return ''
   }
   private selectionSignature(): string {

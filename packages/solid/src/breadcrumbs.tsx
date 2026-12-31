@@ -3,6 +3,7 @@ import { BreadcrumbsCollapseController, cls } from '@umstack/core'
 import type { BreadcrumbsCollapseOptions, BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
 import { createEffect, omit, onSettled, type ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
+import { useI18n } from './i18n.js'
 
 export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions, ParentProps {
   size?: Size
@@ -14,6 +15,7 @@ export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions, ParentProp
 }
 
 export function Breadcrumbs(props: BreadcrumbsProps) {
+  const i18n = useI18n()
   const others = omit(
     props,
     'size', 'radius', 'color', 'underline', 'disabled', 'class', 'children',
@@ -61,7 +63,7 @@ export function Breadcrumbs(props: BreadcrumbsProps) {
   )
 
   return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={i18n().t('breadcrumbs.label', 'Breadcrumb')}>
       <ol
         ref={el => { listEl = el }}
         class={cls('breadcrumbs', props.class)}

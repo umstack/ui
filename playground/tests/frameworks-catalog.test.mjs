@@ -9,7 +9,8 @@ function moduleUrl(file) {
 }
 
 const { registry, categories } = await import(moduleUrl('../src/registry.ts'))
-const { catalogUk, categoryNamesUk } = await import(moduleUrl('../src/catalog-uk.ts'))
+const { catalogUk } = await import(moduleUrl('../src/catalog-uk.ts'))
+const { categories: categoryNamesUk } = (await import(moduleUrl('../src/ui-locales/uk.ts'))).uiLocale
 const { buildSearchIndex, searchComponents } = await import(moduleUrl('../src/shell-search.ts'))
 const previewsSource = readFileSync(new URL('../src/previews.ts', import.meta.url), 'utf8')
 

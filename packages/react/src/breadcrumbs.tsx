@@ -11,8 +11,10 @@ import {
 // The server build of React has no hooks, and a named import of one would fail there even for a plain path.
 import * as React from 'react'
 import type { ReactNode, Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions {
+  'aria-label'?: string
   size?: Size
   radius?: Radius
   color?: SemanticColor | 'foreground'
@@ -25,9 +27,10 @@ export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions {
 
 type BreadcrumbsTrailProps = Omit<BreadcrumbsProps, keyof BreadcrumbsCollapseOptions> & { listRef?: Ref<HTMLOListElement> }
 
-function BreadcrumbsTrail({ size, radius, color, underline, disabled, className, children, ref, listRef }: BreadcrumbsTrailProps) {
+function BreadcrumbsTrail({ 'aria-label': ariaLabel, size, radius, color, underline, disabled, className, children, ref, listRef }: BreadcrumbsTrailProps) {
+  const i18n = useI18n()
   return (
-    <nav ref={ref} aria-label="Breadcrumb">
+    <nav ref={ref} aria-label={ariaLabel ?? i18n.t('breadcrumbs.label', 'Breadcrumb')}>
       <ol
         ref={listRef}
         className={cls('breadcrumbs', className)}

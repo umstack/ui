@@ -1,7 +1,8 @@
-import { createRoot, on } from '@remix-run/component'
+import { on } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { MoneyField } from '@umstack/remix/money-field'
 import { moneyExample } from './money-example'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function MoneyFieldExample(handle: Handle) {
   const example = moneyExample()
@@ -49,7 +50,5 @@ function MoneyFieldExample(handle: Handle) {
 }
 
 export function mountRemixMoneyField(container: HTMLElement) {
-  const root = createRoot(container)
-  root.render(<MoneyFieldExample />)
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <MoneyFieldExample />)
 }

@@ -1,5 +1,6 @@
 import { LiveStatus } from './live-status.js'
 import { mergeAriaIds } from './a11y.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { observeInteractOutside } from './interact-outside.js'
 import {
   formatPhoneEntry,
@@ -54,6 +55,7 @@ export interface PhoneFieldOptions {
   description?: string
   errorMessage?: string
   validationBehavior?: ValidationBehavior
+  i18n?: I18nContextValue
 }
 
 export interface PhoneFieldCountry {
@@ -224,9 +226,26 @@ export class PhoneFieldState {
   }
 
   private get number(): PhoneNumber | undefined { return readPhoneEntry(this.entry, this.chosen) }
-  private get locale() { return this.options.locale || defaultLocale }
+  private get locale() { return this.options.locale || this.options.i18n?.locale || defaultLocale }
   private get locked() { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): PhoneFieldLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): PhoneFieldLabels {
+    const { i18n, labels } = this.options
+    if (!i18n) return { ...defaultLabels, ...labels }
+    return {
+      field: labels?.field ?? i18n.t('phoneField.field', defaultLabels.field),
+      country: labels?.country ?? i18n.t('phoneField.country', defaultLabels.country),
+      noCountry: labels?.noCountry ?? i18n.t('phoneField.noCountry', defaultLabels.noCountry),
+      search: labels?.search ?? i18n.t('phoneField.search', defaultLabels.search),
+      empty: labels?.empty ?? i18n.t('phoneField.empty', defaultLabels.empty),
+      results: labels?.results ?? (count => i18n.t('phoneField.results', { one: '{count} country available.', other: '{count} countries available.' }, { count })),
+      required: labels?.required ?? i18n.t('phoneField.required', defaultLabels.required),
+      countryRequired: labels?.countryRequired ?? i18n.t('phoneField.countryRequired', defaultLabels.countryRequired),
+      unknownCountry: labels?.unknownCountry ?? i18n.t('phoneField.unknownCountry', defaultLabels.unknownCountry),
+      unavailable: labels?.unavailable ?? i18n.t('phoneField.unavailable', defaultLabels.unavailable),
+      tooShort: labels?.tooShort ?? i18n.t('phoneField.tooShort', defaultLabels.tooShort),
+      tooLong: labels?.tooLong ?? i18n.t('phoneField.tooLong', defaultLabels.tooLong),
+    }
+  }
   private get initialCountry(): string | undefined {
     const { defaultCountry, countries } = this.options
     const country = countries?.length === 1 ? countries[0] : defaultCountry

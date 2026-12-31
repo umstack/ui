@@ -1,5 +1,6 @@
 import '@umstack/core/css/kbd'
-import type { KbdKey } from '@umstack/core'
+import { kbdKeyLabel, type KbdKey } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 const symbols: Record<KbdKey, string> = {
   command: '\u2318',
@@ -23,28 +24,6 @@ const symbols: Record<KbdKey, string> = {
   space: '\u2423',
 }
 
-const labels: Record<KbdKey, string> = {
-  command: 'Command',
-  shift: 'Shift',
-  ctrl: 'Control',
-  option: 'Option',
-  enter: 'Enter',
-  delete: 'Delete',
-  escape: 'Escape',
-  tab: 'Tab',
-  capslock: 'Caps Lock',
-  up: 'Up',
-  right: 'Right',
-  down: 'Down',
-  left: 'Left',
-  pageup: 'Page Up',
-  pagedown: 'Page Down',
-  home: 'Home',
-  end: 'End',
-  help: 'Help',
-  space: 'Space',
-}
-
 export class UmKbd extends HTMLElement {
   static observedAttributes = ['size', 'keys']
 
@@ -52,10 +31,19 @@ export class UmKbd extends HTMLElement {
   private _contentSpan: HTMLSpanElement | null = null
   private _abbrs: HTMLElement[] = []
   private _lastKeys: string | null | undefined = undefined
+  private _lastLocale: string | undefined = undefined
+  private _i18nUnsub: (() => void) | undefined
 
   connectedCallback() {
     if (!this._el) this._buildDom()
+    this._i18nUnsub?.()
+    this._i18nUnsub = observeElementI18n(this, () => this._patch())
     this._patch()
+  }
+
+  disconnectedCallback() {
+    this._i18nUnsub?.()
+    this._i18nUnsub = undefined
   }
 
   attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null) {
@@ -92,8 +80,10 @@ export class UmKbd extends HTMLElement {
     }
 
     const keysAttr = this.getAttribute('keys')
-    if (keysAttr !== this._lastKeys) {
+    const i18n = getElementI18n(this)
+    if (keysAttr !== this._lastKeys || i18n.locale !== this._lastLocale) {
       this._lastKeys = keysAttr
+      this._lastLocale = i18n.locale
       const validKeys: KbdKey[] = []
       if (keysAttr) {
         for (const raw of keysAttr.split(',')) {
@@ -110,7 +100,7 @@ export class UmKbd extends HTMLElement {
           abbr.className = 'kbd-abbr'
           this._abbrs.push(abbr)
         }
-        abbr.title = labels[key]
+        abbr.title = kbdKeyLabel(key, i18n)
         abbr.textContent = symbols[key]
         if (abbr.parentNode !== el) el.insertBefore(abbr, before)
       }

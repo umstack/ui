@@ -45,6 +45,10 @@
       // Input and expected output of the migrations, compared as text.
       "ignore": ["tests/fixtures/**"]
     },
+    "packages/react": {
+      // vite.config.ts writes `#i18n` into the built files; the sources import ./i18n.js.
+      "ignoreIssues": { "package.json": ["subpaths"] }
+    },
     "packages/solid": {
       // Loaded through Vite's server build by path from the test.
       "entry": ["tests/schedules-server.tsx"]

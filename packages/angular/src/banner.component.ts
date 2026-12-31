@@ -11,6 +11,7 @@ import {
 } from '@angular/core'
 import { cls, xIcon } from '@umstack/core'
 import type { BannerOptions, SemanticColor } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { BannerOptions }
 
@@ -23,7 +24,7 @@ export type { BannerOptions }
     <div
       [class]="cls('banner', class())"
       role="region"
-      [attr.aria-label]="label() || 'Announcement'"
+      [attr.aria-label]="label() || i18n().t('banner.region', 'Announcement')"
       [attr.data-color]="color() ?? null"
       [attr.data-dismissible]="dismissible() ? '' : null"
       [hidden]="dismissed()"
@@ -34,7 +35,7 @@ export type { BannerOptions }
         <button
           type="button"
           class="banner-close"
-          [attr.aria-label]="closeLabel() || 'Dismiss'"
+          [attr.aria-label]="closeLabel() || i18n().t('banner.dismiss', 'Dismiss')"
           (click)="handleDismiss()"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -56,6 +57,7 @@ export class UmBanner {
 
   protected readonly cls = cls
   protected readonly xIcon = xIcon
+  protected readonly i18n = injectI18n()
   protected readonly dismissed = signal(false)
   private readonly actionsEl = viewChild<ElementRef<HTMLElement>>('actionsEl')
 

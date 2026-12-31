@@ -13,7 +13,7 @@ export interface OrgChartProps extends OrgChartOptions, Omit<HTMLAttributes<HTML
 export function OrgChart(props: OrgChartProps) {
   const {
     items, label, orientation, selectionMode, selectedKeys, defaultSelectedKeys,
-    expandedKeys, defaultExpandedKeys, searchable, hideToolbar, disabled, labels,
+    expandedKeys, defaultExpandedKeys, searchable, hideToolbar, disabled, labels, i18n,
     onSelectionChange, onExpandedChange, onAction,
     className, ref, ...rest
   } = props

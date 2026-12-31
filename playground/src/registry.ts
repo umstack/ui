@@ -657,7 +657,7 @@ pagination.addEventListener('um-change', event => {
       { name: 'value / default-value', type: 'string', description: 'RFC 5545 RRULE string, empty when nothing repeats. Edits FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT, and keeps WKST. Any other rule is shown as a custom rule and submitted unchanged until the user picks a frequency.' },
       { name: 'start-date / preview-count', type: 'string / number', description: 'Plain ISO anchor date (YYYY-MM-DD) and number of preview occurrences (default 5).' },
       { name: 'min / max / unavailable-dates', type: 'string / JSON string[]', description: 'End-date bounds and unavailable dates flagged in the preview list.' },
-      { name: 'locale / first-day-of-week', type: 'string / DayOfWeek', description: 'Language of the weekday chips, the preview dates, and the summary sentence. The sentence and texts are built in for English and Ukrainian; pass labels and formatSentence for other languages.' },
+      { name: 'locale / first-day-of-week', type: 'string / DayOfWeek', description: 'Language of the weekday chips, the preview dates, and the summary sentence. By default it is the language of the localization provider; pass formatSentence for your own wording.' },
       { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form submission of the RRULE string, validation, and form reset.' },
       { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Emitted with the updated RFC 5545 RRULE string. Adapters: onValueChange.' },
     ],
@@ -3725,6 +3725,34 @@ stop()
   clearable
   required
 ></um-natural-date-input>`,
+  },
+  {
+    name: 'Locale',
+    slug: 'locale',
+    category: 'Hooks',
+    description: 'Sets the language, reading direction and built-in texts of every component inside it.',
+    status: 'stable',
+    props: [
+      { name: 'locale / lang', type: 'string', description: 'Language of the subtree, such as "uk" or "de-AT". The Web element uses the native lang attribute.' },
+      { name: 'locales', type: 'LocaleDictionary | LocaleDictionary[]', description: 'Language packs that the application imports from @umstack/core/locales or makes with defineLocale().' },
+      { name: 'messages', type: 'PartialLocalizedMessages', description: 'Single texts that replace those of the language pack in the whole subtree.' },
+      { name: 'direction / dir', type: "'ltr' | 'rtl'", description: 'Reading direction. By default it comes from the language.' },
+      { name: 'wrapper', type: 'boolean', default: 'true', description: 'React, Remix, Vue, Svelte and Solid: renders an element with lang and dir. Turn it off around <html> and set both there.' },
+    ],
+    example: `<um-locale lang="de" id="app-locale">
+  <um-pagination total="8" page="2" show-controls></um-pagination>
+  <um-date-input label="Datum" value="2026-03-15"></um-date-input>
+</um-locale>
+
+<script type="module">
+  import '@umstack/web'
+
+  // A finished language: import { de } from '@umstack/core/locales/de' and set locales = [de].
+  document.getElementById('app-locale').messages = {
+    'pagination.previous': 'Vorherige Seite',
+    'pagination.next': 'Nächste Seite',
+  }
+</script>`,
   },
   {
     name: 'Language Helpers',

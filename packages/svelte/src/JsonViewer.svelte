@@ -8,14 +8,14 @@
 
   let {
     value, source, label, defaultExpandDepth, expandedPaths, defaultExpandedPaths,
-    onExpandedPathsChange, searchable, copyable, rootName, sortKeys, maxNodes, onCopy, labels,
+    onExpandedPathsChange, searchable, copyable, rootName, sortKeys, maxNodes, onCopy, labels, i18n,
     class: className, ...rest
   }: JsonViewerProps = $props()
 
   let root: HTMLElement
   const options: JsonViewerOptions = $derived({
     value, source, label, defaultExpandDepth, expandedPaths, defaultExpandedPaths,
-    onExpandedPathsChange, searchable, copyable, rootName, sortKeys, maxNodes, onCopy, labels,
+    onExpandedPathsChange, searchable, copyable, rootName, sortKeys, maxNodes, onCopy, labels, i18n,
   })
   const view = useView(() => root, () => options, JsonViewerController)
 </script>

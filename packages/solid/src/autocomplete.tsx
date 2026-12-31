@@ -7,12 +7,14 @@ import type {
   AutocompleteItem,
   AutocompleteOptions,
   AutocompleteRow,
+  I18nContextValue,
   InputVariant,
   LabelPlacement,
   Radius,
   SemanticColor,
   Size,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface AutocompleteFieldProps
   extends Omit<AutocompleteOptions, 'selectionMode' | 'selectedKeys' | 'defaultSelectedKeys' | 'onSelectionChange'>,
@@ -67,7 +69,7 @@ export function Autocomplete(props: AutocompleteProps) {
   )
 }
 
-function readAutocompleteOptions(props: AutocompleteViewProps): AutocompleteOptions {
+function readAutocompleteOptions(props: AutocompleteViewProps, i18n: I18nContextValue): AutocompleteOptions {
   return {
     items: props.items,
     selectionMode: props.multiple ? 'multiple' : 'single',
@@ -82,7 +84,8 @@ function readAutocompleteOptions(props: AutocompleteViewProps): AutocompleteOpti
     readOnly: props.readOnly,
     required: props.required,
     allowsCustomValue: props.allowsCustomValue,
-    locale: props.locale,
+    locale: props.locale ?? i18n.locale,
+    i18n,
     filter: props.filter,
     loading: props.loading,
     menuTrigger: props.menuTrigger,
@@ -90,7 +93,7 @@ function readAutocompleteOptions(props: AutocompleteViewProps): AutocompleteOpti
     itemHeight: props.itemHeight,
     maxListboxHeight: props.maxListboxHeight,
     name: props.name,
-    label: props['aria-label'] || props.label || 'Suggestions',
+    label: props['aria-label'] || props.label || i18n.t('autocomplete.suggestions', 'Suggestions'),
     errorMessage: props.errorMessage,
     validationBehavior: props.validationBehavior,
     onSelectionChange: keys => props.onSelectionChange?.(keys),
@@ -101,8 +104,10 @@ function readAutocompleteOptions(props: AutocompleteViewProps): AutocompleteOpti
 
 /** Shared renderer for single and multiple selection autocomplete components. */
 export function AutocompleteView(props: AutocompleteViewProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-autocomplete`
-  const state = untrack(() => new AutocompleteState(readAutocompleteOptions(props)))
+  const state = untrack(() => new AutocompleteState(readAutocompleteOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
 
   let controller: AutocompleteController | undefined
@@ -120,7 +125,8 @@ export function AutocompleteView(props: AutocompleteViewProps) {
 
   const snapshot = createMemo(() => {
     version()
-    const options = readAutocompleteOptions(props)
+    const currentI18n = i18n()
+    const options = readAutocompleteOptions(props, currentI18n)
     state.sync(options)
     const error = controller?.error ?? (props.errorMessage || (props.validationBehavior === 'aria' ? state.validationMessage : ''))
     const described = mergeAriaIds(
@@ -141,10 +147,10 @@ export function AutocompleteView(props: AutocompleteViewProps) {
     const selectedKeys = state.selectedKeys
     const selectedItems = state.selectedItems
     const status = props.loading
-      ? props.loadingContent || 'Loading suggestions…'
+      ? props.loadingContent || currentI18n.t('autocomplete.loading', 'Loading suggestions…')
       : !view.total
-        ? props.emptyContent || 'No results found'
-        : `${view.total} suggestion${view.total === 1 ? '' : 's'} available.`
+        ? props.emptyContent || currentI18n.t('autocomplete.empty', 'No results found')
+        : currentI18n.t('autocomplete.results', { one: '{count} suggestion available.', other: '{count} suggestions available.' }, { count: view.total })
 
     return {
       labelText: options.label!,
@@ -228,7 +234,7 @@ export function AutocompleteView(props: AutocompleteViewProps) {
               <div
                 class="autocomplete-tags"
                 role="group"
-                aria-label={`${snapshot().labelText} selected values`}
+                aria-label={i18n().t('autocomplete.selectedValues', '{label} selected values', { label: snapshot().labelText })}
                 hidden={!snapshot().multiple || !snapshot().selectedKeys.length}
               >
                 <Show when={snapshot().multiple}>
@@ -240,7 +246,7 @@ export function AutocompleteView(props: AutocompleteViewProps) {
                         <button
                           type="button"
                           data-remove-key={item().value}
-                          aria-label={`Remove ${item().label}`}
+                          aria-label={i18n().t('autocomplete.removeItem', 'Remove {label}', { label: item().label })}
                           disabled={!snapshot().editable || state.isDisabled(item().value)}
                         >
                           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -278,7 +284,7 @@ export function AutocompleteView(props: AutocompleteViewProps) {
                 type="button"
                 class="autocomplete-clear-btn"
                 data-autocomplete-action="clear"
-                aria-label={snapshot().multiple ? 'Clear selection' : 'Clear input'}
+                aria-label={snapshot().multiple ? i18n().t('autocomplete.clearSelection', 'Clear selection') : i18n().t('autocomplete.clearInput', 'Clear input')}
               >
                 {props.clearIcon ?? (
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -291,7 +297,7 @@ export function AutocompleteView(props: AutocompleteViewProps) {
               type="button"
               class="autocomplete-icon"
               data-autocomplete-action="toggle"
-              aria-label="Show suggestions"
+              aria-label={i18n().t('autocomplete.showSuggestions', 'Show suggestions')}
               aria-haspopup="listbox"
               aria-controls={`${id}-listbox`}
               aria-expanded={snapshot().isOpen ? 'true' : 'false'}
@@ -306,6 +312,7 @@ export function AutocompleteView(props: AutocompleteViewProps) {
           ref={node => { popupEl = node }}
           class="autocomplete-listbox"
           popover="auto"
+          dir={i18n().hasProvider ? i18n().direction : undefined}
           style={{
             'position-anchor': `--${id}`,
             'max-height': `min(${snapshot().maxListboxHeight}px, 50dvb)`,

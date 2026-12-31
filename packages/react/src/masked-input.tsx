@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { cls, InputMaskController, maskedInputView } from '@umstack/core'
 import type { AccessibilityProps, InputMaskValue, MaskedInputOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/input'
 import '@umstack/core/css/masked-input'
 
@@ -23,18 +24,20 @@ export function MaskedInput({
   ...options
 }: MaskedInputProps) {
   'use no memo'
+  const contextI18n = useI18n()
+  const resolvedOptions: MaskedInputOptions = { ...options, i18n: options.i18n ?? contextI18n }
   const id = useId()
-  const view = maskedInputView(id, options, ariaDescribedby)
+  const view = maskedInputView(id, resolvedOptions, ariaDescribedby)
   const [initial] = useState(view)
   const [, setVersion] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const hiddenRef = useRef<HTMLInputElement>(null)
   const controller = useRef<InputMaskController | undefined>(undefined)
-  const latest = useRef({ options, onValueChange })
+  const latest = useRef({ options: resolvedOptions, onValueChange })
 
   useLayoutEffect(() => {
-    latest.current = { options, onValueChange }
-    controller.current?.update(options)
+    latest.current = { options: resolvedOptions, onValueChange }
+    controller.current?.update(resolvedOptions)
   })
   useLayoutEffect(() => {
     const current = new InputMaskController(inputRef.current!, latest.current.options, {

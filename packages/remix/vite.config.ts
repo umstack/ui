@@ -93,6 +93,7 @@ export default defineConfig({
         'gantt-chart': resolve(import.meta.dirname, 'src/gantt-chart.tsx'),
         'resource-planner': resolve(import.meta.dirname, 'src/resource-planner.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
+        i18n: resolve(import.meta.dirname, 'src/i18n.tsx'),
         'multi-autocomplete': resolve(import.meta.dirname, 'src/multi-autocomplete.tsx'),
         'calendar': resolve(import.meta.dirname, 'src/calendar.tsx'),
         'color-picker': resolve(import.meta.dirname, 'src/color-picker.tsx'),

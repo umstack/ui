@@ -30,6 +30,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type {
@@ -59,6 +60,7 @@ export function useToast(queue?: ToastQueue<ReactNode>): ToastQueue<ReactNode> {
 export interface ToastRegionProps {
   placement?: ToastPlacement
   label?: string
+  dir?: string
   className?: string
   children?: ReactNode
   ref?: Ref<HTMLDivElement>
@@ -66,7 +68,8 @@ export interface ToastRegionProps {
 
 export function ToastRegion({
   placement,
-  label = 'Notifications',
+  label,
+  dir,
   className,
   children,
   ref,
@@ -75,14 +78,16 @@ export function ToastRegion({
   const setRef = useMergedRef(regionRef, ref)
   useEffect(() => regionRef.current ? openToastRegion(regionRef.current) : undefined, [])
 
+  const i18n = useI18n()
   return (
     <div
       ref={setRef}
       popover="manual"
+      dir={dir ?? (i18n.hasProvider ? i18n.direction : undefined)}
       className={cls('toast-region', className)}
       data-placement={placement}
       role="region"
-      aria-label={label}
+      aria-label={label ?? i18n.t('toast.notifications', 'Notifications')}
       aria-live="polite"
     >
       {children}
@@ -127,6 +132,7 @@ function ToastView({
   toastId,
   timerRevision = 0,
 }: InternalToastProps) {
+  const i18n = useI18n()
   const activeDuration = duration !== undefined && Number.isFinite(duration) && duration > 0 ? duration : 0
   const toastRef = useRef<HTMLDivElement>(null)
   const setRef = useMergedRef(toastRef, ref)
@@ -183,7 +189,7 @@ function ToastView({
         <button
           type="button"
           className="toast-close"
-          aria-label="Dismiss"
+          aria-label={i18n.t('toast.dismiss', 'Dismiss')}
           onClick={triggerClose}
         >
           <svg
@@ -220,6 +226,7 @@ export interface ToasterProps {
   queue?: ToastQueue<ReactNode>
   placement?: ToastPlacement
   label?: string
+  dir?: string
   className?: string
   children?: ReactNode
   ref?: Ref<HTMLDivElement>
@@ -228,7 +235,8 @@ export interface ToasterProps {
 export function Toaster({
   queue,
   placement,
-  label = 'Notifications',
+  label,
+  dir,
   className,
   children,
   ref,
@@ -307,7 +315,7 @@ export function Toaster({
   }, [activeQueue])
 
   const region = (
-    <ToastRegion ref={setRegionRef} placement={placement} label={label} className={className}>
+    <ToastRegion ref={setRegionRef} placement={placement} label={label} dir={dir} className={className}>
       {snapshot.visible.map((item, index) => (
         <ToastView
           key={item.id}
