@@ -27,6 +27,7 @@ Read [repository instructions](../AGENTS.md) first. These Node ESM scripts valid
 - `export-figma-tokens.mjs`: generates `docs/figma/` from the `--um-*` CSS (`pnpm tokens:figma` / `--check`). `theme-tokens.mjs` reads the CSS per mode; `figma-tokens.mjs` converts values to what Figma imports.
 - `export-native-tokens.mjs` + `native-tokens.mjs`: generate `docs/native/` (SwiftUI and Compose) from the same CSS (`pnpm tokens:native` / `--check`). The test compiles the Swift file when `swiftc` is installed.
 - `import-figma-tokens.mjs`: `pnpm tokens:figma:import`; shows what a file exported from Figma changes in `theme.css` and writes only with `--write`. The rules are in `packages/core/src/figma-import.ts`.
+- `generate-theme-presets.mjs`: writes the ready themes in `packages/core/src/css/themes/` (`pnpm css:themes` / `--check`).
 - `generate-css-scales.mjs` + `css-scales.mjs`: generate `density.css` and `text-size.css` from the component stylesheets (`pnpm css:scales` / `--check`).
 - `component-catalog-source.mjs`: reads component names, elements, peer ranges and tokens from the source. The CLI and the Oxlint plugin add the result to their builds.
 - `vscode-snippets.mjs`: generates the VS Code snippets for `library snippets`. The CLI build calls it; the result is not kept in the repository.

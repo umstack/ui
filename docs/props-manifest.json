@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "0.1.0",
-  "stats": {"componentCount":246,"frameworkCount":7,"propCount":23400,"sharedTypeCount":212},
+  "stats": {"componentCount":246,"frameworkCount":7,"propCount":23400,"sharedTypeCount":213},
   "frameworks": {
     "web": {"packageName":"@umstack/web","version":"0.1.0"},
     "remix": {"packageName":"@umstack/remix","version":"0.1.0"},
@@ -200,6 +200,7 @@
     "TextEditorFeature": ["bold","italic","bulletList","orderedList","link","undo","redo","clearFormat"],
     "TextElement": ["p","span","div","label","strong","em","small"],
     "TextSize": ["lg","md","sm","xl"],
+    "ThemePresetId": ["contrast","forest","grape","graphite","ocean","rose","sunset"],
     "TimetableWeek": ["odd","even"],
     "ToastPlacement": ["top-right","top-left","top-center","bottom-right","bottom-left","bottom-center"],
     "ToastVariant": ["solid","bordered","flat","faded"],

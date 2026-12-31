@@ -1257,6 +1257,8 @@ export type {
   GeneratedTheme,
   ThemeContrastAudit,
 } from './theme-generator.js'
+export { createPresetTheme, formatPresetThemeCss, themePreset, themePresetIds } from './theme-presets.js'
+export type { PresetTheme, ThemePreset, ThemePresetId } from './theme-presets.js'
 export {
   applyRuntimeTheme,
   createRuntimeThemeManager,

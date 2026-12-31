@@ -9,6 +9,7 @@ Read [core package instructions](../../AGENTS.md) and [NextUI v2 style compariso
 - `animations.css`: shared keyframes, timing, and easing tokens.
 - `preflight.css`: opt-in reset exported at `@umstack/core/css/preflight`; intentionally **excluded** from `index.css`.
 - `index.css`: aggregate entry (`@umstack/core/css`) importing `a11y.css`, `theme.css`, `animations.css`, and every component stylesheet.
+- `themes/*.css`: ready themes, **generated** from `src/theme-presets.ts` by `pnpm css:themes`. They are not part of `index.css`.
 - `density.css` and `text-size.css`: **generated** from the component stylesheets by `pnpm css:scales`. Do not edit them by hand.
 - `<component>.css`: component rules inside `@layer components` driven by class names and `data-*` attributes.
 

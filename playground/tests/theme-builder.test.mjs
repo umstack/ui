@@ -118,7 +118,7 @@ test('reset everything can be undone', () => {
   const theme = css()
   button('Reset everything').click()
   assert.match(css(), /No changes yet/)
-  button('Undo reset').click()
+  button('Bring back my theme').click()
   assert.equal(css(), theme)
   assert.ok(button('Reset everything'))
 })
@@ -152,6 +152,21 @@ test('generates a WCAG-AA theme from one brand colour and updates both previews 
   assert.notEqual(pane('light').style.getPropertyValue('--um-primary'), '')
   assert.notEqual(pane('dark').style.getPropertyValue('--um-primary'), '')
   assert.match(main.textContent, /contrast pairs pass AA/)
+})
+
+test('a ready theme replaces the whole draft, says how to load it, and can be undone', () => {
+  open()
+  type(control('Colour, Primary, Light: colour picker'), '#ffee00', 'input')
+  button('Graphite').click()
+  for (const scheme of ['light', 'dark']) assert.equal(pane(scheme).style.getPropertyValue('--um-radius-medium'), '4px')
+  assert.notEqual(control('Colour, Primary, Light').value, '#ffee00')
+  assert.match(main.textContent, /Graphite is chosen\. Its lowest contrast is \d+\.\d\d:1\./)
+  assert.match(main.textContent, /import '@umstack\/core\/css\/themes\/graphite'/)
+  assert.match(css(), /--um-radius-medium: 4px;/)
+
+  button('Bring back my theme').click()
+  assert.equal(control('Colour, Primary, Light').value, '#ffee00')
+  assert.equal(pane('light').style.getPropertyValue('--um-radius-medium'), '')
 })
 
 test('persists user text size choice and applies data-text-size to both previews (678)', () => {

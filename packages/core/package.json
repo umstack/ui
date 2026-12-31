@@ -115,6 +115,34 @@
       "types": "./dist/stylesheet.d.ts",
       "default": "./dist/theme.css"
     },
+    "./css/themes/ocean": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/themes/ocean.css"
+    },
+    "./css/themes/forest": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/themes/forest.css"
+    },
+    "./css/themes/sunset": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/themes/sunset.css"
+    },
+    "./css/themes/grape": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/themes/grape.css"
+    },
+    "./css/themes/rose": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/themes/rose.css"
+    },
+    "./css/themes/graphite": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/themes/graphite.css"
+    },
+    "./css/themes/contrast": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/themes/contrast.css"
+    },
     "./css/animations": {
       "types": "./dist/stylesheet.d.ts",
       "default": "./dist/animations.css"
@@ -315,7 +343,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json --emitDeclarationOnly && cp src/css/*.css dist/",
+    "build": "vite build && tsc -p tsconfig.build.json --emitDeclarationOnly && cp -R src/css/*.css src/css/themes dist/",
     "typecheck": "tsc -p tsconfig.test.json --noEmit",
     "test": "vitest run"
   },

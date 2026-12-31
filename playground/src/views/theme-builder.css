@@ -283,3 +283,10 @@
     padding-block-start: 0;
   }
 }
+
+.theme-builder__swatch {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: 1px solid var(--um-divider);
+  border-radius: 9999px;
+}

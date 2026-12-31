@@ -12,6 +12,8 @@ across frameworks.
 
 New to the repository? Follow the [onboarding guide](docs/onboarding.md).
 
+See [umstack and other libraries](docs/comparison.md) for sizes, frameworks and what is missing.
+
 ## Run the playground
 
 Use the **Node.js** engine and **pnpm** version specified in
@@ -135,6 +137,13 @@ supported. Customize the `--um-*` properties consumed by your components. See
 [shared styling](skills/umstack-components/references/styling.md) for selective
 CSS imports, cascade layers, and token overrides, and
 [style provenance](docs/umsystem-style-provenance.md) for attribution.
+
+Seven ready themes change the colors and corners. Load one after the main stylesheet:
+
+```ts
+import '@umstack/core/css'
+import '@umstack/core/css/themes/ocean' // forest, sunset, grape, rose, graphite, contrast
+```
 
 Designers can import the default theme as Figma variables with light and dark
 modes. See the [Figma import guide](docs/figma/README.md).

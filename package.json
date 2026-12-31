@@ -21,6 +21,7 @@
     "check:samples": "node scripts/check-samples.mjs",
     "check:unused": "knip --no-progress",
     "css:scales": "node scripts/generate-css-scales.mjs",
+    "css:themes": "node scripts/generate-theme-presets.mjs",
     "dev": "pnpm --filter playground dev",
     "docs:components": "node scripts/generate-component-guides.mjs",
     "eval:screens": "node evals/agent-screens/score.mjs",

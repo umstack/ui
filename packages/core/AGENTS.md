@@ -98,6 +98,7 @@ the Web Components and framework adapters.
   saved, and the script that sets them before the first paint.
 - `src/runtime-theme.ts` and `src/theme-scope.ts`: checking and applying a customer theme. Treat every
   value as untrusted: it ends up inside `<style>` and `<script>`.
+- `src/theme-presets.ts`: the ready themes in `src/css/themes/`. Change this file, then run `pnpm css:themes`.
 - `src/theme-generator.ts`, `src/figma-import.ts` and `src/email-styles.ts`: a theme from one brand color
   with its contrast audit, Figma values checked against the theme, and inline styles for email.
 - `src/color-vision.ts` and `src/motion.ts`: color blindness simulation for the chart palettes, and the

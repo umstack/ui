@@ -1,6 +1,7 @@
 import {
   applyRuntimeTheme,
   applyTextSize,
+  createPresetTheme,
   createTextSizePreference,
   formatGeneratedThemeCss,
   generateThemeFromBrand,
@@ -8,12 +9,15 @@ import {
   renderRuntimeThemeInitScript,
   renderRuntimeThemeStyle,
   textSizes,
+  themePreset,
+  themePresetIds,
   validateRuntimeTheme,
   type AppliedRuntimeThemeHandle,
   type BrandHarmony,
   type GeneratedTheme,
   type RuntimeThemeInput,
   type TextSize,
+  type ThemePresetId,
   type ValidatedRuntimeTheme,
 } from '@umstack/core'
 import themeCss from '../../../packages/core/src/css/theme.css?raw'
@@ -294,6 +298,48 @@ export function renderThemeBuilder(container: HTMLElement, encoded?: string): ()
       status)
   }
 
+  /** Puts the colour pairs of a whole theme into the draft. The draft makes its own shades of them. */
+  function useGeneratedColors(theme: GeneratedTheme): void {
+    draft.shades = true
+    for (const scheme of schemes) {
+      for (const name of model.pairs.flatMap(pair => [pair.name, pair.text])) {
+        const value = theme[scheme][name]
+        const color = value && !value.startsWith('var(') ? parseHslOrHex(value) : null
+        if (color) model.setColor(draft, scheme, name, color)
+      }
+    }
+  }
+
+  function readyThemesCard(): HTMLElement {
+    const report = el('p', { className: 'theme-builder__contrast', role: 'status' })
+    const code = el('code')
+    const example = el('div', { className: 'theme-builder__mini-code', role: 'region', tabindex: '0', 'aria-label': t('readyCode'), hidden: '' }, code)
+    const choose = (id: ThemePresetId) => {
+      const theme = createPresetTheme(id)
+      const previous = isDefaultDraft(draft) ? null : draft
+      edit(() => {
+        draft = createDraft()
+        useGeneratedColors(theme)
+        for (const [name, value] of Object.entries(theme.shared)) model.setSize(draft, name, parseFloat(value))
+      })
+      // A ready theme replaces the whole draft, so the earlier one can be brought back.
+      beforeReset = previous
+      update()
+      code.textContent = `import '@umstack/core/css'\nimport '@umstack/core/css/themes/${id}'`
+      example.hidden = false
+      report.textContent = t('readyChosen', { name: t(`ready_${id}`), ratio: (Math.floor(theme.audit.minRatio * 100) / 100).toFixed(2) })
+    }
+    return el('section', { className: 'theme-builder__pair' },
+      el('h3', null, t('readyTitle')),
+      el('p', { className: 'theme-builder__hint' }, t('readyHint')),
+      el('div', { className: 'theme-builder__actions' }, ...themePresetIds.map(id => {
+        const swatch = el('span', { className: 'theme-builder__swatch', 'aria-hidden': 'true' })
+        swatch.style.backgroundColor = themePreset(id).brand
+        return el('um-button', { size: 'sm', variant: 'bordered', onClick: () => choose(id) }, swatch, t(`ready_${id}`))
+      })),
+      report, example)
+  }
+
   function brandGeneratorCard(): HTMLElement {
     let brandHex = '#0f766e'
     let harmony: BrandHarmony = 'analogous'
@@ -348,24 +394,7 @@ export function renderThemeBuilder(container: HTMLElement, encoded?: string): ()
       onClick: () => {
         const normalized = normalizeHex(hexInput.value) ?? brandHex
         const generated = generateThemeFromBrand(normalized, { harmony })
-        edit(() => {
-          draft.shades = true
-          for (const scheme of schemes) {
-            const tokens = generated[scheme]
-            for (const pair of model.pairs) {
-              const bgVal = tokens[pair.name]
-              const fgVal = tokens[pair.text]
-              if (bgVal && !bgVal.startsWith('var(')) {
-                const parsed = parseHslOrHex(bgVal)
-                if (parsed) model.setColor(draft, scheme, pair.name, parsed)
-              }
-              if (fgVal && !fgVal.startsWith('var(')) {
-                const parsed = parseHslOrHex(fgVal)
-                if (parsed) model.setColor(draft, scheme, pair.text, parsed)
-              }
-            }
-          }
-        })
+        edit(() => useGeneratedColors(generated))
         generatedTheme = generated
         copyGenerated.removeAttribute('disabled')
         const { audit } = generated
@@ -567,7 +596,7 @@ export function renderThemeBuilder(container: HTMLElement, encoded?: string): ()
 
   const isSurface = (pair: ColorPair) => pair.name === 'background' || pair.name.startsWith('content')
   const tabs: [id: string, label: string, content: HTMLElement[]][] = [
-    ['brand', t('brand'), [brandGeneratorCard(), shadesSwitch(), ...model.pairs.filter(pair => !isSurface(pair)).map(pairCard)]],
+    ['brand', t('brand'), [readyThemesCard(), brandGeneratorCard(), shadesSwitch(), ...model.pairs.filter(pair => !isSurface(pair)).map(pairCard)]],
     ['surfaces', t('surfaces'), model.pairs.filter(isSurface).map(pairCard)],
     ['shape', t('shape'), [
       textSizeCard(),
