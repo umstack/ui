@@ -10,7 +10,7 @@ Use the `@umstack/remix` adapter with `@remix-run/component`. Treat Remix 3 as i
 ## Discover the current API
 
 1. Inspect the application's installed adapter and runtime versions.
-2. Call the umstack MCP `get_setup` with `framework: "remix"`, then `get_component` for the requested component slug with the same framework. Use `list_components` to discover valid slugs.
+2. Call the umstack MCP `get_setup` with `framework: "remix"`, use `find_component` for need-based discovery or `list_components` for exact names, and call `get_component` for each requested slug with the same framework.
 3. Check the returned public export, setup interface, render-props interface, callbacks, and supporting CSS. Prefer installed declarations if the MCP server packages a different library version.
 4. Use `@umstack/core/css` from the application's global style entry, or inspect component dependencies before adopting selective styles. Read the companion `umstack-components` skill for shared styling.
 
@@ -35,6 +35,7 @@ Read [references/remix-patterns.md](references/remix-patterns.md) for a concrete
 - Use the callback declared by a control for controlled state, such as `Input`'s `onValueChange`. Feed the changed value back into the next render.
 - Attach DOM event behavior with `mix={[on('event', handler)]}`. Import `on`, `ref`, `Handle`, and other runtime utilities from `@remix-run/component`.
 - Use `ref()` when native element access or lifecycle-bound listeners are needed. Bind listeners with the provided abort signal so remounts do not accumulate listeners.
+- Reuse the shared hooks of `@umstack/remix/hooks`, such as `useDisclosure`, `useDebouncedValue`, and `useHotkey`, instead of writing listeners and timers. They are not React hooks: call them once during setup with `handle` as the first argument, and read the returned accessors (`isOpen()`) in the render closure.
 - Preserve a component's supplied focus and form behavior. Do not attach competing handlers to generated internal elements when a public callback exists.
 
 ## Compose dialogs and forms
@@ -47,6 +48,6 @@ For ordinary submit actions, set `Button`'s setup `type` to `submit`; the defaul
 
 ## Verify
 
-Run the application's normal build and typecheck. In this library's own workspace, use pnpm and the package scripts, not npm/yarn or a globally installed `tsc`. For behavior changes, run the relevant focused tests and task-authorized browser checks. Confirm setup values, value round-trips, submission, disabled/loading behavior, and dialog focus/close behavior.
+Run the MCP `check_code` tool with `framework: "remix"`, then the application's normal build and typecheck. If the app uses Oxlint, suggest `@umstack/oxlint-plugin`. For behavior changes, run the relevant focused tests and task-authorized browser checks. Confirm setup values, value round-trips, submission, disabled/loading behavior, and dialog focus/close behavior.
 
 Keep evidence precise: source lookup and typechecking validate APIs, while user interactions require runtime verification. Preserve the host project's instructions and do not rewrite its architecture solely to fit an example.
