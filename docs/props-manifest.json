@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "stats": {"componentCount":251,"frameworkCount":7,"propCount":23821,"sharedTypeCount":215},
   "frameworks": {
-    "web": {"packageName":"@umstack/web","version":"0.1.0"},
-    "remix": {"packageName":"@umstack/remix","version":"0.1.0"},
-    "react": {"packageName":"@umstack/react","version":"0.1.0"},
-    "vue": {"packageName":"@umstack/vue","version":"0.1.0"},
-    "svelte": {"packageName":"@umstack/svelte","version":"0.1.0"},
-    "solid": {"packageName":"@umstack/solid","version":"0.1.0"},
-    "angular": {"packageName":"@umstack/angular","version":"0.1.0"}
+    "web": {"packageName":"@umstack/web","version":"0.2.0"},
+    "remix": {"packageName":"@umstack/remix","version":"0.2.0"},
+    "react": {"packageName":"@umstack/react","version":"0.2.0"},
+    "vue": {"packageName":"@umstack/vue","version":"0.2.0"},
+    "svelte": {"packageName":"@umstack/svelte","version":"0.2.0"},
+    "solid": {"packageName":"@umstack/solid","version":"0.2.0"},
+    "angular": {"packageName":"@umstack/angular","version":"0.2.0"}
   },
   "types": {
     "AccordionVariant": ["light","bordered","shadow","splitted"],

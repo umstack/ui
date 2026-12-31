@@ -6,7 +6,7 @@ example or another package may still cover it. Check the project's own site befo
 
 ## Choose another library when
 
-- you need years of production use, a large community or paid support. umstack is version 0.1.0;
+- you need years of production use, a large community or paid support. umstack is version 0.2.0;
 - you must support older frameworks. umstack needs React 19.3, Vue 3.5, Svelte 5, Solid 2 or Angular 22, and MUI, Base UI
   and React Aria still accept React 17;
 - your designers want to draw every part themselves. Ark UI, Base UI, Radix and React Aria have no style of their own;
@@ -20,7 +20,7 @@ when you need Ukrainian texts and fields.
 
 | Library | Version | Frameworks | Style | Licence |
 | --- | --- | --- | --- | --- |
-| umstack | 0.1.0 | Web Components, React, Vue, Svelte, Solid, Angular, Remix 3 | Ready, plain CSS | MIT |
+| umstack | 0.2.0 | Web Components, React, Vue, Svelte, Solid, Angular, Remix 3 | Ready, plain CSS | MIT |
 | HeroUI | 3.2.9 | React 19 | Ready, Tailwind CSS 4 | Apache-2.0 |
 | React Aria Components | 1.23.0 | React 16.8 to 19 | None | Apache-2.0 |
 | Ark UI | 5.40.3 (Svelte 5.25.4) | React, Vue, Svelte, Solid | None | MIT |

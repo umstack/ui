@@ -78,7 +78,7 @@ pnpm --filter @umstack/web pack --pack-destination /tmp/umstack-pack
 Then run in the consuming application:
 
 ```sh
-pnpm add /tmp/umstack-pack/umstack-core-0.1.0.tgz /tmp/umstack-pack/umstack-web-0.1.0.tgz
+pnpm add /tmp/umstack-pack/umstack-core-0.2.0.tgz /tmp/umstack-pack/umstack-web-0.2.0.tgz
 ```
 
 After the packages are published to your configured registry, the equivalent is

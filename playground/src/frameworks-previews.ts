@@ -147,7 +147,7 @@ export function angularNgAddPreview(container: HTMLElement): () => void {
 
     const lines: string[] = []
     if (!skipPackageJson) {
-      lines.push('// package.json', '  "dependencies": { "@umstack/core": "^0.1.0" }')
+      lines.push('// package.json', '  "dependencies": { "@umstack/core": "^0.2.0" }')
     }
     if (!skipCss) {
       lines.push(
@@ -323,7 +323,7 @@ export function cdnStandalonePreview(container: HTMLElement): () => void {
     const nonce = withNonce ? ' nonce="your-csp-nonce"' : ''
     snippetCode.textContent =
       `<script defer${nonce}\n` +
-      `  src="https://cdn.jsdelivr.net/npm/@umstack/web@0.1.0/dist/umstack.cdn.js"\n` +
+      `  src="https://cdn.jsdelivr.net/npm/@umstack/web@0.2.0/dist/umstack.cdn.js"\n` +
       `  integrity="sha384-…" crossorigin="anonymous"></script>`
   }
   nonceToggle.addEventListener('um-value-change', (event) => {

@@ -1,6 +1,6 @@
 {
   "name": "@umstack/mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Read-only MCP server for umstack component APIs, sources, and integration guides",
   "keywords": [
     "umstack",

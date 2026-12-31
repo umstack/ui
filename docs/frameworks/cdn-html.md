@@ -12,7 +12,7 @@
 ```html
 <script
   defer
-  src="https://cdn.jsdelivr.net/npm/@umstack/web@0.1.0/dist/umstack.cdn.js"
+  src="https://cdn.jsdelivr.net/npm/@umstack/web@0.2.0/dist/umstack.cdn.js"
   integrity="sha384-…"
   crossorigin="anonymous"
 ></script>
@@ -32,7 +32,7 @@ The file is about 940 kB, 215 kB with gzip and 173 kB with Brotli, because it ho
 
 ## Styles
 
-The script puts one `<style data-umstack-cdn>` at the start of `<head>`, so the page's own styles win. With `defer`, the page can show unstyled content for a moment before the script runs. To avoid it, also link the stylesheet: `<link rel="stylesheet" href="…/@umstack/core@0.1.0/dist/index.css">`.
+The script puts one `<style data-umstack-cdn>` at the start of `<head>`, so the page's own styles win. With `defer`, the page can show unstyled content for a moment before the script runs. To avoid it, also link the stylesheet: `<link rel="stylesheet" href="…/@umstack/core@0.2.0/dist/index.css">`.
 
 ## Strict security policy (CSP)
 

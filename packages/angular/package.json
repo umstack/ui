@@ -1,6 +1,6 @@
 {
   "name": "@umstack/angular",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Angular 22 components for @umstack/core — native HTML with CSS classes and data attributes",
   "keywords": [
     "umstack",

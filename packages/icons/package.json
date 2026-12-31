@@ -1,6 +1,6 @@
 {
   "name": "@umstack/icons",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tree-shakeable icon set for the umstack design system across all seven frameworks",
   "keywords": [
     "umstack",

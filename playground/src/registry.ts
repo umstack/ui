@@ -4630,7 +4630,7 @@ import { ContactIsland } from '../components/ContactIsland'
     example: `<!doctype html>
 <html lang="en">
 <head>
-  <script defer src="https://cdn.jsdelivr.net/npm/@umstack/web@0.1.0/dist/umstack.cdn.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@umstack/web@0.2.0/dist/umstack.cdn.js"></script>
 </head>
 <body>
   <um-button color="primary">Save</um-button>

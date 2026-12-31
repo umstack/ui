@@ -6,12 +6,12 @@ The server uses stdio. It does not modify the consuming project, install compone
 
 ## Install and connect
 
-Once this package has been published, run it with `pnpm dlx @umstack/mcp@0.1.0`. Configure a client to launch the process; it waits for MCP messages on stdin and keeps stdout reserved for protocol output.
+Once this package has been published, run it with `pnpm dlx @umstack/mcp@0.2.0`. Configure a client to launch the process; it waits for MCP messages on stdin and keeps stdout reserved for protocol output.
 
 For Claude Code, run from the consuming project:
 
 ```sh
-claude mcp add --transport stdio --scope project umstack -- pnpm dlx @umstack/mcp@0.1.0
+claude mcp add --transport stdio --scope project umstack -- pnpm dlx @umstack/mcp@0.2.0
 ```
 
 Or merge this entry into that project's `.mcp.json`:
@@ -21,7 +21,7 @@ Or merge this entry into that project's `.mcp.json`:
   "mcpServers": {
     "umstack": {
       "command": "pnpm",
-      "args": ["dlx", "@umstack/mcp@0.1.0"]
+      "args": ["dlx", "@umstack/mcp@0.2.0"]
     }
   }
 }
@@ -30,7 +30,7 @@ Or merge this entry into that project's `.mcp.json`:
 For Codex:
 
 ```sh
-codex mcp add umstack -- pnpm dlx @umstack/mcp@0.1.0
+codex mcp add umstack -- pnpm dlx @umstack/mcp@0.2.0
 ```
 
 Equivalent `config.toml` entry:
@@ -38,7 +38,7 @@ Equivalent `config.toml` entry:
 ```toml
 [mcp_servers.umstack]
 command = "pnpm"
-args = ["dlx", "@umstack/mcp@0.1.0"]
+args = ["dlx", "@umstack/mcp@0.2.0"]
 ```
 
 These commands follow the [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp) and [Codex MCP documentation](https://developers.openai.com/codex/mcp). Restart or reconnect the client after changing its configuration. This repository change does not publish the package or alter personal client settings.
@@ -54,7 +54,7 @@ pnpm --filter @umstack/mcp build
 
 Configure the client with command `node` and an absolute path to `packages/mcp/dist/index.js` as its argument. It works from any working directory.
 
-To transfer a build to another project, run `pnpm --filter @umstack/mcp pack --pack-destination /absolute/output/directory`, then run `pnpm add -D /absolute/output/directory/umstack-mcp-0.1.0.tgz` in that project. Configure the client with command `node` and the absolute path to `node_modules/@umstack/mcp/dist/index.js`.
+To transfer a build to another project, run `pnpm --filter @umstack/mcp pack --pack-destination /absolute/output/directory`, then run `pnpm add -D /absolute/output/directory/umstack-mcp-0.2.0.tgz` in that project. Configure the client with command `node` and the absolute path to `node_modules/@umstack/mcp/dist/index.js`.
 
 ## Tools and resources
 

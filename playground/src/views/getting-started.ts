@@ -133,7 +133,7 @@ export function renderGettingStarted(container: HTMLElement): void {
       code('pnpm add @umstack/core @umstack/web\n# Remix 3\npnpm add @umstack/core @umstack/remix @remix-run/component'),
       details(t.local, paragraph(t.localBody), paragraph(t.localPack),
         code('mkdir -p /absolute/output/packages\npnpm --filter @umstack/core pack --pack-destination /absolute/output/packages\npnpm --filter @umstack/web pack --pack-destination /absolute/output/packages'),
-        paragraph(t.localInstall), code('pnpm add /absolute/output/packages/umstack-core-0.1.0.tgz /absolute/output/packages/umstack-web-0.1.0.tgz')),
+        paragraph(t.localInstall), code('pnpm add /absolute/output/packages/umstack-core-0.2.0.tgz /absolute/output/packages/umstack-web-0.2.0.tgz')),
       details(t.web, paragraph(t.webBody), code(`import '@umstack/web'`),
         code('<um-button color="primary">Save</um-button>')),
       details(t.remix, paragraph(t.remixBody)),
