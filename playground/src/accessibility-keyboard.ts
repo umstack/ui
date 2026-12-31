@@ -87,6 +87,15 @@ const guide = described(
   ),
 )
 
+const wholeScreen = described(
+  'A whole screen built from other components. Its controls use the keys listed on their own pages.',
+  'Цілий екран з інших компонентів. Його елементи використовують клавіші, описані на їхніх сторінках.',
+  keys(
+    tab('Move between the fields, links and buttons.', 'Переходити між полями, посиланнями та кнопками.'),
+    press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
+  ),
+)
+
 const step = own(
   ['ArrowUp', 'ArrowDown'],
   'Raise or lower the value by one step.',
@@ -563,7 +572,15 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
     own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous header (Web Components and Remix).', 'Перейти до наступного або попереднього заголовка (Web Components і Remix).'),
     own(['Home', 'End'], 'Move to the first or last header (Web Components and Remix).', 'Перейти до першого або останнього заголовка (Web Components і Remix).'),
   ),
-  breadcrumb: keys(tab('Move between the links.', 'Переходити між посиланнями.'), follow),
+  breadcrumb: keys(
+    tab('Move between the links and the button of the collapsed steps.', 'Переходити між посиланнями та кнопкою згорнутих кроків.'),
+    follow,
+    own(['ArrowDown', 'ArrowUp'], 'Open the menu of the collapsed steps from its button.', 'Відкрити меню згорнутих кроків з його кнопки.', 'button'),
+    own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous step and wrap around at the ends.', 'Перейти до наступного або попереднього кроку, з переходом по колу.', 'menu'),
+    own(['Home', 'End'], 'Move to the first or last step in the menu.', 'Перейти до першого або останнього кроку в меню.', 'menu'),
+    own(['Escape'], 'Close the menu and return to its button.', 'Закрити меню й повернутися до його кнопки.', 'menu'),
+    own(['Tab'], 'Close the menu and move on.', 'Закрити меню й перейти далі.', 'menu'),
+  ),
   navbar: keys(
     tab('Move between the links and buttons of the bar.', 'Переходити між посиланнями та кнопками панелі.'),
     press('Open a link, or open and close the menu.', 'Відкрити посилання або відкрити чи закрити меню.'),
@@ -614,7 +631,9 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
       own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous command and wrap around at the ends.', 'Перейти до наступної або попередньої команди, з переходом по колу.'),
       own(['PageDown', 'PageUp'], 'Move ten commands down or up.', 'Перейти на десять команд нижче або вище.'),
       own(['Home', 'End'], 'Move to the first or last command.', 'Перейти до першої або останньої команди.'),
-      own(['Enter'], 'Run the highlighted command.', 'Виконати підсвічену команду.'),
+      own(['Enter'], 'Run the highlighted command, or open its page of commands.', 'Виконати підсвічену команду або відкрити її сторінку команд.'),
+      own(['Shift + Enter'], 'Add the highlighted command to the favourites, or remove it, when favourites are on.', 'Додати підсвічену команду до обраних або прибрати, якщо обране увімкнено.'),
+      own(['Backspace'], 'Go back one page while the search is empty. Escape does the same at any time.', 'Повернутися на сторінку назад, коли пошук порожній. Escape робить це будь-коли.'),
       ...dialog.bindings,
     ),
   ),
@@ -758,6 +777,21 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
       own(['Enter', 'Space'], 'Hold for half a second to run the long press.', 'Утримувати пів секунди, щоб спрацювало довге натискання.', 'hold'),
     ),
   ),
+
+  // ── Screens ──
+  'screen-auth': wholeScreen,
+  'screen-list': wholeScreen,
+  'screen-detail': wholeScreen,
+  'screen-settings': wholeScreen,
+  'screen-members': wholeScreen,
+  'screen-approvals': wholeScreen,
+  'screen-dashboard': wholeScreen,
+  'screen-chat': wholeScreen,
+  'screen-files': wholeScreen,
+  'screen-notifications': wholeScreen,
+  'screen-audit-log': wholeScreen,
+  'screen-report': wholeScreen,
+  'screen-onboarding': wholeScreen,
 }
 
 export function getComponentKeyboardSpec(slug: string): ComponentKeyboardSpec {

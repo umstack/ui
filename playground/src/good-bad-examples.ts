@@ -1956,6 +1956,517 @@ stop()`,
   </form>
 </um-pull-to-refresh>`,
   ),
+
+  'area-chart': pair(
+    'Stack the parts of one total', 'Складайте частини одного цілого',
+    'The top edge is the whole, and each band shows how much of it comes from one source.', 'Верхня межа — це загальна сума, а кожна смуга показує внесок одного джерела.',
+    `<um-area-chart label="New students by source" stacked categories='["Sep","Oct","Nov"]'
+  series='[{"name":"Open days","values":[320,360,390]},{"name":"Partners","values":[140,155,165]}]'></um-area-chart>`,
+    'Stack values that cannot be added', 'Складати значення, які не можна додати',
+    'Average grades of two groups have no meaningful sum, so the top edge misleads. Use a line chart.', 'Сума середніх оцінок двох груп нічого не означає, тож верхня межа вводить в оману. Візьміть лінійний графік.',
+    `<um-area-chart label="Average grade by group" stacked categories='["Sep","Oct","Nov"]'
+  series='[{"name":"Group A","values":[4.1,4.3,4.2]},{"name":"Group B","values":[3.8,3.9,4.4]}]'></um-area-chart>`,
+  ),
+
+  'combo-chart': pair(
+    'Name both axes when their units differ', 'Підпишіть обидві осі, якщо одиниці різні',
+    'People can tell that the bars count applications and the line shows a percentage.', 'Зрозуміло, що стовпці рахують заяви, а лінія показує відсоток.',
+    `<um-combo-chart label="Applications and enrolment" primary-axis-label="Applications" secondary-axis-label="Enrolled, %"
+  categories='["Aug","Sep"]' series='[{"name":"Applications","type":"bar","values":[420,510]},{"name":"Enrolled","type":"line","axis":"secondary","values":[14,17]}]'></um-combo-chart>`,
+    'Leave the second axis without a title', 'Залишити другу вісь без назви',
+    'Nobody can say which numbers belong to the line, and 17 looks like seventeen applications.', 'Незрозуміло, які числа стосуються лінії, а 17 виглядає як сімнадцять заяв.',
+    `<um-combo-chart label="Applications and enrolment" categories='["Aug","Sep"]'
+  series='[{"name":"Applications","type":"bar","values":[420,510]},{"name":"Enrolled","type":"line","axis":"secondary","values":[14,17]}]'></um-combo-chart>`,
+  ),
+
+  'small-multiples': pair(
+    'Give every campus its own small chart', 'Дайте кожному кампусу власний невеликий графік',
+    'All panels share one scale, so shapes and heights can be compared at a glance.', 'Усі панелі мають спільну шкалу, тож форму й висоту легко порівняти.',
+    `<um-small-multiples label="Students by campus" categories='["2024","2025","2026"]'
+  panels='[{"label":"Kyiv","series":[{"name":"Students","values":[1800,1950,2100]}]},{"label":"Lviv","series":[{"name":"Students","values":[900,1040,1100]}]}]'></um-small-multiples>`,
+    'Put eight campuses into one line chart', 'Помістити вісім кампусів в один лінійний графік',
+    'Eight crossing lines need eight colours, and the legend must be read again and again.', 'Вісім ліній перетинаються й потребують восьми кольорів, а до легенди доводиться постійно повертатися.',
+    `<um-line-chart label="Students of all campuses" categories='["2025","2026"]'
+  series='[{"name":"Kyiv","values":[1950,2100]},{"name":"Lviv","values":[1040,1100]},{"name":"Odesa","values":[1010,990]},{"name":"Dnipro","values":[870,940]},{"name":"Kharkiv","values":[1200,1150]},{"name":"Lutsk","values":[310,350]},{"name":"Rivne","values":[420,400]},{"name":"Sumy","values":[510,530]}]'></um-line-chart>`,
+  ),
+
+  'qr-code': pair(
+    'Say what the code opens, and add a link', 'Напишіть, що відкриває код, і додайте посилання',
+    'People decide whether to scan, and those who read this on their phone can simply press the link.', 'Людина вирішує, чи сканувати, а той, хто читає з телефона, просто натисне посилання.',
+    `<um-qr-code value="https://example.edu/open-day" caption="Registration for the open day"></um-qr-code>
+<um-link href="https://example.edu/open-day">Register for the open day</um-link>`,
+    'Show a code without a word', 'Показати код без жодного слова',
+    'It could lead anywhere, and it cannot be scanned with the same phone that shows it.', 'Він може вести куди завгодно, і його не відсканувати тим самим телефоном, на якому він відкритий.',
+    `<um-qr-code value="https://example.edu/open-day" quiet-zone="0"></um-qr-code>`,
+  ),
+
+  'image-gallery': pair(
+    'Describe what each photo shows', 'Опишіть, що видно на кожному фото',
+    'The description replaces the picture for a blind person and names the thumbnail button.', 'Опис замінює зображення незрячій людині й дає назву кнопці з мініатюрою.',
+    `<um-image-gallery label="Campus photos" items='[{"src":"/media/campus-hall.svg","alt":"Main hall with a glass roof"},{"src":"/media/library.svg","alt":"Reading room at night"}]'></um-image-gallery>`,
+    'Use file names as descriptions', 'Підставити назви файлів замість описів',
+    'A screen reader spells out “IMG 4821”, which says nothing about the place.', 'Програма зчитування з екрана вимовляє «IMG 4821», і це нічого не каже про місце.',
+    `<um-image-gallery label="Photos" items='[{"src":"/media/campus-hall.svg","alt":"IMG_4821.jpg"},{"src":"/media/library.svg","alt":"IMG_4822.jpg"}]'></um-image-gallery>`,
+  ),
+
+  'month-picker': pair(
+    'Ask for a month when the day does not matter', 'Питайте місяць, якщо день не важливий',
+    'One click is enough for a billing period, and bounds hide the months without reports.', 'Для звітного періоду досить одного натискання, а межі відсікають місяці без звітів.',
+    `<um-month-picker label="Report for" name="period" min="2026-01" max="2026-12" required></um-month-picker>`,
+    'Ask for the first day of the month', 'Просити обрати перше число місяця',
+    'Some people choose the 2nd or the 31st, and you have to guess what they meant.', 'Хтось обере друге або тридцять перше число, і доведеться вгадувати, що він мав на увазі.',
+    `<um-date-picker label="Report for (choose the 1st)" name="period" required></um-date-picker>`,
+  ),
+
+  'week-picker': pair(
+    'Let people choose the whole week', 'Дайте обрати одразу весь тиждень',
+    'The row is highlighted from Monday to Sunday, so nobody has to know the number of the week.', 'Підсвічується рядок від понеділка до неділі, тож номер тижня знати не потрібно.',
+    `<um-week-picker label="Week of the internship" name="week" required></um-week-picker>`,
+    'Ask for the number of the week', 'Просити ввести номер тижня',
+    'Few people know that today is in week 37, and the first week of January is easy to get wrong.', 'Мало хто знає, що зараз 37-й тиждень, а з першим тижнем січня легко помилитися.',
+    `<um-number-input label="Week number" name="week" min="1" max="53"></um-number-input>`,
+  ),
+
+  'duration-field': pair(
+    'Ask for hours and minutes apart', 'Питайте години й хвилини окремо',
+    'An hour and a half is written the way people say it, and the form still gets one exact value.', 'Півтори години пишуть так, як вимовляють, а форма однаково отримує одне точне значення.',
+    `<um-duration-field label="Length of the lecture" name="length" min="PT15M" max="PT4H" step="15" required></um-duration-field>`,
+    'Ask for the time as one number', 'Просити ввести час одним числом',
+    'Does 1.3 mean an hour and 30 minutes or 78 minutes? Everybody will read it differently.', 'Чи означає 1,3 годину тридцять, чи 78 хвилин? Кожен зрозуміє по-своєму.',
+    `<um-number-input label="Length (hours)" name="length" step="0.1"></um-number-input>`,
+  ),
+
+  'working-hours': pair(
+    'Set the week in one place, with breaks and days off', 'Задавайте тиждень в одному місці, з перервами й вихідними',
+    'Monday can be copied to the other days, and overlapping shifts are reported before saving.', 'Понеділок можна скопіювати на інші дні, а про накладання змін стане відомо ще до збереження.',
+    `<um-working-hours label="Opening hours of the library" name="hours" required></um-working-hours>`,
+    'Ask for the hours as free text', 'Просити написати години довільним текстом',
+    '“Mon-Fri 9-6, lunch at 1” cannot be checked, translated or used to say “Open now”.', 'Запис «Пн–Пт 9–18, обід о 13» неможливо перевірити, перекласти чи показати за ним «Зараз відчинено».',
+    `<um-textarea label="Opening hours of the library" name="hours"></um-textarea>`,
+  ),
+
+  'repeat-rule': pair(
+    'Show the dates that the rule gives', 'Показуйте дати, які дає правило',
+    'The sentence and the next dates make a wrong day visible before the lectures are created.', 'Речення й найближчі дати одразу видають неправильний день, ще до створення лекцій.',
+    `<um-repeat-rule label="When is the lecture?" name="repeat" start-date="2026-09-07"
+  default-value="FREQ=WEEKLY;INTERVAL=2;BYDAY=MO"></um-repeat-rule>`,
+    'Let people type the rule themselves', 'Змушувати писати правило вручну',
+    'The format is made for calendars, not for people, and one wrong letter breaks every date.', 'Цей формат створено для календарів, а не для людей: одна неправильна літера зіпсує всі дати.',
+    `<um-input label="Repeat (RRULE)" name="repeat" value="FREQ=WEEKLY;INTERVAL=2;BYDAY=MO"></um-input>`,
+  ),
+
+  'settings-showcase': pair(
+    'Show that there are unsaved changes', 'Покажіть, що є незбережені зміни',
+    'The note and the button appear next to each other, so nobody leaves thinking that all is saved.', 'Позначка й кнопка стоять поруч, тож ніхто не піде, думаючи, що все вже збережено.',
+    `<form id="workspace">
+  <um-input name="title" label="Workspace name" value="Faculty of Law"></um-input>
+  <um-chip color="warning">Unsaved changes</um-chip>
+  <um-button type="submit" color="primary">Save settings</um-button>
+</form>`,
+    'Mix settings that save at once with those that need a button', 'Змішувати налаштування, що діють одразу, з тими, що чекають кнопки',
+    'The switch already works, but the name does not. People cannot tell what is still to be saved.', 'Перемикач уже діє, а назва ще ні. Незрозуміло, що саме залишилося зберегти.',
+    `<um-switch onchange="saveNow(this)">Send weekly report</um-switch>
+<um-input label="Workspace name" value="Faculty of Law"></um-input>
+<um-button onclick="saveName()">Save</um-button>`,
+  ),
+
+  'dashboard-showcase': pair(
+    'Start with the number and what it is compared to', 'Почніть із числа й того, з чим його порівнюють',
+    'The question “is it better than last week?” is answered before anybody looks at a chart.', 'Відповідь на запитання «чи краще, ніж минулого тижня?» є ще до перегляду графіка.',
+    `<um-stat label="Active students" value="1 390" trend="+4% to last week" direction="up"></um-stat>
+<um-line-chart label="Active students by day" categories='["Mon","Tue","Wed"]' series='[{"name":"Students","values":[1210,1340,1390]}]'></um-line-chart>`,
+    'Fill the page with charts of equal weight', 'Заповнити сторінку рівнозначними графіками',
+    'Nothing stands out, so the person has to study each chart to find the one that matters.', 'Ніщо не виділяється, тож доводиться вивчати кожен графік, щоб знайти важливий.',
+    `<um-donut-chart label="Devices" items='[{"label":"Phone","value":61},{"label":"Computer","value":39}]'></um-donut-chart>
+<um-donut-chart label="Browsers" items='[{"label":"Chrome","value":70},{"label":"Safari","value":30}]'></um-donut-chart>
+<um-donut-chart label="Languages" items='[{"label":"Ukrainian","value":88},{"label":"English","value":12}]'></um-donut-chart>`,
+  ),
+
+  'data-workbench': pair(
+    'Say how many rows an action will change', 'Напишіть, скільки рядків змінить дія',
+    'The person sees that rows chosen on another page are included before pressing the button.', 'Людина ще до натискання бачить, що враховано й рядки, обрані на іншій сторінці.',
+    `<um-search-input label="Find a student"></um-search-input>
+<p role="status">12 students selected on 2 pages</p>
+<um-button color="danger" variant="flat">Archive 12 students</um-button>`,
+    'Leave an empty table after a search', 'Залишити порожню таблицю після пошуку',
+    'It looks as if the data is gone. Say that nothing matches and offer to clear the search.', 'Здається, що дані зникли. Напишіть, що збігів немає, і запропонуйте очистити пошук.',
+    `<um-search-input label="Find a student" value="Kovalenkoo"></um-search-input>
+<table>
+  <thead><tr><th>Student</th><th>Group</th></tr></thead>
+  <tbody></tbody>
+</table>`,
+  ),
+
+  'activity-feed': pair(
+    'Write who did what, and to which thing', 'Напишіть, хто, що й з чим зробив',
+    'Each line makes sense on its own, and similar edits by one person are joined into a group.', 'Кожен рядок зрозумілий сам по собі, а схожі зміни однієї людини об’єднуються в групу.',
+    `<um-activity-feed label="Changes of the syllabus" filterable
+  items='[{"id":"1","type":"edit","actor":"Olena Kovalenko","target":"Syllabus","summary":"Moved the exam to 12 June","time":"10:00"}]'></um-activity-feed>`,
+    'Copy lines from the server log', 'Скопіювати рядки із журналу сервера',
+    'Codes and numbers help a developer, not a teacher who wants to know what has changed.', 'Коди й номери потрібні розробнику, а не викладачеві, який хоче знати, що змінилося.',
+    `<um-activity-feed label="Events" items='[{"id":"1","type":"edit","actor":"user_4821","target":"doc/77","summary":"PATCH 200","time":"10:00"}]'></um-activity-feed>`,
+  ),
+
+  'agenda-list': pair(
+    'List what comes next, day by day', 'Покажіть найближчі події за днями',
+    'On a phone a list by day is easier to read than a grid with narrow columns.', 'На телефоні список за днями читати легше, ніж сітку з вузькими колонками.',
+    `<um-agenda-list label="This week" today="2026-09-15"
+  events='[{"id":"1","title":"Algebra lecture","start":"2026-09-15T09:00","end":"2026-09-15T10:30"}]'></um-agenda-list>`,
+    'Hide empty days when people look for free time', 'Приховати дні без подій, коли шукають вільний час',
+    'When people look for free time, a missing Wednesday reads like a mistake. Show the empty days.', 'Коли шукають вільний час, відсутня середа виглядає як помилка. Покажіть порожні дні.',
+    `<um-agenda-list label="Find a free day" today="2026-09-14" start-date="2026-09-14" end-date="2026-09-18"
+  events='[{"id":"1","title":"Seminar","start":"2026-09-14T09:00","end":"2026-09-14T10:30"}]'></um-agenda-list>`,
+  ),
+
+  'audio-player': pair(
+    'Name the recording and mark its parts', 'Назвіть запис і позначте його частини',
+    'A student can jump straight to the answers instead of searching the whole hour.', 'Студент одразу перейде до відповідей, а не шукатиме їх у годинному записі.',
+    `<um-audio-player src="/media/lecture-1.mp3" title="Lecture 1. Limits"
+  markers='[{"time":0,"label":"Introduction"},{"time":1860,"label":"Answers to questions"}]'></um-audio-player>`,
+    'Give important information only as sound', 'Подавати важливе лише звуком',
+    'Deaf people and those without headphones learn nothing. Put the same text on the page.', 'Нечуючі люди й ті, хто без навушників, нічого не дізнаються. Додайте той самий текст на сторінку.',
+    `<h2>The exam room has changed</h2>
+<um-audio-player src="/media/announcement.mp3"></um-audio-player>`,
+  ),
+
+  'auto-hide-header': pair(
+    'Hide the header on long pages for reading', 'Ховайте шапку на довгих сторінках для читання',
+    'The text gets more room, and one scroll up brings the menu back.', 'Тексту стає більше місця, а прокручування вгору одразу повертає меню.',
+    `<um-auto-hide-header bordered>
+  <um-link href="/course">Back to the course</um-link>
+</um-auto-hide-header>
+<main><h1>Lecture 1. Limits</h1><p>A long text for reading.</p></main>`,
+    'Put a warning or the save button into it', 'Розмістити в ній попередження або кнопку збереження',
+    'It disappears as soon as a person scrolls down, exactly when it is needed.', 'Вона зникне, щойно людина прокрутить донизу, тобто саме тоді, коли потрібна.',
+    `<um-auto-hide-header>
+  <p role="alert">You have unsaved changes</p>
+  <um-button type="submit">Save</um-button>
+</um-auto-hide-header>`,
+  ),
+
+  'code-block': pair(
+    'Mark the lines that the text talks about', 'Позначте рядки, про які йдеться в тексті',
+    'The eye finds the change at once, and the copy button takes the whole example.', 'Зміну видно одразу, а кнопка копіювання бере весь приклад.',
+    `<um-code-block title="config.ts" language="ts" show-line-numbers marked-lines="2"
+  code="export default {\\n  locale: 'uk-UA',\\n}"></um-code-block>`,
+    'Show code as a screenshot', 'Показувати код знімком екрана',
+    'It cannot be copied, searched or read aloud, and it blurs when it is enlarged.', 'Його не скопіювати, не знайти пошуком і не озвучити, а при збільшенні він розмивається.',
+    `<um-image src="/media/config-screenshot.png" alt="Code"></um-image>`,
+  ),
+
+  'comment-thread': pair(
+    'Keep the discussion next to the document', 'Тримайте обговорення поруч із документом',
+    'Everyone sees who asked, what was answered and which question is settled.', 'Усі бачать, хто питав, що відповіли й яке питання вже вирішено.',
+    `<um-comment-thread label="Comments on week 3" allow-new-comment allow-comment-resolve
+  comments='[{"id":"c1","author":"Olena Kovalenko","body":"Is the date right?","time":"10:15"}]'></um-comment-thread>`,
+    'Collect remarks in one text field', 'Збирати зауваження в одному текстовому полі',
+    'People overwrite each other, and nobody knows who wrote a remark or whether it was answered.', 'Люди затирають записи одне одного, і незрозуміло, хто це написав і чи була відповідь.',
+    `<um-textarea label="Remarks (add yours at the end)" name="remarks"></um-textarea>`,
+  ),
+
+  'comparison-table': pair(
+    'Compare by things that matter to the reader', 'Порівнюйте за тим, що важливо для людини',
+    'Each row answers a real question, such as “how many students fit?”.', 'Кожен рядок відповідає на справжнє запитання, наприклад «скільки студентів поміститься?».',
+    `<um-comparison-table label="Plans" columns='[{"key":"basic","label":"Basic"},{"key":"pro","label":"Pro"}]'
+  rows='[{"key":"students","label":"Students","values":{"basic":"Up to 100","pro":"No limit"}}]'></um-comparison-table>`,
+    'List rows where all plans are the same', 'Додавати рядки, де всі тарифи однакові',
+    'Ten equal rows hide the two that differ. Leave them out or show only the differences.', 'Десять однакових рядків ховають два відмінні. Приберіть їх або показуйте лише відмінності.',
+    `<um-comparison-table label="Plans" columns='[{"key":"basic","label":"Basic"},{"key":"pro","label":"Pro"}]'
+  rows='[{"key":"web","label":"Works in a browser","values":{"basic":true,"pro":true}},{"key":"login","label":"Sign-in","values":{"basic":true,"pro":true}}]'></um-comparison-table>`,
+  ),
+
+  'container-visibility': pair(
+    'Swap a long text for a short one in a narrow place', 'Замінюйте довгий текст коротким у вузькому місці',
+    'It depends on the width of the card and not of the window, so it also works in a sidebar.', 'Це залежить від ширини картки, а не вікна, тож працює й у бічній панелі.',
+    `<um-container-visibility above="sm">Monday, 14 September 2026, 09:00</um-container-visibility>
+<um-container-visibility below="sm">14 Sep, 09:00</um-container-visibility>`,
+    'Remove something people need on a small screen', 'Прибирати потрібне на малому екрані',
+    'Those who come from a phone cannot pay at all. Rearrange the page, but keep the action.', 'Ті, хто зайшов із телефона, взагалі не зможуть заплатити. Перебудуйте сторінку, але залиште дію.',
+    `<um-container-visibility above="md">
+  <um-button color="primary">Pay the fee</um-button>
+</um-container-visibility>`,
+  ),
+
+  'event-calendar': pair(
+    'Open the calendar on the week that people need', 'Відкривайте календар на потрібному тижні',
+    'Today is marked, and free time between lessons is visible without a click.', 'Сьогоднішній день позначено, а вільний час між заняттями видно без жодного натискання.',
+    `<um-event-calendar label="Timetable of the faculty" default-view="week" default-date="2026-09-15" today="2026-09-15" start-hour="8" end-hour="19"
+  events='[{"id":"1","title":"Algebra","start":"2026-09-15T09:00","end":"2026-09-15T10:30"}]'></um-event-calendar>`,
+    'Use a calendar to choose one date', 'Брати календар подій, щоб обрати одну дату',
+    'It takes the whole screen and sends nothing with the form. A date field is enough.', 'Він займає весь екран і нічого не надсилає з формою. Досить поля дати.',
+    `<form>
+  <p>Choose your birthday</p>
+  <um-event-calendar label="Birthday" default-view="month" default-date="2004-05-01"></um-event-calendar>
+</form>`,
+  ),
+
+  'expandable-text': pair(
+    'Shorten long descriptions in a list', 'Скорочуйте довгі описи у списку',
+    'Every course takes the same room, and the full text is one click away.', 'Кожен курс займає однакове місце, а повний текст відкривається одним натисканням.',
+    `<um-expandable-text lines="3" text="The course explains limits, derivatives and integrals. We solve problems from physics and economics, and every week ends with a short test."></um-expandable-text>`,
+    'Hide a condition that people must know', 'Ховати умову, яку треба знати',
+    'Few people press “Show more”, so most will learn about the payment too late.', 'Мало хто натискає «Показати більше», тож про оплату більшість дізнається запізно.',
+    `<um-expandable-text lines="1" text="Free for the first month. Then 900 UAH are taken from your card every month until you cancel."></um-expandable-text>`,
+  ),
+
+  'flow-diagram': pair(
+    'Show where the request is now', 'Покажіть, де зараз перебуває заява',
+    'The finished, current and future steps differ in words and not only in colour.', 'Пройдені, поточні й майбутні кроки відрізняються словами, а не лише кольором.',
+    `<um-flow-diagram label="Approval of the application"
+  nodes='[{"id":"dean","label":"Dean","status":"approved"},{"id":"rector","label":"Rector","status":"active"}]'
+  edges='[{"from":"dean","to":"rector"}]'></um-flow-diagram>`,
+    'Draw a diagram for steps in one line', 'Малювати схему для кроків в один ряд',
+    'Without branches the arrows add nothing. A stepper is shorter and fits a phone.', 'Без розгалужень стрілки нічого не додають. Кроки Stepper коротші й уміщаються на телефоні.',
+    `<um-flow-diagram label="Registration" nodes='[{"id":"a","label":"Name"},{"id":"b","label":"Email"},{"id":"c","label":"Password"}]'
+  edges='[{"from":"a","to":"b"},{"from":"b","to":"c"}]'></um-flow-diagram>`,
+  ),
+
+  'formula-viewer': pair(
+    'Name the formula and let people copy it', 'Назвіть формулу й дайте її скопіювати',
+    'A screen reader reads the parts of the fraction, and students can paste the source into their work.', 'Програма зчитування з екрана озвучує частини дробу, а студенти можуть вставити код формули у свою роботу.',
+    `<um-formula-viewer label="Roots of a quadratic equation" display show-copy-button
+  formula="x = \\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}"></um-formula-viewer>`,
+    'Type the formula with keyboard signs', 'Набирати формулу звичайними символами',
+    'It is unclear what is under the root and what is divided, so people calculate it wrong.', 'Незрозуміло, що стоїть під коренем і що на що ділиться, тож порахують неправильно.',
+    `<p>x = -b +- sqrt b^2 - 4ac / 2a</p>`,
+  ),
+
+  'gantt-chart': pair(
+    'Link the tasks that wait for each other', 'Пов’яжіть завдання, що залежать одне від одного',
+    'When one task is late, everybody sees which others must move.', 'Коли одне завдання затримується, усі бачать, які ще доведеться перенести.',
+    `<um-gantt-chart label="Launch of the course" today="2026-09-08"
+  tasks='[{"id":"text","title":"Write lectures","start":"2026-09-01","end":"2026-09-10"},{"id":"video","title":"Record videos","start":"2026-09-11","end":"2026-09-20"}]'
+  links='[{"from":"text","to":"video"}]'></um-gantt-chart>`,
+    'Draw a plan for three small tasks', 'Креслити план для трьох дрібних завдань',
+    'A chart over one day has almost empty rows. A simple list with dates says the same.', 'На один день рядки діаграми майже порожні. Звичайний список із датами скаже те саме.',
+    `<um-gantt-chart label="To do today" tasks='[{"id":"1","title":"Send the letter","start":"2026-09-08","end":"2026-09-08"},{"id":"2","title":"Book a room","start":"2026-09-08","end":"2026-09-08"}]'></um-gantt-chart>`,
+  ),
+
+  heading: pair(
+    'Choose the level by structure and the size by look', 'Рівень обирайте за структурою, а розмір — за виглядом',
+    'People who move by headings get a correct outline, and the page still looks as designed.', 'Хто переходить між заголовками, отримує правильну структуру, а сторінка виглядає так, як задумано.',
+    `<um-heading level="1" size="xl">Course settings</um-heading>
+<um-heading level="2" size="2xl">Schedule</um-heading>`,
+    'Skip levels to get smaller letters', 'Перескакувати рівні заради меншого шрифту',
+    'After level 1 comes level 4, so it seems that a part of the page is missing.', 'Після першого рівня одразу йде четвертий, і здається, що частини сторінки бракує.',
+    `<um-heading level="1">Course settings</um-heading>
+<um-heading level="4">Schedule</um-heading>`,
+  ),
+
+  'image-compare': pair(
+    'Compare two pictures taken from the same place', 'Порівнюйте два знімки з того самого місця',
+    'The walls line up, so moving the divider shows only what has really changed.', 'Стіни збігаються, тож розділювач показує лише те, що справді змінилося.',
+    `<um-image-compare label="Repair of room 214" before-src="/media/room-before.svg" before-alt="Room with old desks" before-label="Before"
+  after-src="/media/room-after.svg" after-alt="Room with new desks and a projector" after-label="After"></um-image-compare>`,
+    'Compare pictures that do not match', 'Порівнювати зображення, які не збігаються',
+    'Two different rooms make no sense behind one divider. Put them next to each other.', 'Дві різні кімнати за одним розділювачем нічого не пояснюють. Поставте їх поруч.',
+    `<um-image-compare before-src="/media/library.svg" before-alt="Library" after-src="/media/gym.svg" after-alt="Gym"></um-image-compare>`,
+  ),
+
+  'json-viewer': pair(
+    'Open only the first levels of a large answer', 'Розгортайте лише перші рівні великої відповіді',
+    'A developer sees the structure first and finds the needed field by searching.', 'Розробник спершу бачить структуру, а потрібне поле знаходить пошуком.',
+    `<um-json-viewer label="Answer of the server" default-expand-depth="1" searchable copyable
+  source='{"student":{"id":77,"name":"Olena"},"courses":[]}'></um-json-viewer>`,
+    'Show raw data to ordinary users', 'Показувати сирі дані звичайним користувачам',
+    'A student does not know what “null” or “isActive” means. Give them labels and values in words.', 'Студент не знає, що таке null чи isActive. Дайте йому підписи й значення звичайними словами.',
+    `<h2>My profile</h2>
+<um-json-viewer source='{"isActive":true,"groupId":21,"middleName":null}'></um-json-viewer>`,
+  ),
+
+  'log-viewer': pair(
+    'Follow new lines and keep the time visible', 'Стежте за новими рядками й показуйте час',
+    'The newest line stays in view until somebody scrolls up to read an older one.', 'Найновіший рядок лишається на екрані, доки хтось не прокрутить угору, щоб прочитати старіший.',
+    `<um-log-viewer label="Import of students" default-follow show-timestamps
+  text="2026-09-08T10:00:00Z INFO Import started\\n2026-09-08T10:00:04Z WARN 3 rows have no email"></um-log-viewer>`,
+    'Use a log to report the result to people', 'Повідомляти людям результат через журнал',
+    'The answer “3 students were not added” is lost between technical lines. Use an alert.', 'Відповідь «3 студентів не додано» губиться серед технічних рядків. Візьміть сповіщення.',
+    `<h2>Your import</h2>
+<um-log-viewer text="INFO start\\nDEBUG batch=1\\nERROR rows=3 skipped\\nINFO done"></um-log-viewer>`,
+  ),
+
+  'markdown-viewer': pair(
+    'Continue the heading levels of the page', 'Продовжуйте рівні заголовків сторінки',
+    'With heading-offset the first heading of the text becomes level 3 under your level 2.', 'Завдяки heading-offset перший заголовок тексту стає третім рівнем під вашим другим.',
+    `<h2>Description of the course</h2>
+<um-markdown-viewer label="Description" heading-offset="2" content="# Who it is for\\n\\nFor **first-year** students."></um-markdown-viewer>`,
+    'Insert text from users as HTML', 'Вставляти текст користувачів як HTML',
+    'Somebody can put a script into the text and steal the session of every reader.', 'Хтось може додати до тексту скрипт і викрасти сеанс кожного читача.',
+    `<div id="description"></div>
+<button onclick="description.innerHTML = userText">Show the description</button>`,
+  ),
+
+  masonry: pair(
+    'Use it for cards whose order is not important', 'Беріть для карток, порядок яких не важливий',
+    'Notes of different height fill the page without holes, and Tab still follows the order in the code.', 'Нотатки різної висоти заповнюють сторінку без порожнин, а Tab іде за порядком у коді.',
+    `<um-masonry min-item-width="220" gap="16">
+  <article>Bring a calculator.</article>
+  <article>The library is open until ten in the evening during the whole session.</article>
+</um-masonry>`,
+    'Lay out a ranking or steps this way', 'Розкладати так рейтинг або кроки',
+    'Nobody knows whether to read down or across, so the third place looks like the second.', 'Незрозуміло, читати вниз чи впоперек, тож третє місце здається другим.',
+    `<um-masonry columns="3">
+  <article>1. Fill in the form</article>
+  <article>2. Pay the fee</article>
+  <article>3. Sign the contract</article>
+</um-masonry>`,
+  ),
+
+  'natural-date-input': pair(
+    'Show an example of what can be typed', 'Покажіть приклад того, що можна ввести',
+    'The field repeats the date in full before it is accepted, so “Friday” is never a surprise.', 'Перед підтвердженням поле показує повну дату, тож «п’ятниця» не стане несподіванкою.',
+    `<um-natural-date-input label="Deadline" name="deadline" description="For example: tomorrow, next Friday or 15 January"></um-natural-date-input>`,
+    'Ask for a date of birth with it', 'Питати ним дату народження',
+    'Nobody describes a birthday in words such as “tomorrow”. A field for day, month and year is quicker.', 'День народження не описують словами на кшталт «завтра». Поле для дня, місяця й року швидше.',
+    `<um-natural-date-input label="Date of birth" name="birthday" placeholder="in 3 days"></um-natural-date-input>`,
+  ),
+
+  'org-chart': pair(
+    'Write the position next to the name', 'Поруч з ім’ям пишіть посаду',
+    'People look for “who decides about scholarships” more often than for a surname.', 'Частіше шукають «хто вирішує щодо стипендій», ніж прізвище.',
+    `<um-org-chart label="Management of the faculty" searchable
+  items='[{"value":"dean","label":"Olena Kovalenko","title":"Dean","children":[{"value":"vice","label":"Taras Bondar","title":"Vice-dean for studies"}]}]'></um-org-chart>`,
+    'Use it for a list without levels', 'Брати її для списку без підпорядкування',
+    'Members of one team do not report to each other. A simple list takes less room.', 'Учасники однієї команди не підпорядковані одне одному. Звичайний список займає менше місця.',
+    `<um-org-chart label="Our team" items='[{"value":"1","label":"Olena"},{"value":"2","label":"Taras"},{"value":"3","label":"Iryna"}]'></um-org-chart>`,
+  ),
+
+  'overflow-list': pair(
+    'Put the most important items first', 'Найважливіше ставте на початок',
+    'What does not fit moves into the “+N” menu from the end, so the main topics stay visible.', 'Те, що не вміщається, переходить у меню «+N» з кінця, тож головні теми лишаються на виду.',
+    `<um-overflow-list label="Topics" min-visible="2"
+  items='[{"key":"algebra","label":"Algebra"},{"key":"geometry","label":"Geometry"},{"key":"history","label":"History of mathematics"}]'></um-overflow-list>`,
+    'Hide errors or required steps behind “+N”', 'Ховати помилки чи обов’язкові кроки за «+N»',
+    'A person sees one problem, corrects it and does not know that three more are waiting.', 'Людина бачить одну проблему, виправляє її й не знає, що є ще три.',
+    `<um-overflow-list label="Problems in the form" max-visible="1"
+  items='[{"key":"1","label":"No email"},{"key":"2","label":"No phone"},{"key":"3","label":"No signature"}]'></um-overflow-list>`,
+  ),
+
+  'pivot-table': pair(
+    'Group by one or two things at a time', 'Групуйте за одним-двома показниками',
+    'Faculties go down, semesters go across, and the totals answer the main question.', 'Факультети йдуть униз, семестри — вправо, а підсумки відповідають на головне запитання.',
+    `<um-pivot-table label="Students by faculty and semester" rows='["faculty"]' columns='["semester"]' value-field="students" show-row-totals show-column-totals
+  data='[{"faculty":"Law","semester":"Autumn","students":420},{"faculty":"Law","semester":"Spring","students":398}]'></um-pivot-table>`,
+    'Add up values that have no sum', 'Додавати значення, що не мають суми',
+    'The sum of grades grows with the number of students and says nothing. Choose the average.', 'Сума оцінок росте разом із кількістю студентів і нічого не означає. Оберіть середнє.',
+    `<um-pivot-table label="Grades" rows='["group"]' columns='["subject"]' value-field="grade" aggregator="sum"
+  data='[{"group":"CS-21","subject":"Algebra","grade":4},{"group":"CS-21","subject":"Algebra","grade":5}]'></um-pivot-table>`,
+  ),
+
+  'resource-planner': pair(
+    'Give each room its own row', 'Дайте кожній аудиторії окремий рядок',
+    'Free time is visible as an empty place, and two lessons in one room are marked as a conflict.', 'Вільний час видно як порожнє місце, а два заняття в одній аудиторії позначено як накладку.',
+    `<um-resource-planner label="Rooms of building 2" default-view="day" default-date="2026-09-15" start-hour="8" end-hour="18"
+  resources='[{"id":"214","label":"Room 214"},{"id":"215","label":"Room 215"}]'
+  allocations='[{"id":"a","resourceId":"214","title":"Algebra","start":"2026-09-15T09:00","end":"2026-09-15T10:30"}]'></um-resource-planner>`,
+    'Show the plan of a single person this way', 'Показувати так план однієї людини',
+    'One row under a wide time axis wastes the screen. An agenda or a calendar is easier to read.', 'Один рядок під широкою шкалою часу марнує екран. Список подій або календар читати легше.',
+    `<um-resource-planner label="My day" resources='[{"id":"me","label":"Me"}]' default-date="2026-09-15"></um-resource-planner>`,
+  ),
+
+  'seat-map': pair(
+    'Mark accessible seats and limit the choice', 'Позначте доступні місця й обмежте вибір',
+    'People in a wheelchair find a place at once, and nobody books half of the hall.', 'Людина на кріслі колісному одразу знайде місце, і ніхто не забронює пів зали.',
+    `<um-seat-map label="Hall A" stage-label="Stage" name="seats" max-selected="4" show-legend
+  items='[{"id":"a1","label":"A1","row":"A","x":1,"y":1,"status":"available","accessible":true},{"id":"a2","label":"A2","row":"A","x":2,"y":1,"status":"occupied"}]'></um-seat-map>`,
+    'Show a map when the seats are equal', 'Показувати схему, коли місця рівноцінні',
+    'If anybody can sit anywhere, people only need to say how many places they want.', 'Якщо сидіти можна будь-де, людині досить указати, скільки місць їй потрібно.',
+    `<p>Seats are not reserved. Choose any two.</p>
+<um-seat-map label="Lecture hall" selection-mode="multiple" items='[{"id":"1","label":"1","x":1,"y":1,"status":"available"},{"id":"2","label":"2","x":2,"y":1,"status":"available"}]'></um-seat-map>`,
+  ),
+
+  'snap-row': pair(
+    'Let a part of the next card show', 'Нехай буде видно частину наступної картки',
+    'The cut edge tells that there is more, and buttons help those who cannot swipe.', 'Обрізаний край підказує, що є ще, а кнопки допомагають тим, хто не може гортати пальцем.',
+    `<um-snap-row label="Recommended courses" item-width="260" gap="16">
+  <article>Linear algebra</article>
+  <article>Algorithms</article>
+  <article>Probability</article>
+</um-snap-row>`,
+    'Hide the buttons and rely on swiping', 'Прибрати кнопки й сподіватися на гортання',
+    'With a mouse it is hard to scroll sideways, so most visitors see only the first card.', 'Мишею важко прокрутити вбік, тож більшість відвідувачів побачить лише першу картку.',
+    `<um-snap-row label="News" item-width="100%" hide-controls>
+  <article>Open day on 12 October</article>
+  <article>New library hours</article>
+</um-snap-row>`,
+  ),
+
+  'split-tabs': pair(
+    'Pair two things that are used together', 'Поєднуйте те, чим користуються разом',
+    'The task stays next to the answer, and on a phone the typed text is not lost between the tabs.', 'Завдання стоїть поруч із відповіддю, а на телефоні введений текст не зникає між вкладками.',
+    `<um-split-tabs start-label="Task" end-label="My answer" label="Homework" breakpoint="md">
+  <p>Prove that the sequence has a limit.</p>
+  <um-textarea slot="end" label="Answer" name="answer"></um-textarea>
+</um-split-tabs>`,
+    'Split one form into two halves', 'Ділити одну форму на дві половини',
+    'On a phone the second half is behind a tab, and people send the form without seeing it.', 'На телефоні друга половина ховається за вкладкою, і форму надсилають, не побачивши її.',
+    `<um-split-tabs start-label="Part 1" end-label="Part 2" label="Application">
+  <um-input label="Name" required></um-input>
+  <um-input slot="end" label="Passport number" required></um-input>
+</um-split-tabs>`,
+  ),
+
+  'sticky-section': pair(
+    'Keep the total and the button in view', 'Тримайте підсумок і кнопку на виду',
+    'While people go through a long list, they see the sum and can finish at any moment.', 'Гортаючи довгий список, людина бачить суму й може завершити будь-якої миті.',
+    `<um-sticky-section label="Chosen courses" max-height="320" bordered>
+  <strong slot="header">Chosen courses</strong>
+  <ul><li>Algebra, 5 credits</li><li>History, 3 credits</li></ul>
+  <span slot="footer">8 credits in total</span>
+</um-sticky-section>`,
+    'Fix tall bars above and below a small area', 'Закріпити високі панелі над і під малою областю',
+    'On a phone the bars cover the text, and only one line is left for reading.', 'На телефоні панелі закривають текст, і для читання лишається один рядок.',
+    `<um-sticky-section label="Rules" max-height="160">
+  <div slot="header"><h2>Rules</h2><p>Read them all</p><um-button>Print</um-button></div>
+  <p>The first rule of the dormitory.</p>
+  <div slot="footer"><um-button>Agree</um-button><um-button>Leave</um-button></div>
+</um-sticky-section>`,
+  ),
+
+  text: pair(
+    'Mute only what is less important', 'Приглушуйте лише другорядне',
+    'The name stands out, and the date is still dark enough to be read.', 'Назва виділяється, а дату все ще легко прочитати.',
+    `<um-text weight="semibold">Linear algebra</um-text>
+<um-text size="sm" tone="muted">Starts on 14 September</um-text>`,
+    'Make a title from large bold text', 'Робити заголовок із великого жирного тексту',
+    'It looks like a heading, but it is missing from the outline that screen readers use to move around.', 'Він схожий на заголовок, але його немає у структурі, за якою пересуваються програми зчитування з екрана.',
+    `<um-text size="2xl" weight="bold">Course settings</um-text>
+<um-text>Change the name and the schedule.</um-text>`,
+  ),
+
+  timetable: pair(
+    'Give the numbers and times of lessons', 'Указуйте номери й час занять',
+    'Students say “the second lesson”, and a guest needs to know that it starts at 10:20.', 'Студенти кажуть «друга пара», а гостю треба знати, що вона починається о 10:20.',
+    `<um-timetable label="Timetable of CS-21" days='[{"id":"mon","label":"Monday"}]'
+  periods='[{"id":"p1","number":1,"startTime":"08:30","endTime":"10:05"},{"id":"p2","number":2,"startTime":"10:20","endTime":"11:55"}]'
+  entries='[{"id":"e1","day":"mon","period":"p2","title":"Algebra","room":"214"}]'></um-timetable>`,
+    'Upload the timetable as a picture', 'Викладати розклад зображенням',
+    'It cannot be filtered by room, enlarged on a phone or read by a screen reader.', 'Його не відфільтрувати за аудиторією, не прочитати з телефона й не озвучити програмою зчитування з екрана.',
+    `<um-image src="/media/timetable-autumn.png" alt="Timetable"></um-image>`,
+  ),
+
+  'video-player': pair(
+    'Add captions and a transcript', 'Додайте субтитри й текст запису',
+    'The lecture can be followed without sound, and a phrase can be found in the text.', 'Лекцію можна дивитися без звуку, а потрібну фразу — знайти в тексті.',
+    `<um-video-player title="Lecture 1. Limits" src="/media/lecture-1.mp4" poster="/media/lecture-1.jpg" show-transcript
+  tracks='[{"src":"/media/lecture-1-uk.vtt","srcLang":"uk","label":"Ukrainian","default":true}]'></um-video-player>`,
+    'Loop a silent video as decoration', 'Крутити відео без звуку як прикрасу',
+    'Constant movement next to text distracts, uses mobile data and makes some people feel sick.', 'Постійний рух поруч із текстом відволікає, витрачає мобільний трафік, а декого від нього нудить.',
+    `<h1>Admission 2026</h1>
+<um-video-player src="/media/students-walking.mp4" muted loop preload="auto"></um-video-player>`,
+  ),
+
+  'visually-hidden': pair(
+    'Add the words that sighted people see from the layout', 'Додавайте слова, які зрячим підказує розташування',
+    'Everybody hears “Edit Linear algebra” and not five equal “Edit” buttons in a row.', 'Програма зчитування з екрана скаже «Редагувати Лінійну алгебру», а не п’ять разів «Редагувати».',
+    `<h3>Linear algebra</h3>
+<button type="button">Edit <um-visually-hidden>Linear algebra</um-visually-hidden></button>`,
+    'Hide an instruction that everybody needs', 'Ховати пояснення, потрібне всім',
+    'A person who sees the page never learns the format. Show the hint to everyone.', 'Людина, яка бачить сторінку, не дізнається про формат. Покажіть підказку всім.',
+    `<label for="group">Group</label>
+<um-visually-hidden>Write it with a dash, such as CS-21</um-visually-hidden>
+<input id="group" name="group" />`,
+  ),
 }
 
 export function getGoodBadExample(slug: string): GoodBadExample | undefined {
@@ -1997,12 +2508,18 @@ function sideIssues(side: 'good' | 'bad', part: ExampleSide): string[] {
   return issues
 }
 
+/** Pages about a tool, a framework or a whole screen. Their own text says what to do, and there is no component to misuse. */
+const guideCategories: ReadonlySet<string> = new Set(['Frameworks', 'Screens'])
+const topicPages: ReadonlySet<string> = new Set([
+  'density', 'motion-tokens', 'native-tokens', 'icons', 'email-styles', 'languages', 'browser-features', 'chart-colorblind',
+])
+
 /**
  * Names every component whose examples are absent, empty, in the wrong language, or filler.
  * A text or a code sample used for two components explains neither, so repeats count as filler.
  */
 export function findMissingGoodBadExamples(
-  entries: readonly Pick<ComponentEntry, 'slug' | 'name'>[],
+  entries: readonly (Pick<ComponentEntry, 'slug' | 'name'> & Partial<Pick<ComponentEntry, 'category'>>)[],
   examples: Readonly<Record<string, GoodBadExample>> = goodBadExamples,
 ): GoodBadCoverageIssue[] {
   const usedIn = new Map<string, Set<string>>()
@@ -2024,6 +2541,7 @@ export function findMissingGoodBadExamples(
   for (const entry of entries) {
     const item = examples[entry.slug]
     if (!item) {
+      if (guideCategories.has(entry.category ?? '') || topicPages.has(entry.slug)) continue
       failures.push({ slug: entry.slug, name: entry.name, issues: ['missing good and bad example'] })
       continue
     }

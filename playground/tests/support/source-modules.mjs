@@ -35,7 +35,8 @@ registerHooks({
   load(url, context, nextLoad) {
     const readModule = publicDocsModules[url]
     if (readModule) return { format: 'module', source: readModule(repositoryRoot), shortCircuit: true }
-    if (url.endsWith('.json')) {
+    // Vite and other packages read JSON with `require`, which needs the text itself.
+    if (url.endsWith('.json') && context.conditions?.includes('import')) {
       const text = readFileSync(fileURLToPath(url), 'utf8')
       return { format: 'module', source: `export default ${text}`, shortCircuit: true }
     }

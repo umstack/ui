@@ -52,12 +52,85 @@
       "target": "packages/core/src/long-press.ts",
       "kind": "not-dragging",
       "reason": "Uses pointermove only to cancel the press when the pointer leaves, not to drag."
+    },
+    {
+      "target": "packages/core/src/text-editor.ts",
+      "kind": "native-with-alternative",
+      "reason": "The browser itself lets people drag selected text, and the editor only cleans the result. Cut and paste, also from the menu of the browser, move the same text without dragging."
     }
   ],
   "errorMessages": [
     {
       "target": "packages/core/src/kanban.ts:X cannot be moved.",
       "reason": "Not an error to correct: the answer to a key press on a card that the application has fixed in place. There is nothing the reader could do instead."
+    },
+    {
+      "target": "packages/core/src/countdown.ts:Invalid deadline",
+      "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
+    },
+    {
+      "target": "packages/core/src/relative-time.ts:Invalid date",
+      "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
+    },
+    {
+      "target": "packages/core/src/json-viewer.ts:Invalid JSON",
+      "reason": "Heading of a read-only view. The place of the mistake follows it, and the reader cannot correct the data."
+    },
+    {
+      "target": "packages/core/src/formula-viewer.ts:Invalid formula",
+      "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
+    },
+    {
+      "target": "packages/core/src/formula-viewer.ts:Invalid formula: X is not supported",
+      "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
+    },
+    {
+      "target": "packages/core/src/formula.ts:Formula exceeds the X character limit",
+      "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
+    },
+    {
+      "target": "packages/core/src/form-wizard.ts:X errors",
+      "reason": "A count next to the name of a step, not a message. Each error of the step has its own text."
+    },
+    {
+      "target": "packages/core/src/repeat-rule.ts:This rule cannot be edited here and is kept as it is:",
+      "reason": "Label before a rule that the editor keeps unchanged. Nothing is wrong, so there is nothing to correct."
+    },
+    {
+      "target": "packages/core/src/repeat-rule.ts:Це правило не можна змінити тут, воно зберігається без змін:",
+      "reason": "Label before a rule that the editor keeps unchanged. Nothing is wrong, so there is nothing to correct."
+    },
+    {
+      "target": "packages/core/src/result-page.ts:Something went wrong",
+      "reason": "Title of a page or screen. The description below it says what to do."
+    },
+    {
+      "target": "playground/src/screens/screen.ts:Не вдалося завантажити сторінку",
+      "reason": "Title of a page or screen. The description below it says what to do."
+    },
+    {
+      "target": "playground/src/small-display-example-data.ts:Помилка сервера",
+      "reason": "Title of a page or screen. The description below it says what to do."
+    },
+    {
+      "target": "playground/src/ready-screens-previews.ts:Помилка запиту",
+      "reason": "Name of a state in the switch of the demo, not a message."
+    },
+    {
+      "target": "playground/src/views/agent-tools-messages.ts:Found {errors} error(s) and {warnings} warning(s) across {components} component(s).",
+      "reason": "Summary above the list of problems. Each problem in the list says how to fix it."
+    },
+    {
+      "target": "playground/src/views/agent-tools-messages.ts:Знайдено помилок: {errors}, попереджень: {warnings} (компонентів: {components}).",
+      "reason": "Summary above the list of problems. Each problem in the list says how to fix it."
+    },
+    {
+      "target": "playground/src/views/live-sandbox.ts:Помилка в рядку {line}: {detail}",
+      "reason": "Gives the line and the explanation of the browser about code that the reader is editing."
+    },
+    {
+      "target": "playground/src/good-bad-examples.ts:Invalid JSON",
+      "reason": "The bad half of a good and bad pair: it shows how not to write an error."
     }
   ],
   "headingsAndRegions": []

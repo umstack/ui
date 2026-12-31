@@ -82,7 +82,7 @@ application descriptions remain attached.
 - **Limited live messages (`Announcer`):** `minInterval` and `assertiveMinInterval` set the shortest time between two messages. In between only the newest message is kept, and it is always spoken. `{ immediate: true }` skips the wait, and `clear()` drops a waiting message. The limits are off by default. Components whose text changes quickly (search results, formatted values, slides, chat) already speak at most once a second.
 - **Label in name (`checkLabelInName` / `labelInNameMatches`):** Visible text on interactive controls must appear inside the spoken accessible name so voice-control users can activate controls by reading them aloud.
 - **Plain error messages (`formatErrorMessage` / `checkErrorMessage`):** State what is wrong and how to fix it in plain words. Avoid raw error codes, developer jargon, or bare dead-end labels such as `"Invalid selection."`. `pnpm check:error-messages` reads the texts of core, every adapter and the examples.
-- **Single-pointer alternatives to dragging:** Every component that handles dragging (`Kanban`, `Carousel`, `FileUpload`, `FileViewer`, `ImageCompare` and `SignaturePad`) provides a single-click or text alternative. The drag, swipe and page-drop helpers have no interface, so your application adds the button. `scripts/check-drag-alternatives.mjs` and `packages/core/src/__tests__/drag-alternatives.test.ts` guard this contract.
+- **Single-pointer alternatives to dragging:** Every component that handles dragging (`Kanban`, `Carousel`, `FileUpload`, `FileViewer`, `ImageCompare` and `SignaturePad`) provides a single-click or text alternative. The drag, swipe and page-drop helpers have no interface, so your application adds the button.
 
 ## Verification limits
 
@@ -100,6 +100,9 @@ in jsdom. They check headings, page regions and spoken names in English and
 Ukrainian, and press every key that a keyboard table gives to the component.
 Each page shows the results. Keys handled by the browser and everything that
 needs layout stay "Not checked" there until a browser run is recorded.
+
+`scripts/check-drag-alternatives.mjs` and `packages/core/src/__tests__/drag-alternatives.test.ts` check that every
+draggable component has a single-pointer alternative.
 
 Chromium Playwright specs cover axe WCAG A/AA scans (`e2e/accessibility-scan.spec.ts`),
 keyboard/focus/forced-colors/reduced-motion interactions (`e2e/accessibility-browser.spec.ts`),

@@ -40,7 +40,7 @@ export interface FormulaViewerOptions {
 const defaultLabels: FormulaViewerLabels = {
   copy: 'Copy TeX',
   copied: 'Copied',
-  copyFailed: 'Copy failed',
+  copyFailed: 'Not copied. Try again',
   showSource: 'Show TeX',
   hideSource: 'Hide TeX',
   invalidFormula: 'Invalid formula',

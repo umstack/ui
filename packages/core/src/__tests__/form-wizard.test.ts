@@ -168,7 +168,7 @@ describe('FormWizard drafts', () => {
     expect(state.updateValues({ fullName: 'Олена' })).toEqual({ fullName: 'Олена' })
     expect(state.view).toMatchObject({ draftSaved: false, status: '' })
     expect(state.saveDraftNow()).toBe(false)
-    expect(state.view.status).toBe('The draft could not be saved in this browser.')
+    expect(state.view.status).toBe('The draft could not be saved in this browser. Keep this page open until you finish.')
     expect(state.discardDraft()).toBe(true)
     expect(state.submitAll().valid).toBe(true)
   })

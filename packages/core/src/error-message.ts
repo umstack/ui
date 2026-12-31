@@ -24,9 +24,9 @@ const jargonPattern = /\b(?:regex|regexp|null|undefined|nan|syntax error|schema|
 const bareDeadEndPattern = /^(?:invalid(?:\s+(?:input|value|selection|field|format|entry|data))?|not valid|error|failed|bad request|wrong(?:\s+(?:value|input|format))?|something went wrong|an error occurred|required|missing(?:\s+value)?)\.?$/i
 
 /** An instruction at the start of a sentence or clause, or a limit that says what is accepted. */
-const instructionPattern = /(?:^|[.:;,!?–—]\s+|\b(?:please|then|and|or)\s+)(?:add|allow|answer|ask|change|check|choose|close|compare|complete|connect|contact|copy|correct|download|draw|enter|fill|keep|make|move|open|paste|pick|press|reload|remove|replace|save|select|send|shorten|sign|start|try|turn|type|use|wait|write)\b|\bmust be (?:on|at|between|before|after|under|over)\b/i
+const instructionPattern = /(?:^|[.:;,!?–—]\s+|\b(?:please|then|and|or)\s+)(?:add|allow|answer|ask|change|check|choose|close|compare|complete|connect|contact|copy|correct|download|draw|enter|fill|keep|make|move|open|paste|pick|press|reload|remove|replace|save|select|send|set|shorten|sign|start|try|turn|type|upload|use|wait|write)\b(?!\s+(?:failed|not)\b)|\bmust be (?:on|at|between|before|after|under|over)\b/i
 /** Ukrainian instructions are recognized by the ending of the imperative: «Введіть», «Скопіюйте», «Перевірте». */
-const ukrainianInstructionPattern = /(?:^|[.:;,!?–—]\s+|(?<!\p{L})(?:потім|і|й|та|або)\s+)\p{L}+(?:іть|їть|йте|ьте|рте|жте)(?:ся|сь)?(?!\p{L})/iu
+const ukrainianInstructionPattern = /(?:^|[.:;,!?–—]\s+|(?<!\p{L})(?:потім|і|й|та|або)\s+)\p{L}+(?:іть|їть|йте|ьте|рте|жте|вте)(?:ся|сь)?(?!\p{L})/iu
 
 /** Build a plain-language error message that states what is wrong and how to fix it. */
 export function formatErrorMessage(problem: string, fix?: string): string {

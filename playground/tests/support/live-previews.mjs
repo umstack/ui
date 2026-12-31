@@ -11,7 +11,7 @@ registerHooks({
     // The guides are loaded through a Vite glob import.
     if (specifier.endsWith('/component-guide-loader')) {
       return {
-        url: 'data:text/javascript,export const getCachedComponentGuide = () => ({}); export const loadComponentGuide = async () => ({})',
+        url: 'data:text/javascript,export const hasComponentGuide = () => true; export const getCachedComponentGuide = () => ({}); export const loadComponentGuide = async () => ({})',
         shortCircuit: true,
       }
     }
@@ -68,6 +68,7 @@ function addBrowserParts(window) {
   }
   const dialog = window.HTMLDialogElement.prototype
   dialog.showModal = function () { this.open = true }
+  dialog.show = function () { this.open = true }
   dialog.close = function () {
     if (!this.open) return
     this.open = false

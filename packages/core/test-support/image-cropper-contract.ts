@@ -154,6 +154,26 @@ export function imageCropperContract(
       expect(await pixels()).toEqual(['a2 b2 c2'])
     })
 
+    it('moves the frame to a click on the picture, for people who cannot drag', async () => {
+      await start({ src: '/stored.png' })
+      await slide('width', 50)
+      part('canvas').getBoundingClientRect = () => new DOMRect(0, 0, 100, 100)
+      const click = async (target: Element, clientX: number) => {
+        target.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX, clientY: 50 }))
+        await settle()
+      }
+      await click(part('canvas'), 90)
+      expect(await pixels()).toEqual(['c1 d1', 'c2 d2'])
+      // The click that ends a drag lands on the frame and must not move it again.
+      await click(part('frame'), 60)
+      expect(await pixels()).toEqual(['c1 d1', 'c2 d2'])
+      await click(part('canvas'), 5)
+      expect(await pixels()).toEqual(['a1 b1', 'a2 b2'])
+      await change({ src: '/stored.png', readOnly: true })
+      await click(part('canvas'), 90)
+      expect(part('frame').style.insetInlineStart).toBe('0%')
+    })
+
     it('keeps the aspect ratio in pixels, also after a rotation', async () => {
       await start({ src: '/stored.png', aspectRatio: 1 })
       expect(host.querySelector<HTMLInputElement>('.image-cropper-size[data-side="height"]')!.closest('label')!.hidden).toBe(true)

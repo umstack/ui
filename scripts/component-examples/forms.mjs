@@ -284,6 +284,9 @@ export const examples = [
     components: ['password-field'],
     notes: 'Set purpose to "current-password" or "new-password" so password managers work correctly. Pasting is never blocked. List only verifiable rules and avoid unprovable strength labels. Length counts Unicode characters after NFC, so ї and a simple emoji count once. In Web Components, set the value property, never an attribute; um-value-change carries no password, so read value from the element.',
     markup: '<PasswordField label="New password" name="password" purpose="new-password" minLength={12} required></PasswordField>',
+    variants: {
+      web: '<PasswordField label="New password" name="password" purpose="new-password" minlength="12" required></PasswordField>',
+    },
   },
   {
     components: ['choice-cards'],

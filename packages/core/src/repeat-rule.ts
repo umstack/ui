@@ -243,8 +243,8 @@ const englishLabels: RepeatRuleLabels = {
   untilBeforeStart: 'End date must be on or after the start date.',
   untilOutOfRange: 'End date is outside the allowed range.',
   untilRequired: 'Enter an end date.',
-  countInvalid: 'Occurrences must be a whole number from 1 to 9999.',
-  intervalInvalid: 'The interval must be a whole number from 1 to 999.',
+  countInvalid: 'Enter the number of occurrences as a whole number from 1 to 9999.',
+  intervalInvalid: 'Enter the interval as a whole number from 1 to 999.',
   weekdaysRequired: 'Select at least one weekday.',
 }
 

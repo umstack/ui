@@ -1097,7 +1097,16 @@
       "reflowException": false
     },
     "breadcrumb": {
-      "keyboard": [],
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "menu:ArrowDown",
+        "menu:ArrowUp",
+        "menu:Home",
+        "menu:End",
+        "menu:Escape",
+        "menu:Tab"
+      ],
       "structure": [
         "en",
         "uk"
@@ -1204,7 +1213,11 @@
         "en",
         "uk"
       ],
-      "drag": null,
+      "drag": {
+        "alternative": "Clicks on the “Move window” button put the window at each side and back.",
+        "alternativeUk": "Кнопка переміщення ставить вікно ліворуч, праворуч і повертає на місце.",
+        "test": "packages/core/src/__tests__/dialog-overlays.test.ts: moves to each side and back with single clicks, for people who cannot drag"
+      },
       "reflowException": false
     },
     "drawer": {
@@ -1242,6 +1255,8 @@
         "Home",
         "End",
         "Enter",
+        "Shift + Enter",
+        "Backspace",
         "Tab",
         "Shift + Tab",
         "Escape"
@@ -1637,6 +1652,123 @@
         "ArrowUp",
         "ArrowDown"
       ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-auth": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-list": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-detail": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-settings": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-members": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-approvals": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-dashboard": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-chat": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-files": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-notifications": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-audit-log": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-report": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "screen-onboarding": {
+      "keyboard": [],
       "structure": [
         "en",
         "uk"

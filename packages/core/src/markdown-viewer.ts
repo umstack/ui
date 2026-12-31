@@ -41,7 +41,7 @@ export interface MarkdownViewerOptions {
 const defaultLabels: MarkdownViewerLabels = {
   copyCode: 'Copy code',
   copied: 'Copied',
-  copyFailed: 'Copy failed',
+  copyFailed: 'Not copied. Try again',
   newTab: 'opens in a new tab',
   tableRegion: 'Table',
   tooLong: limit => `This document exceeds the ${limit.toLocaleString('en-US')} character limit.`,

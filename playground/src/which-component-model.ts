@@ -146,12 +146,13 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
       },
       {
         id: 'copy',
-        label: text('Text goes to the clipboard', 'Текст потрапить у буфер обміну'),
-        hint: text('An invite link, a command, a code', 'Посилання-запрошення, команда, код'),
+        label: text('Text or a link goes somewhere else', 'Текст або посилання потрапить деінде'),
+        hint: text('To the clipboard or to a phone', 'У буфер обміну або на телефон'),
         next: {
           choices: [
             choice('copy-button', 'The text itself does not need to be visible.', 'Сам текст показувати не обов’язково.'),
             choice('snippet', 'People should read the command before they copy it.', 'Команду варто прочитати, перш ніж копіювати.'),
+            choice('qr-code', 'People should open a link from a screen or paper on their phone.', 'Посилання з екрана чи паперу треба відкрити на телефоні.'),
           ],
         },
       },
@@ -196,29 +197,8 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
       {
         id: 'text',
         label: text('Words', 'Текст'),
-        hint: text('A name, an email, a comment, a search', 'Ім’я, електронна адреса, коментар, пошук'),
-        next: {
-          choices: [
-            choice('input', 'The answer fits on one line.', 'Відповідь уміщається в один рядок.'),
-            choice('textarea', 'The answer takes several sentences.', 'Відповідь займає кілька речень.'),
-            choice('search-input', 'The words are used to find something.', 'Слова потрібні, щоб щось знайти.'),
-            choice('password-field', 'It is a password, new or existing.', 'Це пароль, новий або наявний.'),
-          ],
-          tip: text('Always show a label. A hint inside the field disappears as soon as a person starts typing.', 'Завжди показуйте підпис. Підказка всередині поля зникає, щойно людина почне писати.'),
-        },
-      },
-      {
-        id: 'formatted',
-        label: text('Formatted text or code', 'Текст із форматуванням або код'),
-        hint: text('An announcement, a guide, a settings file', 'Оголошення, інструкція, файл налаштувань'),
-        next: {
-          choices: [
-            choice('text-editor', 'People need bold text, lists and links, and should see the result at once.', 'Потрібні жирний текст, списки й посилання, а результат має бути видно одразу.'),
-            choice('markdown-editor', 'People know Markdown, and the text is stored as Markdown.', 'Людина знає Markdown, і текст зберігається саме так.'),
-            choice('code-field', 'It is code or data, and problems belong to a line.', 'Це код або дані, а помилки стосуються конкретного рядка.'),
-          ],
-          tip: text('Clean the submitted HTML again on the server, because a request can skip the editor.', 'Очищуйте надісланий HTML ще раз на сервері, бо запит можна надіслати й без редактора.'),
-        },
+        hint: text('A name, an email, a comment, an address', 'Ім’я, електронна адреса, коментар, поштова адреса'),
+        next: 'words',
       },
       {
         id: 'number',
@@ -257,18 +237,6 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         },
       },
       {
-        id: 'person',
-        label: text('A full name or a postal address', 'Повне ім’я або поштову адресу'),
-        hint: text('Surname and first name, street and postcode', 'Прізвище та ім’я, вулиця та індекс'),
-        next: {
-          choices: [
-            choice('ukrainian-name-field', 'Documents need the surname, first name and patronymic apart.', 'Для документів потрібні окремо прізвище, ім’я та по батькові.'),
-            choice('address-field', 'A letter or a parcel must reach the person.', 'Лист або посилка має дійти до людини.'),
-          ],
-          tip: text('Never require a patronymic: some people have none.', 'Ніколи не вимагайте по батькові: воно є не в усіх.'),
-        },
-      },
-      {
         id: 'many',
         label: text('Many values of one kind', 'Багато значень одного виду'),
         hint: text('Emails to invite, members of a team', 'Адреси для запрошень, учасники команди'),
@@ -282,26 +250,159 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
       },
       {
         id: 'date',
-        label: text('A date', 'Дату'),
+        label: text('A date or a period', 'Дату або період'),
+        hint: text('A deadline, a month, opening hours', 'Термін, місяць, години роботи'),
+        next: 'dates',
+      },
+      {
+        id: 'file',
+        label: text('A file, a photo or a recording', 'Файл, фото або запис'),
+        hint: text('A PDF, a signature, a picture of damage', 'PDF, підпис, знімок пошкодження'),
+        next: 'files',
+      },
+      {
+        id: 'form',
+        label: text('Several of these at once', 'Кілька з цього одразу'),
+        hint: text('An application, a profile', 'Заява, профіль'),
+        next: {
+          choices: [
+            choice('form', 'All fields are sent together with one button.', 'Усі поля надсилаються разом однією кнопкою.'),
+            choice('form-wizard', 'The form is long, so people fill it in step by step and may finish it later.', 'Форма довга, тож її заповнюють крок за кроком і можуть завершити пізніше.'),
+          ],
+          tip: text('Give each field a name, or its value will not be sent.', 'Дайте кожному полю name, інакше його значення не надішлеться.'),
+        },
+      },
+    ],
+  },
+
+  words: {
+    prompt: text('Which words are they?', 'Який це текст?'),
+    options: [
+      {
+        id: 'line',
+        label: text('One line', 'Один рядок'),
+        hint: text('A title, an email, a search, a password', 'Назва, електронна адреса, пошук, пароль'),
+        next: {
+          choices: [
+            choice('input', 'The answer fits on one line.', 'Відповідь уміщається в один рядок.'),
+            choice('search-input', 'The words are used to find something.', 'Слова потрібні, щоб щось знайти.'),
+            choice('password-field', 'It is a password, new or existing.', 'Це пароль, новий або наявний.'),
+          ],
+          tip: text('Always show a label. A hint inside the field disappears as soon as a person starts typing.', 'Завжди показуйте підпис. Підказка всередині поля зникає, щойно людина почне писати.'),
+        },
+      },
+      {
+        id: 'paragraphs',
+        label: text('Several sentences', 'Кілька речень'),
+        hint: text('A comment, a reason, a short biography', 'Коментар, причина, коротка біографія'),
+        next: {
+          choices: [
+            choice('textarea', 'It is plain text without bold words or links.', 'Це простий текст без жирного шрифту й посилань.'),
+          ],
+          tip: text('If the text has a limit, show how much is left while people type.', 'Якщо довжина обмежена, показуйте, скільки ще лишилося, поки людина пише.'),
+        },
+      },
+      {
+        id: 'formatted',
+        label: text('Formatted text or code', 'Текст із форматуванням або код'),
+        hint: text('An announcement, a guide, a settings file', 'Оголошення, інструкція, файл налаштувань'),
+        next: {
+          choices: [
+            choice('text-editor', 'People need bold text, lists and links, and should see the result at once.', 'Потрібні жирний текст, списки й посилання, а результат має бути видно одразу.'),
+            choice('markdown-editor', 'People know Markdown, and the text is stored as Markdown.', 'Людина знає Markdown, і текст зберігається саме так.'),
+            choice('code-field', 'It is code or data, and problems belong to a line.', 'Це код або дані, а помилки стосуються конкретного рядка.'),
+          ],
+          tip: text('Clean the submitted HTML again on the server, because a request can skip the editor.', 'Очищуйте надісланий HTML ще раз на сервері, бо запит можна надіслати й без редактора.'),
+        },
+      },
+      {
+        id: 'person',
+        label: text('A full name or a postal address', 'Повне ім’я або поштову адресу'),
+        hint: text('Surname and first name, street and postcode', 'Прізвище та ім’я, вулиця та індекс'),
+        next: {
+          choices: [
+            choice('ukrainian-name-field', 'Documents need the surname, first name and patronymic apart.', 'Для документів потрібні окремо прізвище, ім’я та по батькові.'),
+            choice('address-field', 'A letter or a parcel must reach the person.', 'Лист або посилка має дійти до людини.'),
+          ],
+          tip: text('Never require a patronymic: some people have none.', 'Ніколи не вимагайте по батькові: воно є не в усіх.'),
+        },
+      },
+    ],
+  },
+
+  dates: {
+    prompt: text('Which part of time is it?', 'Про який час ідеться?'),
+    options: [
+      {
+        id: 'day',
+        label: text('One day', 'Один день'),
         hint: text('A birthday, a deadline, a booking', 'День народження, термін, бронювання'),
         next: {
           choices: [
             choice('date-picker', 'People look for a suitable day, such as a deadline.', 'Людина шукає зручний день, наприклад термін здачі.'),
             choice('date-input', 'People already know the date, such as a birthday.', 'Людина вже знає дату, наприклад день народження.'),
             choice('calendar', 'The whole month should always be visible.', 'Увесь місяць має бути видно постійно.'),
+            choice('natural-date-input', 'People like to type “tomorrow” or “next Friday”.', 'Людині зручно написати «завтра» або «наступна п’ятниця».'),
           ],
           tip: text('Set the first and the last allowed day, so that a wrong date cannot be chosen.', 'Задайте перший і останній дозволений день, щоб не можна було обрати неправильну дату.'),
         },
       },
       {
-        id: 'file',
-        label: text('A file, a signature or a colour', 'Файл, підпис або колір'),
-        hint: text('A PDF, a signed form, a brand colour', 'PDF, підписана заява, колір бренду'),
+        id: 'period',
+        label: text('A whole month or week', 'Цілий місяць або тиждень'),
+        hint: text('A report for March, a week of practice', 'Звіт за березень, тиждень практики'),
+        next: {
+          choices: [
+            choice('month-picker', 'Only the month and the year matter.', 'Важливі лише місяць і рік.'),
+            choice('week-picker', 'People plan from Monday to Sunday.', 'Планують від понеділка до неділі.'),
+          ],
+        },
+      },
+      {
+        id: 'length',
+        label: text('How long something takes', 'Скільки щось триває'),
+        hint: text('An exam of an hour and a half', 'Іспит на півтори години'),
+        next: {
+          choices: [
+            choice('duration-field', 'The answer is hours and minutes, not a time of day.', 'Відповідь — години й хвилини, а не час доби.'),
+          ],
+        },
+      },
+      {
+        id: 'schedule',
+        label: text('A schedule that repeats', 'Розклад, що повторюється'),
+        hint: text('Opening hours, a lecture every second Monday', 'Години роботи, лекція щодругого понеділка'),
+        next: {
+          choices: [
+            choice('working-hours', 'Each day of the week has its own hours and breaks.', 'Кожен день тижня має власні години й перерви.'),
+            choice('repeat-rule', 'One event happens again and again.', 'Одна подія відбувається знову й знову.'),
+          ],
+        },
+      },
+    ],
+  },
+
+  files: {
+    prompt: text('What do people add?', 'Що додає людина?'),
+    options: [
+      {
+        id: 'document',
+        label: text('A ready file', 'Готовий файл'),
+        hint: text('A PDF, a table, a picture', 'PDF, таблиця, зображення'),
         next: {
           choices: [
             choice('file-upload', 'People add a file from their device.', 'Людина додає файл зі свого пристрою.'),
+          ],
+          tip: text('Say which types and sizes are accepted before people choose a file.', 'Напишіть, які типи й розміри підходять, ще до вибору файлу.'),
+        },
+      },
+      {
+        id: 'signature',
+        label: text('A signature', 'Підпис'),
+        hint: text('A contract, an application', 'Договір, заява'),
+        next: {
+          choices: [
             choice('signature-pad', 'People sign with a finger, a mouse or a typed name.', 'Людина підписує пальцем, мишею або друкує ім’я.'),
-            choice('color-picker', 'People choose a colour.', 'Людина обирає колір.'),
           ],
         },
       },
@@ -317,18 +418,6 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('voice-recorder', 'Speaking is easier than typing.', 'Сказати легше, ніж написати.'),
           ],
           tip: text('Each of them also accepts a ready file, so people without a camera or a microphone can continue.', 'Кожен із них приймає і готовий файл, тож можна продовжити й без камери чи мікрофона.'),
-        },
-      },
-      {
-        id: 'form',
-        label: text('Several of these at once', 'Кілька з цього одразу'),
-        hint: text('An application, a profile', 'Заява, профіль'),
-        next: {
-          choices: [
-            choice('form', 'All fields are sent together with one button.', 'Усі поля надсилаються разом однією кнопкою.'),
-            choice('form-wizard', 'The form is long, so people fill it in step by step and may finish it later.', 'Форма довга, тож її заповнюють крок за кроком і можуть завершити пізніше.'),
-          ],
-          tip: text('Give each field a name, or its value will not be sent.', 'Дайте кожному полю name, інакше його значення не надішлеться.'),
         },
       },
     ],
@@ -359,6 +448,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('radio', 'There are two to six options, and there is room to show them.', 'Варіантів два–шість, і є місце їх показати.'),
             choice('select', 'There are more options, or little room.', 'Варіантів більше або мало місця.'),
             choice('choice-cards', 'Each option needs a picture or an explanation.', 'Кожен варіант потребує зображення або пояснення.'),
+            choice('seat-map', 'It is a place in a hall or a room.', 'Це місце в залі чи кімнаті.'),
           ],
         },
       },
@@ -429,6 +519,16 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           ],
         },
       },
+      {
+        id: 'colour',
+        label: text('A colour', 'Колір'),
+        hint: text('A brand colour, a label of a group', 'Колір бренду, мітка групи'),
+        next: {
+          choices: [
+            choice('color-picker', 'People choose from ready colours or enter their own.', 'Людина обирає готовий колір або вводить власний.'),
+          ],
+        },
+      },
     ],
   },
 
@@ -443,7 +543,8 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('table', 'People compare values in columns.', 'Люди порівнюють значення в колонках.'),
             choice('list', 'Each record is one line that can be chosen.', 'Кожен запис — один рядок, який можна обрати.'),
-            choice('card', 'Each record has a picture or its own actions.', 'Кожен запис має зображення або власні дії.'),
+            choice('comparison-table', 'A few plans or products stand side by side.', 'Кілька тарифів чи товарів стоять поруч.'),
+            choice('pivot-table', 'People need totals by group, such as faculty and semester.', 'Потрібні підсумки за групами, наприклад за факультетом і семестром.'),
           ],
         },
       },
@@ -455,18 +556,42 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('key-value', 'It is a list of names and values.', 'Це перелік назв і значень.'),
             choice('card', 'The details stand together with text and actions.', 'Подробиці стоять разом із текстом і діями.'),
+            choice('json-viewer', 'It is raw data for a developer.', 'Це сирі дані для розробника.'),
           ],
         },
       },
       {
         id: 'structure',
-        label: text('Folders, tasks or history', 'Теки, завдання або історію'),
-        hint: text('Course files, a work board, a list of events', 'Файли курсу, дошка завдань, перелік подій'),
+        label: text('What belongs to what', 'Що до чого належить'),
+        hint: text('Folders, departments, people and their managers', 'Теки, кафедри, люди та їхні керівники'),
         next: {
           choices: [
             choice('tree-view', 'Items contain other items.', 'Елементи містять інші елементи.'),
+            choice('org-chart', 'People should see who reports to whom.', 'Має бути видно, хто кому підпорядкований.'),
+          ],
+        },
+      },
+      {
+        id: 'process',
+        label: text('Work that moves on', 'Роботу, що рухається вперед'),
+        hint: text('Tasks, approvals, a project plan', 'Завдання, погодження, план проєкту'),
+        next: {
+          choices: [
             choice('kanban', 'Tasks move from one stage to the next.', 'Завдання переходять від етапу до етапу.'),
-            choice('timeline', 'Events follow each other in time.', 'Події йдуть одна за одною в часі.'),
+            choice('flow-diagram', 'The way splits or depends on a decision.', 'Шлях розгалужується або залежить від рішення.'),
+            choice('gantt-chart', 'Tasks have dates and wait for each other.', 'Завдання мають дати й залежать одне від одного.'),
+          ],
+        },
+      },
+      {
+        id: 'history',
+        label: text('What happened before', 'Що було раніше'),
+        hint: text('Changes, events, a server log', 'Зміни, події, журнал сервера'),
+        next: {
+          choices: [
+            choice('timeline', 'A few events follow each other in time.', 'Кілька подій ідуть одна за одною в часі.'),
+            choice('activity-feed', 'People should see who changed what.', 'Має бути видно, хто що змінив.'),
+            choice('log-viewer', 'It is a long technical log that grows.', 'Це довгий технічний журнал, який доповнюється.'),
           ],
         },
       },
@@ -497,40 +622,86 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         },
       },
       {
+        id: 'schedule',
+        label: text('Lessons, meetings or rooms', 'Заняття, зустрічі або аудиторії'),
+        hint: text('A timetable, a calendar, who is where', 'Розклад, календар, хто де'),
+        next: {
+          choices: [
+            choice('event-calendar', 'Events have a date and a time.', 'Події мають дату й час.'),
+            choice('timetable', 'The same lessons repeat every week.', 'Ті самі заняття повторюються щотижня.'),
+            choice('agenda-list', 'People only need to know what is next, also on a phone.', 'Треба знати лише, що далі, зокрема з телефона.'),
+            choice('resource-planner', 'You look for a free room or person.', 'Ви шукаєте вільну аудиторію або людину.'),
+          ],
+        },
+      },
+      {
+        id: 'charts',
+        label: text('Numbers as a picture', 'Числа у вигляді графіка'),
+        hint: text('Growth, parts of a whole, patterns', 'Зростання, частини цілого, закономірності'),
+        next: 'charts',
+      },
+    ],
+  },
+
+  charts: {
+    prompt: text('What should the picture show?', 'Що має показати графік?'),
+    options: [
+      {
         id: 'trend',
         label: text('How a value changes over time', 'Як показник змінюється з часом'),
         hint: text('Students per month, visits per day', 'Студенти за місяцями, відвідування за днями'),
         next: {
           choices: [
             choice('line-chart', 'People follow growth or decline.', 'Люди стежать за зростанням чи спадом.'),
-            choice('calendar-heatmap', 'There is a value for every day of several months.', 'Є значення за кожен день протягом кількох місяців.'),
             choice('live-chart', 'New values arrive while people watch.', 'Нові значення надходять, поки люди дивляться.'),
-            choice('interactive-chart', 'People zoom into a long period or save the data.', 'Люди збільшують довгий період або зберігають дані.'),
+            choice('area-chart', 'The total matters as much as its parts.', 'Загальна сума важлива так само, як її частини.'),
+            choice('combo-chart', 'Two different measures belong together, such as visits and a percentage.', 'Два різні показники пов’язані, наприклад відвідування й відсоток.'),
+          ],
+        },
+      },
+      {
+        id: 'groups',
+        label: text('How groups compare', 'Як співвідносяться групи'),
+        hint: text('Students by faculty, results by campus', 'Студенти за факультетами, результати за кампусами'),
+        next: {
+          choices: [
+            choice('bar-chart', 'People compare sizes.', 'Люди порівнюють величини.'),
+            choice('small-multiples', 'Each group needs its own small chart on the same scale.', 'Кожній групі потрібен власний малий графік на спільній шкалі.'),
           ],
         },
       },
       {
         id: 'parts',
-        label: text('How groups compare', 'Як співвідносяться групи'),
-        hint: text('Students by faculty, parts of a budget', 'Студенти за факультетами, частини бюджету'),
+        label: text('Parts of one whole', 'Частини одного цілого'),
+        hint: text('A budget, steps of an admission', 'Бюджет, кроки вступу'),
         next: {
           choices: [
-            choice('bar-chart', 'People compare sizes.', 'Люди порівнюють величини.'),
             choice('donut-chart', 'Two to six parts make one whole.', 'Від двох до шести частин складають ціле.'),
             choice('treemap', 'Many parts in groups make one whole.', 'Багато частин у групах складають ціле.'),
-            choice('heatmap', 'There are two directions, such as days and hours.', 'Є два напрямки, наприклад дні й години.'),
+            choice('funnel-chart', 'Fewer people reach each next step.', 'До кожного наступного кроку доходить менше людей.'),
           ],
         },
       },
       {
         id: 'pattern',
         label: text('A pattern in many values', 'Закономірність у багатьох значеннях'),
-        hint: text('Exam scores, study time and grades, steps of an admission', 'Бали за іспит, час навчання й оцінки, кроки вступу'),
+        hint: text('Exam scores, study time and grades, busy hours', 'Бали за іспит, час навчання й оцінки, завантажені години'),
         next: {
           choices: [
             choice('histogram', 'You want to see how single values are spread.', 'Треба побачити, як розподілені окремі значення.'),
             choice('scatter-chart', 'You look for a link between two numbers.', 'Ви шукаєте зв’язок між двома числами.'),
-            choice('funnel-chart', 'Fewer people reach each next step.', 'До кожного наступного кроку доходить менше людей.'),
+            choice('heatmap', 'There are two directions, such as days and hours.', 'Є два напрямки, наприклад дні й години.'),
+            choice('calendar-heatmap', 'There is a value for every day of several months.', 'Є значення за кожен день протягом кількох місяців.'),
+          ],
+        },
+      },
+      {
+        id: 'explore',
+        label: text('A part of a long period', 'Частина довгого періоду'),
+        hint: text('One week out of three years', 'Один тиждень із трьох років'),
+        next: {
+          choices: [
+            choice('interactive-chart', 'People zoom in or save the data.', 'Люди наближають потрібне або зберігають дані.'),
           ],
         },
       },
@@ -572,7 +743,33 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('image', 'It is one picture.', 'Це одне зображення.'),
             choice('carousel', 'People look through several slides, and may miss some of them.', 'Людина гортає кілька слайдів і може щось пропустити.'),
-            choice('aspect-ratio', 'A picture or a video must keep its shape while it loads.', 'Зображення чи відео має зберігати пропорції під час завантаження.'),
+            choice('image-gallery', 'People open small pictures to see them large.', 'Людина відкриває малі зображення, щоб роздивитися їх.'),
+            choice('image-compare', 'The same place is shown before and after.', 'Те саме місце показано до і після.'),
+          ],
+        },
+      },
+      {
+        id: 'media',
+        label: text('Video or sound', 'Відео або звук'),
+        hint: text('A recorded lecture, a podcast', 'Запис лекції, подкаст'),
+        next: {
+          choices: [
+            choice('video-player', 'There is something to watch.', 'Є що дивитися.'),
+            choice('audio-player', 'It is enough to listen.', 'Досить слухати.'),
+          ],
+          tip: text('Add captions or a transcript, so that everybody can follow.', 'Додайте субтитри або текст запису, щоб зрозуміли всі.'),
+        },
+      },
+      {
+        id: 'text',
+        label: text('Text on the page', 'Текст на сторінці'),
+        hint: text('A heading, a paragraph, a long description', 'Заголовок, абзац, довгий опис'),
+        next: {
+          choices: [
+            choice('text', 'It is an ordinary paragraph.', 'Це звичайний абзац.'),
+            choice('heading', 'It names a part of the page.', 'Це назва частини сторінки.'),
+            choice('expandable-text', 'It is long, and most people need only the beginning.', 'Він довгий, і більшості досить початку.'),
+            choice('watermark', 'People should see whose copy it is. It does not stop copying.', 'Має бути видно, чия це копія. Копіювання це не зупинить.'),
           ],
         },
       },
@@ -584,7 +781,8 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('file-viewer', 'People read a file without leaving the page.', 'Людина читає файл, не залишаючи сторінку.'),
             choice('diff-viewer', 'People look for differences between two texts.', 'Людина шукає відмінності між двома текстами.'),
-            choice('watermark', 'People should see whose copy it is. It does not stop copying.', 'Має бути видно, чия це копія. Копіювання це не зупинить.'),
+            choice('markdown-viewer', 'The text was written in Markdown, also by users.', 'Текст написано в Markdown, зокрема користувачами.'),
+            choice('formula-viewer', 'It is a mathematical formula.', 'Це математична формула.'),
           ],
         },
       },
@@ -597,6 +795,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('snippet', 'People will copy it.', 'Його копіюватимуть.'),
             choice('code', 'It is a short name inside a sentence.', 'Це коротка назва всередині речення.'),
             choice('kbd', 'It is a key that people press.', 'Це клавіша, яку натискають.'),
+            choice('code-block', 'It is a longer example with several lines.', 'Це довший приклад на кілька рядків.'),
           ],
         },
       },
@@ -608,6 +807,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('chat-message', 'Messages follow each other and have authors.', 'Повідомлення йдуть одне за одним і мають авторів.'),
             choice('reaction-bar', 'People answer a message with one emoji.', 'Людина відповідає на повідомлення одним емодзі.'),
+            choice('comment-thread', 'People discuss a document and settle questions.', 'Люди обговорюють документ і закривають питання.'),
           ],
         },
       },
@@ -626,6 +826,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('toast', 'It is a short message that people may miss.', 'Це коротке повідомлення, яке можна й пропустити.'),
             choice('alert', 'People need the message later, such as an application number.', 'Повідомлення знадобиться пізніше, наприклад номер заяви.'),
             choice('result-page', 'A long task ended, and the whole page tells what is next.', 'Довга справа завершилася, і вся сторінка каже, що далі.'),
+            choice('unsaved-changes-bar', 'A long form has changes that are not saved yet.', 'У довгій формі є ще не збережені зміни.'),
           ],
         },
       },
@@ -638,7 +839,6 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('alert', 'It is about this part of the page.', 'Це стосується цієї частини сторінки.'),
             choice('banner', 'It is important for everyone on the site.', 'Це важливо для всіх на сайті.'),
             choice('error-page', 'The whole page cannot open.', 'Не відкривається вся сторінка.'),
-            choice('unsaved-changes-bar', 'A long form has changes that are not saved yet.', 'У довгій формі є ще не збережені зміни.'),
             choice('connection-bar', 'The device or your server lost the connection.', 'Пристрій або ваш сервер втратив зв’язок.'),
           ],
           tip: text('Say what happened and what to do next. Show errors of a field next to that field.', 'Напишіть, що сталося і що робити далі. Помилку поля показуйте біля самого поля.'),
@@ -860,6 +1060,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('app-frame', 'You need a header, a side menu and the content together.', 'Потрібні разом шапка, бічне меню та вміст.'),
             choice('page-header', 'You need only the title of the page with its buttons.', 'Потрібен лише заголовок сторінки з кнопками.'),
+            choice('auto-hide-header', 'On a long page the header should give its room to the text.', 'На довгій сторінці шапка має поступатися місцем тексту.'),
           ],
         },
       },
@@ -871,16 +1072,19 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('stack', 'The items stand in one row or one column.', 'Елементи стоять в один ряд або в один стовпець.'),
             choice('grid', 'The items fill both rows and columns.', 'Елементи заповнюють і рядки, і колонки.'),
+            choice('masonry', 'Cards of different height should leave no holes.', 'Картки різної висоти не мають лишати порожнин.'),
+            choice('overflow-list', 'What does not fit should move into a menu.', 'Те, що не вміщається, має перейти в меню.'),
           ],
         },
       },
       {
         id: 'width',
-        label: text('The width of the whole page', 'Ширину всієї сторінки'),
+        label: text('Width and proportions', 'Ширину та пропорції'),
         hint: text('Text should not stretch on a wide screen', 'Текст не має розтягуватися на широкому екрані'),
         next: {
           choices: [
             choice('container', 'The content should stay in the centre.', 'Вміст має стояти по центру.'),
+            choice('aspect-ratio', 'A picture or a video must keep its shape while it loads.', 'Зображення чи відео має зберігати пропорції під час завантаження.'),
           ],
         },
       },
@@ -902,6 +1106,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         next: {
           choices: [
             choice('card', 'The group should look like one object.', 'Група має виглядати як один об’єкт.'),
+            choice('split-tabs', 'Two parts are used together, but a phone has room for only one.', 'Двома частинами користуються разом, але на телефоні вміщається лише одна.'),
           ],
         },
       },
@@ -912,6 +1117,19 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         next: {
           choices: [
             choice('scroll-area', 'The area scrolls and shows that there is more.', 'Область прокручується й показує, що є ще вміст.'),
+            choice('sticky-section', 'A title or a total must stay visible while people scroll.', 'Заголовок або підсумок має лишатися на виду під час прокручування.'),
+            choice('snap-row', 'Cards stand in one row, and people move from one to the next.', 'Картки стоять в один ряд, і людина переходить від однієї до іншої.'),
+          ],
+        },
+      },
+      {
+        id: 'hide',
+        label: text('Something only for some people', 'Щось лише для декого'),
+        hint: text('A short text in a narrow place, words for a screen reader', 'Короткий текст у вузькому місці, слова для програми зчитування з екрана'),
+        next: {
+          choices: [
+            choice('container-visibility', 'It depends on how much room there is.', 'Це залежить від того, скільки є місця.'),
+            choice('visually-hidden', 'Only people who listen to the page need it.', 'Це потрібно лише тим, хто слухає сторінку.'),
           ],
         },
       },

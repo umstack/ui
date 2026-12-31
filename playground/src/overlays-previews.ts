@@ -11,12 +11,8 @@ import type {
   UmUnsavedChangesBar,
 } from '@umstack/web'
 import { getLocale } from './i18n'
-import {
-  mountRemixOverlayDemo,
-  sampleNotifications,
-  sampleShortcuts,
-  type OverlayDemoKind,
-} from './remix-overlays'
+import { sampleNotifications, sampleShortcuts } from './overlays-sample-data'
+import { mountRemixOverlayDemo, type OverlayDemoKind } from './remix-overlays'
 import { section, showcase } from './showcase'
 
 function attachRemix(container: HTMLElement, selector: string, kind: OverlayDemoKind): () => void {

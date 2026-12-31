@@ -271,7 +271,7 @@ describe('export', () => {
     const chart = setup(bins)
     chart.click('export-png')
     await settle()
-    expect(chart.state).toMatchObject({ announcement: 'Export failed', failed: true })
+    expect(chart.state).toMatchObject({ announcement: 'The chart could not be saved. Try again.', failed: true })
     expect(chart.events.onExport).not.toHaveBeenCalled()
     vi.stubGlobal('URL', {})
     chart.click('export-csv')

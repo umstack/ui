@@ -16,7 +16,7 @@ it('CodeBlock handles empty code, large snippets, and clipboard errors gracefull
   host.querySelector<HTMLButtonElement>('.code-block-copy')!.click()
   await Promise.resolve()
   await Promise.resolve()
-  expect(host.querySelector('.code-block-copy')!.textContent).toBe('Copy failed')
+  expect(host.querySelector('.code-block-copy')!.textContent).toBe('Not copied. Try again')
   ctrl.disconnect()
 })
 

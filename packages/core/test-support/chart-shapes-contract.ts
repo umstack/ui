@@ -383,7 +383,7 @@ export function chartShapesContract(
       vi.stubGlobal('URL', {})
       await act('export-csv')
       await settle()
-      expect(status().textContent).toBe('Export failed')
+      expect(status().textContent).toBe('The chart could not be saved. Try again.')
       expect(status().hasAttribute('data-failed')).toBe(true)
       expect(onExport).toHaveBeenCalledTimes(1)
     })

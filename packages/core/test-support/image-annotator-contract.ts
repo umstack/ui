@@ -142,6 +142,16 @@ export function imageAnnotatorContract(
       expect(names()).toEqual(['Drawing 1'])
     })
 
+    it('puts a shape where the person taps, for people who cannot drag', async () => {
+      await start({ src: '/stored.png' })
+      await pick('rect')
+      await draw([250, 125])
+      expect(await marks()).toEqual(['rect 350 175 300 150 #e11d48 4'])
+      // At an edge the whole shape stays inside the picture.
+      await draw([500, 0])
+      expect((await marks())[1]).toBe('rect 700 0 300 150 #e11d48 4')
+    })
+
     it('adds, moves, resizes and removes marks with the keyboard alone', async () => {
       await start({ src: '/stored.png' })
       expect(button('add-shape').hidden).toBe(true)

@@ -146,7 +146,7 @@ const defaultLabels: ImageCropperLabels = {
   required: 'Choose an image before submitting.',
   invalidFile: 'Choose a valid image file.',
   tooLarge: limit => `The image is larger than ${limit}. Choose a smaller one.`,
-  loadFailed: 'The image could not be loaded.',
+  loadFailed: 'The image could not be loaded. Choose another image.',
   exportBlocked: 'This image is from another site that does not allow changing it. Choose a file from your device.',
   loading: 'Wait until the image is ready.',
   result: (width, height) => `${width} × ${height} px`,
@@ -411,6 +411,12 @@ export class ImageCropperState {
     return current ? this.change({ ...current, x: current.x + dx, y: current.y + dy }) : undefined
   }
 
+  /** Puts the middle of the frame at this place, given as parts (0 to 1) of the shown picture. */
+  center(x: number, y: number): ImageCropValue | undefined {
+    const current = this.editable
+    return current ? this.change({ ...current, x: x - current.width / 2, y: y - current.height / 2 }) : undefined
+  }
+
   /** Changes the size around the middle of the frame. With a fixed shape the height follows. */
   resize(side: 'width' | 'height', part: number): ImageCropValue | undefined {
     const current = this.editable
@@ -658,6 +664,13 @@ export function connectImageCropper(
     if (!(event.target instanceof Element)) return
     // A native file input ignores `readonly`, so opening it must be stopped by hand.
     if (event.target === fileInput() && state.locked) event.preventDefault()
+    // For people who cannot drag. The click that ends a drag lands on the frame.
+    const canvas = event.target.closest('.image-cropper-canvas')
+    if (canvas && !event.target.closest('.image-cropper-frame')) {
+      const box = canvas.getBoundingClientRect()
+      if (box.width && box.height) commit(state.center((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height))
+      return
+    }
     const button = event.target.closest<HTMLElement>('.image-cropper-button')
     if (!button || state.locked) return
     const action = button.dataset.action

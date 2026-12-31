@@ -224,7 +224,7 @@ describe('Duration helpers and DurationFieldState (506)', () => {
     state.sync({ defaultValue: 'PT0M', allowZero: false })
     const zeroState = new DurationFieldState('df2', { defaultMinutes: 0, allowZero: false })
     zeroState.showValidation()
-    expect(zeroState.view.error).toContain('greater than zero')
+    expect(zeroState.view.error).toContain('longer than zero')
   })
 })
 

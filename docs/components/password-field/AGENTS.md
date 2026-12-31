@@ -15,7 +15,7 @@ Set purpose to "current-password" or "new-password" so password managers work co
   import '@umstack/web'
 </script>
 
-<um-password-field label="New password" name="password" purpose="new-password" min-length="12" required></um-password-field>
+<um-password-field label="New password" name="password" purpose="new-password" minlength="12" required></um-password-field>
 ```
 
 ## Remix

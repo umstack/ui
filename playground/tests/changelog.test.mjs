@@ -95,7 +95,7 @@ test('the page filters by component and shows no file names in either language',
     renderChangelog(main, 'carousel')
     assert.equal(main.querySelector('h1').textContent, title)
     assert.deepEqual([...main.querySelectorAll('.changelog__group-title')].map(node => node.textContent), ['Carousel'])
-    assert.equal(main.querySelector('.changelog__summary code').textContent, 'Carousel')
+    assert.ok([...main.querySelectorAll('.changelog__summary code')].some(node => node.textContent === 'Carousel'))
     assert.doesNotMatch(main.textContent, /\.changeset|\.md|\*\*|`/)
 
     const search = main.querySelector('#changelog-search')

@@ -93,7 +93,7 @@ const defaultLabels: LogViewerLabels = {
   jumpToLatest: 'Jump to latest',
   copy: 'Copy logs',
   copied: 'Copied',
-  copyFailed: 'Copy failed',
+  copyFailed: 'Not copied. Try again',
   empty: 'No log entries.',
   noMatches: 'No log entries match the current filters.',
   showDetails: 'Show details',

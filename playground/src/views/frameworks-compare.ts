@@ -49,7 +49,7 @@ const en = {
   rightFramework: 'Second framework',
   rtlToggle: 'Right-to-left layout',
   loading: 'Loading the {framework} form…',
-  loadError: 'The {framework} form did not load.',
+  loadError: 'The {framework} form did not load. Try again.',
   retry: 'Try again',
   liveLabel: 'Working {framework} form',
   codeHeading: 'Code',
@@ -59,7 +59,7 @@ const en = {
   copy: 'Copy',
   copyLabel: 'Copy {framework} code',
   copied: 'Copied',
-  copyFailed: 'Could not copy',
+  copyFailed: 'Could not copy. Select the text and copy it yourself.',
 } as const
 
 const uk: Record<keyof typeof en, string> = {
@@ -73,7 +73,7 @@ const uk: Record<keyof typeof en, string> = {
   rightFramework: 'Другий фреймворк',
   rtlToggle: 'Напрямок справа наліво',
   loading: 'Завантажуємо форму на {framework}…',
-  loadError: 'Не вдалося завантажити форму на {framework}.',
+  loadError: 'Не вдалося завантажити форму на {framework}. Спробуйте ще раз.',
   retry: 'Спробувати ще раз',
   liveLabel: 'Робоча форма на {framework}',
   codeHeading: 'Код',
@@ -83,7 +83,7 @@ const uk: Record<keyof typeof en, string> = {
   copy: 'Копіювати',
   copyLabel: 'Копіювати код на {framework}',
   copied: 'Скопійовано',
-  copyFailed: 'Не вдалося скопіювати',
+  copyFailed: 'Не вдалося скопіювати. Виділіть текст і скопіюйте його самостійно.',
 }
 
 function msg(key: keyof typeof en, params: Record<string, string> = {}): string {

@@ -161,7 +161,7 @@ const DEFAULT_LABELS: FormWizardLabels = {
   discardDraft: 'Discard',
   draftAvailable: 'A saved draft is available for this form.',
   draftSaved: 'Draft saved.',
-  draftNotSaved: 'The draft could not be saved in this browser.',
+  draftNotSaved: 'The draft could not be saved in this browser. Keep this page open until you finish.',
   draftRestored: 'Draft restored.',
   draftDiscarded: 'Draft discarded.',
   optional: 'Optional',

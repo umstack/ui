@@ -628,6 +628,8 @@ export class CommandPaletteController {
       this.state.announcement = this.options.formatFavorite?.(item, !exists)
         ?? (exists ? `${item.label} removed from favourites` : `${item.label} added to favourites`)
     }
+    // The answer to the reader's own action must not wait behind an earlier result count.
+    this.state.live.clear()
     this.options.onFavoriteChange?.(next)
     this.render()
   }
@@ -663,6 +665,7 @@ export class CommandPaletteController {
     this.state.query = ''
     this.state.activeValue = undefined
     this.state.announcement = undefined
+    this.state.live.clear()
     this.elements.input.value = ''
     this.elements.list.scrollTop = 0
     if (changed) this.options.onQueryChange?.('')

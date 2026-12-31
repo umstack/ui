@@ -96,7 +96,7 @@ async function dialogKeys(keys, opener = keys.one('.showcase__trigger')) {
   opener.click()
   await settle()
   const dialog = keys.one('dialog[open]')
-  const stops = keys.all('button:not(:disabled), input, a[href]', dialog)
+  const stops = keys.all(':is(button:not(:disabled), input, a[href]):not([tabindex="-1"])', dialog)
   assert.ok(stops.length > 1, 'The dialog has at least two controls')
   await keys.moves('Tab', stops.at(-1), stops[0])
   await keys.moves('Shift + Tab', stops[0], stops.at(-1))
@@ -611,6 +611,21 @@ export const keyboardProofs = {
     await keys.sets('ArrowUp', input, active, 0)
     await keys.sets('PageDown', input, active, Math.min(10, last))
     await keys.sets('PageUp', input, active, Math.max(0, Math.min(10, last) - 10))
+    const marked = () => keys.all('.command-palette-favorite[data-favorite]', dialog).length > 0
+    await keys.sets('Shift + Enter', input, marked, true)
+    // A command with commands of its own opens a page.
+    const openPage = async () => {
+      press(input, 'Home')
+      const nested = options().findIndex(option => option.querySelector('.command-palette-chevron'))
+      assert.ok(nested >= 0, 'The palette has a command that opens a page')
+      for (let step = 0; step < nested; step++) press(input, 'ArrowDown')
+      press(input, 'Enter')
+      await settle()
+    }
+    const title = () => input.placeholder + options().length
+    const first = title()
+    await openPage()
+    await keys.sets('Backspace', input, title, first)
     await keys.sets('Enter', input, () => dialog.open, false)
   },
 
@@ -674,6 +689,20 @@ export const keyboardProofs = {
     const button = keys.one('.overflow-list-trigger', list)
     const open = () => button.getAttribute('aria-expanded') === 'true'
     const items = () => keys.all('[role="menuitem"]:not(:disabled)', list)
+    await keys.sets('button:ArrowDown', button, () => open() && document.activeElement === items()[0], true)
+    await keys.moves('menu:ArrowDown', items()[0], items()[1])
+    await keys.moves('menu:ArrowUp', items()[1], items()[0])
+    await keys.moves('menu:End', items()[0], items().at(-1))
+    await keys.moves('menu:Home', items().at(-1), items()[0])
+    await keys.sets('menu:Escape', items()[0], () => !open() && document.activeElement === button, true)
+    await keys.sets('button:ArrowUp', button, () => open() && document.activeElement === items().at(-1), true)
+    await keys.sets('menu:Tab', items().at(-1), open, false)
+  },
+
+  async breadcrumb(keys) {
+    const button = keys.one('.breadcrumb-ellipsis')
+    const open = () => button.getAttribute('aria-expanded') === 'true'
+    const items = () => keys.all('[role="menuitem"]', button.parentElement)
     await keys.sets('button:ArrowDown', button, () => open() && document.activeElement === items()[0], true)
     await keys.moves('menu:ArrowDown', items()[0], items()[1])
     await keys.moves('menu:ArrowUp', items()[1], items()[0])

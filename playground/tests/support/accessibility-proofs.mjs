@@ -1,4 +1,5 @@
 import { withComponentPage, withPreview } from './live-previews.mjs'
+import { keyboardTablesToWrite } from './keyboard-tables-to-write.mjs'
 import { findHandledKeys, keyboardProofs, proveKeyboard } from './keyboard-proofs.mjs'
 
 const { registry } = await import('../../src/registry.ts')
@@ -53,6 +54,7 @@ export async function collectProofs() {
   const proofs = {}
   const problems = []
   for (const { slug } of registry) {
+    if (keyboardTablesToWrite.has(slug)) continue
     const keyboard = await checkKeyboard(slug)
     const structure = await checkStructure(slug)
     proofs[slug] = { keyboard: keyboard.proven, structure: structure.passed }

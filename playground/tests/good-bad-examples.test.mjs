@@ -31,6 +31,14 @@ test('the check names a new component without examples', () => {
   assert.deepEqual(missing, [{ slug: 'future-widget', name: 'FutureWidget', issues: ['missing good and bad example'] }])
 })
 
+test('guides and whole screens need no example, but a component beside them does', () => {
+  const missing = findMissingGoodBadExamples([
+    { slug: 'some-guide', name: 'Guide', category: 'Frameworks' }, { slug: 'density', name: 'Density', category: 'Layout' },
+    { slug: 'some-layout', name: 'SomeLayout', category: 'Layout' },
+  ])
+  assert.deepEqual(missing.map(item => item.slug), ['some-layout'])
+})
+
 test('the check accepts complete examples and rejects empty, short and untranslated text', () => {
   assert.deepEqual(issuesOf({ a: example('tabs'), b: example('links') }), {})
 
@@ -76,6 +84,7 @@ const elementOf = {
   'umsystem-workflow': 'form', 'icon-button': 'um-button', toggle: 'um-toggle-button', radio: 'um-radio-group',
   'file-upload': 'um-upload', 'scroll-area': 'um-scroll-shadow', tag: 'um-chip', counter: 'um-number-input',
   list: 'um-listbox', breadcrumb: 'um-breadcrumbs', toast: null, hooks: null, 'chart-zoom': null, 'chart-export': null,
+  'settings-showcase': 'form', 'dashboard-showcase': 'um-stat', 'data-workbench': 'um-search-input',
 }
 const htmlAttributes = /^(?:id|class|style|slot|hidden|dir|lang|role|tabindex|on\w+|aria-[\w-]+|data-[\w-]+)$/
 

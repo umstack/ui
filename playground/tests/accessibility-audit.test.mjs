@@ -37,6 +37,7 @@ registerHooks({
     ) {
       return {
         url: `data:text/javascript,${encodeURIComponent(`
+          export function hasComponentGuide() { return true }
           export function getCachedComponentGuide() { return {} }
           export async function loadComponentGuide() { return {} }
         `)}`,

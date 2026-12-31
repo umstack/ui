@@ -65,7 +65,7 @@ export interface ConsentFieldView {
 
 const defaultLabels: ConsentFieldLabels = {
   versionPrefix: 'Version',
-  required: 'You must agree before continuing.',
+  required: 'Select the checkbox to agree and continue.',
   textUpdated: 'The consent text changed. Please review and agree again.',
 }
 

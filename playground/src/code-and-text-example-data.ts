@@ -89,7 +89,7 @@ export const ukJsonLabels: Partial<JsonViewerLabels> = {
   collapseAll: 'Згорнути все',
   copy: 'Копіювати JSON',
   copied: 'Скопійовано',
-  copyFailed: 'Не вдалося скопіювати',
+  copyFailed: 'Не скопійовано. Спробуйте ще раз',
   invalidJson: 'Некоректний JSON',
   noMatches: 'Збігів не знайдено.',
   empty: 'Даних немає.',
@@ -114,7 +114,7 @@ export const ukLogLabels: Partial<LogViewerLabels> = {
   jumpToLatest: 'До останніх',
   copy: 'Копіювати журнал',
   copied: 'Скопійовано',
-  copyFailed: 'Помилка копіювання',
+  copyFailed: 'Не скопійовано. Спробуйте ще раз',
   empty: 'Записів немає.',
   noMatches: 'Немає записів за фільтром.',
   showDetails: 'Детальніше',
@@ -129,14 +129,14 @@ export const ukCodeBlockLabels: Partial<CodeBlockLabels> = {
   region: 'Блок коду',
   copy: 'Копіювати код',
   copied: 'Скопійовано',
-  copyFailed: 'Не вдалося скопіювати',
+  copyFailed: 'Не скопійовано. Спробуйте ще раз',
   markedLine: 'Позначений рядок',
 }
 
 export const ukMarkdownLabels: Partial<MarkdownViewerLabels> = {
   copyCode: 'Копіювати код',
   copied: 'Скопійовано',
-  copyFailed: 'Помилка копіювання',
+  copyFailed: 'Не скопійовано. Спробуйте ще раз',
   newTab: 'відкривається у новій вкладці',
   tableRegion: 'Таблиця',
   tooLong: limit => `Документ довший за ${ukCount(limit, 'символ', 'символи', 'символів')}.`,
@@ -147,7 +147,7 @@ export const ukMarkdownLabels: Partial<MarkdownViewerLabels> = {
 export const ukFormulaLabels: Partial<FormulaViewerLabels> = {
   copy: 'Копіювати TeX',
   copied: 'Скопійовано',
-  copyFailed: 'Помилка копіювання',
+  copyFailed: 'Не скопійовано. Спробуйте ще раз',
   showSource: 'Показати TeX',
   hideSource: 'Сховати TeX',
   invalidFormula: 'Некоректна формула',

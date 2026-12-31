@@ -171,7 +171,7 @@ const defaultLabels: RepeatableRowsLabels = {
   fieldRequired: 'Fill in {label}.',
   choose: 'Choose…',
   required: 'Add at least {min} row.',
-  minRows: 'At least {min} rows are required.',
+  minRows: 'At least {min} rows are required. Add a row.',
   maxRows: 'You can add up to {max} rows.',
   added: 'Added row {index} of {total}.',
   duplicated: 'Copied row {from} to row {to}.',

@@ -107,7 +107,7 @@ const COPY = {
     speechLang: 'Speech language',
     speechState: (status: string, voice: string | undefined, count: number) =>
       `status: ${status} · voice: ${voice ?? 'no matching voice'} (${count})`,
-    speechMissing: 'Speech synthesis is not available in this browser.',
+    speechMissing: 'Speech synthesis is not available in this browser. Try another browser.',
     dictationState: (status: string, place: string, transcript: string) =>
       `status: ${status} · location: ${place}${transcript ? ` · “${transcript}”` : ''}`,
     dictationMissing: 'Dictation (SpeechRecognition) is not supported in this browser.',

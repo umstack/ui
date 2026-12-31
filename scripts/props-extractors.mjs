@@ -260,7 +260,9 @@ export function extractAngular(context, { path, exportName }) {
     if (kind === 'ModelSignal') events.push(`${name}Change`)
   }
 
-  const template = options.get('template')
+  let template = options.get('template')
+  // Two components of one file can share a template constant.
+  if (template && ts.isIdentifier(template)) template = resolveValue(context, template)?.initializer ?? template
   if (template && !ts.isStringLiteralLike(template)) throw new Error('Its template is not a plain string.')
   const slots = [...(template?.text ?? '').matchAll(/<ng-content\b([^>]*)>/g)]
     .map(([, attributes]) => /\bselect=(["'])(.*?)\1/.exec(attributes)?.[2] ?? 'default')

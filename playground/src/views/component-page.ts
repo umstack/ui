@@ -1168,12 +1168,12 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
 
   container.appendChild(article)
 
+  // The preview loads later and then adds its own sections.
+  updateToc()
   if (previewMount) {
     renderPreview(entry.slug, previewMount, () => {
       if (!disposed) enhancePreviewSections()
     })
-  } else {
-    updateToc()
   }
 
   if (section) {

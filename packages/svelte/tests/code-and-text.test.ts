@@ -49,11 +49,7 @@ beforeAll(async () => {
     // Servers of other test files run at the same time, and a shared cache makes them reload each other.
     cacheDir: resolve(root, 'node_modules/.vite/code-and-text'),
     root, configFile: resolve(root, 'vitest.config.ts'), logLevel: 'error', appType: 'custom',
-    // Test files run at the same time: a shared cache folder would be rewritten while another server reads it.
-    cacheDir: resolve(root, 'node_modules/.vite/code-and-text'),
     server: { middlewareMode: true, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
-    // Test files run at the same time, and a shared folder would be rewritten under another server.
-    cacheDir: resolve(import.meta.dirname, '../node_modules/.vite/server-code-and-text'),
     resolve: { conditions: [] },
   })
   const { render } = await server.ssrLoadModule('svelte/server')

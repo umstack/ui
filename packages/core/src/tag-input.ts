@@ -109,7 +109,7 @@ const defaultLabels: TagInputLabels = {
   list: 'Added values',
   remove: 'Remove {value}',
   required: 'Add at least one value.',
-  invalid: '"{value}" is not a valid value.',
+  invalid: '"{value}" is not a valid value. Check it and try again.',
   invalidEmail: '"{value}" is not a valid email address.',
   invalidUrl: '"{value}" is not a valid web address.',
   duplicate: '"{value}" is already added.',

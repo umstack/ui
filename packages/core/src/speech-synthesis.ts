@@ -231,7 +231,7 @@ export class SpeechSynthesisController {
     if (this.disposed) return false
     if (!this.synth) {
       this.status = 'unavailable'
-      this.error = 'Speech synthesis is not available in this browser.'
+      this.error = 'Speech synthesis is not available in this browser. Try another browser.'
       this.emit()
       this.onError?.(this.error)
       return false

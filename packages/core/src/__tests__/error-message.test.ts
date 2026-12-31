@@ -60,9 +60,13 @@ describe('checkErrorMessage', () => {
       'The start of the course must have a date.',
       'Ця дата недоступна.',
       'Номер закороткий.',
+      'Upload failed.',
     ]) expect(checkErrorMessage(message).issues.map(issue => issue.code), message).toEqual(['no-guidance'])
     for (const message of [
       'Complete the date.',
+      'Record or upload a voice note.',
+      'Set working hours for at least one day.',
+      'Поставте оцінку.',
       'This date is unavailable. Choose another date.',
       'notes.txt: this file is too large. Choose a smaller one.',
       'Номер закороткий. Додайте цифри, яких бракує.',

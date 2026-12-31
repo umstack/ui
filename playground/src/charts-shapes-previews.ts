@@ -41,7 +41,7 @@ const ukrainianControls: ChartControlLabels = {
   exportPng: 'Зберегти PNG',
   exportCsv: 'Зберегти CSV',
   exportDone: fmt => `Збережено у форматі ${fmt}`,
-  exportFailed: 'Не вдалося зберегти файл',
+  exportFailed: 'Не вдалося зберегти діаграму. Спробуйте ще раз.',
 }
 
 const ukrainianLabels: Partial<ChartShapeLabels> = {

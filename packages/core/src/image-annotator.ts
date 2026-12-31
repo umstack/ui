@@ -203,7 +203,7 @@ const defaultLabels: ImageAnnotatorLabels = {
   required: 'Draw a mark or add a text note on the picture.',
   invalidFile: 'Choose a valid image file.',
   tooLarge: limit => `The picture is larger than ${limit}. Choose a smaller one.`,
-  loadFailed: 'The picture could not be loaded.',
+  loadFailed: 'The picture could not be loaded. Choose another picture.',
   exportBlocked: 'This picture is from another site that does not allow changing it. Choose a file from your device.',
   loading: 'Wait until the picture is ready.',
   limitReached: 'No more marks can be added.',
@@ -572,17 +572,22 @@ export class ImageAnnotatorState {
     const { stroke, shape } = this
     this.cancelPointer()
     if (stroke) return this.append(id => ({ id, kind: 'path', path: stroke.path, color: this.colorState, strokeWidth: this.strokeWidth }), this.labels.addedPen)
-    if (!shape || Math.hypot(shape.x2 - shape.x1, shape.y2 - shape.y1) < 4) return
-    return this.appendShape(shape)
+    if (!shape) return
+    // A tap instead of a drag puts a shape of the usual size there.
+    return Math.hypot(shape.x2 - shape.x1, shape.y2 - shape.y1) < 4 ? this.addShape(shape.x1, shape.y1) : this.appendShape(shape)
   }
 
   cancelPointer(): void { this.stroke = this.shape = undefined }
 
-  /** Adds the chosen shape in the middle of the picture, for people who do not use a pointer. */
-  addShape(): ImageAnnotationDocument | null | undefined {
+  /** Adds the chosen shape around this place in drawing units, or in the middle of the picture. */
+  addShape(x?: number, y?: number): ImageAnnotationDocument | null | undefined {
     const { size } = this
     if (!size) return
-    return this.appendShape({ x1: size.width * 0.35, y1: size.height * 0.35, x2: size.width * 0.65, y2: size.height * 0.65 })
+    const width = size.width * 0.3
+    const height = size.height * 0.3
+    const x1 = between((x ?? size.width / 2) - width / 2, 0, size.width - width)
+    const y1 = between((y ?? size.height / 2) - height / 2, 0, size.height - height)
+    return this.appendShape({ x1, y1, x2: x1 + width, y2: y1 + height })
   }
 
   addTextNote(text = this.noteDraft, x?: number, y?: number): ImageAnnotationDocument | null | undefined {

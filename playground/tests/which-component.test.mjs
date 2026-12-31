@@ -53,11 +53,23 @@ const notOffered = {
   counter: 'NumberInput with other settings',
   'chart-zoom': 'functions behind the zoomable charts',
   'chart-export': 'functions behind the exportable charts',
+  languages: 'functions, not a component',
+  'browser-features': 'functions, not a component',
+  density: 'a setting of the whole page',
+  'motion-tokens': 'values for styles',
+  'native-tokens': 'files for mobile applications',
+  'chart-colorblind': 'a palette of the charts',
+  'email-styles': 'styles for letters',
+  icons: 'a separate package of pictures',
 }
+/** Whole screens and guides to frameworks. */
+const notComponents = ['Screens', 'Frameworks']
 
 test('every component of the catalog can be reached, so a new one cannot be forgotten', () => {
   const offered = new Set(leaves().flatMap(({ recommendation }) => recommendation.choices.map(item => item.slug)))
-  assert.deepEqual(registry.map(entry => entry.slug).filter(slug => !offered.has(slug)).sort(), Object.keys(notOffered).sort())
+  assert.deepEqual(registry
+    .filter(entry => !offered.has(entry.slug) && !notComponents.includes(entry.category) && !entry.slug.endsWith('-showcase') && entry.slug !== 'data-workbench')
+    .map(entry => entry.slug).sort(), Object.keys(notOffered).sort())
 })
 
 test('all texts exist in both languages', () => {
@@ -78,8 +90,8 @@ test('common needs lead to the expected component', () => {
     'choose one of 200 countries': ['choose', 'long', 'autocomplete'],
     'enter a phone number': ['enter', 'phone', 'phone-field'],
     'enter an IBAN': ['enter', 'code', 'masked-input'],
-    'enter a deadline': ['enter', 'date', 'date-picker'],
-    'upload a PDF': ['enter', 'file', 'file-upload'],
+    'enter a deadline': ['enter', 'date', 'day', 'date-picker'],
+    'upload a PDF': ['enter', 'file', 'document', 'file-upload'],
     'choose a department inside a faculty': ['choose', 'levels', 'tree-select'],
     'invite people by email': ['enter', 'many', 'tag-input'],
     'rate a lecture': ['choose', 'opinion', 'rating'],
@@ -87,7 +99,7 @@ test('common needs lead to the expected component', () => {
     'choose the format of a course': ['choose', 'one', 'radio'],
     'set the volume': ['choose', 'scale', 'slider'],
     'see grades of all students': ['data', 'compare', 'table'],
-    'see how the number of students changes': ['data', 'trend', 'line-chart'],
+    'see how the number of students changes': ['data', 'charts', 'trend', 'line-chart'],
     'learn that a draft was saved': ['feedback', 'done', 'toast'],
     'see why the list is empty': ['feedback', 'empty', 'empty-state'],
     'go through an application step by step': ['navigation', 'steps', 'stepper'],
@@ -96,8 +108,14 @@ test('common needs lead to the expected component', () => {
     'understand an icon': ['overlay', 'hint', 'tooltip'],
     'copy an invite link': ['action', 'copy', 'copy-button'],
   }
-  for (const [need, [goal, optionId, expected]] of Object.entries(needs)) {
-    const { recommendation } = evaluateWizard([{ questionId: ROOT_QUESTION_ID, optionId: goal }, { questionId: goal, optionId }])
+  const followUp = { date: 'dates', file: 'files' }
+  for (const [need, path] of Object.entries(needs)) {
+    const expected = path.at(-1)
+    const answers = path.slice(0, -1).map((optionId, step) => {
+      const previous = path[step - 1]
+      return { questionId: step === 0 ? ROOT_QUESTION_ID : followUp[previous] ?? previous, optionId }
+    })
+    const { recommendation } = evaluateWizard(answers)
     assert.equal(recommendation?.choices[0].slug, expected, need)
   }
 })

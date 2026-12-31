@@ -181,7 +181,7 @@ const DEFAULT_LABELS: TextEditorLabels = {
   linkCancel: 'Cancel',
   invalidUrl: 'Enter a valid http, https, mailto, tel, or relative address.',
   required: 'Enter some text.',
-  tooLong: (current, max) => `Text is too long (${current} of ${max} characters).`,
+  tooLong: (current, max) => `Text is too long (${current} of ${max} characters). Shorten it.`,
   characters: (current, max) => max === undefined ? `${current} characters` : `${current} / ${max}`,
   formatApplied: label => `${label} applied.`,
   formatRemoved: label => `${label} removed.`,

@@ -100,7 +100,7 @@ const defaultLabels: CascadingSelectLabels = {
   group: 'Cascading selection',
   placeholder: 'Choose {label}',
   loading: 'Loading {label}…',
-  loadError: 'Could not load {label}.',
+  loadError: 'Could not load {label}. Try again.',
   retry: 'Retry loading {label}',
   empty: 'No options for {label}.',
   loaded: '{count} options available for {label}.',

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 
 const repoRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 
-const testFile = 'packages/core/src/__tests__/drag-alternatives.test.ts'
+const defaultTestFile = 'packages/core/src/__tests__/drag-alternatives.test.ts'
 const uploadAlternative = {
   component: 'file-upload',
   alternative: 'A button opens the file window.',
@@ -20,7 +20,7 @@ const uploadAlternative = {
   test: 'UploadController selects files through the native file input change without drag-and-drop',
 }
 
-/** Files with dragging, the button that does the same work, and the test in `testFile` that proves it. */
+/** Files with dragging, the button that does the same work, and the test that proves it: in `testFile`, or in the default one. */
 export const verifiedDragAlternatives = new Map([
   ['packages/core/src/kanban.ts', {
     component: 'kanban',
@@ -52,13 +52,69 @@ export const verifiedDragAlternatives = new Map([
     alternativeUk: 'Клацання або дотик на зображенні переносить туди роздільник.',
     test: 'ImageCompare moves the divider to the place of a single tap without dragging',
   }],
+  ['packages/core/src/dialog-move.ts', {
+    component: 'modal',
+    alternative: 'Clicks on the “Move window” button put the window at each side and back.',
+    alternativeUk: 'Кнопка переміщення ставить вікно ліворуч, праворуч і повертає на місце.',
+    test: 'moves to each side and back with single clicks, for people who cannot drag',
+    testFile: 'packages/core/src/__tests__/dialog-overlays.test.ts',
+  }],
+  ['packages/core/src/tab-bar.ts', {
+    component: 'tab-bar',
+    alternative: 'Two buttons move the current tab earlier or later.',
+    alternativeUk: 'Дві кнопки пересувають поточну вкладку ближче до початку або до кінця.',
+    test: 'moves the current tab with two buttons, and not past the pinned tabs or the end',
+    testFile: 'packages/core/test-support/tab-bar-contract.ts',
+  }],
+  ['packages/core/src/swipe-actions.ts', {
+    component: 'swipe-actions',
+    alternative: 'A button opens a menu with the same actions.',
+    alternativeUk: 'Кнопка відкриває меню з тими самими діями.',
+    test: 'offers the same actions in a menu with a name, and gives focus back after one',
+    testFile: 'packages/core/src/__tests__/swipe-actions.test.ts',
+  }],
+  ['packages/core/src/pull-to-refresh.ts', {
+    component: 'pull-to-refresh',
+    alternative: 'The refresh button does the same as the pull.',
+    alternativeUk: 'Кнопка оновлення робить те саме, що й потягування.',
+    test: 'offers a button that keeps focus while it works',
+    testFile: 'packages/core/src/__tests__/pull-to-refresh.test.ts',
+  }],
+  ['packages/core/src/schedule-controller.ts', {
+    component: 'event-calendar',
+    alternative: 'The menu button of an event lists the moves, such as later or to the next day.',
+    alternativeUk: 'Кнопка меню події пропонує переміщення, наприклад пізніше або на наступний день.',
+    test: 'supports rescheduling via both keyboard lift/arrows/drop and action menu buttons',
+    testFile: 'packages/core/test-support/event-calendar-contract.ts',
+  }],
+  ['packages/core/src/chart-zoom.ts', {
+    component: 'chart-zoom',
+    alternative: 'The zoom buttons zoom around the chosen point, so a click on a point and a button reach every part.',
+    alternativeUk: 'Кнопки масштабу наближають обрану точку, тож до будь-якої частини можна дістатися без перетягування.',
+    test: 'zooms around the point that is being read and keeps it',
+    testFile: 'packages/core/src/__tests__/chart-shape-controller.test.ts',
+  }],
+  ['packages/core/src/image-cropper.ts', {
+    component: 'image-cropper',
+    alternative: 'A click on the picture moves the frame there, and sliders change its size.',
+    alternativeUk: 'Клацання на зображенні переносить туди рамку, а повзунки змінюють її розмір.',
+    test: 'moves the frame to a click on the picture, for people who cannot drag',
+    testFile: 'packages/core/test-support/image-cropper-contract.ts',
+  }],
+  ['packages/core/src/image-annotator.ts', {
+    component: 'image-annotator',
+    alternative: 'A tap puts an arrow, a box or a note at that place.',
+    alternativeUk: 'Дотик ставить у цьому місці стрілку, рамку або нотатку.',
+    test: 'puts a shape where the person taps, for people who cannot drag',
+    testFile: 'packages/core/test-support/image-annotator-contract.ts',
+  }],
   ['packages/core/src/upload.ts', uploadAlternative],
   ['packages/react/src/upload.tsx', uploadAlternative],
   ['packages/solid/src/upload.tsx', uploadAlternative],
 ])
 
 /** A renamed, removed or skipped test is no proof any more. */
-function runningTests(root) {
+function runningTests(root, testFile) {
   const file = join(root, testFile)
   if (!existsSync(file)) return new Set()
   const source = readFileSync(file, 'utf8')
@@ -104,7 +160,8 @@ export function scanDragAlternatives(root = repoRoot, options = {}) {
   const exceptions = options.exceptions ?? loadDragExceptions(root)
   const verified = options.verified ?? verifiedDragAlternatives
 
-  const tests = options.tests ?? runningTests(root)
+  const proofs = new Map()
+  const testsOf = testFile => proofs.get(testFile) ?? proofs.set(testFile, options.tests ?? runningTests(root, testFile)).get(testFile)
   const findings = []
   const covered = []
   const unused = new Set([...verified.keys(), ...exceptions.keys()])
@@ -118,11 +175,12 @@ export function scanDragAlternatives(root = repoRoot, options = {}) {
 
     const entry = verified.get(rel)
     if (entry) {
-      if (!tests.has(entry.test)) {
+      const { testFile = defaultTestFile, ...proof } = entry
+      if (!testsOf(testFile).has(entry.test)) {
         findings.push({ file: rel, signals, message: `Its proof does not run: no active test "${entry.test}" in ${testFile}.` })
         continue
       }
-      covered.push({ file: rel, signals, status: 'verified', ...entry, test: `${testFile}: ${entry.test}` })
+      covered.push({ file: rel, signals, status: 'verified', ...proof, test: `${testFile}: ${entry.test}` })
       continue
     }
     const exception = exceptions.get(rel)

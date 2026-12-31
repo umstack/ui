@@ -40,7 +40,7 @@ const defaultLabels: CodeBlockLabels = {
   region: 'Code block',
   copy: 'Copy code',
   copied: 'Copied',
-  copyFailed: 'Copy failed',
+  copyFailed: 'Not copied. Try again',
   markedLine: 'Marked line',
 }
 

@@ -11,5 +11,6 @@ export default defineConfig({
       { find: /^@umstack\/core$/, replacement: resolve(import.meta.dirname, '../core/src/index.ts') },
     ],
   },
-  test: { environment: 'jsdom', include: ['tests/**/*.test.ts'] },
+  // Vue compiles props from imported types, and the cache does not notice when such a type changes.
+  test: { environment: 'jsdom', include: ['tests/**/*.test.ts'], fsModuleCache: false },
 })

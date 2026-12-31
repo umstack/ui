@@ -246,7 +246,7 @@ export const defaultShapeLabels: ChartShapeLabels = {
   exportPng: 'Save PNG',
   exportCsv: 'Export CSV',
   exportDone: format => `Saved as ${format}`,
-  exportFailed: 'Export failed',
+  exportFailed: 'The chart could not be saved. Try again.',
   pause: 'Pause live updates',
   resume: 'Resume live updates',
   liveStatus: (paused, buffered) => (paused

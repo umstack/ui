@@ -117,7 +117,7 @@ describe('Svelte Upload', () => {
     const badType = new File(['abc'], 'script.js', { type: 'application/javascript' })
     setSelectedFiles(input, [badType])
     await flush()
-    expect(view.error()?.textContent).toContain('file type is not allowed')
+    expect(view.error()?.textContent).toContain('this type of file is not accepted. Choose another type.')
     expect(input.getAttribute('aria-invalid')).toBe('true')
     expect(view.wrapper().dataset.invalid).toBe('true')
     expect(input.getAttribute('aria-describedby')).toBe(view.error()!.id)
@@ -161,7 +161,7 @@ describe('Svelte Upload', () => {
     const wrong = new File(['text'], 'note.txt', { type: 'text/plain' })
     setSelectedFiles(input, [wrong])
     await flush()
-    expect(view.error()?.textContent).toContain('file type is not allowed')
+    expect(view.error()?.textContent).toContain('this type of file is not accepted. Choose another type.')
 
     delete (input as unknown as Record<string, unknown>).files
     view.form().reset()

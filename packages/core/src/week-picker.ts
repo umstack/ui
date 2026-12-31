@@ -124,7 +124,7 @@ const defaultLabels: WeekPickerLabels = {
   invalid: 'Enter a valid ISO week.',
   min: 'Week must be on or after {min}.',
   max: 'Week must be on or before {max}.',
-  unavailable: 'This week is unavailable.',
+  unavailable: 'This week is unavailable. Choose another week.',
   selected: 'Selected {summary}',
   cleared: 'Selection cleared',
 }

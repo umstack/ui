@@ -86,7 +86,7 @@ describe('CascadingSelect core logic', () => {
     await Promise.resolve()
     expect(state.view.levels[1]!.status).toBe('error')
     // The raw exception text is for developers, not for the person who fills in the form.
-    expect(state.view.levels[1]!.error).toBe('Could not load Department.')
+    expect(state.view.levels[1]!.error).toBe('Could not load Department. Try again.')
 
     state.retry(1)
     await Promise.resolve()

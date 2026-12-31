@@ -280,7 +280,7 @@ export class DictationController {
     if (this.disposed) return false
     if (!this.ctor) {
       this.status = 'unavailable'
-      this.error = 'Speech recognition is not supported on this device.'
+      this.error = 'Speech recognition is not supported on this device. Type the text instead.'
       this.emit()
       this.onError?.(this.error)
       return false

@@ -102,7 +102,7 @@ const defaultLabels: MonthPickerLabels = {
   invalid: 'Enter a valid month.',
   min: 'Month must be on or after {min}.',
   max: 'Month must be on or before {max}.',
-  unavailable: 'This month is unavailable.',
+  unavailable: 'This month is unavailable. Choose another month.',
   selected: 'Selected {month}',
   cleared: 'Selection cleared',
 }

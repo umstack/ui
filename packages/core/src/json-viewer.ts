@@ -82,7 +82,7 @@ const defaultLabels: JsonViewerLabels = {
   collapseAll: 'Collapse all',
   copy: 'Copy JSON',
   copied: 'Copied',
-  copyFailed: 'Copy failed',
+  copyFailed: 'Not copied. Try again',
   invalidJson: 'Invalid JSON',
   empty: 'No data.',
   noMatches: 'No matching entries.',

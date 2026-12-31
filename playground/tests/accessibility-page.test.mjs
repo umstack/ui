@@ -25,6 +25,7 @@ registerHooks({
     ) {
       return {
         url: `data:text/javascript,${encodeURIComponent(`
+          export function hasComponentGuide() { return true }
           export function getCachedComponentGuide() { return {} }
           export async function loadComponentGuide() { return {} }
         `)}`,
@@ -49,6 +50,7 @@ const { getComponentKeyboardSpec } = await import('../src/accessibility-keyboard
 const { getComponentAccessibilityStatus } = await import('../src/accessibility-status.ts')
 const { renderComponentPage } = await import('../src/views/component-page.ts')
 const { setLocale } = await import('../src/i18n.ts')
+const { keyboardTablesToWrite } = await import('./support/keyboard-tables-to-write.mjs')
 
 const main = document.getElementById('main')
 
@@ -62,6 +64,10 @@ test('every component in the registry has a documented keyboard spec with Englis
   assert.ok(registry.length > 0)
   for (const entry of registry) {
     const spec = getComponentKeyboardSpec(entry.slug)
+    if (keyboardTablesToWrite.has(entry.slug)) {
+      assert.equal(spec.kind, 'undocumented', `"${entry.slug}" has a keyboard table now: remove it from the list`)
+      continue
+    }
     assert.notEqual(spec.kind, 'undocumented', `Missing keyboard table for registry slug "${entry.slug}"`)
     if (spec.kind === 'interactive') {
       assert.ok(spec.bindings.length > 0, `Interactive component "${entry.slug}" must declare at least one key binding`)

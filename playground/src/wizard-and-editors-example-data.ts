@@ -206,7 +206,7 @@ export function formWizardExample() {
         draftSaved: 'Чернетку збережено.',
         draftRestored: 'Чернетку відновлено.',
         draftDiscarded: 'Чернетку видалено.',
-        draftNotSaved: 'Не вдалося зберегти чернетку в цьому браузері.',
+        draftNotSaved: 'Не вдалося зберегти чернетку в цьому браузері. Завершіть форму, не закриваючи сторінку.',
         optional: 'Необов’язково',
         stepPosition: (c, t, title) => `Крок ${c} з ${t}: ${title}`,
         stepErrorsHeading: count => `Виправте на цьому кроці: ${ukErrors(count)}`,

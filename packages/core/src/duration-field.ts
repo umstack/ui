@@ -103,7 +103,7 @@ const defaultLabels: DurationFieldLabels = {
   required: 'Enter a duration.',
   invalid: 'Enter a valid duration.',
   unreadable: 'The value {value} is not a duration in whole minutes. Enter the duration again.',
-  zero: 'Duration must be greater than zero.',
+  zero: 'Enter a duration longer than zero.',
   min: 'Duration must be at least {min}.',
   max: 'Duration must be at most {max}.',
 }
