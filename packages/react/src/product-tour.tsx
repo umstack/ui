@@ -15,9 +15,10 @@ export interface FeatureHintProps extends FeatureHintOptions {
 }
 
 function useTour(options: ProductTourOptions, passive: boolean) {
+  'use no memo'
   const id = useId()
   const [state] = useState(() => new ProductTourState(id))
-  const [, render] = useReducer((revision: number) => revision + 1, 0)
+  const [, render] = useReducer((count: number) => count + 1, 0)
   const ref = useRef<HTMLDivElement>(null)
   const controller = useRef<ProductTourController | null>(null)
 
@@ -36,6 +37,7 @@ function useTour(options: ProductTourOptions, passive: boolean) {
 }
 
 export function ProductTour({ className, ...options }: ProductTourProps) {
+  'use no memo'
   const { state, ref } = useTour(options, false)
   const view = productTourView(state, options)
   return (
@@ -58,6 +60,7 @@ export function ProductTour({ className, ...options }: ProductTourProps) {
 }
 
 export function FeatureHint({ className, ...options }: FeatureHintProps) {
+  'use no memo'
   const { state, ref } = useTour(featureHintTour(options), true)
   const view = featureHintView(state, options)
   return (

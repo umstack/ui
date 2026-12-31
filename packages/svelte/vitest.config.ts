@@ -1,9 +1,10 @@
 import { resolve } from 'node:path'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vitest/config'
+import { htmlParityCases } from '../../scripts/component-examples/parity-cases.mjs'
 
 export default defineConfig({
-  plugins: [svelte({ configFile: false })],
+  plugins: [htmlParityCases('svelte', 'src/index.ts'), svelte({ configFile: false })],
   resolve: {
     conditions: ['browser'],
     alias: [

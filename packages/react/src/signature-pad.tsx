@@ -30,6 +30,7 @@ export function SignaturePad({
   ref,
   ...field
 }: SignaturePadProps) {
+  'use no memo'
   const id = `um-sp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: SignaturePadOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new SignaturePadState(id, options))

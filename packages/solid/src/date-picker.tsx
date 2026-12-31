@@ -2,6 +2,7 @@ import '@umstack/core/css/date-picker'
 import { createSignal, createUniqueId, onSettled, createMemo, untrack } from 'solid-js'
 import {
   addDatePickerMonths,
+  datePickerKeyAction,
   formatDatePickerValue,
   getDatePickerDays,
   getDatePickerMonthTitle,
@@ -85,6 +86,12 @@ export function DatePicker(props: DatePickerProps) {
     }
   }
 
+  function handleKeyDown(event: KeyboardEvent) {
+    const action = datePickerKeyAction(event, isOpen())
+    if (action) toggleOpen()
+    if (action === 'close') inputEl.focus()
+  }
+
   function selectDate(date: Date) {
     const val = formatDatePickerValue(date)
     if (!isControlled()) setInternalValue(val)
@@ -137,6 +144,7 @@ export function DatePicker(props: DatePickerProps) {
       data-invalid={isInvalid() ? 'true' : undefined}
       data-has-value={resolvedValue() ? 'true' : undefined}
       data-full-width={props.fullWidth ? 'true' : undefined}
+      onKeyDown={handleKeyDown}
     >
       {!isInside() && labelEl()}
       <div class="date-picker-main-wrapper">
@@ -204,6 +212,7 @@ export function DatePicker(props: DatePickerProps) {
           class="date-picker-popover"
           popover="manual"
           role="dialog"
+          aria-label={props.label ? `${props.label} calendar` : 'Calendar'}
           style={`position-anchor: ${anchorName}`}
         >
           <div class="date-picker-calendar">

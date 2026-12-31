@@ -43,7 +43,7 @@ withDefaults(defineProps<{
         :id="fieldId"
         :aria-label="ariaLabel"
         :aria-labelledby="ariaLabelledby"
-        :aria-describedby="mergeAriaIds(ariaDescribedby, description ? `${fieldId}-description` : undefined, errorMessage ? `${fieldId}-error` : undefined)"
+        :aria-describedby="mergeAriaIds(ariaDescribedby, description ? `${fieldId}-description` : undefined, hint || accept ? `${fieldId}-hint` : undefined, errorMessage ? `${fieldId}-error` : undefined)"
         :aria-invalid="!!errorMessage || undefined"
         type="file"
         :name="name"
@@ -67,7 +67,7 @@ withDefaults(defineProps<{
         />
       </svg>
       <p class="upload-dropzone-text">{{ placeholder }}</p>
-      <p v-if="hint || accept" class="upload-dropzone-hint">{{ hint ?? accept }}</p>
+      <p v-if="hint || accept" class="upload-dropzone-hint" :id="`${fieldId}-hint`">{{ hint ?? accept }}</p>
     </div>
 
     <p v-if="description" class="upload-description" :id="`${fieldId}-description`">{{ description }}</p>

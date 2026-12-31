@@ -68,6 +68,8 @@ test('every registry entry resolves to valid multi-framework docs and verified p
     let parsed = null
     if (entry.slug === 'hooks') {
       parsed = docs.getHooksGuide()
+    } else if (entry.slug === 'testing-helpers') {
+      parsed = docs.getTestingHelpersGuide()
     } else if (docSlug !== null) {
       const guidePath = new URL(`../../docs/components/${docSlug}/AGENTS.md`, import.meta.url)
       assert.ok(existsSync(guidePath), `Missing component guide for ${entry.slug} -> ${docSlug}`)

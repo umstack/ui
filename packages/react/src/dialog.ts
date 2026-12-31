@@ -33,6 +33,7 @@ export function useDialog(
   ref: Ref<HTMLElement> | undefined,
   onClose: ((details: DialogCloseDetails) => void) | undefined,
 ) {
+  'use no memo'
   const id = useId()
   const elementRef = useRef<HTMLDialogElement>(null)
   const controller = useRef<DialogController | null>(null)

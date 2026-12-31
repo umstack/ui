@@ -19,9 +19,10 @@ export interface CommandPaletteProps extends CommandPaletteOptions {
 }
 
 export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, className, ref, ...options }: CommandPaletteProps) {
+  'use no memo'
   const id = useId()
   const [state] = useState(() => new CommandPaletteState(id, defaultOpen))
-  const [, render] = useReducer((revision: number) => revision + 1, 0)
+  const [, render] = useReducer((count: number) => count + 1, 0)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)

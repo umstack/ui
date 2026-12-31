@@ -44,7 +44,7 @@ async function handleCopy() {
     :data-size="size"
     :data-radius="radius"
   >
-    <span v-if="!hideSymbol && symbol !== ''" class="snippet-symbol">{{ symbol }}</span>
+    <span v-if="!hideSymbol && symbol !== ''" class="snippet-symbol" aria-hidden="true">{{ symbol }}</span>
     <pre class="snippet-pre"><span ref="contentRef" class="snippet-content"><slot /></span></pre>
     <button
       v-if="!hideCopyButton"

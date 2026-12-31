@@ -1540,6 +1540,17 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Validate the current step before advancing forward.": "Перевіряти поточний крок перед переходом далі.",
   "Translatable step, navigation, error, and draft labels.": "Переклади кроків, навігації, помилок і чернетки.",
   "Fired when all steps validate and submit or when the active step changes.": "Спрацьовує після успішного надсилання всіх кроків або при зміні активного кроку.",
+  "Test helpers for applications that use any umstack adapter. They act like a person: with the pointer, the keyboard and the focus.": "Допоміжні функції для тестів застосунків на будь-якому адаптері umstack. Вони діють як людина: вказівником, клавіатурою та фокусом.",
+  "Choose an option in Select by its text or value.": "Обирає пункт у Select за текстом або значенням.",
+  "Open the calendar, go to the month and press the day in DatePicker or Calendar, or type the date in DateInput.": "Відкриває календар, переходить до місяця й натискає день у DatePicker чи Calendar або вводить дату в DateInput.",
+  "Type in Autocomplete and press an option.": "Вводить текст в Autocomplete і натискає варіант.",
+  "Press a tab and return its panel.": "Натискає вкладку й повертає її панель.",
+  "Press a checkbox or switch, or make sure it is on or off. Choose a radio button by its label or value.": "Натискає прапорець чи перемикач або вмикає чи вимикає його. Обирає радіокнопку за назвою чи значенням.",
+  "Open a Dropdown and press an item.": "Відкриває Dropdown і натискає пункт.",
+  "Open and close Modal, Drawer or AlertDialog, with a button or the Escape key.": "Відкриває та закриває Modal, Drawer або AlertDialog кнопкою чи клавішею Escape.",
+  "Type in a text field, a MoneyField or an InputOTP, key by key.": "Вводить текст у поле, MoneyField або InputOTP клавіша за клавішею.",
+  "Press the submit or reset button of a form and read the error of a field.": "Натискає кнопку надсилання чи скидання форми й читає помилку поля.",
+  "Measures how fast large Table, Listbox and Select lists react in this browser, for example on a slow phone.": "Вимірює, як швидко великі списки Table, Listbox і Select реагують у цьому браузері, наприклад на повільному телефоні.",
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */

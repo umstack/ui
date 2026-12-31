@@ -39,7 +39,13 @@
     "test": "pnpm -r run test",
     "test:e2e": "playwright test",
     "test:visual": "node scripts/visual-tests.mjs",
-    "test:visual:a11y": "node scripts/visual-tests.mjs --a11y"
+    "test:visual:a11y": "node scripts/visual-tests.mjs --a11y",
+    "api:diff": "node scripts/api-diff.mjs",
+    "html-parity": "node scripts/html-parity.mjs",
+    "html-parity:update": "node scripts/html-parity.mjs --update",
+    "size:css": "node scripts/bench/bundle-size.mjs --css",
+    "test:mutate": "node scripts/mutate-core.mjs",
+    "test:react-compiler": "pnpm --filter @umstack/react test:compiler"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.6",

@@ -14,6 +14,7 @@ import {
 
 import {
   addDatePickerMonths,
+  datePickerKeyAction,
   formatDatePickerValue,
   getDatePickerDays,
   getDatePickerMonthTitle,
@@ -45,6 +46,7 @@ let datePickerCounter = 0
       [attr.data-has-value]="value() ? 'true' : null"
       [attr.data-full-width]="fullWidth() ? 'true' : null"
       (focusout)="handleFocusOut($event)"
+      (keydown)="handleKeydown($event)"
     >
       @if (label() && labelPlacement() !== 'inside') {
         <label class="date-picker-label" [for]="inputId">{{ label() }}</label>
@@ -115,6 +117,7 @@ let datePickerCounter = 0
           class="date-picker-popover"
           popover="manual"
           role="dialog"
+          [attr.aria-label]="label() ? label() + ' calendar' : 'Calendar'"
           [style]="'position-anchor: ' + anchorName"
         >
           <div class="date-picker-calendar">
@@ -233,6 +236,12 @@ export class UmDatePicker {
       this.isOpen.set(true)
       this.syncPopover(true)
     }
+  }
+
+  handleKeydown(event: KeyboardEvent) {
+    const action = datePickerKeyAction(event, this.isOpen())
+    if (action) this.toggleOpen()
+    if (action === 'close') this.inputElRef()?.nativeElement?.focus({ preventScroll: true })
   }
 
   selectDate(date: Date) {

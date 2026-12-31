@@ -1,0 +1,33 @@
+<div class="money-field number-input-wrapper" data-color="default" data-full-width="true" data-required="true" data-variant="flat">
+  <label class="number-input-label" for="id-1">
+    Course price
+  </label>
+  <div class="number-input-field-wrapper">
+    <div class="number-input-inner-wrapper">
+      <input autocomplete="off" class="money-field-input number-input" id="id-1" inputmode="decimal" required type="text" value="1 234,50">
+      <select aria-label="Course price: Currency" class="money-field-select">
+        <option selected value="UAH">
+          UAH ₴
+        </option>
+        <option value="USD">
+          USD $
+        </option>
+        <option value="EUR">
+          EUR €
+        </option>
+      </select>
+      <div class="number-input-stepper-wrapper">
+        <button aria-label="Course price: Increase amount" class="number-input-stepper" type="button">
+          <svg aria-hidden="true" class="number-input-stepper-icon"></svg>
+        </button>
+        <button aria-label="Course price: Decrease amount" class="number-input-stepper" type="button">
+          <svg aria-hidden="true" class="number-input-stepper-icon"></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="money-field-helper"></div>
+  <p class="money-field-note money-field-status" role="status"></p>
+  <input class="money-field-value" name="price" type="hidden" value="1234.50">
+  <input class="money-field-currency-value" name="currency" type="hidden" value="UAH">
+</div>

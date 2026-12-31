@@ -114,7 +114,7 @@ export interface AlertDialogIconProps {
   ref?: Ref<HTMLDivElement>
 }
 
-export function AlertDialogIcon({ status, className, children, ref }: AlertDialogIconProps) {
+export function AlertDialogIcon({ status = 'default', className, children, ref }: AlertDialogIconProps) {
   return (
     <div ref={ref} className={cls('alert-dialog-icon', className)} data-status={status} aria-hidden="true">
       {children}

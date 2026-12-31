@@ -90,6 +90,7 @@
   .stat-trend-direction { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .stat-trend[data-direction="neutral"] .stat-trend-symbol { scale: var(--um-inline-sign) 1; }
   .stat-extra { margin-top: 0.5rem; }
+  .stat-extra:empty { display: none; }
 
   @media (min-width: 640px) {
     .stat:not([data-variant="metric"]) { gap: 0.75rem; padding: 1rem; }

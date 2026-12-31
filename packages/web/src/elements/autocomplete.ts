@@ -200,7 +200,9 @@ export class UmAutocompleteBase extends HTMLElement {
     const labelParent = this.root.dataset.labelPlacement === 'inside' ? this.field! : this.root
     if (this.label!.parentElement !== labelParent) labelParent.prepend(this.label!)
     if (this.input!.value !== state.inputValue) this.input!.value = state.inputValue
-    this.input!.placeholder = this.getAttribute('placeholder') ?? ''
+    const placeholder = this.getAttribute('placeholder')
+    if (placeholder) this.input!.placeholder = placeholder
+    else this.input!.removeAttribute('placeholder')
     this.input!.setAttribute('aria-label', state.options.label!)
     this.listbox!.setAttribute('aria-label', state.options.label!)
     this.description!.textContent = this.getAttribute('description') ?? ''

@@ -10,6 +10,7 @@ withDefaults(defineProps<{
   <div
     class="navbar-menu"
     role="menu"
+    :hidden="!isOpen"
     :data-open="isOpen ? 'true' : undefined"
   >
     <slot />

@@ -133,7 +133,8 @@ export class UmCopyButton extends HTMLElement {
     else button.removeAttribute('aria-busy')
     if (this.hasAttribute('icon-only')) button.setAttribute('aria-label', feedback || label)
     else button.removeAttribute('aria-label')
-    button.title = this.getAttribute('title') ?? ''
+    if (this.title) button.title = this.title
+    else button.removeAttribute('title')
     this._label.hidden = this.hasAttribute('icon-only')
     this._label.textContent = feedback || label
     this._status.textContent = feedback

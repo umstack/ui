@@ -104,6 +104,10 @@
       "types": "./dist/ripple.d.ts",
       "import": "./dist/ripple.js"
     },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    },
     "./css/checkbox-group": "./dist/checkbox-group.css",
     "./css/calendar": "./dist/calendar.css",
     "./css/date-input": "./dist/date-input.css",
@@ -274,7 +278,7 @@
   ],
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json --emitDeclarationOnly && cp src/css/*.css dist/",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
     "test": "vitest run"
   },
   "devDependencies": {

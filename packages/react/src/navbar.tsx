@@ -123,6 +123,7 @@ export function NavbarMenu({ isOpen, className, children }: NavbarMenuProps) {
     <div
       className={cls('navbar-menu', className)}
       role="menu"
+      hidden={!isOpen}
       data-open={isOpen ? 'true' : undefined}
     >
       {children}

@@ -146,6 +146,9 @@ the Web Components and framework adapters.
 - `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,
   `src/popover-source.ts`, `src/csp.ts`, and `src/view-transition.ts`: progressive
   browser-platform helpers with feature detection and explicit fallbacks (items 685–694).
+- `src/testing.ts` and `src/testing-user.ts`: the test helpers for applications
+  (`@umstack/core/testing`) and the events a person causes. They never set a value
+  behind a component. `src/toast-region.ts`: the wiring of the toast region.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains
   reusable contracts for adapter tests: Pagination, CheckboxGroup, application
   components, media queries, Snippet copy, CommandPalette, TreeView, TransferList, PhoneField, OrgChart,

@@ -45,6 +45,19 @@ const tabParts = `<Tabs>
   <TabPanel tabId="summary">Course overview</TabPanel>
 </Tabs>`
 
+// The parity suites compare a second, unselected tab too, which these adapters leave to the application.
+const tabPair = `<Tabs>
+  <TabList ariaLabel="Course sections">
+    <Tab tabId="summary" selected>Summary</Tab>
+    <Tab tabId="schedule">Schedule</Tab>
+  </TabList>
+  <TabPanel tabId="summary">Course overview</TabPanel>
+  <TabPanel tabId="schedule" hidden={true}>Sessions and deadlines</TabPanel>
+</Tabs>`
+const webTabs = tabs.replace('defaultSelectedKey', 'default-selected-key')
+  .replace('ariaLabel', 'aria-label')
+  .replaceAll(' id=', ' tab-id=')
+
 const table = `<Table aria-label="Course enrollment">
   <TableHeader>
     <TableRow>
@@ -147,13 +160,12 @@ export const examples = [
     notes: 'Name the tab list and use matching keys for each tab and its panel. Web, Remix, React and Solid manage group selection in these examples. Vue, Svelte and Angular show the selected tab and panel markup. Applications using those parts for multiple panels must manage selection, visibility and keyboard focus.',
     markup: tabs,
     variants: {
-      web: tabs.replace('defaultSelectedKey', 'default-selected-key')
-        .replace('ariaLabel', 'aria-label')
-        .replaceAll(' id=', ' tab-id='),
+      web: webTabs,
       vue: tabParts,
       svelte: tabParts,
       angular: tabParts,
     },
+    parity: { variants: { web: webTabs, vue: tabPair, svelte: tabPair, angular: tabPair } },
   },
   {
     components: ['table', 'table-header', 'table-column', 'table-body', 'table-row', 'table-cell', 'table-footer'],

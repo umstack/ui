@@ -81,7 +81,8 @@ export class UmSwitch extends HTMLElement {
     const label = this._label!
     const input = this._input!
 
-    const color = this.getAttribute('color')
+    // The styles have no color for a switch without one, so a switch that is on would look off.
+    const color = this.getAttribute('color') || 'primary'
     const size = this.getAttribute('size')
     const disableAnimation = this.hasAttribute('disable-animation')
     const name = this.getAttribute('name')
@@ -91,7 +92,7 @@ export class UmSwitch extends HTMLElement {
     const isReadonly = this.hasAttribute('readonly')
     const isRequired = this.hasAttribute('required')
 
-    if (color) { label.dataset.color = color } else { delete label.dataset.color }
+    label.dataset.color = color
     if (size) { label.dataset.size = size } else { delete label.dataset.size }
     if (isDisabled) { label.dataset.disabled = 'true' } else { delete label.dataset.disabled }
     if (isReadonly) { label.dataset.readonly = 'true' } else { delete label.dataset.readonly }

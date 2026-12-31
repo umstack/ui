@@ -163,7 +163,7 @@ export function Input(handle: Handle<InputProps & { setup?: InputSetup }>) {
               <button
                 class="input-clear-btn"
                 type="button"
-                aria-label="Clear"
+                aria-label="Clear input"
                 tabIndex={-1}
                 mix={[on('click', clear)]}
               >

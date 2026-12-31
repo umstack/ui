@@ -1,6 +1,7 @@
 import '@umstack/core/css/date-picker'
 import {
   addDatePickerMonths,
+  datePickerKeyAction,
   cls,
   formatDatePickerValue,
   getDatePickerDays,
@@ -154,6 +155,12 @@ export function DatePicker({
     })
   }, [disabled, resolvedValue])
 
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    const action = datePickerKeyAction(event.nativeEvent, isOpen)
+    if (action) toggleOpen()
+    if (action === 'close') inputRef.current?.focus()
+  }
+
   const weekdayLabels = isOpen ? getDatePickerWeekdayLabels() : []
   const calendarDays = isOpen ? getDatePickerDays(displayedMonth, selectedDate, minDate, maxDate) : []
 
@@ -176,6 +183,7 @@ export function DatePicker({
       data-invalid={isInvalid ? 'true' : undefined}
       data-has-value={resolvedValue ? 'true' : undefined}
       data-full-width={fullWidth ? 'true' : undefined}
+      onKeyDown={handleKeyDown}
     >
       {!isInside && labelEl}
       <div className="date-picker-main-wrapper">
@@ -224,6 +232,7 @@ export function DatePicker({
               className="date-picker-selector-button"
               aria-label="Open calendar"
               aria-controls={popoverId}
+              aria-expanded={isOpen}
               aria-haspopup="dialog"
               tabIndex={-1}
               disabled={disabled}

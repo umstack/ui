@@ -20,7 +20,7 @@ Renders queued notifications. useToast() (injectToast() in Angular) returns the 
   })
 </script>
 
-<button id="save-toast" type="button">Save</button>
+<um-button id="save-toast">Save</um-button>
 <um-toaster placement="top-right" label="Notifications"></um-toaster>
 ```
 

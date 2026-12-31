@@ -743,7 +743,7 @@
   ],
   "scripts": {
     "build": "ngc -p tsconfig.build.json && vite build && node scripts/copy-compiled-types.mjs && node scripts/build-schematics.mjs",
-    "typecheck": "tsc --noEmit && tsc -p schematics/tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc -p schematics/tsconfig.json && tsc -p tsconfig.test.json --noEmit",
     "test": "vitest run"
   },
   "dependencies": {

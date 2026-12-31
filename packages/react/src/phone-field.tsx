@@ -41,6 +41,7 @@ export function PhoneField({
   ref,
   ...field
 }: PhoneFieldProps) {
+  'use no memo'
   const id = `um-pf-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: PhoneFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new PhoneFieldState(id, options))

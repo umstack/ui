@@ -55,6 +55,8 @@ export class UmToggleButton {
     <div
       class="toggle-btn-group"
       role="group"
+      [attr.aria-label]="ariaLabel()"
+      [attr.aria-labelledby]="ariaLabelledby()"
       [attr.data-orientation]="orientation()"
     >
       <ng-content />
@@ -62,5 +64,7 @@ export class UmToggleButton {
   `,
 })
 export class UmToggleButtonGroup {
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' })
+  readonly ariaLabelledby = input<string | undefined>(undefined, { alias: 'aria-labelledby' })
   readonly orientation = input<Orientation>('horizontal')
 }

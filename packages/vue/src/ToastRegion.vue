@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import '@umstack/core/css/toast'
+import { openToastRegion } from '@umstack/core'
 import type { ToastPlacement } from '@umstack/core/types'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
@@ -14,21 +15,9 @@ const regionRef = ref<HTMLDivElement | null>(null)
 
 defineExpose({ el: regionRef })
 
-onMounted(() => {
-  try {
-    if (regionRef.value && !regionRef.value.matches(':popover-open')) {
-      regionRef.value.showPopover()
-    }
-  } catch {}
-})
-
-onBeforeUnmount(() => {
-  try {
-    if (regionRef.value?.matches(':popover-open')) {
-      regionRef.value.hidePopover()
-    }
-  } catch {}
-})
+let close = () => {}
+onMounted(() => { if (regionRef.value) close = openToastRegion(regionRef.value) })
+onBeforeUnmount(() => close())
 </script>
 
 <template>

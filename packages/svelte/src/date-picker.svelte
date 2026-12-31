@@ -3,6 +3,7 @@
   import '@umstack/core/css/date-picker'
   import {
     addDatePickerMonths,
+    datePickerKeyAction,
     formatDatePickerValue,
     getDatePickerDays,
     getDatePickerMonthTitle,
@@ -109,6 +110,12 @@
     }
   }
 
+  function handleKeydown(event: KeyboardEvent) {
+    const action = datePickerKeyAction(event, isOpen)
+    if (action) toggleOpen()
+    if (action === 'close') inputRef?.focus({ preventScroll: true })
+  }
+
   function selectDate(date: Date) {
     const val = formatDatePickerValue(date)
     value = val
@@ -139,6 +146,7 @@
   function nextMonth() { displayedMonth = addDatePickerMonths(displayedMonth, 1) }
 </script>
 
+<!-- svelte-ignore a11y_no_static_element_interactions -- The wrapper only follows the keys and focus of the controls inside it. -->
 <div
   bind:this={wrapperRef}
   class="date-picker-wrapper"
@@ -154,6 +162,7 @@
   data-has-value={value ? 'true' : undefined}
   data-full-width={fullWidth ? 'true' : undefined}
   onfocusout={handleFocusOut}
+  onkeydown={handleKeydown}
 >
   {#if label && !isInside}
     <label for={id} class="date-picker-label">{label}</label>
@@ -222,6 +231,7 @@
       class="date-picker-popover"
       popover="manual"
       role="dialog"
+      aria-label={label ? `${label} calendar` : 'Calendar'}
       style="position-anchor: {anchorName}"
     >
       <div class="date-picker-calendar">

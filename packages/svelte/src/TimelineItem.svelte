@@ -22,7 +22,7 @@
   aria-current={current ? 'step' : undefined}
 >
   <span class="timeline-marker" aria-hidden="true"></span>
-  <div class="timeline-title">{title}</div>
+  <p class="timeline-title">{title}</p>
   {#if time}
     <time class="timeline-time" datetime={dateTime}>{time}</time>
   {/if}

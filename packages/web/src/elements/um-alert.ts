@@ -11,7 +11,7 @@ export class UmAlert extends HTMLElement {
   private _titleEl: HTMLElement | null = null
 
   connectedCallback() {
-    // An element that only moved keeps the content it already holds.
+    // An element that moves connects again. Wrapping it once more would lose or double its content.
     if (this._el?.parentNode === this) this._patch()
     else this._buildDom()
   }

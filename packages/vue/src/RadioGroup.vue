@@ -28,6 +28,8 @@ provide('um-radio-group', {
   <div
     class="radio-group"
     role="radiogroup"
+    :aria-orientation="orientation ?? 'vertical'"
+    :aria-required="required ? 'true' : undefined"
     :data-orientation="orientation"
     :data-disabled="disabled ? 'true' : undefined"
   >

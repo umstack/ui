@@ -54,7 +54,7 @@ const offset = computed(() => props.indeterminate ? 0 : CIRCUMFERENCE - (pct.val
         transform="rotate(-90 18 18)"
       />
     </svg>
-    <div class="progress-circle-content">
+    <div v-if="$slots.default" class="progress-circle-content">
       <slot />
     </div>
   </div>

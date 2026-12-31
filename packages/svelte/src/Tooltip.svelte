@@ -108,10 +108,10 @@
   }
 </script>
 
+<!-- svelte-ignore a11y_no_static_element_interactions -- The wrapper only follows the pointer and focus of the control inside it. -->
 <span
   bind:this={triggerRef}
   class="tooltip-trigger"
-  role="group"
   style="anchor-name: {anchorName}"
   aria-describedby={!isDisabled ? id : undefined}
   data-disabled={isDisabled || undefined}

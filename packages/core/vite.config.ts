@@ -18,6 +18,7 @@ export default defineConfig({
         transliterate: resolve(import.meta.dirname, 'src/transliterate.ts'),
         'pseudo-locale': resolve(import.meta.dirname, 'src/pseudo-locale.ts'),
         'natural-date': resolve(import.meta.dirname, 'src/natural-date.ts'),
+        testing: resolve(import.meta.dirname, 'src/testing.ts'),
         index: resolve(import.meta.dirname, 'src/index.ts'),
       },
       formats: ['es'],

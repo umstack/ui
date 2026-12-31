@@ -19,12 +19,12 @@
   type="button"
   class="navbar-toggle"
   aria-label="Toggle navigation"
-  aria-expanded={isOpen || undefined}
+  aria-expanded={!!isOpen}
   onclick={handleClick}
 >
   {#if children}
     {@render children()}
   {:else}
-    <span class="navbar-toggle-icon">&#x2630;</span>
+    <span class="navbar-toggle-icon" aria-hidden="true">&#x2630;</span>
   {/if}
 </button>

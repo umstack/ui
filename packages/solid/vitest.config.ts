@@ -1,9 +1,10 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 import solid from '@solidjs/vite-plugin'
+import { htmlParityCases } from '../../scripts/component-examples/parity-cases.mjs'
 
 export default defineConfig({
-  plugins: [solid()],
+  plugins: [htmlParityCases('solid', 'src/index.ts'), solid()],
   resolve: {
     conditions: ['browser'],
     alias: [

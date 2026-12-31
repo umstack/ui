@@ -37,6 +37,7 @@ export function ColorPicker({
   ref,
   ...field
 }: ColorPickerProps) {
+  'use no memo'
   const id = `um-cp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: ColorPickerOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new ColorPickerState(id, options))

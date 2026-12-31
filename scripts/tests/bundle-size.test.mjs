@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
-import { compareSizes, formatSizes, limitFor } from '../bench/compare-sizes.mjs'
+import { checkCssLimits, compareSizes, cssLimitFor, formatSizes, heaviestCss, limitFor } from '../bench/compare-sizes.mjs'
 import { measurePackages, measuredPackages } from '../bench/measure-bundles.mjs'
 
 const one = (size, loads) => ({ '@umstack/demo': { card: loads ? { size, loads } : { size } } })
@@ -94,4 +94,39 @@ test('measures what a consumer loads for each public entry', async t => {
   const { failures } = compareSizes(first, await measurePackages(targets))
   assert.equal(failures.length, 1)
   assert.match(failures[0], /^@umstack\/demo\/badge grew: /)
+})
+
+test('checkCssLimits enforces per-component and total CSS byte caps and reports heaviest stylesheets', () => {
+  assert.equal(cssLimitFor('css/button'), 2600)
+  assert.equal(cssLimitFor('css'), 45_000)
+
+  const ok = checkCssLimits({
+    '@umstack/core': {
+      css: { size: 36_000 },
+      'css/button': { size: 1500 },
+      'css/date-input': { size: 2300 },
+      '.': { size: 1 },
+    },
+  })
+  assert.deepEqual(ok.failures, [])
+  assert.deepEqual(
+    heaviestCss({
+      '@umstack/core': {
+        css: { size: 36_000 },
+        'css/button': { size: 1500 },
+        'css/date-input': { size: 2300 },
+      },
+    }, 2),
+    ['@umstack/core/css/date-input 2,300 B / 2,600 B', '@umstack/core/css/button 1,500 B / 2,600 B'],
+  )
+
+  const over = checkCssLimits({
+    '@umstack/core': {
+      css: { size: 46_000 },
+      'css/huge': { size: 2800 },
+    },
+  })
+  assert.equal(over.failures.length, 2)
+  assert.match(over.failures[0], /@umstack\/core\/css exceeds CSS limit: 46,000 B > 45,000 B/)
+  assert.match(over.failures[1], /@umstack\/core\/css\/huge exceeds CSS limit: 2,800 B > 2,600 B/)
 })

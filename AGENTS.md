@@ -76,6 +76,7 @@ pnpm css:scales --check       # Verifies density.css and text-size.css (when a c
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
 pnpm a11y:evidence --check    # After a build: prove keyboard tables and page status against the live previews
 pnpm build:examples           # After a build: installs and builds examples/ with their real frameworks (network, minutes)
+pnpm html-parity              # Compare the HTML of all seven adapters; pnpm html-parity:update records it
 pnpm peers check              # Verifies peer ranges (when manifests/dependencies change)
 ```
 

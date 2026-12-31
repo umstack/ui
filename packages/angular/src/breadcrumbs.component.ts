@@ -104,13 +104,9 @@ export class UmBreadcrumbs {
     >
       <ng-content select="[startContent]" />
       @if (href() && !isCurrent()) {
-        <a class="breadcrumb-link" [href]="href()">
-          <ng-container [ngTemplateOutlet]="label" />
-        </a>
+        <a class="breadcrumb-link" [href]="href()"><ng-container [ngTemplateOutlet]="label" /></a>
       } @else {
-        <span>
-          <ng-container [ngTemplateOutlet]="label" />
-        </span>
+        <span><ng-container [ngTemplateOutlet]="label" /></span>
       }
       <!-- Angular fills only one default slot, so the link and the plain text share it. -->
       <ng-template #label><ng-content /></ng-template>

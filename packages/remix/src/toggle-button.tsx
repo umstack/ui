@@ -59,6 +59,8 @@ export interface ToggleButtonGroupSetup {
 }
 
 export interface ToggleButtonGroupProps {
+  'aria-label'?: string
+  'aria-labelledby'?: string
   class?: string
   children?: RemixNode
 }
@@ -69,11 +71,13 @@ export function ToggleButtonGroup(handle: Handle<ToggleButtonGroupProps & { setu
   let { orientation = 'horizontal' } = setup
 
   return () => {
-    const { class: className, children } = handle.props
+    const { 'aria-label': label, 'aria-labelledby': labelledBy, class: className, children } = handle.props
     return (
     <div
       class={cls('toggle-btn-group', className)}
       role="group"
+      aria-label={label}
+      aria-labelledby={labelledBy}
       data-orientation={orientation}
     >
       {children}

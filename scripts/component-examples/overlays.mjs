@@ -266,12 +266,12 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
   {
     components: ['toast', 'toast-region'],
     notes: 'Keep an announcement region mounted and add the notification after an operation completes. This example stays visible. If you offer dismissal in a framework adapter, handle removal in the owning component and return focus when an action inside the toast held it.',
-    markup: `<ToastRegion placement="bottom-right">
+    markup: `<ToastRegion placement="bottom-right" label="Course notifications">
   <Toast title="Course saved" color="success" duration={0}>You can continue editing.</Toast>
 </ToastRegion>`,
     variants: {
-      angular: `<ToastRegion placement="bottom-right">
-  <Toast color="success" duration={0}><strong title>Course saved</strong>You can continue editing.</Toast>
+      angular: `<ToastRegion placement="bottom-right" label="Course notifications">
+  <Toast title="Course saved" description="You can continue editing." color="success" duration={0}></Toast>
 </ToastRegion>`,
       web: `<ToastRegion placement="bottom-right" label="Course notifications">
   <Toast title="Course saved" color="success" description="You can continue editing." duration="0"></Toast>
@@ -279,13 +279,13 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
       remix: `<ToastRegion setup={{ placement: 'bottom-right' }} label="Course notifications">
   <Toast title="Course saved" setup={{ color: 'success' }} duration={0}>You can continue editing.</Toast>
 </ToastRegion>`,
-      vue: `<ToastRegion placement="bottom-right">
+      vue: `<ToastRegion placement="bottom-right" label="Course notifications">
   <Toast color="success" duration={0}>
     <template #title>Course saved</template>
     You can continue editing.
   </Toast>
 </ToastRegion>`,
-      svelte: `<ToastRegion placement="bottom-right">
+      svelte: `<ToastRegion placement="bottom-right" label="Course notifications">
   <Toast color="success" duration={0}>
     {#snippet title()}Course saved{/snippet}
     You can continue editing.
@@ -299,7 +299,7 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
     markup: `<Button onClick={() => toast.add({ title: 'Saved' })}>Save</Button>
 <Toaster placement="top-right" label="Notifications" />`,
     variants: {
-      web: `<button id="save-toast" type="button">Save</button>
+      web: `<Button id="save-toast">Save</Button>
 <Toaster placement="top-right" label="Notifications"></Toaster>`,
       remix: `<Button mix={on('click', () => { toast.add({ title: 'Saved' }) })}>Save</Button>
 <Toaster placement="top-right" label="Notifications" />`,

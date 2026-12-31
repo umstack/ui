@@ -3,6 +3,7 @@ import '@umstack/core/css/date-picker'
 import { ref, computed, useId } from 'vue'
 import {
   addDatePickerMonths,
+  datePickerKeyAction,
   formatDatePickerValue,
   getDatePickerDays,
   getDatePickerMonthTitle,
@@ -93,6 +94,12 @@ function toggleOpen() {
   }
 }
 
+function handleKeydown(event: KeyboardEvent) {
+  const action = datePickerKeyAction(event, isOpen.value)
+  if (action) toggleOpen()
+  if (action === 'close') inputRef.value?.focus({ preventScroll: true })
+}
+
 function selectDate(date: Date) {
   const val = formatDatePickerValue(date)
   value.value = val
@@ -139,6 +146,7 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
     :data-has-value="value ? 'true' : undefined"
     :data-full-width="fullWidth ? 'true' : undefined"
     @focusout="handleFocusOut"
+    @keydown="handleKeydown"
   >
     <label v-if="label && !isInside" class="date-picker-label" :for="inputId">{{ label }}</label>
     <div class="date-picker-main-wrapper">
@@ -182,6 +190,7 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
             class="date-picker-selector-button"
             aria-label="Open calendar"
             :aria-controls="popoverId"
+            :aria-expanded="isOpen"
             aria-haspopup="dialog"
             tabindex="-1"
             :disabled="disabled"
@@ -203,6 +212,7 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
         class="date-picker-popover"
         popover="manual"
         role="dialog"
+        :aria-label="label ? `${label} calendar` : 'Calendar'"
         :style="{ positionAnchor: anchorName }"
       >
         <div class="date-picker-calendar">

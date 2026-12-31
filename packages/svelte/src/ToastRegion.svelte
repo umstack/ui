@@ -1,5 +1,6 @@
 <script lang="ts">
   import '@umstack/core/css/toast'
+  import { openToastRegion } from '@umstack/core'
   import type { ToastPlacement } from '@umstack/core/types'
   import { onMount, type Snippet } from 'svelte'
   import type { ClassValue } from 'svelte/elements'
@@ -20,18 +21,7 @@
     children,
   }: Props = $props()
 
-  onMount(() => {
-    const node = regionEl
-    if (!node) return
-    try {
-      if (!node.matches(':popover-open')) node.showPopover()
-    } catch {}
-    return () => {
-      try {
-        if (node.matches(':popover-open')) node.hidePopover()
-      } catch {}
-    }
-  })
+  onMount(() => regionEl ? openToastRegion(regionEl) : undefined)
 </script>
 
 <div

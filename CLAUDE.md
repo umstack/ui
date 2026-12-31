@@ -47,6 +47,7 @@ pnpm css:scales --check       # Verify density.css and text-size.css against the
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
 pnpm a11y:evidence --check    # After a build: prove keyboard tables and page status against the live previews
 pnpm build:examples           # After a build: installs and builds examples/ with their real frameworks (network, minutes)
+pnpm html-parity              # Compare the HTML of all seven adapters; pnpm html-parity:update records it
 pnpm peers check              # Verify declared peer dependency ranges
 pnpm dev                      # Start playground dev server (port 3000)
 ```

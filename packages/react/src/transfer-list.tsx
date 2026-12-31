@@ -34,6 +34,7 @@ export function TransferList({
   ref,
   ...field
 }: TransferListProps) {
+  'use no memo'
   const id = `um-tl-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: TransferListOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new TransferListState(id, options))

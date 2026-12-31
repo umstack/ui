@@ -134,7 +134,7 @@ export function Upload({
           id={fieldId}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledby}
-          aria-describedby={mergeAriaIds(ariaDescribedby, description ? `${fieldId}-description` : undefined, errorMessage ? `${fieldId}-error` : undefined)}
+          aria-describedby={mergeAriaIds(ariaDescribedby, description ? `${fieldId}-description` : undefined, hint || accept ? `${fieldId}-hint` : undefined, maxSize ? `${fieldId}-size` : undefined, errorMessage ? `${fieldId}-error` : undefined)}
           ref={inputRef}
           type="file"
           name={name}
@@ -163,8 +163,8 @@ export function Upload({
           />
         </svg>
         <p className="upload-dropzone-text">{placeholder}</p>
-        {(hint || accept) && <p className="upload-dropzone-hint">{hint ?? accept}</p>}
-        {maxSize && <p className="upload-dropzone-hint">Max size: {formatFileSize(maxSize)}</p>}
+        {(hint || accept) && <p id={`${fieldId}-hint`} className="upload-dropzone-hint">{hint ?? accept}</p>}
+        {maxSize && <p id={`${fieldId}-size`} className="upload-dropzone-hint">Max size: {formatFileSize(maxSize)}</p>}
       </div>
 
       {files.length > 0 && (

@@ -33,6 +33,7 @@ describe('stepNumberValue', () => {
     expect(stepNumberValue('9.5', 1, { max: 10 })).toBe('10')
     expect(stepNumberValue('1', -1, { min: 0.5 })).toBe('0.5')
     expect(stepNumberValue('1', 1, { min: NaN, max: Infinity })).toBe('2')
+    expect(stepNumberValue('1', 1, { min: -Infinity, max: NaN })).toBe('2')
   })
 
   it('falls back to a step of 1 for zero, negative, or non-finite steps', () => {

@@ -213,7 +213,7 @@ export class UmTextarea extends HTMLElement {
     if (errorMessage || description) {
       if (!this._helperEl) {
         this._helperEl = document.createElement('div')
-        this._helperEl.className = 'textarea-helper'
+        this._helperEl.className = 'input-helper'
         this._helperTextEl = document.createElement('span')
         this._helperEl.appendChild(this._helperTextEl)
       }

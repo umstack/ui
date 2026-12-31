@@ -96,7 +96,7 @@ interface OptionGroup {
                 class="autocomplete-input"
                 type="text"
                 [value]="view().inputValue"
-                [placeholder]="placeholder() ?? ''"
+                [attr.placeholder]="placeholder() || null"
                 [disabled]="disabled() ?? false"
                 [readOnly]="readOnly() ?? false"
                 autocomplete="off"

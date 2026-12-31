@@ -37,6 +37,9 @@ describe('exact amounts', () => {
     expect(stepMoney('9007199254740992.10', 1, 'UAH', { step: '0.20' })).toBe('9007199254740992.30')
     expect([stepMoney('', 1, 'UAH', { min: '5' }), stepMoney('', -1, 'JPY'), stepMoney('9.50', 1, 'UAH', { max: '10' })])
       .toEqual(['6.00', '-1', '10.00'])
+    // The limits are the last amounts that a step may reach.
+    expect([stepMoney('5.50', -1, 'UAH', { min: '5' }), stepMoney('6', -1, 'UAH', { min: '5' }), stepMoney('7', -1, 'UAH', { min: '5', max: '10' })])
+      .toEqual(['5.00', '5.00', '6.00'])
     expect([stepMoney('1', 1, 'UAH', { step: '0' }), stepMoney('1', 1, 'JPY', { step: '0.5' })]).toEqual(['2.00', '2'])
   })
 })
@@ -86,6 +89,31 @@ describe('parseMoney', () => {
     expect([read('1.234', 'de-DE', 'EUR'), read('1.23', 'de-DE', 'EUR')]).toEqual(['1234.00 EUR', '1.23 EUR'])
     // Left behind after a digit is deleted from a formatted amount.
     expect([read('1,34.50', 'en-US', 'USD'), read('1,34', 'en-US', 'JPY'), read('1 34,50', 'uk-UA')]).toEqual(['134.50 USD', '134 JPY', '134.50 UAH'])
+  })
+
+  it('accepts uneven groups only with the grouping mark of the language and a whole last group', () => {
+    // Left behind after a digit is deleted from "1,234,567" and "1,234,56".
+    expect([read('1,24,567', 'en-US', 'USD'), read('1,2,345', 'en-US', 'USD'), read('1,2,34', 'en-US', 'JPY')])
+      .toEqual(['124567.00 USD', '12345.00 USD', '1234 JPY'])
+    expect([read('1,2,34', 'en-US', 'USD'), read('1.2.345', 'en-US', 'USD'), read('1,2,345', 'uk-UA')]).toEqual(['invalid', 'invalid', 'invalid'])
+  })
+
+  it('reads three digits after a grouping mark as thousands, but not when nothing stands before it', () => {
+    expect([read('1,234', 'en-US', 'KWD'), read(',505', 'en-US', 'USD')]).toEqual(['1234.000 KWD', 'decimals'])
+  })
+
+  it('refuses a second sign and a single parenthesis', () => {
+    expect([read('(-5)', 'uk-UA'), read('(5', 'uk-UA'), read('5)', 'uk-UA')]).toEqual(['invalid', 'currency', 'currency'])
+  })
+
+  it('refuses more digits than it can keep', () => {
+    expect([read('5'.padStart(100), 'uk-UA'), read('5'.padStart(101), 'uk-UA')]).toEqual(['5.00 UAH', 'invalid'])
+    expect([read('1'.repeat(38), 'uk-UA'), read('1'.repeat(41), 'uk-UA')]).toEqual([`${'1'.repeat(38)}.00 UAH`, 'invalid'])
+  })
+
+  it('knows the plural names of a currency', () => {
+    expect([read('5 польських злотих', 'uk-UA', 'PLN'), read('2 польські злоті', 'uk-UA', 'PLN'), read('5 Polish zlotys', 'uk-UA', 'PLN')])
+      .toEqual(['5.00 PLN', '2.00 PLN', '5.00 PLN'])
   })
 
   it('takes an offered currency from the text and refuses another', () => {

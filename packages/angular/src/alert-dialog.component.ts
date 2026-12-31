@@ -122,5 +122,5 @@ export class UmAlertDialogFooter {}
   `,
 })
 export class UmAlertDialogIcon {
-  status = input<SemanticColor>()
+  status = input<SemanticColor>('default')
 }

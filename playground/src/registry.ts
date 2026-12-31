@@ -4592,6 +4592,38 @@ readonly registrationForm = form(this.model, (schema) => {
     props: screenProps,
     example: `import '@umstack/core/css'\nimport { mountOnboardingScreen } from './screens/onboarding/web-onboarding'\n\nmountOnboardingScreen(document.querySelector('main')!, { locale: 'en' })`,
   },
+  {
+    name: 'Testing Helpers',
+    slug: 'testing-helpers',
+    category: 'Hooks',
+    description: 'Test helpers for applications that use any umstack adapter. They act like a person: with the pointer, the keyboard and the focus.',
+    status: 'stable',
+    props: [
+      { name: 'chooseInSelect', type: '(container, option, { label?, matchValue?, flush? }) => Promise<string>', description: 'Choose an option in Select by its text or value.' },
+      { name: 'pickDate', type: '(container, date, { label?, maxMonthSteps?, flush? }) => Promise<string>', description: 'Open the calendar, go to the month and press the day in DatePicker or Calendar, or type the date in DateInput.' },
+      { name: 'chooseInAutocomplete', type: '(container, option, { label?, query?, flush? }) => Promise<string>', description: 'Type in Autocomplete and press an option.' },
+      { name: 'selectTab', type: '(container, tab, { flush? }) => Promise<HTMLElement | null>', description: 'Press a tab and return its panel.' },
+      { name: 'toggleCheckbox / toggleSwitch / chooseRadio', type: '(container, label?, options?) => Promise<boolean | string>', description: 'Press a checkbox or switch, or make sure it is on or off. Choose a radio button by its label or value.' },
+      { name: 'chooseMenuItem', type: '(container, item, { trigger?, flush? }) => Promise<HTMLElement>', description: 'Open a Dropdown and press an item.' },
+      { name: 'openDialog / closeDialog / getOpenDialog', type: '(container, labelOrOptions?) => Promise<HTMLElement | void>', description: 'Open and close Modal, Drawer or AlertDialog, with a button or the Escape key.' },
+      { name: 'fillField / fillMoneyField / fillOtp', type: '(container, value, options?) => Promise<...>', description: 'Type in a text field, a MoneyField or an InputOTP, key by key.' },
+      { name: 'submitForm / resetForm / getFieldError', type: '(container, label?) => Promise<void> | string', description: 'Press the submit or reset button of a form and read the error of a field.' },
+    ],
+    example: `import { chooseInSelect, pickDate, selectTab } from '@umstack/core/testing'
+
+await chooseInSelect(container, 'Lviv', { label: 'City' })
+await pickDate(container, '2026-06-15', { label: 'Event date' })
+await selectTab(container, 'Details')`,
+  },
+  {
+    name: 'List Benchmark',
+    slug: 'list-benchmark',
+    category: 'Data Display',
+    description: 'Measures how fast large Table, Listbox and Select lists react in this browser, for example on a slow phone.',
+    status: 'stable',
+    example: `# Open http://<lan-ip>:3000/#list-benchmark on a real phone, export JSON, then summarize:
+node scripts/bench/list-response-phone.mjs --summarize phone-list-report.json`,
+  },
 ]
 
 export function getBySlug(slug: string): ComponentEntry | undefined {

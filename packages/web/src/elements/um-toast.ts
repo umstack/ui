@@ -1,5 +1,5 @@
 import '@umstack/core/css/toast'
-import { bindToastTimer, createToastQueue as createCoreToastQueue, restoreToastFocus, ToastTimer } from '@umstack/core'
+import { bindToastTimer, createToastQueue as createCoreToastQueue, openToastRegion, restoreToastFocus, ToastTimer } from '@umstack/core'
 import type {
   SemanticColor,
   ToastPlacement,
@@ -53,7 +53,7 @@ export class UmToastRegion extends HTMLElement {
     this._ensureWrapper()
     this._adoptContent()
     this._patch()
-    if (!this._wrapper!.matches(':popover-open')) this._wrapper!.showPopover()
+    openToastRegion(this._wrapper!)
     this._observer?.disconnect()
     this._observer = new MutationObserver(() => this._adoptContent())
     this._observer.observe(this, { childList: true })
@@ -262,9 +262,7 @@ export class UmToaster extends HTMLElement {
   connectedCallback() {
     this._ensureWrapper()
     this._patchRegion()
-    if (typeof this._wrapper!.showPopover === 'function' && !this._wrapper!.matches(':popover-open')) {
-      this._wrapper!.showPopover()
-    }
+    openToastRegion(this._wrapper!)
     this._bindFocus()
     this._subscribe()
     this._sync()

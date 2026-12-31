@@ -40,6 +40,7 @@ export class UmSnippet extends HTMLElement {
     // Symbol
     const symbolEl = document.createElement('span')
     symbolEl.className = 'snippet-symbol'
+    symbolEl.setAttribute('aria-hidden', 'true')
     this._symbolEl = symbolEl
 
     // Pre + content
@@ -63,6 +64,7 @@ export class UmSnippet extends HTMLElement {
     copyBtn.setAttribute('aria-label', 'Copy to clipboard')
     const copyIconWrap = document.createElement('span')
     copyIconWrap.className = 'snippet-copy-icon'
+    copyIconWrap.setAttribute('aria-hidden', 'true')
     copyIconWrap.append(createSvgIcon({
       width: '1em',
       height: '1em',
@@ -74,6 +76,7 @@ export class UmSnippet extends HTMLElement {
     }))
     const checkIconWrap = document.createElement('span')
     checkIconWrap.className = 'snippet-check-icon'
+    checkIconWrap.setAttribute('aria-hidden', 'true')
     checkIconWrap.append(createSvgIcon({
       width: '1em',
       height: '1em',
