@@ -116,6 +116,10 @@ const overlays: Record<string, Overlay> = {
     open: container => click(container.querySelector('.planner-menu-btn')!, 'The menu of an allocation'),
     close: escape,
   },
+  ...Object.fromEntries(['country-picker', 'currency-picker', 'language-picker', 'time-zone-picker'].map(name => [name, {
+    open: container => click(container.querySelector('.catalog-picker-trigger')!, 'The picker'),
+    close: escape,
+  } satisfies Overlay])),
   timetable: {
     open: container => click(container.querySelector('.timetable-menu-btn')!, 'The menu of a lesson'),
     close: escape,

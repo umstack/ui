@@ -42,9 +42,9 @@ test('props manifest page renders stats, filters components/props, and switches 
   fwSelect.dispatchEvent(new window.Event('change', { bubbles: true }))
   assert.match(main.querySelector('.props-manifest__meta').textContent, /um-btn/)
 
-  // Search for a specific prop (`toMinorUnits` won't match, `currencies` matches MoneyField)
+  // Search for a specific prop (`currencyName` belongs to MoneyField only)
   const search = main.querySelector('#manifest-search')
-  search.value = 'currencies'
+  search.value = 'currencyName'
   search.dispatchEvent(new window.Event('input', { bubbles: true }))
   assert.equal(main.querySelector('.props-manifest__detail h2').textContent, 'MoneyField')
 })

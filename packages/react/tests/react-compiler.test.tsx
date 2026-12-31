@@ -52,7 +52,8 @@ describe('React Compiler compatibility', () => {
     expect(compiled.map(({ name }) => name)).toContain('button.tsx Button')
     const stale = compiled.filter(({ source }) => unreadCounter.test(source))
     expect(stale.map(({ name }) => name), "start these with 'use no memo'").toEqual([])
-  })
+    // Compiles every such component, which takes seconds on a busy computer.
+  }, 30_000)
 
   it('preserves interactive behavior across re-renders', () => {
     const container = document.createElement('div')

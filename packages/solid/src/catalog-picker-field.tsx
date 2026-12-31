@@ -131,7 +131,7 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>(props:
           role="combobox"
           autocomplete="off"
           autocapitalize="none"
-          spellcheck={false}
+          spellcheck="false"
           aria-autocomplete="list"
           aria-haspopup="listbox"
           aria-expanded={view().entries.length > 0 ? 'true' : 'false'}

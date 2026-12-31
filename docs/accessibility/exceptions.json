@@ -24,6 +24,16 @@
       "reason": "Uses pointermove only to unlock hover highlighting after keyboard navigation, not to drag."
     },
     {
+      "target": "packages/core/src/catalog-picker.ts",
+      "kind": "not-dragging",
+      "reason": "Uses pointermove only to highlight the option under the mouse, not to drag."
+    },
+    {
+      "target": "packages/core/src/mention-field.ts",
+      "kind": "not-dragging",
+      "reason": "Uses pointermove only to highlight the option under the mouse, not to drag."
+    },
+    {
       "target": "packages/core/src/phone-field.ts",
       "kind": "not-dragging",
       "reason": "Uses pointermove only to unlock hover highlighting after keyboard navigation, not to drag."

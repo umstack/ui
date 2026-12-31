@@ -52,6 +52,7 @@ export function FilterBuilder({
   ref,
   ...field
 }: FilterBuilderProps) {
+  'use no memo'
   const id = `um-fb-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: FilterBuilderOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new FilterBuilderState(id, options))

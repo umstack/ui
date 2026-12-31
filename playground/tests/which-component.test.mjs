@@ -89,7 +89,9 @@ test('all texts exist in both languages', () => {
 test('common needs lead to the expected component', () => {
   const needs = {
     'confirm that a course should be deleted': ['overlay', 'confirm', 'alert-dialog'],
-    'choose one of 200 countries': ['choose', 'long', 'autocomplete'],
+    'choose one of 200 students': ['choose', 'long', 'autocomplete'],
+    'choose a country': ['choose', 'ready-list', 'country-picker'],
+    'find unpaid invoices of one group': ['action', 'find', 'search-input'],
     'enter a phone number': ['enter', 'phone', 'phone-field'],
     'enter an IBAN': ['enter', 'code', 'masked-input'],
     'enter a deadline': ['enter', 'date', 'day', 'date-picker'],

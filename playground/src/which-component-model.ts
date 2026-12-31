@@ -167,6 +167,18 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         },
       },
       {
+        id: 'find',
+        label: text('Find records', 'Знайти записи'),
+        hint: text('Students of one group, unpaid invoices', 'Студенти однієї групи, несплачені рахунки'),
+        next: {
+          choices: [
+            choice('search-input', 'One or two words are enough to find a record.', 'Щоб знайти запис, вистачає одного-двох слів.'),
+            choice('filter-builder', 'People combine several conditions with “and” and “or”.', 'Людина поєднує кілька умов через «і» та «або».'),
+          ],
+          tip: text('Show how many records were found after every change.', 'Після кожної зміни показуйте, скільки записів знайдено.'),
+        },
+      },
+      {
         id: 'refresh',
         label: text('The newest data loads', 'Завантажаться найновіші дані'),
         hint: text('New messages, fresh results', 'Нові повідомлення, свіжі результати'),
@@ -298,6 +310,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         next: {
           choices: [
             choice('textarea', 'It is plain text without bold words or links.', 'Це простий текст без жирного шрифту й посилань.'),
+            choice('mention-field', 'People name colleagues with @.', 'У тексті згадують колег через @.'),
           ],
           tip: text('If the text has a limit, show how much is left while people type.', 'Якщо довжина обмежена, показуйте, скільки ще лишилося, поки людина пише.'),
         },
@@ -460,6 +473,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('checkbox-group', 'The answer is sent with a form.', 'Відповідь надсилається разом із формою.'),
             choice('list', 'People choose rows in a visible list to do something with them.', 'Людина обирає рядки у видимому списку, щоб щось із ними зробити.'),
+            choice('transfer-list', 'People move items to a second list and should see both, such as students of a course.', 'Пункти переносять у другий список, і треба бачити обидва, наприклад студентів курсу.'),
           ],
         },
       },
@@ -472,6 +486,20 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('autocomplete', 'People need one item.', 'Потрібен один пункт.'),
             choice('multi-autocomplete', 'People need several items.', 'Потрібно кілька пунктів.'),
           ],
+        },
+      },
+      {
+        id: 'ready-list',
+        label: text('From a well-known list', 'З відомого всім списку'),
+        hint: text('A country, a language, a time zone, a currency', 'Країна, мова, часовий пояс, валюта'),
+        next: {
+          choices: [
+            choice('country-picker', 'It is a country.', 'Це країна.'),
+            choice('language-picker', 'It is a language.', 'Це мова.'),
+            choice('time-zone-picker', 'It is a time zone.', 'Це часовий пояс.'),
+            choice('currency-picker', 'It is a currency without a sum.', 'Це валюта без суми.'),
+          ],
+          tip: text('Put the answers most people need at the top with preferred.', 'Поставте найчастіші відповіді першими за допомогою preferred.'),
         },
       },
       {
@@ -505,17 +533,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('rating', 'There is one thing to rate.', 'Оцінити треба щось одне.'),
             choice('survey-grid', 'Several questions have the same answers.', 'Кілька запитань мають однакові відповіді.'),
-          ],
-        },
-      },
-      {
-        id: 'move',
-        label: text('Move items from one list to another', 'Перенести пункти з одного списку в інший'),
-        hint: text('Add students to a course', 'Додати студентів до курсу'),
-        next: {
-          choices: [
-            choice('transfer-list', 'People should see both the chosen and the remaining items.', 'Треба бачити й обрані пункти, і решту.'),
-            choice('multi-autocomplete', 'Only the chosen items matter.', 'Важливі лише обрані пункти.'),
+            choice('emoji-picker', 'People react with any emoji.', 'Людина реагує будь-яким емодзі.'),
           ],
         },
       },

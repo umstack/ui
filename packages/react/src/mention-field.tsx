@@ -45,6 +45,7 @@ export function MentionField({
   ref,
   ...field
 }: MentionFieldProps) {
+  'use no memo'
   const id = `um-mf-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: MentionFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new MentionFieldState(id, options))

@@ -41,6 +41,7 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>({
   config,
   options: rawOptions,
 }: CatalogPickerFieldProps<TOptions>) {
+  'use no memo'
   const prefix = config.prefix
   const id = `um-${prefix}-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options = { ...rawOptions, ariaLabel, ariaLabelledby, ariaDescribedby } as TOptions

@@ -2215,6 +2215,197 @@
     &.form-wizard-button {
       min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
     }
+    /* mention-field.css */
+    &.mention-field-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.mention-field-input {
+      min-block-size: max(1.5rem, 4.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-small);
+    }
+    .mention-field[data-size="lg"] &.mention-field-input {
+      font-size: var(--um-font-size-medium);
+    }
+    &.mention-field-option {
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.mention-field-option-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.mention-field-option-description {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.mention-field-option-handle {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.mention-field-empty {
+      font-size: var(--um-font-size-small);
+    }
+    &.mention-field-description {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.mention-field-error {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      &.mention-field-input {
+        min-block-size: 5rem;
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+      &.mention-field-option {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* filter-builder.css */
+    &.filter-builder-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.filter-builder-combinator-btn {
+      min-block-size: max(1.5rem, 1.75rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-tiny);
+    }
+    &.filter-builder-select, &.filter-builder-input {
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-small);
+    }
+    &.filter-builder-choice {
+      font-size: var(--um-font-size-small);
+    }
+    &.filter-builder-remove-rule {
+      font-size: calc(1.125rem * var(--um-text-scale));
+    }
+    &.filter-builder-action {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.filter-builder-empty {
+      font-size: var(--um-font-size-small);
+    }
+    &.filter-builder-description {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.filter-builder-error {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      &.filter-builder-select, &.filter-builder-input {
+        min-block-size: 2.75rem;
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+      &.filter-builder-choice, &.filter-builder-combinator-btn, &.filter-builder-action {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* catalog-picker.css */
+    &.catalog-picker-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.catalog-picker-control {
+      min-block-size: max(1.5rem, 2.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-small);
+    }
+    .catalog-picker[data-size="sm"] &.catalog-picker-control {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    .catalog-picker[data-size="lg"] &.catalog-picker-control {
+      min-block-size: max(1.5rem, 3rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-medium);
+    }
+    &.catalog-picker-trigger {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.catalog-picker-secondary {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.catalog-picker-code {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.catalog-picker-search {
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.catalog-picker-option {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.catalog-picker-empty {
+      font-size: var(--um-font-size-small);
+    }
+    &.catalog-picker-description {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.catalog-picker-error {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      .catalog-picker:not([data-size="lg"]) &.catalog-picker-control {
+        min-block-size: 2.75rem;
+      }
+      &.catalog-picker-trigger {
+        min-block-size: 2.75rem;
+      }
+      &.catalog-picker-option {
+        min-block-size: 2.75rem;
+      }
+      &.catalog-picker-search {
+        min-block-size: 2.75rem;
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+    }
+    /* emoji-picker.css */
+    &.emoji-picker-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.emoji-picker-control {
+      min-block-size: max(1.5rem, 2.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-small);
+    }
+    .emoji-picker[data-size="sm"] &.emoji-picker-control {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    .emoji-picker[data-size="lg"] &.emoji-picker-control {
+      min-block-size: max(1.5rem, 3rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-medium);
+    }
+    &.emoji-picker-trigger {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.emoji-picker-search {
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.emoji-picker-tone {
+      font-size: calc(1rem * var(--um-text-scale));
+    }
+    &.emoji-picker-tab {
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: calc(1.0625rem * var(--um-text-scale));
+    }
+    &.emoji-picker-cell {
+      font-size: calc(1.25rem * var(--um-text-scale));
+    }
+    &.emoji-picker-empty {
+      font-size: var(--um-font-size-small);
+    }
+    &.emoji-picker-description {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.emoji-picker-error {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      &.emoji-picker-control {
+        min-block-size: 2.75rem;
+      }
+      &.emoji-picker-trigger {
+        min-block-size: 2.75rem;
+      }
+      &.emoji-picker-clear, &.emoji-picker-tab, &.emoji-picker-tone {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+      &.emoji-picker-search {
+        min-block-size: 2.75rem;
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+    }
   }
 
   /* Larger text wraps instead of running out of its box. */

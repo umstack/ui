@@ -39,8 +39,8 @@ function isElementDefault(element: Element, name: string, value: string): boolea
     case 'rows': return value === '2'
     case 'placeholder': return value === ''
     case 'tabindex': return value === '0' && element.matches(TAB_STOPS)
-    // Vue writes the value of a select as an attribute too, which HTML does not define.
-    case 'value': return element.localName === 'select'
+    // Vue writes this value as an attribute too, which HTML does not define.
+    case 'value': return element.localName === 'select' || element.localName === 'textarea'
     default: return ARIA_DEFAULTS.get(name) === value
   }
 }

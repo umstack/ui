@@ -353,6 +353,74 @@ export const goodBadExamples: Readonly<Record<string, GoodBadExample>> = {
 <um-textarea name="damage" label="Where is the damage?"></um-textarea>`,
   ),
 
+  'country-picker': pair(
+    'Put the most common countries first', 'Поставте найпоширеніші країни першими',
+    'Most people find their country at once, and the rest can still search the whole list.', 'Більшість одразу бачить свою країну, а решта може шукати в повному списку.',
+    `<um-country-picker name="country" label="Country of citizenship" preferred="UA PL DE" required></um-country-picker>`,
+    'Choose a country for people', 'Обирати країну за людину',
+    'Nobody notices a ready answer, so foreign students are saved with the wrong citizenship.', 'Готову відповідь легко не помітити, тож іноземних студентів збережуть із хибним громадянством.',
+    `<um-country-picker name="country" label="Country of citizenship" default-value="UA"></um-country-picker>`,
+  ),
+
+  'language-picker': pair(
+    'Offer only languages that you support', 'Пропонуйте лише підтримувані мови',
+    'Every choice works, and people do not search a list of languages that the site does not have.', 'Кожен вибір працює, і не треба шукати серед мов, яких на сайті немає.',
+    `<um-language-picker name="language" label="Language of letters" languages="uk en pl" default-value="uk"></um-language-picker>`,
+    'Show a flag instead of the language', 'Показувати прапор замість мови',
+    'A flag stands for a country. English, Spanish and Arabic are spoken in many of them.', 'Прапор позначає країну. Англійською, іспанською чи арабською говорять у багатьох країнах.',
+    `<um-select name="language" label="Language"
+  options='[{"value":"en","label":"🇬🇧"},{"value":"es","label":"🇪🇸"}]'></um-select>`,
+  ),
+
+  'time-zone-picker': pair(
+    'Store the name of the zone', 'Зберігайте назву поясу',
+    'Europe/Kyiv stays correct when the clocks change in spring and autumn.', 'Europe/Kyiv лишається правильним, коли навесні й восени переводять годинники.',
+    `<um-time-zone-picker name="timezone" label="Time zone of the event" preferred="Europe/Kyiv UTC" default-value="Europe/Kyiv" required></um-time-zone-picker>`,
+    'Store only the difference from UTC', 'Зберігати лише різницю з UTC',
+    'UTC+2 is right in winter and wrong in summer, so half of the meetings start an hour late.', 'UTC+2 правильно взимку й хибно влітку, тож половина зустрічей почнеться на годину пізніше.',
+    `<um-select name="offset" label="Time zone" options='[{"value":"+2","label":"UTC+2"},{"value":"+3","label":"UTC+3"}]'></um-select>`,
+  ),
+
+  'currency-picker': pair(
+    'Use it when the currency is a separate decision', 'Використовуйте, коли валюту обирають окремо',
+    'An account has one currency for all its invoices, so people set it once.', 'Рахунок має одну валюту для всіх платежів, тож її задають один раз.',
+    `<um-currency-picker name="account-currency" label="Account currency" preferred="UAH USD EUR" required></um-currency-picker>`,
+    'Put it next to a field for the sum', 'Ставити поруч із полем для суми',
+    'Two fields can disagree, and the sum is not rounded for its currency. Use MoneyField.', 'Два поля можуть не збігатися, а суму не округлено за правилами валюти. Краще MoneyField.',
+    `<um-number-input name="sum" label="Sum"></um-number-input>
+<um-currency-picker name="sum-currency" label="Currency"></um-currency-picker>`,
+  ),
+
+  'emoji-picker': pair(
+    'Use it for reactions and small personal touches', 'Використовуйте для реакцій і дрібних прикрас',
+    'People can leave it empty, and nothing important depends on the picture.', 'Поле можна лишити порожнім, і від картинки не залежить нічого важливого.',
+    `<um-emoji-picker name="emoji" label="Emoji of the group (optional)" clearable></um-emoji-picker>`,
+    'Ask for an important answer with emojis', 'Збирати важливі відповіді через емодзі',
+    'People read the same face in different ways, and nobody can count the answers. Use Rating.', 'Те саме обличчя розуміють по-різному, і відповіді неможливо порахувати. Краще Rating.',
+    `<um-emoji-picker name="feedback" label="How was the course?" required></um-emoji-picker>`,
+  ),
+
+  'mention-field': pair(
+    'Say who gets a message', 'Скажіть, хто отримає сповіщення',
+    'People know that a name after @ calls a colleague, and mentions are sent as a separate value.', 'Зрозуміло, що ім’я після @ кличе колегу, а згадки надсилаються окремим значенням.',
+    `<um-mention-field name="comment" mentions-name="people" label="Comment" description="Type @ to notify a colleague."
+  items='[{"value":"olena","label":"Olena Koval"},{"value":"taras","label":"Taras Bondar"}]'></um-mention-field>`,
+    'Find the names in the text on the server', 'Шукати імена в тексті на сервері',
+    'Two people can have the same name, and an email address in the text also contains @.', 'Двоє людей можуть мати однакове ім’я, а електронна адреса в тексті теж містить @.',
+    `const people = comment.match(/@\\w+/g)`,
+  ),
+
+  'filter-builder': pair(
+    'Use the words of your readers for the fields', 'Називайте поля словами ваших користувачів',
+    'People recognise the columns of the table and combine conditions without help.', 'Люди впізнають колонки таблиці й самі поєднують умови.',
+    `<um-filter-builder name="filters" label="Student filters"
+  fields='[{"name":"surname","label":"Surname","type":"text"},{"name":"credits","label":"Credits earned","type":"number"}]'></um-filter-builder>`,
+    'Use it for one simple filter', 'Використовувати для одного простого фільтра',
+    'People need three steps to choose one status. Use Select or a group of checkboxes.', 'Щоб обрати один статус, потрібно три кроки. Краще Select або група прапорців.',
+    `<um-filter-builder name="status" label="Status"
+  fields='[{"name":"status","label":"Status","type":"select","options":[{"value":"paid","label":"Paid"},{"value":"due","label":"Due"}]}]'></um-filter-builder>`,
+  ),
+
   'transfer-list': pair(
     'Use it when people compare chosen and remaining items', 'Використовуйте, коли важливо бачити й обране, і решту',
     'Both lists are visible, and buttons move items without dragging.', 'Видно обидва списки, а кнопки переміщують пункти без перетягування.',

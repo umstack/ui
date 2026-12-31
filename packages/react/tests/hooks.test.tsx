@@ -83,6 +83,7 @@ hooksContract('React', async host => {
     )
   })
   return {
+    act: runAct,
     flush: () => runAct(async () => {
       await Promise.resolve()
     }),

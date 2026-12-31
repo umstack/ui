@@ -36,7 +36,7 @@
     max-inline-size: 100%;
     border-radius: var(--um-radius-medium);
     background-color: var(--um-default-100);
-    transition: border-color 200ms, background-color 200ms, box-shadow 200ms;
+    transition: border-color var(--um-motion-normal), background-color var(--um-motion-normal), box-shadow var(--um-motion-normal);
 
     &:hover { background-color: var(--um-default-200); }
     &:focus-within { background-color: var(--um-default-100); }

@@ -45,6 +45,7 @@ export function EmojiPicker({
   ref,
   ...field
 }: EmojiPickerProps) {
+  'use no memo'
   const id = `um-ep-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: EmojiPickerOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new EmojiPickerState(id, options))

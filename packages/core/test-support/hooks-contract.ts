@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 export interface HooksHarness {
   flush(): void | Promise<void>
+  /** Runs timers so that the framework applies their updates. React needs it. */
+  act?: (run: () => Promise<void>) => Promise<void>
   destroy(): void | Promise<void>
 }
 
@@ -32,7 +34,8 @@ export function hooksContract(name: string, mount: (host: HTMLElement) => HooksH
       await app!.flush()
     }
     const advance = async (ms: number) => {
-      await vi.advanceTimersByTimeAsync(ms)
+      const tick = async () => { await vi.advanceTimersByTimeAsync(ms) }
+      await (app!.act ? app!.act(tick) : tick())
       await app!.flush()
     }
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { formatSignature } from '@umstack/core'
+import { createFilterGroup, formatSignature, serializeFilterGroup } from '@umstack/core'
 import { browserFormData, installMediaFakes, namedPicture } from '../../../core/test-support/media-fakes.js'
 import registerSource from '../register.ts?raw'
 import '../register.js'
@@ -70,6 +70,10 @@ function setNativeValue(control: HTMLInputElement | HTMLTextAreaElement, value: 
 }
 
 const typedSignature = formatSignature({ kind: 'typed', name: 'Олена Коваль' })
+
+const filterText = (value: string) => serializeFilterGroup(createFilterGroup('and', [
+  { id: 'rule-1', kind: 'rule', field: 'title', operator: 'contains', value },
+], 'group-1'))
 
 const fieldScenarios: FieldScenario[] = [
   {
@@ -338,6 +342,97 @@ const fieldScenarios: FieldScenario[] = [
     errorMarkup: `<um-tree-select name="dept" label="Підрозділ" error-message="Оберіть підрозділ" items='[{"value":"eng","label":"Інженерія"}]'></um-tree-select>`,
     expectedErrorText: 'Оберіть підрозділ',
     disabledMarkup: `<um-tree-select name="dept" default-selected-keys='["fe"]' disabled items='[{"value":"fe","label":"Фронтенд"}]'></um-tree-select>`,
+  },
+  {
+    tag: 'um-country-picker',
+    markup: '<um-country-picker name="country" label="Країна" default-value="UA"></um-country-picker>',
+    expectedInitial: { country: 'UA' },
+    edit(field) {
+      (field as ValueElement).value = 'PL'
+    },
+    expectedAfterEdit: { country: 'PL' },
+    requiredEmptyMarkup: '<um-country-picker name="country" label="Країна" required></um-country-picker>',
+    errorMarkup: '<um-country-picker name="country" label="Країна" error-message="Оберіть країну"></um-country-picker>',
+    expectedErrorText: 'Оберіть країну',
+    disabledMarkup: '<um-country-picker name="country" label="Країна" default-value="UA" disabled></um-country-picker>',
+  },
+  {
+    tag: 'um-currency-picker',
+    markup: '<um-currency-picker name="currency" label="Валюта" default-value="UAH"></um-currency-picker>',
+    expectedInitial: { currency: 'UAH' },
+    edit(field) {
+      (field as ValueElement).value = 'EUR'
+    },
+    expectedAfterEdit: { currency: 'EUR' },
+    requiredEmptyMarkup: '<um-currency-picker name="currency" label="Валюта" required></um-currency-picker>',
+    errorMarkup: '<um-currency-picker name="currency" label="Валюта" error-message="Оберіть валюту"></um-currency-picker>',
+    expectedErrorText: 'Оберіть валюту',
+    disabledMarkup: '<um-currency-picker name="currency" label="Валюта" default-value="UAH" disabled></um-currency-picker>',
+  },
+  {
+    tag: 'um-language-picker',
+    markup: '<um-language-picker name="language" label="Мова" default-value="uk"></um-language-picker>',
+    expectedInitial: { language: 'uk' },
+    edit(field) {
+      (field as ValueElement).value = 'pl'
+    },
+    expectedAfterEdit: { language: 'pl' },
+    requiredEmptyMarkup: '<um-language-picker name="language" label="Мова" required></um-language-picker>',
+    errorMarkup: '<um-language-picker name="language" label="Мова" error-message="Оберіть мову"></um-language-picker>',
+    expectedErrorText: 'Оберіть мову',
+    disabledMarkup: '<um-language-picker name="language" label="Мова" default-value="uk" disabled></um-language-picker>',
+  },
+  {
+    tag: 'um-time-zone-picker',
+    markup: '<um-time-zone-picker name="zone" label="Часовий пояс" default-value="Europe/Kyiv"></um-time-zone-picker>',
+    expectedInitial: { zone: 'Europe/Kyiv' },
+    edit(field) {
+      (field as ValueElement).value = 'UTC'
+    },
+    expectedAfterEdit: { zone: 'UTC' },
+    requiredEmptyMarkup: '<um-time-zone-picker name="zone" label="Часовий пояс" required></um-time-zone-picker>',
+    errorMarkup: '<um-time-zone-picker name="zone" label="Часовий пояс" error-message="Оберіть часовий пояс"></um-time-zone-picker>',
+    expectedErrorText: 'Оберіть часовий пояс',
+    disabledMarkup: '<um-time-zone-picker name="zone" label="Часовий пояс" default-value="Europe/Kyiv" disabled></um-time-zone-picker>',
+  },
+  {
+    tag: 'um-emoji-picker',
+    markup: '<um-emoji-picker name="emoji" label="Реакція" default-value="🚀"></um-emoji-picker>',
+    expectedInitial: { emoji: '🚀' },
+    edit(field) {
+      (field as ValueElement).value = '🎉'
+    },
+    expectedAfterEdit: { emoji: '🎉' },
+    requiredEmptyMarkup: '<um-emoji-picker name="emoji" label="Реакція" required></um-emoji-picker>',
+    errorMarkup: '<um-emoji-picker name="emoji" label="Реакція" error-message="Оберіть емодзі"></um-emoji-picker>',
+    expectedErrorText: 'Оберіть емодзі',
+    disabledMarkup: '<um-emoji-picker name="emoji" label="Реакція" default-value="🚀" disabled></um-emoji-picker>',
+  },
+  {
+    tag: 'um-mention-field',
+    markup: `<um-mention-field name="comment" mentions-name="people" label="Коментар" default-value="Готово" items='[{"value":"olena","label":"Олена Коваль"}]'></um-mention-field>`,
+    expectedInitial: { comment: 'Готово', people: '[]' },
+    edit(field) {
+      setNativeValue(field.querySelector('textarea')!, 'Перевірено')
+    },
+    expectedAfterEdit: { comment: 'Перевірено', people: '[]' },
+    requiredEmptyMarkup: '<um-mention-field name="comment" label="Коментар" required></um-mention-field>',
+    errorMarkup: '<um-mention-field name="comment" label="Коментар" error-message="Напишіть коментар"></um-mention-field>',
+    expectedErrorText: 'Напишіть коментар',
+    disabledMarkup: '<um-mention-field name="comment" mentions-name="people" label="Коментар" default-value="Готово" disabled></um-mention-field>',
+  },
+  {
+    tag: 'um-filter-builder',
+    markup: `<um-filter-builder name="filters" label="Фільтри" fields='[{"name":"title","label":"Назва","type":"text"}]' default-value='${filterText('алгебра')}'></um-filter-builder>`,
+    expectedInitial: { filters: filterText('алгебра') },
+    edit(field) {
+      setNativeValue(field.querySelector<HTMLInputElement>('input[type="text"]:not([aria-hidden])')!, 'логіка')
+    },
+    expectedAfterEdit: { filters: filterText('логіка') },
+    requiredEmptyMarkup: `<um-filter-builder name="filters" label="Фільтри" required fields='[{"name":"title","label":"Назва","type":"text"}]'></um-filter-builder>`,
+    errorMarkup: `<um-filter-builder name="filters" label="Фільтри" error-message="Додайте умову" fields='[{"name":"title","label":"Назва","type":"text"}]'></um-filter-builder>`,
+    expectedErrorText: 'Додайте умову',
+    disabledMarkup: `<um-filter-builder name="filters" label="Фільтри" disabled fields='[{"name":"title","label":"Назва","type":"text"}]' default-value='${filterText('алгебра')}'></um-filter-builder>`,
   },
   {
     tag: 'um-transfer-list',
@@ -757,10 +852,13 @@ function discoverRegisteredTags(): string[] {
 const observes = (tag: string, attribute: string) =>
   (customElements.get(tag) as unknown as { observedAttributes?: readonly string[] }).observedAttributes?.includes(attribute) ?? false
 
-/** `form.reset()` plus the work that elements postpone until the browser has restored its own controls. */
+/**
+ * `form.reset()` plus the work that elements postpone until the browser has restored its own controls. A clock that
+ * waits for the next minute is not part of it.
+ */
 function resetForm(form: HTMLFormElement) {
   form.reset()
-  vi.runAllTimers()
+  vi.advanceTimersByTime(0)
 }
 
 describe('plain HTML <form> participation for um-* fields', () => {
