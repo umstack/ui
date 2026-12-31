@@ -29,6 +29,7 @@ test('export classification separates runtime, CSS, and type-only subpaths', () 
       './css': './dist/index.css',
       './css/button': './dist/button.css',
       './ripple': { types: './dist/ripple.d.ts', import: './dist/ripple.js' },
+      './package.json': './package.json',
     },
   })
   assert.deepEqual(checks.runtimeSubpaths.map(x => x.specifier), ['@umstack/core', '@umstack/core/ripple'])

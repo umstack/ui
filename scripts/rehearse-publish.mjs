@@ -73,6 +73,8 @@ export function collectPackageExportChecks(manifest) {
   const exportsField = manifest.exports ?? {}
 
   for (const [subpath, target] of Object.entries(exportsField)) {
+    // Tools such as `ng add` read package.json as a file. It is not a module, so there is nothing to import.
+    if (subpath === './package.json') continue
     const specifier = subpath === '.' ? manifest.name : `${manifest.name}/${subpath.slice(2)}`
     if (typeof target === 'string') {
       if (target.endsWith('.css')) cssSubpaths.push({ subpath, specifier, target })
