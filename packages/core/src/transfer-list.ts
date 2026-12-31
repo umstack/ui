@@ -353,6 +353,14 @@ export class TransferListState {
     const { label, ariaLabel, ariaLabelledby, ariaDescribedby, description, errorMessage, required, reorderable, searchable } = this.options
     const labels = this.labels
     const value = this.value
+    const chosenSet = new Set(value)
+    const availableItems: TransferListItem[] = []
+    for (const item of this.items.values()) if (!chosenSet.has(item.value)) availableItems.push(item)
+    const chosenItems: TransferListItem[] = []
+    for (const key of value) {
+      const item = this.items.get(key)
+      if (item) chosenItems.push(item)
+    }
     const behavior = this.options.validationBehavior ?? (this.noValidate ? 'aria' : 'native')
     const missing = required && !this.locked && !value.length ? labels.required : ''
     const error = errorMessage || (this.touched || behavior === 'aria' ? missing : '')
@@ -362,16 +370,18 @@ export class TransferListState {
       error ? `${this.id}-error` : undefined,
     )
     const usesLabel = !!label && !ariaLabel
+    const available = this.panel('available', labels, '', availableItems)
+    const chosen = this.panel('chosen', labels, error, chosenItems)
     return {
-      available: this.panel('available', labels, ''),
-      chosen: this.panel('chosen', labels, error),
+      available: available.panel,
+      chosen: chosen.panel,
       moves: [
-        { action: 'add', label: labels.move(labels.chosen), inactive: !this.targets('available', false).length },
-        { action: 'remove', label: labels.move(labels.available), inactive: !this.targets('chosen', false).length },
+        { action: 'add', label: labels.move(labels.chosen), inactive: this.locked || available.selectedCount === 0 },
+        { action: 'remove', label: labels.move(labels.available), inactive: this.locked || chosen.selectedCount === 0 },
       ],
       orders: reorderable ? [
-        { action: 'up', label: labels.moveUp, inactive: !this.reordered(-1, false) },
-        { action: 'down', label: labels.moveDown, inactive: !this.reordered(1, false) },
+        { action: 'up', label: labels.moveUp, inactive: !this.canReorder(-1, chosen.shown) },
+        { action: 'down', label: labels.moveDown, inactive: !this.canReorder(1, chosen.shown) },
       ] : [],
       searchable: searchable !== false,
       value,
@@ -384,63 +394,116 @@ export class TransferListState {
     }
   }
 
-  private panel(side: TransferListSide, labels: TransferListLabels, error: string): TransferListPanel {
+  private canReorder(offset: -1 | 1, shownChosen: readonly TransferListItem[]): boolean {
+    if (!this.options.reorderable || this.locked || shownChosen.length < 2) return false
+    const selected = this.selections.chosen
+    if (!selected.size) return false
+    if (offset < 0) {
+      for (let i = 1; i < shownChosen.length; i++) {
+        if (selected.has(shownChosen[i]!.value) && !selected.has(shownChosen[i - 1]!.value)) return true
+      }
+      return false
+    }
+    for (let i = 0; i < shownChosen.length - 1; i++) {
+      if (selected.has(shownChosen[i]!.value) && !selected.has(shownChosen[i + 1]!.value)) return true
+    }
+    return false
+  }
+
+  private panel(
+    side: TransferListSide,
+    labels: TransferListLabels,
+    error: string,
+    items: readonly TransferListItem[],
+  ): { panel: TransferListPanel; shown: TransferListItem[]; selectedCount: number } {
     const base = `${this.id}-${side}`
-    const items = this.onSide(side)
     const shown = this.shown(side, items)
     const selection = this.selections[side]
     const active = this.activeValue(side, shown)
-    const selected = items.filter(item => selection.has(item.value)).length
-    const rows = shown.map((item): TransferListRow => ({
-      id: `${base}-item-${encodeURIComponent(item.value)}`,
-      value: item.value,
-      label: item.label,
-      description: item.description,
-      selected: selection.has(item.value),
-      disabled: !!(item.disabled || this.options.disabled),
-      active: item.value === active,
-    }))
-    const selectedRows = rows.filter(row => row.selected).length
+    let selected = 0
+    for (const item of items) if (selection.has(item.value)) selected++
+    let selectedRows = 0
+    let selectableShown = 0
+    let activeId: string | undefined
+    const rows: TransferListRow[] = new Array(shown.length)
+    for (let i = 0; i < shown.length; i++) {
+      const item = shown[i]!
+      const id = `${base}-item-${encodeURIComponent(item.value)}`
+      const isSelected = selection.has(item.value)
+      const isActive = item.value === active
+      if (isSelected) selectedRows++
+      if (!item.disabled) selectableShown++
+      if (isActive) activeId = id
+      rows[i] = {
+        id,
+        value: item.value,
+        label: item.label,
+        description: item.description,
+        selected: isSelected,
+        disabled: !!(item.disabled || this.options.disabled),
+        active: isActive,
+      }
+    }
     const selectAllText = shown.length < items.length ? labels.selectShown : labels.selectAll
     const title = labels[side]
     return {
-      side,
-      titleId: `${base}-title`,
-      title,
-      countId: `${base}-count`,
-      count: labels.count(selected, items.length, selected - selectedRows),
-      searchText: labels.search,
-      searchLabel: `${labels.search}: ${title}`,
-      selectAllText,
-      selectAllLabel: `${selectAllText}: ${title}`,
-      selectedShown: !selectedRows ? 'none' : selectedRows === this.selectableShown(side, shown).length ? 'all' : 'some',
-      listId: `${base}-list`,
-      rows,
-      message: rows.length ? '' : items.length ? labels.noResults : labels.empty,
-      activeId: rows.find(row => row.active)?.id,
-      tabIndex: rows.length && !this.options.disabled ? 0 : -1,
-      keyShortcuts: this.locked ? undefined
-        : side === 'chosen' && this.options.reorderable ? 'Enter Alt+ArrowUp Alt+ArrowDown' : 'Enter',
-      describedBy: mergeAriaIds(`${base}-count`, error ? `${this.id}-error` : undefined)!,
+      shown,
+      selectedCount: selected,
+      panel: {
+        side,
+        titleId: `${base}-title`,
+        title,
+        countId: `${base}-count`,
+        count: labels.count(selected, items.length, selected - selectedRows),
+        searchText: labels.search,
+        searchLabel: `${labels.search}: ${title}`,
+        selectAllText,
+        selectAllLabel: `${selectAllText}: ${title}`,
+        selectedShown: !selectedRows ? 'none' : selectedRows === selectableShown ? 'all' : 'some',
+        listId: `${base}-list`,
+        rows,
+        message: rows.length ? '' : items.length ? labels.noResults : labels.empty,
+        activeId,
+        tabIndex: rows.length && !this.options.disabled ? 0 : -1,
+        keyShortcuts: this.locked ? undefined
+          : side === 'chosen' && this.options.reorderable ? 'Enter Alt+ArrowUp Alt+ArrowDown' : 'Enter',
+        describedBy: mergeAriaIds(`${base}-count`, error ? `${this.id}-error` : undefined)!,
+      },
     }
   }
 
   private onSide(side: TransferListSide): TransferListItem[] {
     const value = this.value
-    if (side === 'chosen') return value.flatMap(key => this.items.get(key) ?? [])
+    if (side === 'chosen') {
+      const result: TransferListItem[] = []
+      for (const key of value) {
+        const item = this.items.get(key)
+        if (item) result.push(item)
+      }
+      return result
+    }
     const chosen = new Set(value)
-    return [...this.items.values()].filter(item => !chosen.has(item.value))
+    const result: TransferListItem[] = []
+    for (const item of this.items.values()) if (!chosen.has(item.value)) result.push(item)
+    return result
   }
 
-  private shown(side: TransferListSide, items = this.onSide(side)): TransferListItem[] {
-    if (this.options.searchable === false) return items
-    const raw = this.queries[side].trim()
-    if (!raw) return items
-    const matching = (wanted: string) =>
-      items.filter(item => foldSearchText(`${item.label}\n${item.description ?? ''}`).includes(wanted))
-    const direct = matching(foldSearchText(raw))
+  private shown(side: TransferListSide, items: readonly TransferListItem[] = this.onSide(side)): TransferListItem[] {
+    const all = () => Array.isArray(items) ? items as TransferListItem[] : [...items]
+    const rawQuery = this.options.searchable === false ? '' : this.queries[side].trim()
+    if (!rawQuery) return all()
+    const query = foldSearchText(rawQuery)
+    if (!query) return all()
+    const matching = (wanted: string): TransferListItem[] => {
+      if (wanted.includes('\n')) {
+        return items.filter(item => foldSearchText(`${item.label}\n${item.description ?? ''}`).includes(wanted))
+      }
+      return items.filter(item => foldSearchText(item.label).includes(wanted)
+        || (item.description ? foldSearchText(item.description).includes(wanted) : false))
+    }
+    const direct = matching(query)
     if (direct.length) return direct
-    const alternate = alternateSearchText(raw)
+    const alternate = alternateSearchText(rawQuery)
     return alternate ? matching(alternate) : direct
   }
 
@@ -608,20 +671,20 @@ export class TransferListController {
 
   /** Call after every render. Applies live DOM state and finishes an accepted change. */
   update(): void {
-    this.applyControls()
+    const view = this.applyControls()
     const outcome = this.state.takeOutcome()
     if (outcome) {
       this.announcer.announce(outcome.message)
       if (outcome.focus) {
         this.reveal = outcome.focus
-        this.focusList(outcome.focus)
+        this.focusList(outcome.focus, view)
       }
     }
     const focused = this.sideOf(document.activeElement, '.transfer-list-items')
-    if (focused && this.root.contains(document.activeElement) && !this.state.view[focused].rows.length) {
+    if (focused && this.root.contains(document.activeElement) && !view[focused].rows.length) {
       // An empty list is hidden, which would drop the focus.
       this.reveal = other(focused)
-      this.focusList(this.reveal)
+      this.focusList(this.reveal, view)
     }
     if (!this.reveal) return
     const list = this.list(this.reveal)
@@ -644,7 +707,7 @@ export class TransferListController {
     this.binding.render()
   }
 
-  private applyControls() {
+  private applyControls(): TransferListView {
     const view = this.state.view
     for (const panel of [view.available, view.chosen]) {
       const area = this.root.querySelector(`.transfer-list-panel[data-side="${panel.side}"]`)
@@ -667,11 +730,11 @@ export class TransferListController {
       }
     }
     const values = this.root.querySelector('.transfer-list-values')
-    if (!values) return
+    if (!values) return view
     const name = this.binding.name()
     const submitted = name && !this.root.hasAttribute('data-disabled') ? view.value : []
     const inputs = [...values.children] as HTMLInputElement[]
-    if (inputs.length === submitted.length && inputs.every((input, index) => input.name === name && input.value === submitted[index])) return
+    if (inputs.length === submitted.length && inputs.every((input, index) => input.name === name && input.value === submitted[index])) return view
     values.replaceChildren(...submitted.map(value => {
       const input = document.createElement('input')
       input.type = 'hidden'
@@ -679,6 +742,7 @@ export class TransferListController {
       input.value = value
       return input
     }))
+    return view
   }
 
   private input(event: Event) {
@@ -751,11 +815,11 @@ export class TransferListController {
     return key.length === 1 ? () => state.type(side, key) : undefined
   }
 
-  private focusList(side: TransferListSide) {
+  private focusList(side: TransferListSide, view = this.state.view) {
     const { activeElement } = document
     // A slow owner may accept the change after the user has gone elsewhere.
     if (activeElement && activeElement !== document.body && !this.root.contains(activeElement)) return
-    const panel = this.state.view[side]
+    const panel = view[side]
     const target = panel.rows.length ? this.list(side)
       : this.root.querySelector<HTMLElement>(`.transfer-list-panel[data-side="${side}"] .transfer-list-search`)
     target?.focus({ preventScroll: this.preventScroll })

@@ -85,7 +85,8 @@ export class UmDropdown extends HTMLElement {
     const slotted = authored.find((n): n is Element => n instanceof Element && n.getAttribute('slot') === 'trigger')
     const isItem = (n: Node) => n instanceof Element && (n.localName === 'um-dropdown-item' || n.classList.contains('dropdown-item'))
     const triggerNodes = slotted ? [slotted] : authored.filter((n) => !isItem(n))
-    const content = authored.filter((n) => !triggerNodes.includes(n))
+    const triggerSet = new Set(triggerNodes)
+    const content = authored.filter((n) => !triggerSet.has(n))
     const label = triggerNodes.filter((n) => !isWhitespace(n))
     // Trim surrounding whitespace of a text label so the trigger reads as authored.
     for (const node of label) {

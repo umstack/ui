@@ -1,6 +1,6 @@
-import type { JSXElement } from '@babel/types'
+import type { JSXElement } from 'oxc-parser'
 import type { MigrationResult } from '../migrations/index'
-import { located } from '../syntax'
+import { isStringLiteral } from '../syntax'
 import { convertLibrary, isStaticText } from './convert'
 import type { ElementContext, LibraryRules, PropOutcome, PropRule } from './convert'
 import { className, checkedFromEvent, names, press, rename, same } from './rules'
@@ -24,9 +24,9 @@ function textField(element: JSXElement, context: ElementContext): PropOutcome {
   const refuse = (message: string): PropOutcome => ({ refuse: message })
 
   if (!closing) return refuse('It has no `Input` inside.')
-  const { start } = located(opening)
-  const { end } = located(closing)
-  if (context.file.comments?.some(comment => (comment.start ?? 0) >= start && (comment.end ?? 0) <= end)) {
+  const { start } = opening
+  const { end } = closing
+  if (context.file.comments.some(comment => comment.start >= start && comment.end <= end)) {
     return refuse('Comments inside it would be lost.')
   }
   for (const child of element.children) {
@@ -48,7 +48,7 @@ function textField(element: JSXElement, context: ElementContext): PropOutcome {
   if (!found.has('Input')) return refuse('It has no `Input` inside.')
   // React Aria has no clear button.
   props.push('noClear')
-  return { edits: [{ start: located(opening).end - 1, end, text: `${/\s$/.test(context.source.slice(0, located(opening).end - 1)) ? '' : ' '}${props.join(' ')} />` }] }
+  return { edits: [{ start: opening.end - 1, end, text: `${/\s$/.test(context.source.slice(0, opening.end - 1)) ? '' : ' '}${props.join(' ')} />` }] }
 }
 
 function plainText(element: JSXElement, context: ElementContext): string | undefined {
@@ -62,7 +62,7 @@ function plainText(element: JSXElement, context: ElementContext): string | undef
   return only?.type === 'JSXExpressionContainer' && isStaticText(only.expression) ? context.slice(only) : undefined
 }
 
-const descriptionSlot: PropRule = attribute => attribute.value?.type === 'StringLiteral' && attribute.value.value === 'description'
+const descriptionSlot: PropRule = attribute => isStringLiteral(attribute.value) && attribute.value.value === 'description'
   ? { edits: [] }
   : { refuse: 'Only `slot="description"` has a counterpart in umstack `Input`.' }
 

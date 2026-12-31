@@ -1,6 +1,8 @@
 import '@umstack/core/css/scroll-shadow'
 import { accessibilityAttributes, cssLength, observeScrollShadow, syncAriaAttributes, updateScrollShadow } from '@umstack/core'
 
+const SIZES = new Set(['sm', 'md', 'lg'])
+
 export class UmScrollShadow extends HTMLElement {
   static observedAttributes = [...accessibilityAttributes, 'size', 'orientation', 'hide-scrollbar', 'label', 'aria-label']
   private _el: HTMLDivElement | null = null
@@ -43,7 +45,7 @@ export class UmScrollShadow extends HTMLElement {
     const size = this.getAttribute('size')
     if (size) el.dataset.size = size
     else delete el.dataset.size
-    if (size && !['sm', 'md', 'lg'].includes(size)) el.style.setProperty('--scroll-shadow-size', cssLength(size)!)
+    if (size && !SIZES.has(size)) el.style.setProperty('--scroll-shadow-size', cssLength(size)!)
     else el.style.removeProperty('--scroll-shadow-size')
     el.toggleAttribute('data-hide-scrollbar', this.hasAttribute('hide-scrollbar'))
     const label = this.getAttribute('aria-label') ?? this.getAttribute('label')

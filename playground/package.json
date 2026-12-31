@@ -44,6 +44,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "jsdom": "^31.3.0",
+    "lightningcss": "^1.33.0",
     "zod": "^4.6.7",
     "@vitejs/plugin-vue": "^6.1.2",
     "vue-tsc": "^3.4.4"

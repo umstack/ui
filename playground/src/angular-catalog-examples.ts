@@ -13,7 +13,17 @@ import {
 } from '@angular/core'
 import type { CommentReplyEvent } from '@umstack/core'
 import { createApplication } from '@angular/platform-browser'
+import { UmAccordion, UmAccordionItem } from '@umstack/angular/accordion'
+import { UmAlert } from '@umstack/angular/alert'
+import { UmBadge } from '@umstack/angular/badge'
 import { UmBanner } from '@umstack/angular/banner'
+import { UmButton } from '@umstack/angular/button'
+import { UmInput } from '@umstack/angular/input'
+import { UmProgress } from '@umstack/angular/progress'
+import { UmSelect } from '@umstack/angular/select'
+import { UmSlider } from '@umstack/angular/slider'
+import { UmSwitch } from '@umstack/angular/switch'
+import { UmTab, UmTabList, UmTabPanel, UmTabs } from '@umstack/angular/tabs'
 import { UmCalendar } from '@umstack/angular/calendar'
 import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
 import { UmAreaChart, UmBarChart, UmCalendarHeatmap, UmComboChart, UmDonutChart, UmHeatmap, UmLineChart, UmSmallMultiples, UmSparkline } from '@umstack/angular/chart'
@@ -127,13 +137,17 @@ import { UmTimeline, UmTimelineItem } from '@umstack/angular/timeline'
 import { keepWebElementsOut } from './angular-renderer'
 import {
   accentSwatches,
+  alertTones,
   calendarRange,
+  campusOptions,
   type CatalogKind,
   cities,
   commands,
   defaultAccent,
   courseDetails,
+  courseFaqItems,
   courses,
+  courseTabItems,
   courseTree,
   createArchiveLoader,
   createGroupLoader,
@@ -2082,8 +2096,316 @@ Component({
   `,
 })(RepeatRuleHost)
 
+class ButtonHost {
+  readonly clicks = signal(0)
+  readonly loading = signal(false)
+  increment(): void { this.clicks.update(n => n + 1) }
+  toggleLoading(): void { this.loading.update(v => !v) }
+  reset(): void {
+    this.clicks.set(0)
+    this.loading.set(false)
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmButton],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center">
+        <um-btn type="button" color="primary" variant="solid" (click)="increment()">
+          Save draft ({{ clicks() }})
+        </um-btn>
+        <um-btn type="button" color="secondary" variant="bordered" [loading]="loading()" (click)="toggleLoading()">
+          {{ loading() ? 'Syncing' : 'Toggle loading' }}
+        </um-btn>
+        <um-btn type="button" color="default" variant="flat" (click)="reset()">
+          Reset
+        </um-btn>
+      </div>
+      <output aria-live="polite">
+        Angular clicks: {{ clicks() }} · Loading: {{ loading() ? 'active' : 'idle' }}
+      </output>
+    </div>
+  `,
+})(ButtonHost)
+
+class InputHost {
+  readonly title = signal('Algorithms & Data Structures')
+}
+Component({
+  standalone: true,
+  imports: [UmInput],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:24rem">
+      <um-inp
+        label="Angular course title"
+        placeholder="Enter a course title"
+        description="Visible in the student syllabus."
+        variant="bordered"
+        [value]="title()"
+        (valueChange)="title.set($event)"
+        (clear)="title.set('')"
+      />
+      <output aria-live="polite">
+        Value: {{ title() || 'empty' }} ({{ title().length }} chars)
+      </output>
+    </div>
+  `,
+})(InputHost)
+
+class SelectHost {
+  readonly options = campusOptions
+  readonly campus = signal('kyiv')
+  readonly campusLabel = signal(campusOptions[0]!.label)
+  onSelect(event: { value: string; label: string }): void {
+    this.campus.set(event.value)
+    this.campusLabel.set(event.label)
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmSelect],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+      <um-select
+        label="Angular campus"
+        placeholder="Choose a campus"
+        variant="bordered"
+        [options]="options"
+        [value]="campus()"
+        [clearable]="true"
+        (selectionChange)="onSelect($event)"
+      />
+      <output aria-live="polite">
+        Selected campus: {{ campus() ? campusLabel() + ' (' + campus() + ')' : 'none' }}
+      </output>
+    </div>
+  `,
+})(SelectHost)
+
+class SwitchHost {
+  readonly enabled = signal(true)
+}
+Component({
+  standalone: true,
+  imports: [UmSwitch],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <um-switch
+        color="success"
+        name="angularNotifications"
+        [checked]="enabled()"
+        (checkedChange)="enabled.set($event)"
+      >
+        Enable Angular course notifications
+      </um-switch>
+      <output aria-live="polite">
+        Notifications: {{ enabled() ? 'enabled' : 'paused' }}
+      </output>
+    </div>
+  `,
+})(SwitchHost)
+
+class TabsHost {
+  readonly tabs = courseTabItems
+  readonly activeTab = signal<string>(courseTabItems[0].id)
+}
+Component({
+  standalone: true,
+  imports: [UmTabs, UmTabList, UmTab, UmTabPanel],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:32rem">
+      <um-tabs variant="underlined" color="primary">
+        <um-tab-list ariaLabel="Angular course sections">
+          @for (tab of tabs; track tab.id) {
+            <um-tab [tabId]="tab.id" [selected]="activeTab() === tab.id" (click)="activeTab.set(tab.id)">
+              {{ tab.label }}
+            </um-tab>
+          }
+        </um-tab-list>
+        @for (tab of tabs; track tab.id) {
+          <um-tab-panel [tabId]="tab.id" [hidden]="activeTab() !== tab.id">
+            <p style="margin:0.75rem 0 0">{{ tab.body }}</p>
+          </um-tab-panel>
+        }
+      </um-tabs>
+      <output aria-live="polite">Active Angular tab: {{ activeTab() }}</output>
+    </div>
+  `,
+})(TabsHost)
+
+class AccordionHost {
+  readonly items = courseFaqItems
+  readonly compact = signal(false)
+}
+Component({
+  standalone: true,
+  imports: [UmAccordion, UmAccordionItem, UmButton],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:32rem">
+      <div>
+        <um-btn type="button" size="sm" variant="bordered" (click)="compact.set(!compact())">
+          {{ compact() ? 'Standard spacing' : 'Compact spacing' }}
+        </um-btn>
+      </div>
+      <um-accordion variant="splitted" selectionMode="single" [compact]="compact()">
+        @for (faq of items; track faq.key; let i = $index) {
+          <um-accordion-item [title]="faq.title" [subtitle]="faq.subtitle" [defaultOpen]="i === 0">
+            {{ faq.body }}
+          </um-accordion-item>
+        }
+      </um-accordion>
+      <output aria-live="polite">
+        Angular accordion density: {{ compact() ? 'compact' : 'standard' }} ({{ items.length }} items)
+      </output>
+    </div>
+  `,
+})(AccordionHost)
+
+class AlertHost {
+  readonly tones = alertTones
+  readonly toneIndex = signal(0)
+  readonly dismissed = signal(false)
+  selectTone(index: number): void {
+    this.toneIndex.set(index)
+    this.dismissed.set(false)
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmAlert, UmButton],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:34rem">
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        @for (item of tones; track item.color; let i = $index) {
+          <um-btn
+            type="button"
+            size="sm"
+            [color]="item.color"
+            [variant]="i === toneIndex() ? 'solid' : 'bordered'"
+            (click)="selectTone(i)"
+          >
+            {{ item.label }}
+          </um-btn>
+        }
+      </div>
+      @if (!dismissed()) {
+        <um-alert
+          [color]="tones[toneIndex()]!.color"
+          variant="flat"
+          [title]="tones[toneIndex()]!.title"
+          [dismissible]="true"
+          (dismiss)="dismissed.set(true)"
+        >
+          {{ tones[toneIndex()]!.body }}
+        </um-alert>
+      } @else {
+        <div>
+          <um-btn type="button" size="sm" variant="flat" (click)="dismissed.set(false)">
+            Restore alert
+          </um-btn>
+        </div>
+      }
+      <output aria-live="polite">
+        Angular alert: {{ dismissed() ? 'dismissed' : tones[toneIndex()]!.label + ' (' + tones[toneIndex()]!.title + ')' }}
+      </output>
+    </div>
+  `,
+})(AlertHost)
+
+class BadgeHost {
+  readonly tileStyle = tileStyle
+  readonly unread = signal(3)
+  increment(): void { this.unread.update(n => n + 1) }
+}
+Component({
+  standalone: true,
+  imports: [UmBadge, UmButton],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <div style="display:flex;gap:1.25rem;align-items:center;flex-wrap:wrap">
+        <um-badge [content]="unread()" color="danger" [invisible]="unread() === 0">
+          <um-btn type="button" variant="flat" (click)="increment()">Inbox</um-btn>
+        </um-badge>
+        <um-badge [dot]="true" color="success">
+          <span [style]="tileStyle">Live status</span>
+        </um-badge>
+        <um-btn type="button" size="sm" variant="bordered" (click)="increment()">+1 unread</um-btn>
+        <um-btn type="button" size="sm" variant="light" (click)="unread.set(0)">Mark read</um-btn>
+      </div>
+      <output aria-live="polite">Angular unread notifications: {{ unread() }}</output>
+    </div>
+  `,
+})(BadgeHost)
+
+class SliderHost {
+  readonly hours = signal(8)
+}
+Component({
+  standalone: true,
+  imports: [UmSlider],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:24rem">
+      <um-slider
+        label="Angular study hours per week"
+        [min]="1"
+        [max]="20"
+        [step]="1"
+        color="primary"
+        [showValue]="true"
+        [value]="hours()"
+        (valueChange)="hours.set($event)"
+      />
+      <output aria-live="polite">Target workload: {{ hours() }} hours/week</output>
+    </div>
+  `,
+})(SliderHost)
+
+class ProgressHost {
+  readonly value = signal(60)
+  readonly striped = signal(false)
+  step(delta: number): void {
+    this.value.update(v => Math.max(0, Math.min(100, v + delta)))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmProgress, UmButton],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:28rem">
+      <um-progress
+        label="Angular course completion"
+        [value]="value()"
+        [color]="value() >= 100 ? 'success' : 'primary'"
+        [striped]="striped()"
+        [showValueLabel]="true"
+      />
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <um-btn type="button" size="sm" variant="bordered" (click)="step(-10)">-10%</um-btn>
+        <um-btn type="button" size="sm" color="primary" variant="flat" (click)="step(10)">+10%</um-btn>
+        <um-btn type="button" size="sm" variant="light" (click)="striped.set(!striped())">
+          {{ striped() ? 'Solid bar' : 'Striped bar' }}
+        </um-btn>
+      </div>
+      <output aria-live="polite">
+        Angular progress: {{ value() }}% ({{ striped() ? 'striped' : 'solid' }})
+      </output>
+    </div>
+  `,
+})(ProgressHost)
+
 const hosts: Record<CatalogKind, Type<unknown>> = {
   icons: IconsHost,
+  button: ButtonHost,
+  input: InputHost,
+  select: SelectHost,
+  switch: SwitchHost,
+  tabs: TabsHost,
+  accordion: AccordionHost,
+  alert: AlertHost,
+  badge: BadgeHost,
+  slider: SliderHost,
+  progress: ProgressHost,
   stack: StackHost,
   grid: GridHost,
   container: ContainerHost,

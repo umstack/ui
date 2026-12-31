@@ -1,7 +1,7 @@
-import type { JSXElement, Node } from '@babel/types'
+import type { JSXElement, Node } from 'oxc-parser'
 import type { Edit } from '../edits'
 import type { MigrationResult } from '../migrations/index'
-import { isFunction, located, walk } from '../syntax'
+import { isBooleanLiteral, isFunction, isStringLiteral, walk } from '../syntax'
 import { convertLibrary, findAttribute, ignoresArguments, valueOf } from './convert'
 import type { ComponentRule, ElementContext, LibraryRules, PropOutcome, PropRule } from './convert'
 import { addProps, callback, checkedFromEvent, invalidWhen, names, notFunction, oneOf, press, removeProp, rename, same, text } from './rules'
@@ -69,13 +69,13 @@ function fieldElement(kind: 'Input' | 'Textarea') {
         const value = valueOf(error)!
         edits.push(removeProp(attribute, context))
         if (invalid.condition !== true) {
-          const { start, end } = located(error)
+          const { start, end } = error
           edits.push({ start, end, text: `errorMessage={${invalid.condition} ? ${jsText(value, context)} : undefined}` })
         }
       } else if (kind === 'Textarea') {
         return { refuse: 'umstack `Textarea` is invalid only while it has an `errorMessage`.' }
       } else {
-        const { start, end } = located(attribute)
+        const { start, end } = attribute
         edits.push({ start, end, text: invalid.condition === true ? 'validationState="invalid"' : `validationState={${invalid.condition} ? 'invalid' : undefined}` })
       }
     }
@@ -84,8 +84,8 @@ function fieldElement(kind: 'Input' | 'Textarea') {
     const hasClear = findAttribute(opening, 'onClear') !== undefined
     if (clearable) {
       const value = valueOf(clearable)
-      const always = hasClear || !value || (value.type === 'BooleanLiteral' && value.value)
-      const { start, end } = located(clearable)
+      const always = hasClear || !value || (isBooleanLiteral(value) && value.value)
+      const { start, end } = clearable
       if (kind === 'Textarea') edits.push({ start, end, text: always ? 'clearable' : `clearable={${context.slice(value!)}}` })
       else if (always) edits.push(removeProp(clearable, context))
       else edits.push({ start, end, text: `noClear={!(${context.slice(value!)})}` })
@@ -104,12 +104,12 @@ function fieldElement(kind: 'Input' | 'Textarea') {
 
 /** A string attribute has no escapes, so it is written again as a JavaScript string. */
 function jsText(value: Node, context: ElementContext): string {
-  return value.type === 'StringLiteral' ? JSON.stringify(value.value) : `(${context.slice(value)})`
+  return isStringLiteral(value) ? JSON.stringify(value.value) : `(${context.slice(value)})`
 }
 
 /** HeroUI closes a dialog through `onClose` alone. umstack asks through `onOpenChange` and reports `onClose` afterwards. */
 const modalClose: PropRule = attribute => {
-  const { start, end } = located(attribute.name)
+  const { start, end } = attribute.name
   return { edits: [{ start, end, text: 'onOpenChange' }] }
 }
 
@@ -129,11 +129,11 @@ function dialogElement(element: JSXElement, context: ElementContext): PropOutcom
 /** `ModalContent` has no umstack counterpart. Its content moves up when nothing depends on the wrapper. */
 function unwrap(element: JSXElement, context: ElementContext): PropOutcome {
   const { openingElement: opening, closingElement: closing } = element
-  if (!closing) return { edits: [removeLine(located(element).start, located(element).end, context)] }
+  if (!closing) return { edits: [removeLine(element.start, element.end, context)] }
   const content = element.children.filter(child => !(child.type === 'JSXText' && child.value.trim() === ''))
   const [only] = content
-  let start = located(opening).end
-  let end = located(closing).start
+  let start = opening.end
+  let end = closing.start
   if (only?.type === 'JSXExpressionContainer' && isFunction(only.expression)) {
     const render = only.expression
     if (content.length > 1 || render.type !== 'ArrowFunctionExpression' || render.body.type === 'BlockStatement') {
@@ -144,16 +144,16 @@ function unwrap(element: JSXElement, context: ElementContext): PropOutcome {
       return { refuse: 'Its content uses the `onClose` function that HeroUI passes in. Close the dialog through your own state, or give the button `data-dialog-close` in umstack.' }
     }
     if (render.body.type !== 'JSXElement' && render.body.type !== 'JSXFragment') return { refuse: 'Its content is not written as JSX.' }
-    if (hasComment(context, located(only).start, located(render.body).start) || hasComment(context, located(render.body).end, located(only).end)) {
+    if (hasComment(context, only.start, render.body.start) || hasComment(context, render.body.end, only.end)) {
       return { refuse: 'Comments around its content function would be lost.' }
     }
-    start = located(render.body).start
-    end = located(render.body).end
+    start = render.body.start
+    end = render.body.end
   }
   return {
     edits: [
-      removeLine(located(opening).start, start, context),
-      removeLine(end, located(closing).end, context),
+      removeLine(opening.start, start, context),
+      removeLine(end, closing.end, context),
     ],
   }
 }
@@ -175,7 +175,7 @@ function uses(node: Node, name: string): boolean {
 }
 
 function hasComment({ file }: ElementContext, start: number, end: number): boolean {
-  return (file.comments ?? []).some(comment => (comment.start ?? 0) >= start && (comment.end ?? 0) <= end)
+  return file.comments.some(comment => comment.start >= start && comment.end <= end)
 }
 
 function dialog(name: 'Modal' | 'Drawer', props: Record<string, PropRule>): Record<string, ComponentRule> {

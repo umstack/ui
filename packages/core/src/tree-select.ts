@@ -105,8 +105,15 @@ class ChoiceTree extends TreeState {
   value: string[] = []
   private checks = new Map<string, Check>()
   private markedRows: readonly TreeRow[] | undefined
+  private disabledKeySet: ReadonlySet<string> | undefined
 
   private get cascading() { return this.mode === 'multiple' && !this.independent }
+
+  protected override refresh() {
+    const disabledKeys = this.options.disabledKeys
+    this.disabledKeySet = disabledKeys ? new Set(disabledKeys) : undefined
+    super.refresh()
+  }
 
   labelOf(value: string) { return this.nodes.get(value)?.item.label }
 
@@ -122,19 +129,33 @@ class ChoiceTree extends TreeState {
     this.checks = checks
     this.value = this.mode === 'single' ? value.slice(0, 1) : value
     if (!this.cascading) return this.value
-    return [...value, ...[...checks].filter(([, check]) => check === true).map(([key]) => key)]
+    const result = [...value]
+    for (const [key, check] of checks) if (check === true) result.push(key)
+    return result
   }
 
   /** A disabled branch keeps its state as a whole when a parent is ticked. */
   protected override isItemDisabled(node: TreeNode): boolean {
     if (super.isItemDisabled(node)) return true
     if (!this.cascading) return false
-    const disabledKeys = [...this.options.disabledKeys ?? []]
-    return this.ancestors(node.item.value).some(key => this.nodes.get(key)!.item.disabled || disabledKeys.includes(key))
+    const disabledKeys = this.disabledKeySet
+    let parent = node.parent
+    while (parent !== undefined) {
+      if (disabledKeys?.has(parent)) return true
+      const ancestor = this.nodes.get(parent)
+      if (!ancestor) break
+      if (ancestor.item.disabled) return true
+      parent = ancestor.parent
+    }
+    return false
   }
 
   private resolve(given: ReadonlySet<string>): { checks: Map<string, Check>; value: string[] } {
-    if (!this.cascading) return { checks: new Map([...given].map(key => [key, true])), value: [...given] }
+    if (!this.cascading) {
+      const checks = new Map<string, Check>()
+      for (const key of given) checks.set(key, true)
+      return { checks, value: [...given] }
+    }
     const checks = new Map<string, Check>()
     const visit = (key: string, inherited: boolean): Check => {
       const on = inherited || given.has(key)
@@ -168,7 +189,11 @@ class ChoiceTree extends TreeState {
   }
 
   private leaves(checks: ReadonlyMap<string, Check>): string[] {
-    return [...checks].filter(([key, check]) => check === true && !this.nodes.get(key)?.branch.length).map(([key]) => key)
+    const result: string[] = []
+    for (const [key, check] of checks) {
+      if (check === true && !this.nodes.get(key)?.branch.length) result.push(key)
+    }
+    return result
   }
 
   private propose(given: Iterable<string>): string[] | undefined {

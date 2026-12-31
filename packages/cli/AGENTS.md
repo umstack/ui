@@ -13,9 +13,9 @@ This guide covers `packages/cli/`, published as `@umstack/cli` with the `library
 - [src/catalog.ts](src/catalog.ts) exposes the workspace metadata that [vite.config.ts](vite.config.ts) adds at build time from `scripts/component-catalog-source.mjs`.
 - [src/files.ts](src/files.ts) holds the Git checks and all reading of project files.
 - [src/migrate.ts](src/migrate.ts) parses `library migrate`. [src/run-migrations.ts](src/run-migrations.ts) selects files, previews and writes for both `migrate` and `codemod`.
-- [src/migrations/](src/migrations/index.ts) holds one file per migration and their ordered list. [src/syntax.ts](src/syntax.ts) wraps `@babel/parser`; [src/edits.ts](src/edits.ts) applies and prints text edits.
+- [src/migrations/](src/migrations/index.ts) holds one file per migration and their ordered list. [src/syntax.ts](src/syntax.ts) wraps `oxc-parser`; [src/edits.ts](src/edits.ts) applies and prints text edits.
 - [src/registry.ts](src/registry.ts) defines `RegistryEntry` and embeds the component source templates. The registry currently contains `counter` and `toggle`; it is not the full adapter catalog.
-- [vite.config.ts](vite.config.ts) builds an ES module Node executable, externalizing `node:` imports and the `@babel/parser` runtime dependency. Preserve the executable shebang in the entry source.
+- [vite.config.ts](vite.config.ts) builds an ES module Node executable, externalizing `node:` imports and the `oxc-parser` runtime dependency. Preserve the executable shebang in the entry source.
 - [package.json](package.json) declares the binary, build/check scripts, and published `dist` files.
 
 ## Adding or changing templates

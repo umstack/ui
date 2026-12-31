@@ -1,0 +1,28 @@
+1
+00:00:00,267 --> 00:00:10,317
+Imagine a course registration screen. You need form fields, a table and a confirmation
+dialog. First, find the umstack components available for your application.
+
+2
+00:00:10,983 --> 00:00:20,167
+From the repository root, check the required tool versions. Run the three commands in
+order. Building the packages makes their exports available to the playground.
+
+3
+00:00:20,500 --> 00:00:21,800
+Open Getting started.
+
+4
+00:00:22,400 --> 00:00:28,317
+Pick the adapter for your application. For React, use the core package and the React
+adapter shown here.
+
+5
+00:00:28,650 --> 00:00:33,633
+Check the supported versions and verify that the adapter exports each component you
+need.
+
+6
+00:00:34,233 --> 00:00:44,900
+Find Button in the catalog and select your adapter. Compare variants, sizes and the saving
+state. Before using the example, check the properties available for that specific adapter.

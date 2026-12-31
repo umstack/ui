@@ -13,8 +13,8 @@ interface DocumentOutsideRegistry {
 
 const registries = new WeakMap<Document, DocumentOutsideRegistry>()
 
-function isOutside(entry: OutsideEntry, path: EventTarget[]): boolean {
-  for (const element of entry.elements()) if (element && path.includes(element)) return false
+function isOutside(entry: OutsideEntry, path: ReadonlySet<EventTarget>): boolean {
+  for (const element of entry.elements()) if (element && path.has(element)) return false
   return true
 }
 
@@ -25,14 +25,16 @@ function getRegistry(doc: Document): DocumentOutsideRegistry {
   const controller = new AbortController()
   const options = { capture: true, signal: controller.signal }
   doc.addEventListener('pointerdown', event => {
-    const path = event.composedPath()
+    if (entries.size === 0) return
+    const path = new Set(event.composedPath())
     for (const entry of entries) entry.startedOutside = isOutside(entry, path)
   }, options)
   doc.addEventListener('pointercancel', () => {
     for (const entry of entries) entry.startedOutside = false
   }, options)
   doc.addEventListener('pointerup', event => {
-    const path = event.composedPath()
+    if (entries.size === 0) return
+    const path = new Set(event.composedPath())
     for (const entry of [...entries]) {
       const outside = entry.startedOutside && isOutside(entry, path)
       entry.startedOutside = false

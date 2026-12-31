@@ -249,6 +249,79 @@
   color: var(--accent);
 }
 
+.preview__theme-switch {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-raised);
+}
+
+.preview__theme-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding-block: 6px;
+  padding-inline: 12px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-2);
+  font: 600 0.8rem var(--font-body);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.preview__theme-option:hover {
+  color: var(--text-1);
+  background: var(--bg-hover);
+}
+
+.preview__theme-option[aria-checked="true"] {
+  background: var(--bg-surface);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.component-page .preview__container[data-theme="light"] {
+  color-scheme: light;
+  background: var(--um-background, #ffffff);
+  color: var(--um-foreground, #25231f);
+  --bg-root: #f6f4f0;
+  --bg-surface: #ffffff;
+  --bg-raised: #efede8;
+  --bg-hover: #e8e5df;
+  --border: #d8d4cc;
+  --border-subtle: #e9e5df;
+  --text-1: #25231f;
+  --text-2: #56524a;
+  --text-3: #6d665b;
+  --accent: #ac3d0b;
+  --accent-dim: #fce9de;
+}
+
+.component-page .preview__container[data-theme="dark"] {
+  color-scheme: dark;
+  background: var(--um-background, #000000);
+  color: var(--um-foreground, #ecedee);
+  --bg-root: #11100f;
+  --bg-surface: #1a1917;
+  --bg-raised: #24221f;
+  --bg-hover: #2e2b27;
+  --border: #3b3731;
+  --border-subtle: #2b2824;
+  --text-1: #f5f2eb;
+  --text-2: #c8c2b7;
+  --text-3: #a69c8b;
+  --accent: #ff925a;
+  --accent-dim: #3c251b;
+}
+
 .component-page .preview__viewport[data-constrained="true"] {
   border: 1px dashed var(--border);
   border-radius: 8px;
@@ -786,6 +859,7 @@
   .page__toc-link,
   .section-anchor,
   .preview__toggle,
+  .preview__theme-option,
   .preview__retry,
   .code-tabs__tab,
   .copy-btn,
@@ -808,6 +882,7 @@
     .page__toc-link,
     .section-anchor,
     .preview__toggle,
+    .preview__theme-option,
     .code-tabs__tab,
     .copy-btn,
     .page__pager-link

@@ -12,6 +12,7 @@ import { disposePreview } from './previews'
 import { getLocale, setLocale, subscribeLocale, t, type Locale } from './i18n'
 import { getTheme, setTheme, subscribeTheme, type ThemePreference } from './theme'
 import { docsPageTitle } from './docs-pages'
+import { createThemeToggleButton } from './theme-switch'
 import { el } from './ui'
 import { formatDocumentTitle, parseRoute } from './shell-routing'
 import { ScrollMemory } from './shell-scroll'
@@ -37,6 +38,7 @@ let navigationOpen = false
 let activeScrollKey: string | null = null
 let isRouting = false
 let disposeView: (() => void) | undefined
+let disposeThemeToggle: (() => void) | undefined
 // A responsive display:none rule can blur the sidebar before matchMedia fires.
 let lastFocusedElement: EventTarget | null = document.activeElement
 document.addEventListener('focusin', (event) => {
@@ -89,6 +91,9 @@ const searchPalette = createSearchPalette({
 
 function renderSettings() {
   const activeId = document.activeElement?.id
+  disposeThemeToggle?.()
+  disposeThemeToggle = undefined
+
   const language = el('select', {
     id: 'playground-language',
     className: 'playground-setting__select',
@@ -113,11 +118,16 @@ function renderSettings() {
   )) as HTMLSelectElement
   theme.value = getTheme()
 
+  const themeToggle = createThemeToggleButton()
+  disposeThemeToggle = themeToggle.dispose
+
   settingsEl.replaceChildren(
     el('label', { className: 'playground-setting', for: language.id },
       el('span', { className: 'playground-setting__label' }, t('settings.language')), language),
-    el('label', { className: 'playground-setting', for: theme.id },
-      el('span', { className: 'playground-setting__label' }, t('settings.theme')), theme),
+    el('div', { className: 'playground-setting playground-setting--theme' },
+      el('label', { className: 'playground-setting__label', for: theme.id }, t('settings.theme')),
+      el('div', { className: 'playground-theme-control' }, theme, themeToggle.element),
+    ),
   )
   navigationToggle.textContent = t('nav.components')
   sidebarEl.setAttribute('aria-label', t('nav.components'))
@@ -128,7 +138,9 @@ function renderSettings() {
   searchTrigger.setAttribute('aria-keyshortcuts', searchHint.ariaKeyShortcuts)
   const skipLink = document.getElementById('skip-link')
   if (skipLink) skipLink.textContent = t('nav.skipToContent')
-  if (activeId === language.id || activeId === theme.id) document.getElementById(activeId)?.focus()
+  if (activeId === language.id || activeId === theme.id || activeId === themeToggle.element.id) {
+    document.getElementById(activeId)?.focus()
+  }
 }
 
 function setNavigationOpen(open: boolean, restoreFocus = false) {

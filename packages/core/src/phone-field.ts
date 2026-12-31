@@ -193,6 +193,7 @@ export class PhoneFieldState {
   /** The highlighted country should be scrolled into view after the next render. */
   revealActive = false
   private options: PhoneFieldOptions
+  private allowedCountries: ReadonlySet<string> | undefined
   private query = ''
   private activeCode: string | undefined
   /** Digits as typed, with a leading `+` for an international number and any trunk prefix. */
@@ -206,6 +207,7 @@ export class PhoneFieldState {
 
   constructor(private readonly id: string, options: PhoneFieldOptions = {}) {
     this.options = options
+    this.allowedCountries = options.countries ? new Set(options.countries) : undefined
     this.chosen = this.initialCountry
     this.adopt(options.value ?? options.defaultValue ?? '')
   }
@@ -228,12 +230,13 @@ export class PhoneFieldState {
     return country && this.allows(country) ? country : undefined
   }
   private allows(country: string) {
-    return phoneCallingCode(country) !== undefined && (this.options.countries?.includes(country) ?? true)
+    return phoneCallingCode(country) !== undefined && (this.allowedCountries?.has(country) ?? true)
   }
 
   sync(options: PhoneFieldOptions): void {
     const previous = this.options
     this.options = options
+    this.allowedCountries = options.countries ? new Set(options.countries) : undefined
     if (options.defaultCountry !== previous.defaultCountry && !this.entry && !this.countryTouched) this.chosen = this.initialCountry
     if (options.value !== undefined && options.value !== previous.value) {
       const answered = this.requested.indexOf(options.value)
@@ -329,7 +332,8 @@ export class PhoneFieldState {
     const codes = this.matches
     if (!codes.length) return
     const last = codes.length - 1
-    const index = codes.indexOf(this.active(codes)!)
+    const currentIndex = this.activeCode ? codes.indexOf(this.activeCode) : -1
+    const index = currentIndex >= 0 ? currentIndex : 0
     const next = Math.abs(step) === 1 ? (index + step + codes.length) % codes.length : Math.min(last, Math.max(0, index + step))
     this.activeCode = codes[next]
     this.revealActive = true
@@ -349,10 +353,16 @@ export class PhoneFieldState {
 
   private get matches(): string[] {
     const names = countryNames(this.locale)
-    return searchCountries([...names.keys()].filter(code => this.allows(code)), this.query, this.locale)
+    const allowed: string[] = []
+    for (const code of names.keys()) if (this.allows(code)) allowed.push(code)
+    return searchCountries(allowed, this.query, this.locale)
   }
   private active(codes: readonly string[]) {
-    return this.activeCode && codes.includes(this.activeCode) ? this.activeCode : codes[0]
+    if (!codes.length) return undefined
+    const active = this.activeCode
+    if (!active) return codes[0]
+    if (!this.query.trim()) return this.allows(active) ? active : codes[0]
+    return codes.includes(active) ? active : codes[0]
   }
 
   /* ── Rendering ────────────────────────────── */

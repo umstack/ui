@@ -1,0 +1,23 @@
+1
+00:00:00,267 --> 00:00:09,350
+Now consider the course list. Try three tasks in the component examples. Select a row,
+move to another results page and open the schedule panel.
+
+2
+00:00:10,017 --> 00:00:18,933
+Open the table example. Find the highlighted course and read the student count on that
+row. The arrow beside the column heading indicates the sort direction.
+
+3
+00:00:19,533 --> 00:00:30,233
+Compare full and compact pagination. Find the current page, move forward one page and
+come back. Check that the selected page is still easy to identify at a narrow width.
+
+4
+00:00:30,833 --> 00:00:37,700
+To separate a course summary from its schedule, try the tabs example. Switch to Schedule
+and check which panel appears.
+
+5
+00:00:38,033 --> 00:00:41,450
+Make sure you can identify the disabled tab in the dark theme.

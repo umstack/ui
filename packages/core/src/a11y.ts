@@ -7,8 +7,19 @@ export interface AccessibilityProps {
 
 /** Combine ID references without dropping built-in help/error associations. */
 export function mergeAriaIds(...values: (string | null | undefined)[]): string | undefined {
-  const ids = values.flatMap(value => value?.trim().split(/\s+/).filter(Boolean) ?? [])
-  return ids.length ? [...new Set(ids)].join(' ') : undefined
+  let ids: Set<string> | undefined
+  for (const value of values) {
+    if (!value) continue
+    const trimmed = value.trim()
+    if (!trimmed) continue
+    ids ??= new Set()
+    if (/\s/.test(trimmed)) {
+      for (const token of trimmed.split(/\s+/)) ids.add(token)
+    } else {
+      ids.add(trimmed)
+    }
+  }
+  return ids?.size ? [...ids].join(' ') : undefined
 }
 
 export const accessibilityAttributes = ['aria-label', 'aria-labelledby', 'aria-describedby'] as const

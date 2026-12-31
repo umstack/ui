@@ -239,7 +239,8 @@ export class UmMoneyField extends HTMLElement {
   /** Makes `nodes` the children of `parent`, moving only what is out of place so the focused field keeps its focus. */
   private _arrange(parent: HTMLElement, nodes: (HTMLElement | false)[]) {
     const wanted = nodes.filter(node => node !== false)
-    for (const child of [...parent.children]) if (!wanted.includes(child as HTMLElement)) child.remove()
+    const keep = new Set<Element>(wanted)
+    for (const child of [...parent.children]) if (!keep.has(child)) child.remove()
     wanted.forEach((node, index) => {
       if (parent.children[index] !== node) parent.insertBefore(node, parent.children[index] ?? null)
     })

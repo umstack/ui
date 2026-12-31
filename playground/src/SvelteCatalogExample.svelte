@@ -1,4 +1,14 @@
 <script lang="ts">
+  import { Button } from '@umstack/svelte/button'
+  import { Input } from '@umstack/svelte/input'
+  import { Select } from '@umstack/svelte/select'
+  import { Switch } from '@umstack/svelte/switch'
+  import { Tabs, TabList, Tab, TabPanel } from '@umstack/svelte/tabs'
+  import { Accordion, AccordionItem } from '@umstack/svelte/accordion'
+  import { Alert } from '@umstack/svelte/alert'
+  import { Badge } from '@umstack/svelte/badge'
+  import { Slider } from '@umstack/svelte/slider'
+  import { Progress } from '@umstack/svelte/progress'
   import { AspectRatio, Container, Grid, Stack } from '@umstack/svelte/layout'
   import { OverflowList } from '@umstack/svelte/overflow-list'
   import { ContainerVisibility } from '@umstack/svelte/container-visibility'
@@ -101,12 +111,16 @@
   import SvelteInteractionHooksExample from './SvelteInteractionHooksExample.svelte'
   import {
     accentSwatches,
+    alertTones,
     calendarRange,
+    campusOptions,
     cities,
     commands,
     defaultAccent,
     courseDetails,
+    courseFaqItems,
     courses,
+    courseTabItems,
     courseTree,
     createArchiveLoader,
     createGroupLoader,
@@ -242,6 +256,31 @@
   let audioRate = $state(1)
   let audioMarker = $state('Introduction')
   let videoCaption = $state('English')
+  let buttonClicks = $state(0)
+  let buttonLoading = $state(false)
+  let inputTitle = $state('Algorithms & Data Structures')
+  let selectedCampus = $state('kyiv')
+  let selectedCampusLabel = $state(campusOptions[0]!.label)
+  let switchEnabled = $state(true)
+  let activeTab = $state<string>(courseTabItems[0].id)
+  let accordionCompact = $state(false)
+  let alertToneIndex = $state(0)
+  let alertTone = $derived(alertTones[alertToneIndex]!)
+  let alertKey = $state(0)
+  let alertDismissed = $state(false)
+  let badgeUnread = $state(3)
+  let sliderHours = $state(8)
+  let progressValue = $state(60)
+  let progressStriped = $state(false)
+
+  function bindTabClicks(node: HTMLElement) {
+    const handle = (event: MouseEvent) => {
+      const key = (event.target as Element | null)?.closest<HTMLElement>('button[role="tab"][data-key]')?.dataset.key
+      if (key) activeTab = key
+    }
+    node.addEventListener('click', handle)
+    return () => node.removeEventListener('click', handle)
+  }
   let paletteOpen = $state(false)
   let tourOpen = $state(false)
   const svelteTourSteps = tourSteps('svelte')
@@ -297,7 +336,195 @@
   }
 </script>
 
-{#if kind === 'stack'}
+{#if kind === 'button'}
+  <div style="display:grid;gap:0.75rem">
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center">
+      <Button type="button" color="primary" variant="solid" onclick={() => { buttonClicks++ }}>
+        Save draft ({buttonClicks})
+      </Button>
+      <Button type="button" color="secondary" variant="bordered" loading={buttonLoading} onclick={() => { buttonLoading = !buttonLoading }}>
+        {buttonLoading ? 'Syncing' : 'Toggle loading'}
+      </Button>
+      <Button
+        type="button"
+        color="default"
+        variant="flat"
+        onclick={() => {
+          buttonClicks = 0
+          buttonLoading = false
+        }}
+      >
+        Reset
+      </Button>
+    </div>
+    <output aria-live="polite">Svelte clicks: {buttonClicks} · Loading: {buttonLoading ? 'active' : 'idle'}</output>
+  </div>
+{:else if kind === 'input'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:24rem">
+    <Input
+      label="Svelte course title"
+      placeholder="Enter a course title"
+      description="Visible in the student syllabus."
+      variant="bordered"
+      clearable
+      bind:value={inputTitle}
+      onClear={() => { inputTitle = '' }}
+    />
+    <output aria-live="polite">Value: {inputTitle || 'empty'} ({inputTitle.length} chars)</output>
+  </div>
+{:else if kind === 'select'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+    <Select
+      label="Svelte campus"
+      placeholder="Choose a campus"
+      variant="bordered"
+      options={campusOptions}
+      bind:value={selectedCampus}
+      clearable
+      onSelectionChange={(nextValue, nextLabel) => {
+        selectedCampus = nextValue
+        selectedCampusLabel = nextLabel
+      }}
+    />
+    <output aria-live="polite">
+      Selected campus: {selectedCampus ? `${selectedCampusLabel} (${selectedCampus})` : 'none'}
+    </output>
+  </div>
+{:else if kind === 'switch'}
+  <div style="display:grid;gap:0.75rem">
+    <Switch color="success" name="svelteNotifications" bind:checked={switchEnabled}>
+      Enable Svelte course notifications
+    </Switch>
+    <output aria-live="polite">Notifications: {switchEnabled ? 'enabled' : 'paused'}</output>
+  </div>
+{:else if kind === 'tabs'}
+  <div {@attach bindTabClicks} style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:32rem">
+    <Tabs variant="underlined" color="primary">
+      <TabList ariaLabel="Svelte course sections">
+        {#each courseTabItems as tab (tab.id)}
+          <Tab tabId={tab.id} selected={activeTab === tab.id}>{tab.label}</Tab>
+        {/each}
+      </TabList>
+      {#each courseTabItems as tab (tab.id)}
+        <TabPanel tabId={tab.id} hidden={activeTab !== tab.id}>
+          <p style="margin:0.75rem 0 0">{tab.body}</p>
+        </TabPanel>
+      {/each}
+    </Tabs>
+    <output aria-live="polite">Active Svelte tab: {activeTab}</output>
+  </div>
+{:else if kind === 'accordion'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:32rem">
+    <div>
+      <Button type="button" size="sm" variant="bordered" onclick={() => { accordionCompact = !accordionCompact }}>
+        {accordionCompact ? 'Standard spacing' : 'Compact spacing'}
+      </Button>
+    </div>
+    <Accordion variant="splitted" selectionMode="single" compact={accordionCompact}>
+      {#each courseFaqItems as faq, index (faq.key)}
+        <AccordionItem title={faq.title} subtitle={faq.subtitle} defaultOpen={index === 0}>
+          {faq.body}
+        </AccordionItem>
+      {/each}
+    </Accordion>
+    <output aria-live="polite">
+      Svelte accordion density: {accordionCompact ? 'compact' : 'standard'} ({courseFaqItems.length} items)
+    </output>
+  </div>
+{:else if kind === 'alert'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:34rem">
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+      {#each alertTones as item, index (item.color)}
+        <Button
+          type="button"
+          size="sm"
+          color={item.color}
+          variant={index === alertToneIndex ? 'solid' : 'bordered'}
+          onclick={() => {
+            alertToneIndex = index
+            if (alertDismissed) {
+              alertDismissed = false
+              alertKey++
+            }
+          }}
+        >
+          {item.label}
+        </Button>
+      {/each}
+    </div>
+    {#if !alertDismissed}
+      {#key alertKey}
+        <Alert color={alertTone.color} variant="flat" title={alertTone.title} dismissible onDismiss={() => { alertDismissed = true }}>
+          {alertTone.body}
+        </Alert>
+      {/key}
+    {:else}
+      <div>
+        <Button
+          type="button"
+          size="sm"
+          variant="flat"
+          onclick={() => {
+            alertDismissed = false
+            alertKey++
+          }}
+        >
+          Restore alert
+        </Button>
+      </div>
+    {/if}
+    <output aria-live="polite">
+      Svelte alert: {alertDismissed ? 'dismissed' : `${alertTone.label} (${alertTone.title})`}
+    </output>
+  </div>
+{:else if kind === 'badge'}
+  <div style="display:grid;gap:0.75rem">
+    <div style="display:flex;gap:1.25rem;align-items:center;flex-wrap:wrap">
+      <Badge content={badgeUnread} color="danger" invisible={badgeUnread === 0}>
+        <Button type="button" variant="flat" onclick={() => { badgeUnread++ }}>Inbox</Button>
+      </Badge>
+      <Badge dot color="success">
+        <span style={tileStyle}>Live status</span>
+      </Badge>
+      <Button type="button" size="sm" variant="bordered" onclick={() => { badgeUnread++ }}>+1 unread</Button>
+      <Button type="button" size="sm" variant="light" onclick={() => { badgeUnread = 0 }}>Mark read</Button>
+    </div>
+    <output aria-live="polite">Svelte unread notifications: {badgeUnread}</output>
+  </div>
+{:else if kind === 'slider'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:24rem">
+    <Slider
+      label="Svelte study hours per week"
+      min={1}
+      max={20}
+      step={1}
+      color="primary"
+      showValue
+      bind:value={sliderHours}
+    />
+    <output aria-live="polite">Target workload: {sliderHours} hours/week</output>
+  </div>
+{:else if kind === 'progress'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:28rem">
+    <Progress
+      label="Svelte course completion"
+      value={progressValue}
+      color={progressValue >= 100 ? 'success' : 'primary'}
+      striped={progressStriped}
+      showValueLabel
+    />
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+      <Button type="button" size="sm" variant="bordered" onclick={() => { progressValue = Math.max(0, progressValue - 10) }}>-10%</Button>
+      <Button type="button" size="sm" color="primary" variant="flat" onclick={() => { progressValue = Math.min(100, progressValue + 10) }}>+10%</Button>
+      <Button type="button" size="sm" variant="light" onclick={() => { progressStriped = !progressStriped }}>
+        {progressStriped ? 'Solid bar' : 'Striped bar'}
+      </Button>
+    </div>
+    <output aria-live="polite">
+      Svelte progress: {progressValue}% ({progressStriped ? 'striped' : 'solid'})
+    </output>
+  </div>
+{:else if kind === 'stack'}
   <div style="display:grid;gap:1rem">
     <section>
       <p>Svelte vertical stack</p>

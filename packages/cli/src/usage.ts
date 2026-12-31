@@ -1,7 +1,7 @@
-import type { File, JSXOpeningElement } from '@babel/types'
+import type { JSXOpeningElement, Program } from 'oxc-parser'
 import { cliCatalog } from './catalog'
 import { readTags, SPREAD } from './markup'
-import { parseSource, walk } from './syntax'
+import { isStringLiteral, parseSource, walk } from './syntax'
 
 export interface Usage {
   component: string
@@ -21,11 +21,11 @@ export function findUsage(path: string, source: string): Usage[] | undefined {
 const componentName = (exported: string): string => exported.replace(/^Um(?=[A-Z])/, '')
 
 /** Finds the component behind a tag name such as `Btn` or `Um.Button`. */
-function importedComponents(files: readonly File[]): (tag: string) => string | undefined {
+function importedComponents(programs: readonly Program[]): (tag: string) => string | undefined {
   const names = new Map<string, string>()
   const namespaces = new Set<string>()
-  for (const file of files) {
-    for (const statement of file.program.body) {
+  for (const program of programs) {
+    for (const statement of program.body) {
       if (statement.type !== 'ImportDeclaration' || !ADAPTER.test(statement.source.value)) continue
       for (const specifier of statement.specifiers) {
         if (specifier.type === 'ImportNamespaceSpecifier') namespaces.add(specifier.local.name)
@@ -44,16 +44,16 @@ function importedComponents(files: readonly File[]): (tag: string) => string | u
 function scriptUsage(path: string, source: string): Usage[] | undefined {
   const parsed = parseSource(path, source)
   if (!parsed.ok) return undefined
-  const resolve = importedComponents([parsed.file])
+  const resolve = importedComponents([parsed.program])
   const found: Usage[] = []
-  walk(parsed.file, node => {
+  walk(parsed.program, node => {
     if (node.type === 'JSXOpeningElement') {
       const tag = jsxTag(node)
       const component = tag && (elements.get(tag) ?? resolve(tag))
       if (component) found.push({ component, props: jsxProps(node) })
     }
     // Angular templates and `innerHTML` text.
-    if (node.type === 'StringLiteral') found.push(...elementUsage(node.value))
+    if (isStringLiteral(node)) found.push(...elementUsage(node.value))
     if (node.type === 'TemplateLiteral') found.push(...elementUsage(node.quasis.map(part => part.value.cooked ?? '').join('0')))
   })
   return found
@@ -71,20 +71,20 @@ function jsxProps(opening: JSXOpeningElement): string[] {
     const value = attribute.value?.type === 'JSXExpressionContainer' ? attribute.value.expression : undefined
     if (name !== 'setup' || value?.type !== 'ObjectExpression') return [name]
     return [name, ...value.properties.flatMap(property => {
-      if (property.type !== 'ObjectProperty' || property.computed) return []
+      if (property.type !== 'Property' || property.computed || property.method || property.kind !== 'init') return []
       if (property.key.type === 'Identifier') return [`setup.${property.key.name}`]
-      return property.key.type === 'StringLiteral' ? [`setup.${property.key.value}`] : []
+      return isStringLiteral(property.key) ? [`setup.${property.key.value}`] : []
     })]
   })
 }
 
 function singleFileUsage(source: string): Usage[] | undefined {
-  const scripts: File[] = []
+  const scripts: Program[] = []
   let broken = false
   const markup = source
     .replace(/<script\b(?:"[^"]*"|'[^']*'|[^'">])*>([\s\S]*?)<\/script>/g, (_, script: string) => {
       const parsed = parseSource('script.ts', script)
-      if (parsed.ok) scripts.push(parsed.file)
+      if (parsed.ok) scripts.push(parsed.program)
       else broken = true
       return ''
     })

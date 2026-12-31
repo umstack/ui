@@ -2,7 +2,7 @@
 import '@umstack/core/css/textarea'
 import { mergeAriaIds, xIcon } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core/types'
-import { computed, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId, watchEffect } from 'vue'
 
 const fieldId = useId()
 
@@ -35,18 +35,39 @@ const props = withDefaults(defineProps<{
 })
 
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
+const initial = model.value ?? ''
 
 const isInside = computed(() => props.labelPlacement === 'inside')
 const isInvalid = computed(() => !!props.errorMessage)
 
+function syncValue() {
+  const el = textareaRef.value
+  const next = model.value ?? ''
+  if (el && el.value !== next) el.value = next
+}
+
 function onInput(event: Event) {
   model.value = (event.target as HTMLTextAreaElement).value
+  void nextTick(syncValue)
 }
 
 function clear() {
   model.value = ''
+  void nextTick(syncValue)
   textareaRef.value?.focus()
 }
+
+watchEffect((onCleanup) => {
+  const form = textareaRef.value?.form
+  if (!form) return
+  const reset = (event: Event) => queueMicrotask(() => {
+    if (!textareaRef.value || event.defaultPrevented) return
+    model.value = initial
+    void nextTick(syncValue)
+  })
+  form.addEventListener('reset', reset)
+  onCleanup(() => form.removeEventListener('reset', reset))
+})
 </script>
 
 <template>

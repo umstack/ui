@@ -51,6 +51,30 @@ function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
   return true
 }
 
+interface FoldedAutocompleteItem {
+  text: string
+  locale: string | undefined
+  folded: string
+}
+
+const foldedAutocompleteCache = new WeakMap<AutocompleteItem, FoldedAutocompleteItem>()
+
+function foldAutocompleteItem(item: AutocompleteItem, locale: string | undefined): string {
+  const text = item.textValue ?? item.label
+  const cached = foldedAutocompleteCache.get(item)
+  if (cached) {
+    if (cached.text === text && cached.locale === locale) return cached.folded
+    const folded = foldSearchText(text, locale)
+    cached.text = text
+    cached.locale = locale
+    cached.folded = folded
+    return folded
+  }
+  const folded = foldSearchText(text, locale)
+  foldedAutocompleteCache.set(item, { text, locale, folded })
+  return folded
+}
+
 export function autocompleteContains(text: string, query: string, locale?: string) {
   return searchMatches(text, query, { locale })
 }
@@ -102,8 +126,21 @@ export class AutocompleteState {
   private notify(callback: () => void) { this.notifications!.push(callback) }
   get multiple() { return this.options.selectionMode === 'multiple' }
   get editable() { return !this.options.disabled && !this.options.readOnly }
-  get selectedKeys() { return [...new Set(this.options.selectedKeys ?? this.keys)].slice(0, this.multiple ? undefined : 1) }
-  get selectedItems() { return this.selectedKeys.map(key => this.cache.get(key) ?? { value: key, label: key }) }
+  private selectedKeySet(): Set<string> {
+    const source = this.options.selectedKeys ?? this.keys
+    const set = new Set<string>()
+    for (const key of source) {
+      set.add(key)
+      if (!this.multiple) break
+    }
+    return set
+  }
+  get selectedKeys() { return [...this.selectedKeySet()] }
+  get selectedItems() {
+    const result: AutocompleteItem[] = []
+    for (const key of this.selectedKeySet()) result.push(this.cache.get(key) ?? { value: key, label: key })
+    return result
+  }
   get inputValue() { return this.options.inputValue ?? this.text }
   get isOpen() { return this.editable && (this.options.open ?? this.opened) }
   get itemHeight() { return Math.max(24, Number.isFinite(this.options.itemHeight) ? this.options.itemHeight! : 40) }
@@ -116,7 +153,7 @@ export class AutocompleteState {
     if (filter) return this.currentItems.filter(item => filter.call(this.options, item.textValue ?? item.label, query))
     const normalizedQuery = foldSearchText(query, locale)
     const matching = (wanted: string) =>
-      this.currentItems.filter(item => foldSearchText(item.textValue ?? item.label, locale).includes(wanted))
+      this.currentItems.filter(item => foldAutocompleteItem(item, locale).includes(wanted))
     const direct = matching(normalizedQuery)
     if (direct.length) return direct
     const alternate = alternateSearchText(query, locale)
@@ -188,7 +225,7 @@ export class AutocompleteState {
     const signature = this.selectionSignature()
     if (!this.multiple && (signature !== this.lastSelection || this.pendingSelection)) {
       // Accepting a controlled clear while typing must retain the user's draft.
-      if (!(this.inputting && this.editing && !this.selectedKeys.length)) {
+      if (!(this.inputting && this.editing && !(this.options.selectedKeys ?? this.keys).length)) {
         this.text = this.selectedItems[0]?.label ?? ''
         this.editing = false
       }
@@ -227,7 +264,8 @@ export class AutocompleteState {
       this.currentItemSet = new Set(dedup.keys())
       this.syncedItems = nextItems.map(item => ({ item, value: item.value, disabled: item.disabled }))
     }
-    const currentSelected = this.selectedKeys
+    const selected = this.selectedKeySet()
+    const currentSelected = [...selected]
     const nextDisabled = options.disabledKeys ?? []
     const collectionChanged = itemsChanged
       || this.multiple !== this.syncedMultiple
@@ -236,7 +274,6 @@ export class AutocompleteState {
       || !sameStringArray(nextDisabled, this.syncedDisabledKeys)
     if (itemsChanged) {
       // Keep only selected metadata when asynchronous results replace the list.
-      const selected = new Set(currentSelected)
       const nextCache = new Map<string, AutocompleteItem>()
       for (const key of selected) {
         const existing = this.cache.get(key)
@@ -246,7 +283,7 @@ export class AutocompleteState {
       for (const key of selected) if (!nextCache.has(key)) nextCache.set(key, { value: key, label: key })
       this.cache = nextCache
     } else {
-      for (const key of currentSelected) if (!this.cache.has(key)) this.cache.set(key, { value: key, label: key })
+      for (const key of selected) if (!this.cache.has(key)) this.cache.set(key, { value: key, label: key })
     }
     if (collectionChanged) {
       this.syncedMultiple = this.multiple
@@ -295,7 +332,7 @@ export class AutocompleteState {
       this.change(() => {
         this.editing = true
         this.activeKey = undefined
-        if (!this.multiple && this.selectedKeys.length) this.selection([])
+        if (!this.multiple && (this.options.selectedKeys ?? this.keys).length) this.selection([])
         this.query(value)
         this.lastSelection = this.selectionSignature()
         if (this.options.menuTrigger !== 'manual') this.requestOpen(true)
@@ -315,13 +352,17 @@ export class AutocompleteState {
     })
   }
   remove(key: string) {
-    if (!this.editable || this.isDisabled(key) || !this.selectedKeys.includes(key)) return
-    this.change(() => this.selection(this.selectedKeys.filter(value => value !== key)))
+    if (!this.editable || this.isDisabled(key)) return
+    const selected = this.selectedKeySet()
+    if (!selected.delete(key)) return
+    this.change(() => this.selection([...selected]))
   }
   clear() {
     if (!this.editable) return
     this.change(() => {
-      this.selection(this.selectedKeys.filter(key => this.isDisabled(key)))
+      const kept: string[] = []
+      for (const key of this.selectedKeySet()) if (this.isDisabled(key)) kept.push(key)
+      this.selection(kept)
       this.query('')
       this.editing = false
       this.activeKey = undefined

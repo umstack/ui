@@ -1,4 +1,14 @@
 import { createApp, defineComponent, h, onBeforeUnmount, ref, shallowRef } from 'vue'
+import { Button } from '@umstack/vue/button'
+import { Input } from '@umstack/vue/input'
+import { Select } from '@umstack/vue/select'
+import { Switch } from '@umstack/vue/switch'
+import { Tabs, TabList, Tab, TabPanel } from '@umstack/vue/tabs'
+import { Accordion, AccordionItem } from '@umstack/vue/accordion'
+import { Alert } from '@umstack/vue/alert'
+import { Badge } from '@umstack/vue/badge'
+import { Slider } from '@umstack/vue/slider'
+import { Progress } from '@umstack/vue/progress'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/vue/layout'
 import { OverflowList } from '@umstack/vue/overflow-list'
 import { ContainerVisibility } from '@umstack/vue/container-visibility'
@@ -112,12 +122,16 @@ import {
 } from '@umstack/vue/hooks'
 import {
   accentSwatches,
+  alertTones,
   calendarRange,
+  campusOptions,
   cities,
   commands,
   defaultAccent,
   courseDetails,
+  courseFaqItems,
   courses,
+  courseTabItems,
   courseTree,
   createArchiveLoader,
   createGroupLoader,
@@ -498,9 +512,282 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
     boardStatus.value = accepted ? boardTexts.saved : boardTexts.refused
   }
   const page = ref(1)
+  const buttonClicks = ref(0)
+  const buttonLoading = ref(false)
+  const inputTitle = ref('Algorithms & Data Structures')
+  const selectedCampus = ref('kyiv')
+  const selectedCampusLabel = ref(campusOptions[0]!.label)
+  const switchEnabled = ref(true)
+  const activeTab = ref<string>(courseTabItems[0].id)
+  const accordionCompact = ref(false)
+  const alertToneIndex = ref(0)
+  const alertKey = ref(0)
+  const alertDismissed = ref(false)
+  const badgeUnread = ref(3)
+  const sliderHours = ref(8)
+  const progressValue = ref(60)
+  const progressStriped = ref(false)
 
   const app = createApp({
     render: () => {
+      if (kind === 'button') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h('div', { style: 'display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center' }, [
+            h(
+              Button,
+              { type: 'button', color: 'primary', variant: 'solid', onClick: () => { buttonClicks.value++ } },
+              () => `Save draft (${buttonClicks.value})`,
+            ),
+            h(
+              Button,
+              {
+                type: 'button',
+                color: 'secondary',
+                variant: 'bordered',
+                loading: buttonLoading.value,
+                onClick: () => { buttonLoading.value = !buttonLoading.value },
+              },
+              () => (buttonLoading.value ? 'Syncing' : 'Toggle loading'),
+            ),
+            h(
+              Button,
+              {
+                type: 'button',
+                color: 'default',
+                variant: 'flat',
+                onClick: () => {
+                  buttonClicks.value = 0
+                  buttonLoading.value = false
+                },
+              },
+              () => 'Reset',
+            ),
+          ]),
+          h('output', { 'aria-live': 'polite' }, `Vue clicks: ${buttonClicks.value} · Loading: ${buttonLoading.value ? 'active' : 'idle'}`),
+        ])
+      }
+
+      if (kind === 'input') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:24rem' }, [
+          h(Input, {
+            label: 'Vue course title',
+            placeholder: 'Enter a course title',
+            description: 'Visible in the student syllabus.',
+            variant: 'bordered',
+            clearable: true,
+            modelValue: inputTitle.value,
+            'onUpdate:modelValue': (next: string | undefined) => { inputTitle.value = next ?? '' },
+            onClear: () => { inputTitle.value = '' },
+          }),
+          h('output', { 'aria-live': 'polite' }, `Value: ${inputTitle.value || 'empty'} (${inputTitle.value.length} chars)`),
+        ])
+      }
+
+      if (kind === 'select') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(Select, {
+            label: 'Vue campus',
+            placeholder: 'Choose a campus',
+            variant: 'bordered',
+            options: campusOptions,
+            value: selectedCampus.value,
+            clearable: true,
+            'onUpdate:value': (next: string | undefined) => { selectedCampus.value = next ?? '' },
+            onSelectionChange: (nextValue: string, nextLabel: string) => {
+              selectedCampus.value = nextValue
+              selectedCampusLabel.value = nextLabel
+            },
+          }),
+          h(
+            'output',
+            { 'aria-live': 'polite' },
+            `Selected campus: ${selectedCampus.value ? `${selectedCampusLabel.value} (${selectedCampus.value})` : 'none'}`,
+          ),
+        ])
+      }
+
+      if (kind === 'switch') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h(
+            Switch,
+            {
+              color: 'success',
+              name: 'vueNotifications',
+              modelValue: switchEnabled.value,
+              'onUpdate:modelValue': (checked: boolean) => { switchEnabled.value = checked },
+            },
+            () => 'Enable Vue course notifications',
+          ),
+          h('output', { 'aria-live': 'polite' }, `Notifications: ${switchEnabled.value ? 'enabled' : 'paused'}`),
+        ])
+      }
+
+      if (kind === 'tabs') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:32rem' }, [
+          h(Tabs, { variant: 'underlined', color: 'primary' }, () => [
+            h(TabList, { ariaLabel: 'Vue course sections' }, () =>
+              courseTabItems.map(item =>
+                h(
+                  Tab,
+                  {
+                    key: item.id,
+                    tabId: item.id,
+                    selected: activeTab.value === item.id,
+                    onClick: () => { activeTab.value = item.id },
+                  },
+                  () => item.label,
+                ),
+              ),
+            ),
+            ...courseTabItems.map(item =>
+              h(
+                TabPanel,
+                { key: item.id, tabId: item.id, hidden: activeTab.value !== item.id },
+                () => h('p', { style: 'margin:0.75rem 0 0' }, item.body),
+              ),
+            ),
+          ]),
+          h('output', { 'aria-live': 'polite' }, `Active Vue tab: ${activeTab.value}`),
+        ])
+      }
+
+      if (kind === 'accordion') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:32rem' }, [
+          h('div', [
+            h(
+              Button,
+              { type: 'button', size: 'sm', variant: 'bordered', onClick: () => { accordionCompact.value = !accordionCompact.value } },
+              () => (accordionCompact.value ? 'Standard spacing' : 'Compact spacing'),
+            ),
+          ]),
+          h(Accordion, { variant: 'splitted', selectionMode: 'single', compact: accordionCompact.value }, () =>
+            courseFaqItems.map((faq, index) =>
+              h(
+                AccordionItem,
+                { key: faq.key, title: faq.title, subtitle: faq.subtitle, defaultOpen: index === 0 },
+                () => faq.body,
+              ),
+            ),
+          ),
+          h(
+            'output',
+            { 'aria-live': 'polite' },
+            `Vue accordion density: ${accordionCompact.value ? 'compact' : 'standard'} (${courseFaqItems.length} items)`,
+          ),
+        ])
+      }
+
+      if (kind === 'alert') {
+        const tone = alertTones[alertToneIndex.value]!
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:34rem' }, [
+          h('div', { style: 'display:flex;gap:0.5rem;flex-wrap:wrap' },
+            alertTones.map((item, index) =>
+              h(
+                Button,
+                {
+                  key: item.color,
+                  type: 'button',
+                  size: 'sm',
+                  color: item.color,
+                  variant: index === alertToneIndex.value ? 'solid' : 'bordered',
+                  onClick: () => {
+                    alertToneIndex.value = index
+                    if (alertDismissed.value) {
+                      alertDismissed.value = false
+                      alertKey.value++
+                    }
+                  },
+                },
+                () => item.label,
+              ),
+            ),
+          ),
+          !alertDismissed.value
+            ? h(
+                Alert,
+                {
+                  key: alertKey.value,
+                  color: tone.color,
+                  variant: 'flat',
+                  title: tone.title,
+                  dismissible: true,
+                  onDismiss: () => { alertDismissed.value = true },
+                },
+                () => tone.body,
+              )
+            : h('div', [
+                h(
+                  Button,
+                  {
+                    type: 'button',
+                    size: 'sm',
+                    variant: 'flat',
+                    onClick: () => {
+                      alertDismissed.value = false
+                      alertKey.value++
+                    },
+                  },
+                  () => 'Restore alert',
+                ),
+              ]),
+          h(
+            'output',
+            { 'aria-live': 'polite' },
+            `Vue alert: ${alertDismissed.value ? 'dismissed' : `${tone.label} (${tone.title})`}`,
+          ),
+        ])
+      }
+
+      if (kind === 'badge') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h('div', { style: 'display:flex;gap:1.25rem;align-items:center;flex-wrap:wrap' }, [
+            h(Badge, { content: badgeUnread.value, color: 'danger', invisible: badgeUnread.value === 0 }, () =>
+              h(Button, { type: 'button', variant: 'flat', onClick: () => { badgeUnread.value++ } }, () => 'Inbox'),
+            ),
+            h(Badge, { dot: true, color: 'success' }, () => h('span', { style: tileStyle }, 'Live status')),
+            h(Button, { type: 'button', size: 'sm', variant: 'bordered', onClick: () => { badgeUnread.value++ } }, () => '+1 unread'),
+            h(Button, { type: 'button', size: 'sm', variant: 'light', onClick: () => { badgeUnread.value = 0 } }, () => 'Mark read'),
+          ]),
+          h('output', { 'aria-live': 'polite' }, `Vue unread notifications: ${badgeUnread.value}`),
+        ])
+      }
+
+      if (kind === 'slider') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:24rem' }, [
+          h(Slider, {
+            label: 'Vue study hours per week',
+            min: 1,
+            max: 20,
+            step: 1,
+            color: 'primary',
+            showValue: true,
+            modelValue: sliderHours.value,
+            'onUpdate:modelValue': (next: number | undefined) => {
+              if (typeof next === 'number') sliderHours.value = next
+            },
+          }),
+          h('output', { 'aria-live': 'polite' }, `Target workload: ${sliderHours.value} hours/week`),
+        ])
+      }
+
+      if (kind === 'progress') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:28rem' }, [
+          h(Progress, {
+            label: 'Vue course completion',
+            value: progressValue.value,
+            color: progressValue.value >= 100 ? 'success' : 'primary',
+            striped: progressStriped.value,
+            showValueLabel: true,
+          }),
+          h('div', { style: 'display:flex;gap:0.5rem;flex-wrap:wrap' }, [
+            h(Button, { type: 'button', size: 'sm', variant: 'bordered', onClick: () => { progressValue.value = Math.max(0, progressValue.value - 10) } }, () => '-10%'),
+            h(Button, { type: 'button', size: 'sm', color: 'primary', variant: 'flat', onClick: () => { progressValue.value = Math.min(100, progressValue.value + 10) } }, () => '+10%'),
+            h(Button, { type: 'button', size: 'sm', variant: 'light', onClick: () => { progressStriped.value = !progressStriped.value } }, () => (progressStriped.value ? 'Solid bar' : 'Striped bar')),
+          ]),
+          h('output', { 'aria-live': 'polite' }, `Vue progress: ${progressValue.value}% (${progressStriped.value ? 'striped' : 'solid'})`),
+        ])
+      }
+
       if (kind === 'hooks') return [h(VueHooksDemo), h(VueInteractionHooksDemo)]
 
       if (kind === 'stack') {

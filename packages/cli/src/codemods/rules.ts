@@ -1,6 +1,6 @@
-import type { JSXElement, Node } from '@babel/types'
+import type { JSXElement, Node } from 'oxc-parser'
 import type { Edit } from '../edits'
-import { isFunction, located } from '../syntax'
+import { isBooleanLiteral, isFunction, isStringLiteral } from '../syntax'
 import { findAttribute, ignoresArguments, isStaticText, valueOf } from './convert'
 import type { ElementContext, PropOutcome, PropRule } from './convert'
 
@@ -11,14 +11,14 @@ export const same: PropRule = () => unchanged
 
 /** Only the name differs. */
 export const rename = (to: string): PropRule => attribute => {
-  const { start, end } = located(attribute.name)
+  const { start, end } = attribute.name
   return { edits: [{ start, end, text: to }] }
 }
 
 /** umstack accepts fewer values, so the value must be readable here. */
 export const oneOf = (...values: string[]): PropRule => attribute => {
   const value = valueOf(attribute)
-  if (value?.type === 'StringLiteral' && values.includes(value.value)) return unchanged
+  if (isStringLiteral(value) && values.includes(value.value)) return unchanged
   return { refuse: `umstack knows these values: ${values.join(', ')}. This one is different or cannot be read here.` }
 }
 
@@ -61,8 +61,8 @@ export const checkedFromEvent: PropRule = attribute => {
   if (value?.type !== 'Identifier' || value.name === 'event') {
     return { refuse: 'umstack sends the change event instead of the new state. Use `event.currentTarget.checked`.' }
   }
-  const name = located(attribute.name)
-  const { start, end } = located(value)
+  const name = attribute.name
+  const { start, end } = value
   return {
     edits: [
       { start: name.start, end: name.end, text: 'onChange' },
@@ -81,13 +81,13 @@ export const names = {
 export function addProps(element: JSXElement, props: string): Edit {
   const { attributes, name } = element.openingElement
   const last = attributes.at(-1) ?? name
-  const at = located(last).end
+  const at = last.end
   return { start: at, end: at, text: ` ${props}` }
 }
 
 /** Removes a prop and the space before it. */
 export function removeProp(node: Node, context: ElementContext): Edit {
-  const { start, end } = located(node)
+  const { start, end } = node
   const before = context.source.slice(0, start)
   const space = before.length - before.trimEnd().length
   // After a line comment the line break has to stay.
@@ -100,7 +100,7 @@ export function invalidWhen(element: JSXElement, context: ElementContext): { con
   const attribute = findAttribute(element.openingElement, 'isInvalid')
   if (!attribute) return undefined
   const value = valueOf(attribute)
-  if (!value || (value.type === 'BooleanLiteral' && value.value)) return { condition: true }
+  if (!value || (isBooleanLiteral(value) && value.value)) return { condition: true }
   const code = context.slice(value)
-  return { condition: value.type === 'Identifier' || value.type === 'MemberExpression' || value.type === 'BooleanLiteral' || value.type === 'CallExpression' || value.type === 'UnaryExpression' ? code : `(${code})` }
+  return { condition: value.type === 'Identifier' || value.type === 'MemberExpression' || isBooleanLiteral(value) || value.type === 'CallExpression' || value.type === 'UnaryExpression' ? code : `(${code})` }
 }

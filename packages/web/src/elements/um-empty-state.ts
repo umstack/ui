@@ -1,6 +1,8 @@
 import { createEmptyStateIllustrationElement, isEmptyStateIllustration, type EmptyStateIllustrationName } from '@umstack/core'
 import '@umstack/core/css/empty-state'
 
+const SHADOWS = new Set(['none', 'sm', 'md', 'lg'])
+
 let nextEmptyStateId = 0
 
 /** Slots: icon (decorative), title, description, action; unassigned children are actions. */
@@ -100,7 +102,7 @@ export class UmEmptyState extends HTMLElement {
     root.dataset.size = this.getAttribute('size') === 'compact' ? 'compact' : 'default'
     root.dataset.variant = this.getAttribute('variant') === 'unframed' ? 'unframed' : 'framed'
     const shadow = this.getAttribute('shadow')
-    if (shadow && ['none', 'sm', 'md', 'lg'].includes(shadow)) root.dataset.shadow = shadow
+    if (shadow && SHADOWS.has(shadow)) root.dataset.shadow = shadow
     else delete root.dataset.shadow
     if (this.hasAttribute('disable-animation')) root.dataset.disableAnimation = ''
     else delete root.dataset.disableAnimation

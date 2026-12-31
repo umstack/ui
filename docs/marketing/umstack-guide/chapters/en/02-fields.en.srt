@@ -1,0 +1,23 @@
+1
+00:00:00,267 --> 00:00:08,133
+The registration form needs one home city, several possible destinations and a date.
+Choose a control for each kind of answer.
+
+2
+00:00:08,800 --> 00:00:19,167
+For the home city, open the autocomplete example. Type part of a name, move to the
+desired option with the arrow keys and confirm it. Check that the field label stays visible.
+
+3
+00:00:19,767 --> 00:00:30,050
+For destinations, use the multiple selection example. Choose two cities. Each appears as a
+separate tag. Remove one and verify that the other city stays selected.
+
+4
+00:00:30,650 --> 00:00:38,350
+Compare the filled, invalid and disabled states of the date picker. Include a message
+explaining how to correct an invalid value.
+
+5
+00:00:38,683 --> 00:00:41,367
+The color alone cannot tell someone what to enter.

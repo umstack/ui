@@ -1,17 +1,17 @@
 import type {
   CallExpression,
-  File,
   ImportDeclaration,
   ImportSpecifier,
   JSXAttribute,
   JSXElement,
   JSXOpeningElement,
   Node,
-} from '@babel/types'
+} from 'oxc-parser'
 import { cliCatalog } from '../catalog'
 import type { Edit } from '../edits'
 import type { ManualChange, MigrationResult } from '../migrations/index'
-import { declarationsOf, importsOf, isFunction, isRedeclared, located, parseSource, walk } from '../syntax'
+import { declarationsOf, importsOf, isFunction, isRedeclared, isStringLiteral, parseSource, walk } from '../syntax'
+import type { ParsedFile } from '../syntax'
 import { importEdits } from './imports'
 
 const TARGET = '@umstack/react'
@@ -64,7 +64,7 @@ export interface LibraryRules {
 }
 
 export interface ElementContext {
-  file: File
+  file: ParsedFile
   source: string
   library: LibraryRules
   /** The library component a local name stands for. */
@@ -99,12 +99,12 @@ interface Use {
 export function convertLibrary(path: string, source: string, library: LibraryRules): MigrationResult {
   const result: MigrationResult = { edits: [], manual: [] }
   if (!library.hint.test(source)) return result
-  const parsed = parseSource(path, source)
+  const parsed = parseSource(path, source, { preserveParens: false })
   if (!parsed.ok) {
     result.manual.push(parsed)
     return result
   }
-  const { file } = parsed
+  const file: ParsedFile = parsed
 
   const bindings = collectBindings(file, library, result.manual)
   const context: ElementContext = {
@@ -112,7 +112,7 @@ export function convertLibrary(path: string, source: string, library: LibraryRul
     source,
     library,
     importedAs: local => bindings.get(local)?.imported,
-    slice: node => source.slice(located(node).start, located(node).end),
+    slice: node => source.slice(node.start, node.end),
   }
   const uses = collectUses(file, bindings, context)
   settle(uses, bindings, library)
@@ -154,10 +154,10 @@ function isConverted(binding: Binding): boolean {
 }
 
 function block(binding: Binding, node: Node, message: string): void {
-  binding.blockers.push({ offset: located(node).start, message })
+  binding.blockers.push({ offset: node.start, message })
 }
 
-function collectBindings(file: File, library: LibraryRules, manual: ManualChange[]): Map<string, Binding> {
+function collectBindings(file: ParsedFile, library: LibraryRules, manual: ManualChange[]): Map<string, Binding> {
   const available = new Set([...cliCatalog.adapters.react ?? [], ...cliCatalog.hooks.react ?? []])
   const bindings = new Map<string, Binding>()
 
@@ -165,7 +165,7 @@ function collectBindings(file: File, library: LibraryRules, manual: ManualChange
     if (statement.type !== 'ImportDeclaration' || !library.source.test(statement.source.value)) continue
     let mixed = false
     for (const specifier of statement.specifiers) {
-      const offset = located(specifier).start
+      const offset = specifier.start
       if (specifier.type !== 'ImportSpecifier') {
         // One statement cannot be split around these, so the names beside them stay too.
         mixed = true
@@ -194,25 +194,25 @@ function collectBindings(file: File, library: LibraryRules, manual: ManualChange
         block(binding, specifier, `This version of ${TARGET} has no \`${target}\`.`)
       }
       if (mixed) block(binding, specifier, 'It is imported together with a default import.')
-      if (isRedeclared(file, binding.local)) {
+      if (isRedeclared(file.program, binding.local)) {
         block(binding, specifier, 'The file declares the same name again, so its uses cannot be told apart.')
       }
     }
   }
 
-  walk(file, node => {
+  walk(file.program, node => {
     if ((node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') && node.source && library.source.test(node.source.value)) {
-      manual.push({ offset: located(node).start, message: `This file passes on ${library.label} exports. Files that import them from here are not converted.` })
+      manual.push({ offset: node.start, message: `This file passes on ${library.label} exports. Files that import them from here are not converted.` })
     }
     const loaded = node.type === 'ImportExpression' ? node.source : node.type === 'CallExpression' ? node.arguments[0] : undefined
-    if (loaded?.type === 'StringLiteral' && library.source.test(loaded.value)) {
-      manual.push({ offset: located(node).start, message: `\`${loaded.value}\` is loaded or replaced by a call here. Update it by hand.` })
+    if (isStringLiteral(loaded) && library.source.test(loaded.value)) {
+      manual.push({ offset: node.start, message: `\`${loaded.value}\` is loaded or replaced by a call here. Update it by hand.` })
     }
   })
   return bindings
 }
 
-function collectUses(file: File, bindings: Map<string, Binding>, context: ElementContext): Use[] {
+function collectUses(file: ParsedFile, bindings: Map<string, Binding>, context: ElementContext): Use[] {
   const uses: Use[] = []
 
   const visit = (node: Node, parents: readonly Node[], around: readonly Use[]): void => {
@@ -245,7 +245,7 @@ function collectUses(file: File, bindings: Map<string, Binding>, context: Elemen
     const next = [...parents, node]
     forEachChild(node, child => visit(child, next, inside))
   }
-  visit(file, [], [])
+  visit(file.program, [], [])
   return uses
 
   function evaluate(use: Use, rule: ComponentRule, parents: readonly Node[]) {
@@ -272,7 +272,7 @@ function collectUses(file: File, bindings: Map<string, Binding>, context: Elemen
       if (propRule) {
         const outcome = propRule(attribute, context)
         if ('edits' in outcome) {
-          const clash = outcome.edits.find(edit => edit.start === located(attribute.name).start && edit.text !== name && present.has(edit.text))
+          const clash = outcome.edits.find(edit => edit.start === attribute.name.start && edit.text !== name && present.has(edit.text))
           if (clash) {
             block(binding, attribute, `Both \`${name}\` and \`${clash.text}\` are set.`)
             continue
@@ -343,10 +343,10 @@ function settle(uses: readonly Use[], bindings: Map<string, Binding>, library: L
   }
 }
 
-function tagNames(file: File, converted: ReadonlySet<Binding>): Map<Binding, string> {
+function tagNames(file: ParsedFile, converted: ReadonlySet<Binding>): Map<Binding, string> {
   const leaving = new Set([...converted].flatMap(binding => binding.rule?.to === null ? [binding.local] : []))
   const taken = new Set<string>()
-  walk(file, node => {
+  walk(file.program, node => {
     if ((node.type === 'Identifier' || node.type === 'JSXIdentifier') && !leaving.has(node.name)) taken.add(node.name)
   })
   const names = new Map<Binding, string>()
@@ -373,7 +373,7 @@ function tagEdits(use: Use, names: Map<Binding, string>): Edit[] {
   // A wrapper is removed by its own `element` rule, which knows what surrounds its content.
   const name = names.get(binding)
   if (binding.rule?.to === null || !name || name === binding.local) return []
-  return [opening.name, ...closing && !binding.rule?.replacesContent ? [closing.name] : []].map(node => ({ start: located(node).start, end: located(node).end, text: name }))
+  return [opening.name, ...closing && !binding.rule?.replacesContent ? [closing.name] : []].map(node => ({ start: node.start, end: node.end, text: name }))
 }
 
 function checkHookCall(binding: Binding, hook: HookRule, node: Node, parents: readonly Node[]): void {
@@ -389,22 +389,22 @@ function checkHookCall(binding: Binding, hook: HookRule, node: Node, parents: re
     return
   }
   for (const property of pattern.properties) {
-    const key = property.type === 'ObjectProperty' && !property.computed && property.key.type === 'Identifier' ? property.key.name : undefined
+    const key = property.type === 'Property' && !property.computed && property.key.type === 'Identifier' ? property.key.name : undefined
     if (key === undefined || !Object.hasOwn(hook.returns, key)) {
       block(binding, property, 'umstack does not return this value.')
     }
   }
 }
 
-function hookEdits(file: File, binding: Binding, hook: HookRule): Edit[] {
+function hookEdits(file: ParsedFile, binding: Binding, hook: HookRule): Edit[] {
   const edits: Edit[] = []
-  walk(file, node => {
+  walk(file.program, node => {
     if (node.type !== 'VariableDeclarator' || node.id.type !== 'ObjectPattern' || !isCallTo(node.init, binding.local)) return
     for (const property of node.id.properties) {
-      if (property.type !== 'ObjectProperty' || property.key.type !== 'Identifier') continue
+      if (property.type !== 'Property' || property.key.type !== 'Identifier') continue
       const to = hook.returns[property.key.name]!
       if (to === property.key.name) continue
-      const { start, end } = located(property.key)
+      const { start, end } = property.key
       edits.push(property.shorthand ? { start, end: start, text: `${to}: ` } : { start, end, text: to })
     }
   })
@@ -420,13 +420,13 @@ export function ignoresArguments(expression: Node, context: ElementContext): boo
   if (expression.type === 'ArrowFunctionExpression' || expression.type === 'FunctionExpression' || expression.type === 'FunctionDeclaration') {
     if (expression.params.length > 0) return false
     let readsArguments = false
-    if (expression.type !== 'ArrowFunctionExpression') {
+    if (expression.type !== 'ArrowFunctionExpression' && expression.body) {
       walk(expression.body, node => { if (node.type === 'Identifier' && node.name === 'arguments') readsArguments = true })
     }
     return !readsArguments
   }
   if (expression.type === 'Identifier') {
-    const declarations = declarationsOf(context.file, expression.name)
+    const declarations = declarationsOf(context.file.program, expression.name)
     const [declaration] = declarations
     if (declarations.length !== 1 || !declaration) return false
     if (declaration.type === 'FunctionDeclaration') return ignoresArguments(declaration, context)
@@ -449,16 +449,16 @@ function isHookHandler(pattern: Node, init: Node, name: string, { file, imported
   const local = init.callee.name
   const before = library.hooks[importedAs(local) ?? '']
   // A second run finds the hook already converted, with the umstack names.
-  const after = Object.values(library.hooks).find(hook => importsOf(file, /^@umstack\/react$/, hook.to).names.has(local))
+  const after = Object.values(library.hooks).find(hook => importsOf(file.program, /^@umstack\/react$/, hook.to).names.has(local))
   const handlers = before?.handlers ?? new Set(after ? [...after.handlers].map(handler => after.returns[handler]) : [])
   return pattern.properties.some(property =>
-    property.type === 'ObjectProperty' && property.key.type === 'Identifier' && handlers.has(property.key.name)
+    property.type === 'Property' && property.key.type === 'Identifier' && handlers.has(property.key.name)
     && property.value.type === 'Identifier' && property.value.name === name)
 }
 
-function isConstant(file: File, declarator: Node): boolean {
+function isConstant(file: ParsedFile, declarator: Node): boolean {
   let constant = false
-  walk(file, node => {
+  walk(file.program, node => {
     if (node.type === 'VariableDeclaration' && node.kind === 'const' && node.declarations.some(item => item === declarator)) constant = true
   })
   return constant
@@ -481,8 +481,8 @@ export function valueOf(attribute: JSXAttribute): Node | undefined {
 
 /** A string or number that can be read from the source, whichever branch of a condition is taken. */
 export function isStaticText(node: Node | undefined): boolean {
+  if (isStringLiteral(node)) return true
   switch (node?.type) {
-    case 'StringLiteral':
     case 'TemplateLiteral':
       return true
     case 'ConditionalExpression':
@@ -531,8 +531,8 @@ function isClickable(node: Node): boolean {
 }
 
 function isPropertyName(node: Node, parent: Node): boolean {
-  if (parent.type === 'MemberExpression' || parent.type === 'OptionalMemberExpression') return parent.property === node && !parent.computed
-  if (parent.type === 'ObjectProperty') return parent.key === node && !parent.computed && !parent.shorthand
+  if (parent.type === 'MemberExpression') return parent.property === node && !parent.computed
+  if (parent.type === 'Property') return parent.key === node && !parent.computed && !parent.shorthand
   if (parent.type === 'ExportSpecifier') return parent.exported === node && parent.local !== node
   return 'key' in parent && parent.key === node && !('computed' in parent && parent.computed)
 }

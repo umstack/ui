@@ -1171,7 +1171,10 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "End-date bounds and unavailable dates flagged in the preview list.": "Межі кінцевої дати та недоступні дати, позначені у списку перегляду.",
   "Language of the weekday chips, the preview dates, and the summary sentence. The sentence and texts are built in for English and Ukrainian; pass labels and formatSentence for other languages.": "Мова кнопок днів тижня, дат перегляду та речення-підсумку. Речення й тексти вбудовано для англійської та української; для інших мов передайте labels і formatSentence.",
   "Native form submission of the RRULE string, validation, and form reset.": "Надсилання рядка RRULE нативною формою, перевірка та скидання форми.",
-  "Emitted with the updated RFC 5545 RRULE string. Adapters: onValueChange.": "Надсилається з оновленим рядком RFC 5545 RRULE. В адаптерах: onValueChange."
+  "Emitted with the updated RFC 5545 RRULE string. Adapters: onValueChange.": "Надсилається з оновленим рядком RFC 5545 RRULE. В адаптерах: onValueChange.",
+  "Interactive workspace settings workflow combining tabs, switches, selects, inputs, slider, dirty-state badge, inline alert, and reset.": "Інтерактивний екран налаштувань робочого простору, що поєднує вкладки, перемикачі, списки вибору, поля введення, повзунок, індикатор незбережених змін, вбудоване сповіщення та скидання.",
+  "Interactive analytics dashboard combining KPI stat cards, sparklines, line, bar, and donut charts, progress bars, chips, and a period switcher.": "Інтерактивна аналітична панель, що поєднує картки показників KPI, спарклайни, лінійну, стовпчикову й кільцеву діаграми, індикатори прогресу, чипи та перемикач періоду.",
+  "Interactive data management workbench combining live search, status filtering, row selection with bulk archive, pagination, and empty-state recovery.": "Інтерактивне робоче середовище керування даними, що поєднує миттєвий пошук, фільтрацію за статусом, вибір рядків із масовим архівуванням, пагінацію та відновлення з порожнього стану."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */

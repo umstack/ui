@@ -1,7 +1,7 @@
 import { posix } from 'node:path'
 import type { Edit } from './edits'
 import { CORE_CSS } from './styles'
-import { located, parseSource } from './syntax'
+import { parseSource } from './syntax'
 
 export interface EntryPlan {
   edits: Edit[]
@@ -55,25 +55,27 @@ interface EntryPlace {
 function findScriptPlace(path: string, source: string): EntryPlace | { error: string } {
   const parsed = parseSource(path, source)
   if (!parsed.ok) return { error: parsed.message }
-  const { body, directives } = parsed.file.program
-  const imports = body.filter(statement => statement.type === 'ImportDeclaration').map(located)
+  const { body } = parsed.program
+  const directives = body.filter(statement => 'directive' in statement && typeof statement.directive === 'string')
+  const imports = body.filter(statement => statement.type === 'ImportDeclaration')
   const styles = imports.find(statement => loadsStyles(statement.source.value))
   const sample = imports[0]
   const style = {
-    quote: sample ? source[located(sample.source).start]! : "'",
+    quote: sample ? source[sample.source.start]! : "'",
     semicolon: sample ? source[sample.end - 1] === ';' : false,
     afterStyles: styles && { offset: styles.end, newLineBefore: true },
   }
 
-  const first = body[0]
+  const first = body[directives.length]
+  const last = directives.at(-1)
   if (!first) {
-    const last = directives.at(-1)
-    if (last) return { ...style, start: { offset: located(last).end, newLineBefore: true } }
+    if (last) return { ...style, start: { offset: last.end, newLineBefore: true } }
     return { ...style, start: { offset: source.length, newLineBefore: source !== '' && !source.endsWith('\n') } }
   }
-  let offset = located(first).start
-  for (const comment of [...first.leadingComments ?? []].reverse()) {
-    if (!NEXT_LINE_COMMENT.test(comment.value) || comment.start === undefined) break
+  let offset = first.start
+  const leading = parsed.comments.filter(comment => comment.start >= (last?.end ?? 0) && comment.end <= first.start)
+  for (const comment of leading.reverse()) {
+    if (!NEXT_LINE_COMMENT.test(comment.value)) break
     offset = comment.start
   }
   const lineStart = source.lastIndexOf('\n', offset - 1) + 1

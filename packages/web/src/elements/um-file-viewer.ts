@@ -228,8 +228,9 @@ export class UmFileViewer extends HTMLElement {
       return button
     })
     if (download) nodes.push(this._download)
+    const keep = new Set<Element>(nodes)
     // Insert only what moved: detaching a focused button would drop its focus.
-    for (const node of [...this._tools.children]) if (!nodes.includes(node as HTMLElement)) node.remove()
+    for (const node of [...this._tools.children]) if (!keep.has(node)) node.remove()
     nodes.forEach((node, index) => {
       if (this._tools.children[index] !== node) this._tools.insertBefore(node, this._tools.children[index] ?? null)
     })

@@ -1,6 +1,16 @@
 /** @jsxImportSource @solidjs/web */
 import { createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
+import { Button } from '@umstack/solid/button'
+import { Input } from '@umstack/solid/input'
+import { Select } from '@umstack/solid/select'
+import { Switch as ToggleSwitch } from '@umstack/solid/switch'
+import { Tabs, TabList, Tab, TabPanel } from '@umstack/solid/tabs'
+import { Accordion, AccordionItem } from '@umstack/solid/accordion'
+import { Alert } from '@umstack/solid/alert'
+import { Badge } from '@umstack/solid/badge'
+import { Slider } from '@umstack/solid/slider'
+import { Progress } from '@umstack/solid/progress'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/solid/layout'
 import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
 import { UmIcon } from '@umstack/icons/solid'
@@ -114,12 +124,16 @@ import {
 } from '@umstack/solid/hooks'
 import {
   accentSwatches,
+  alertTones,
   calendarRange,
+  campusOptions,
   cities,
   commands,
   defaultAccent,
   courseDetails,
+  courseFaqItems,
   courses,
+  courseTabItems,
   courseTree,
   createArchiveLoader,
   createGroupLoader,
@@ -1389,6 +1403,38 @@ function InteractionHooksDemo() {
   )
 }
 
+function ButtonDemo() {
+  const [clicks, setClicks] = createSignal(0)
+  const [loading, setLoading] = createSignal(false)
+
+  return (
+    <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.75rem' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', 'flex-wrap': 'wrap', 'align-items': 'center' }}>
+        <Button type="button" color="primary" variant="solid" onClick={() => setClicks(n => n + 1)}>
+          Save draft ({clicks()})
+        </Button>
+        <Button type="button" color="secondary" variant="bordered" loading={loading()} onClick={() => setLoading(v => !v)}>
+          {loading() ? 'Syncing' : 'Toggle loading'}
+        </Button>
+        <Button
+          type="button"
+          color="default"
+          variant="flat"
+          onClick={() => {
+            setClicks(0)
+            setLoading(false)
+          }}
+        >
+          Reset
+        </Button>
+      </div>
+      <output aria-live="polite">
+        Solid clicks: {clicks()} · Loading: {loading() ? 'active' : 'idle'}
+      </output>
+    </div>
+  )
+}
+
 function NaturalDateInputDemo() {
   const example = naturalDateExample()
   const [value, setValue] = createSignal(example.defaultValue)
@@ -1442,9 +1488,268 @@ function CommentExample() {
   )
 }
 
+function InputDemo() {
+  const [value, setValue] = createSignal('Algorithms & Data Structures')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '24rem' }}>
+      <Input
+        label="Solid course title"
+        placeholder="Enter a course title"
+        description="Visible in the student syllabus."
+        variant="bordered"
+        clearable
+        value={value()}
+        onValueChange={next => setValue(next)}
+        onClear={() => setValue('')}
+      />
+      <output aria-live="polite">
+        Value: {value() || 'empty'} ({value().length} chars)
+      </output>
+    </div>
+  )
+}
+
+function SelectDemo() {
+  const [campus, setCampus] = createSignal('kyiv')
+  const [campusLabel, setCampusLabel] = createSignal(campusOptions[0]!.label)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '22rem' }}>
+      <Select
+        label="Solid campus"
+        placeholder="Choose a campus"
+        variant="bordered"
+        options={campusOptions}
+        value={campus()}
+        clearable
+        onSelectionChange={(nextValue, nextLabel) => {
+          setCampus(nextValue)
+          setCampusLabel(nextLabel)
+        }}
+      />
+      <output aria-live="polite">
+        Selected campus: {campus() ? `${campusLabel()} (${campus()})` : 'none'}
+      </output>
+    </div>
+  )
+}
+
+function SwitchDemo() {
+  const [enabled, setEnabled] = createSignal(true)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <ToggleSwitch
+        color="success"
+        name="solidNotifications"
+        checked={enabled()}
+        onChange={event => setEnabled(event.currentTarget.checked)}
+      >
+        Enable Solid course notifications
+      </ToggleSwitch>
+      <output aria-live="polite">
+        Notifications: {enabled() ? 'enabled' : 'paused'}
+      </output>
+    </div>
+  )
+}
+
+function TabsDemo() {
+  const [selectedKey, setSelectedKey] = createSignal<string>(courseTabItems[0].id)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%', 'max-inline-size': '32rem' }}>
+      <Tabs variant="underlined" color="primary" selectedKey={selectedKey()} onSelectionChange={key => setSelectedKey(key)}>
+        <TabList ariaLabel="Solid course sections">
+          <For each={courseTabItems}>{item => <Tab id={item.id}>{item.label}</Tab>}</For>
+        </TabList>
+        <For each={courseTabItems}>
+          {item => (
+            <TabPanel id={item.id}>
+              <p style={{ margin: '0.75rem 0 0' }}>{item.body}</p>
+            </TabPanel>
+          )}
+        </For>
+      </Tabs>
+      <output aria-live="polite">Active Solid tab: {selectedKey()}</output>
+    </div>
+  )
+}
+
+function AccordionDemo() {
+  const [compact, setCompact] = createSignal(false)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%', 'max-inline-size': '32rem' }}>
+      <div>
+        <Button type="button" size="sm" variant="bordered" onClick={() => setCompact(v => !v)}>
+          {compact() ? 'Standard spacing' : 'Compact spacing'}
+        </Button>
+      </div>
+      <Accordion variant="splitted" selectionMode="single" compact={compact()}>
+        <For each={courseFaqItems}>
+          {(faq, index) => (
+            <AccordionItem
+              itemKey={faq.key}
+              title={faq.title}
+              subtitle={faq.subtitle}
+              defaultOpen={index() === 0}
+            >
+              {faq.body}
+            </AccordionItem>
+          )}
+        </For>
+      </Accordion>
+      <output aria-live="polite">
+        Solid accordion density: {compact() ? 'compact' : 'standard'} ({courseFaqItems.length} items)
+      </output>
+    </div>
+  )
+}
+
+function AlertDemo() {
+  const [toneIndex, setToneIndex] = createSignal(0)
+  const [dismissed, setDismissed] = createSignal(false)
+  const tone = () => alertTones[toneIndex()]!
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%', 'max-inline-size': '34rem' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', 'flex-wrap': 'wrap' }}>
+        <For each={alertTones}>
+          {(item, index) => (
+            <Button
+              type="button"
+              size="sm"
+              color={item.color}
+              variant={index() === toneIndex() ? 'solid' : 'bordered'}
+              onClick={() => {
+                setToneIndex(index())
+                setDismissed(false)
+              }}
+            >
+              {item.label}
+            </Button>
+          )}
+        </For>
+      </div>
+      <Show
+        when={!dismissed()}
+        fallback={(
+          <div>
+            <Button type="button" size="sm" variant="flat" onClick={() => setDismissed(false)}>
+              Restore alert
+            </Button>
+          </div>
+        )}
+      >
+        <Alert
+          color={tone().color}
+          variant="flat"
+          title={tone().title}
+          dismissible
+          onDismiss={() => setDismissed(true)}
+        >
+          {tone().body}
+        </Alert>
+      </Show>
+      <output aria-live="polite">
+        Solid alert: {dismissed() ? 'dismissed' : `${tone().label} (${tone().title})`}
+      </output>
+    </div>
+  )
+}
+
+function BadgeDemo() {
+  const [unread, setUnread] = createSignal(3)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <div style={{ display: 'flex', gap: '1.25rem', 'align-items': 'center', 'flex-wrap': 'wrap' }}>
+        <Badge content={unread()} color="danger" invisible={unread() === 0}>
+          <Button type="button" variant="flat" onClick={() => setUnread(n => n + 1)}>
+            Inbox
+          </Button>
+        </Badge>
+        <Badge dot color="success">
+          <span style={tileStyle}>Live status</span>
+        </Badge>
+        <Button type="button" size="sm" variant="bordered" onClick={() => setUnread(n => n + 1)}>
+          +1 unread
+        </Button>
+        <Button type="button" size="sm" variant="light" onClick={() => setUnread(0)}>
+          Mark read
+        </Button>
+      </div>
+      <output aria-live="polite">Solid unread notifications: {unread()}</output>
+    </div>
+  )
+}
+
+function SliderDemo() {
+  const [hours, setHours] = createSignal(8)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '24rem' }}>
+      <Slider
+        label="Solid study hours per week"
+        min={1}
+        max={20}
+        step={1}
+        color="primary"
+        showValue
+        value={hours()}
+        onChange={next => setHours(next)}
+      />
+      <output aria-live="polite">Target workload: {hours()} hours/week</output>
+    </div>
+  )
+}
+
+function ProgressDemo() {
+  const [value, setValue] = createSignal(60)
+  const [striped, setStriped] = createSignal(false)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%', 'max-inline-size': '28rem' }}>
+      <Progress
+        label="Solid course completion"
+        value={value()}
+        color={value() >= 100 ? 'success' : 'primary'}
+        striped={striped()}
+        showValueLabel
+      />
+      <div style={{ display: 'flex', gap: '0.5rem', 'flex-wrap': 'wrap' }}>
+        <Button type="button" size="sm" variant="bordered" onClick={() => setValue(v => Math.max(0, v - 10))}>
+          -10%
+        </Button>
+        <Button type="button" size="sm" color="primary" variant="flat" onClick={() => setValue(v => Math.min(100, v + 10))}>
+          +10%
+        </Button>
+        <Button type="button" size="sm" variant="light" onClick={() => setStriped(s => !s)}>
+          {striped() ? 'Solid bar' : 'Striped bar'}
+        </Button>
+      </div>
+      <output aria-live="polite">
+        Solid progress: {value()}% ({striped() ? 'striped' : 'solid'})
+      </output>
+    </div>
+  )
+}
+
 function Example(props: { kind: CatalogKind }) {
   return (
     <Switch>
+      <Match when={props.kind === 'button'}><ButtonDemo /></Match>
+      <Match when={props.kind === 'input'}><InputDemo /></Match>
+      <Match when={props.kind === 'select'}><SelectDemo /></Match>
+      <Match when={props.kind === 'switch'}><SwitchDemo /></Match>
+      <Match when={props.kind === 'tabs'}><TabsDemo /></Match>
+      <Match when={props.kind === 'accordion'}><AccordionDemo /></Match>
+      <Match when={props.kind === 'alert'}><AlertDemo /></Match>
+      <Match when={props.kind === 'badge'}><BadgeDemo /></Match>
+      <Match when={props.kind === 'slider'}><SliderDemo /></Match>
+      <Match when={props.kind === 'progress'}><ProgressDemo /></Match>
       <Match when={props.kind === 'stack'}><StackDemo /></Match>
       <Match when={props.kind === 'grid'}><GridDemo /></Match>
       <Match when={props.kind === 'container'}><ContainerDemo /></Match>
