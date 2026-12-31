@@ -805,6 +805,25 @@ export interface LocalizedMessages {
   readonly 'orgChart.deselected': string
 
   // Pivot table
+  readonly 'richSelect.field': string
+  readonly 'richSelect.placeholder': string
+  readonly 'richSelect.search': string
+  readonly 'richSelect.clear': string
+  readonly 'richSelect.empty': string
+  readonly 'richSelect.loading': string
+  readonly 'richSelect.required': string
+  readonly 'richSelect.results': PluralMessage
+  readonly 'richSelect.selected': PluralMessage
+  readonly 'virtualTable.table': string
+  readonly 'virtualTable.empty': string
+  readonly 'virtualTable.loading': string
+  readonly 'virtualTable.loadingRow': string
+  readonly 'virtualTable.selection': string
+  readonly 'virtualTable.selectAll': string
+  readonly 'virtualTable.selectRow': string
+  readonly 'virtualTable.selected': PluralMessage
+  readonly 'virtualTable.sortedAscending': string
+  readonly 'virtualTable.sortedDescending': string
   readonly 'pivotTable.table': string
   readonly 'pivotTable.rowsHeader': string
   readonly 'pivotTable.valueHeader': string

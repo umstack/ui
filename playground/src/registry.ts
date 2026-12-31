@@ -375,6 +375,37 @@ pagination.addEventListener('um-change', event => {
   options='[{"value":"online","label":"Online"},{"value":"campus","label":"On campus"}]'></um-select>`,
   },
   {
+    name: 'RichSelect',
+    slug: 'rich-select',
+    category: 'Forms',
+    description: 'Field that opens a list of options with pictures, second lines, and groups, for one choice or several, with search.',
+    status: 'stable',
+    props: [
+      { name: 'options', type: 'readonly RichSelectOption[]', description: 'A unique value and a label, and optionally description, image, badge, trailing, group, keywords, and disabled. Web: also a JSON attribute.' },
+      { name: 'selectionMode', type: "'single' | 'multiple'", default: "'single'", description: 'With several choices the list stays open, and the form gets one entry per value.' },
+      { name: 'selectedKeys / defaultSelectedKeys', type: 'Iterable<string>', description: 'Chosen values, controlled or initial. A value that the list does not have stays. Web: read or assign selectedKeys.' },
+      { name: 'searchable', type: 'boolean', default: 'false', description: 'Add a search field. It covers names, second lines, and keywords, also typed on the other keyboard layout.' },
+      { name: 'clearable', type: 'boolean', default: 'false', description: 'Add a button that removes the choice.' },
+      { name: 'maxShown', type: 'number', default: '3', description: 'With several choices, how many names the closed field shows before “+2”.' },
+      { name: 'loading', type: 'boolean', default: 'false', description: 'Say that the options are still on their way.' },
+      { name: 'name / required / disabled / readOnly', type: 'string / boolean', description: 'Native form participation. Web: readonly.' },
+      { name: 'label / placeholder / description / errorMessage', type: 'string', description: 'Accessible field name, empty text, help, and an error that also stops the form.' },
+      { name: 'variant / size / radius / fullWidth', type: 'InputVariant / Size / Radius / boolean', description: 'The same look as in the other fields.' },
+      { name: 'onSelectionChange / onOpenChange', type: 'callbacks', description: 'Requested choice and state of the list (Web: um-selection-change, um-open-change).' },
+    ],
+    example: `import { RichSelect } from '@umstack/react/rich-select'
+
+<RichSelect
+  label="Course teacher"
+  name="teacher"
+  searchable
+  options={[
+    { value: 'olena', label: 'Olena Kovalenko', description: 'Professor', image: '/olena.png', group: 'Computer Science' },
+    { value: 'taras', label: 'Taras Melnyk', description: 'Lecturer', group: 'Mathematics' },
+  ]}
+/>`,
+  },
+  {
     name: 'CheckboxGroup',
     slug: 'checkbox-group',
     category: 'Forms',
@@ -2400,6 +2431,37 @@ await downloadChartPng(svgElement, 'scores.png', { scale: 2 })`,
   rows={['faculty', 'department']}
   columns={['semester']}
   valueField="students"
+/>`,
+  },
+  {
+    name: 'VirtualTable',
+    slug: 'virtual-table',
+    category: 'Data Display',
+    description: 'Table that keeps only the rows in view in the page, so that it stays fast with a hundred thousand of them, with sorting, selection, and rows that load on demand.',
+    status: 'stable',
+    props: [
+      { name: 'columns', type: 'readonly VirtualTableColumn[]', description: 'A key and a label, and optionally width, align, sortable, format, href, and render. The first column names each row.' },
+      { name: 'rows', type: 'readonly (Record | undefined)[]', description: 'The records. Pass a new list when values change. A missing entry is a row that has not arrived yet.' },
+      { name: 'rowCount / onRangeChange', type: 'number / (range) => void', description: 'Number of all rows, and a request for those that come into view (Web: um-range-change).' },
+      { name: 'rowKey', type: 'string | (row) => string', default: "'id'", description: 'Field with the identity of a row.' },
+      { name: 'rowHeight / maxHeight', type: 'number', default: '40 / 480', description: 'Height of each row and of the scroll area in pixels. Every row holds one line.' },
+      { name: 'sort / defaultSort / manualSort', type: 'VirtualTableSort | null / boolean', description: 'Controlled or initial order. With manualSort the owner sorts the rows, for example on a server.' },
+      { name: 'selectionMode', type: 'VirtualTableSelectionMode', default: "'none'", description: 'Add checkboxes. Shift selects a range, also over rows that are not in the page.' },
+      { name: 'selectedKeys / defaultSelectedKeys / disabledKeys', type: 'Iterable<string>', description: 'Keys of selected rows and of rows that cannot be selected.' },
+      { name: 'stickyFirstColumn / striped / compact', type: 'boolean', default: 'false', description: 'Keep the first column in view, colour every second row, or use less space.' },
+      { name: 'rowActions', type: 'boolean', description: 'Make the name of each row a button. On by itself with onRowAction in React, Remix, Svelte, and Solid; set it in Vue, Angular, and Web.' },
+      { name: 'onSortChange / onSelectionChange / onRowAction', type: 'callbacks', description: 'Requested order, selection, and an action on a row (Web: um-sort-change, um-selection-change, um-row-action).' },
+    ],
+    example: `import { VirtualTable } from '@umstack/react/virtual-table'
+
+<VirtualTable
+  label="Payments"
+  rows={payments}
+  columns={[
+    { key: 'student', label: 'Student', sortable: true },
+    { key: 'amount', label: 'Amount', align: 'end', sortable: true },
+  ]}
+  selectionMode="multiple"
 />`,
   },
   {

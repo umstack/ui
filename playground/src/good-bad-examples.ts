@@ -164,6 +164,16 @@ export const goodBadExamples: Readonly<Record<string, GoodBadExample>> = {
     `<um-select name="online" label="Is the course online?" options='[{"value":"yes","label":"Yes"},{"value":"no","label":"No"}]'></um-select>`,
   ),
 
+  'rich-select': pair(
+    'Help people tell similar options apart', 'Допоможіть розрізнити схожі варіанти',
+    'Two teachers can have the same name. A second line and a picture show who is who.', 'Двоє викладачів можуть мати однакове ім’я. Другий рядок і фото показують, хто є хто.',
+    `<um-rich-select name="teacher" label="Course teacher" searchable
+  options='[{"value":"1","label":"Olena Kovalenko","description":"Professor, algorithms","badge":"👩‍🏫"},{"value":"2","label":"Olena Kovalenko","description":"Lecturer, geometry","badge":"👩‍💻"}]'></um-rich-select>`,
+    'Decorate a short plain list', 'Прикрашати короткий простий список',
+    'The pictures say nothing new. Select opens the system list, which is better on a phone.', 'Зображення не додають нічого нового. Select відкриває системний список, зручніший на телефоні.',
+    `<um-rich-select name="answer" label="Semester" options='[{"value":"1","label":"Autumn","badge":"🍂"},{"value":"2","label":"Spring","badge":"🌱"}]'></um-rich-select>`,
+  ),
+
   'checkbox-group': pair(
     'Ask one question above all the options', 'Поставте одне запитання над усіма варіантами',
     'The group label is read together with each option, so “Email” makes sense.', 'Назва групи озвучується разом із кожним варіантом, тому «Email» зрозуміле.',
@@ -2433,6 +2443,19 @@ stop()`,
     'The sum of grades grows with the number of students and says nothing. Choose the average.', 'Сума оцінок росте разом із кількістю студентів і нічого не означає. Оберіть середнє.',
     `<um-pivot-table label="Grades" rows='["group"]' columns='["subject"]' value-field="grade" aggregator="sum"
   data='[{"group":"CS-21","subject":"Algebra","grade":4},{"group":"CS-21","subject":"Algebra","grade":5}]'></um-pivot-table>`,
+  ),
+
+  'virtual-table': pair(
+    'Use it for thousands of rows, and add sorting', 'Використовуйте для тисяч рядків і додайте сортування',
+    'Nobody scrolls through ten thousand payments. Sorting and a filter above the table lead to the right one.', 'Ніхто не гортає десять тисяч оплат. Сортування й фільтр над таблицею ведуть до потрібної.',
+    `<um-virtual-table label="Payments" selection-mode="multiple"
+  columns='[{"key":"student","label":"Student","sortable":true},{"key":"amount","label":"Amount","align":"end","sortable":true}]'
+  rows='[{"id":"1","student":"Kovalenko Olena","amount":12000},{"id":"2","student":"Melnyk Taras","amount":9500}]'></um-virtual-table>`,
+    'Cut long text that people have to read', 'Обрізати довгий текст, який треба читати',
+    'Every row holds one line, so a comment is cut. Use Table with Pagination, or open the text from the row.', 'У рядку лише один рядок тексту, тому коментар обрізано. Краще Table із Pagination або відкривайте текст із рядка.',
+    `<um-virtual-table label="Reviews"
+  columns='[{"key":"student","label":"Student","width":120},{"key":"review","label":"Review","width":120}]'
+  rows='[{"id":"1","student":"Olena","review":"The practical part was useful, but the deadlines of two projects were in the same week."}]'></um-virtual-table>`,
   ),
 
   'resource-planner': pair(

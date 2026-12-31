@@ -73,6 +73,8 @@ import { OrgChart } from '@umstack/react/org-chart'
 import { FlowDiagram } from '@umstack/react/flow-diagram'
 import { ComparisonTable } from '@umstack/react/comparison-table'
 import { PivotTable } from '@umstack/react/pivot-table'
+import { RichSelect } from '@umstack/react/rich-select'
+import { VirtualTable } from '@umstack/react/virtual-table'
 import { CommentThread } from '@umstack/react/comment-thread'
 import { ActivityFeed } from '@umstack/react/activity-feed'
 import { SeatMap } from '@umstack/react/seat-map'
@@ -259,6 +261,7 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
+import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
 import { overlayDemoData } from './overlays-example-data'
 
 const tileStyle: CSSProperties = {
@@ -2365,6 +2368,8 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'flow-diagram': { const d = flowDiagramData[getContentLocale()]; return <FlowDiagram label={d.label} labels={d.labels} nodes={d.nodes} edges={d.edges} defaultSelectedNodeId="legal" /> }
     case 'comparison-table': { const d = comparisonTableData[getContentLocale()]; return <ComparisonTable label={d.label} labels={d.labels} columns={d.columns} rows={d.rows} collapsibleGroups /> }
     case 'pivot-table': { const d = pivotTableData[getContentLocale()]; return <PivotTable label={d.label} labels={d.labels} data={d.data} rows={d.rows} columns={d.columns} valueField={d.valueField} locale={d.locale} /> }
+    case 'virtual-table': { const d = virtualTableData(getContentLocale()); return <VirtualTable label={d.label} columns={d.columns} rows={d.rows} selectionMode="multiple" maxHeight={320} /> }
+    case 'rich-select': { const d = richSelectData[getContentLocale()]; return <RichSelect label={d.label} description={d.description} placeholder={d.placeholder} options={d.options} searchable clearable /> }
     case 'comment-thread': return <CommentExample />
     case 'activity-feed': { const d = activityFeedData[getContentLocale()]; return <ActivityFeed label={d.label} labels={d.labels} items={d.items} filterable typeLabels={d.typeLabels} /> }
     case 'seat-map': { const d = seatMapData[getContentLocale()]; return <SeatMap label={d.label} labels={d.labels} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }

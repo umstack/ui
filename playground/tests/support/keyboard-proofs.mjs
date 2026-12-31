@@ -323,6 +323,29 @@ export const keyboardProofs = {
     await keys.sets('Alt + ArrowUp', chosenList, order, [locked, second, third].join())
   },
 
+  async 'rich-select'(keys) {
+    // The second example has no search field, so the list itself has the focus.
+    const field = keys.one('[data-slot="several"]')
+    const button = keys.one('.catalog-picker-trigger', field)
+    const isExpanded = () => button.getAttribute('aria-expanded')
+    await keys.sets('button:ArrowDown', button, isExpanded, 'true')
+    const list = keys.one('.catalog-picker-list', field)
+    await keys.sets('list:Escape', list, isExpanded, 'false')
+    await keys.sets('button:ArrowUp', button, isExpanded, 'true')
+    const active = () => keys.one('[data-active="true"]', list).dataset.value
+    await keys.sets('list:ArrowDown', list, active, 'melnyk')
+    await keys.sets('list:ArrowUp', list, active, 'kovalenko')
+    await keys.sets('list:PageDown', list, active, 'lysenko')
+    await keys.sets('list:PageUp', list, active, 'kovalenko')
+    await keys.sets('list:End', list, active, 'lysenko')
+    await keys.sets('list:Home', list, active, 'kovalenko')
+    const isChosen = () => keys.one('[data-value="kovalenko"]', list).getAttribute('aria-selected')
+    await keys.sets('list:Space', list, isChosen, 'true')
+    await keys.sets('list:Enter', list, isChosen, 'false')
+    const letter = keys.one('[data-value="melnyk"] .catalog-picker-option-label', list).textContent[0]
+    await keys.sets('A–Z', list, active, 'melnyk', letter)
+  },
+
   async 'tree-select'(keys) {
     const button = keys.one('.tree-select-trigger')
     const popup = keys.one('.tree-select-popover')

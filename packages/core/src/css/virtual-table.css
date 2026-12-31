@@ -1,0 +1,104 @@
+@import './table.css';
+
+@layer components {
+  um-virtual-table { display: block; min-inline-size: 0; }
+
+  .virtual-table-scroll {
+    scrollbar-gutter: auto;
+    overscroll-behavior: contain;
+    /* The browser must not move the page while rows are replaced. */
+    overflow-anchor: none;
+
+    /* The frame clips an outline outside of it. */
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: -2px; }
+  }
+
+  .virtual-table-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+    overflow: hidden;
+    background: var(--table-surface-strong, var(--um-default-100));
+    text-overflow: ellipsis;
+
+    &[data-pinned] { z-index: 4; background: var(--table-surface-strong, var(--um-default-100)); }
+  }
+
+  .virtual-table-cell {
+    padding-block: 0;
+    overflow: hidden;
+    font-weight: 400;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .virtual-table :is(.virtual-table-header, .virtual-table-cell) {
+    &[data-align="center"] { text-align: center; }
+    &[data-align="end"] { text-align: end; }
+  }
+  .virtual-table-header[data-align="end"] > .table-sort-button { justify-content: flex-end; }
+
+  .virtual-table-cell[data-pinned] { background: var(--table-surface, var(--um-content1)); }
+  .virtual-table .virtual-table-row[data-selected="true"] > .virtual-table-cell[data-pinned] {
+    background: color-mix(in oklch, var(--um-primary) 14%, var(--table-surface, var(--um-content1)));
+  }
+
+  /* Row positions, because the first row in the page is not the first one of the table. */
+  .virtual-table[data-striped="true"] .table-body .virtual-table-row:not([data-selected="true"], :hover) {
+    background: var(--table-surface, var(--um-content1));
+    &[data-even="true"] { background: var(--table-surface-muted, var(--um-default-50)); }
+  }
+
+  .virtual-table-row[data-loading="true"] { color: var(--table-text-muted, var(--um-default-600)); }
+
+  .virtual-table-spacer > td { padding: 0; border: 0; }
+
+  .virtual-table .virtual-table-select { padding-inline: 0; text-align: center; }
+
+  .virtual-table-check {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin: 0;
+    vertical-align: middle;
+    accent-color: var(--um-primary);
+    cursor: pointer;
+
+    &:disabled { cursor: default; }
+  }
+
+  .virtual-table-action {
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: var(--um-primary-700);
+    font: inherit;
+    text-overflow: ellipsis;
+    cursor: pointer;
+
+    &:hover { text-decoration: underline; }
+  }
+  .virtual-table-link { color: var(--um-primary-700); }
+  :is(.virtual-table-action, .virtual-table-link):focus-visible { outline: 2px solid var(--um-focus); outline-offset: -2px; }
+
+  .virtual-table-empty { margin: 0; }
+
+  .virtual-table-sr, .virtual-table-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .virtual-table-check { inline-size: 1.5rem; block-size: 1.5rem; }
+    .virtual-table-action { min-block-size: 1.5rem; }
+  }
+}

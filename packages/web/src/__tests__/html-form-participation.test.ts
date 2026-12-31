@@ -344,6 +344,19 @@ const fieldScenarios: FieldScenario[] = [
     disabledMarkup: `<um-tree-select name="dept" default-selected-keys='["fe"]' disabled items='[{"value":"fe","label":"Фронтенд"}]'></um-tree-select>`,
   },
   {
+    tag: 'um-rich-select',
+    markup: `<um-rich-select name="teacher" label="Викладач" default-selected-keys='["olena"]' options='[{"value":"olena","label":"Олена"},{"value":"taras","label":"Тарас"}]'></um-rich-select>`,
+    expectedInitial: { teacher: 'olena' },
+    edit(field) {
+      (field as ValueElement).selectedKeys = ['taras']
+    },
+    expectedAfterEdit: { teacher: 'taras' },
+    requiredEmptyMarkup: `<um-rich-select name="teacher" label="Викладач" required options='[{"value":"olena","label":"Олена"}]'></um-rich-select>`,
+    errorMarkup: `<um-rich-select name="teacher" label="Викладач" error-message="Оберіть викладача" options='[{"value":"olena","label":"Олена"}]'></um-rich-select>`,
+    expectedErrorText: 'Оберіть викладача',
+    disabledMarkup: `<um-rich-select name="teacher" default-selected-keys='["olena"]' disabled options='[{"value":"olena","label":"Олена"}]'></um-rich-select>`,
+  },
+  {
     tag: 'um-country-picker',
     markup: '<um-country-picker name="country" label="Країна" default-value="UA"></um-country-picker>',
     expectedInitial: { country: 'UA' },

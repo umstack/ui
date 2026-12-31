@@ -175,6 +175,16 @@ export const examples = [
     },
   },
   {
+    components: ['rich-select'],
+    notes: 'Use it when a picture, a second line, or groups help to tell options apart, or when several options can be chosen. For a short plain list use Select, which opens the system list. The picture is decoration, so the label has to say the same. With selectionMode="multiple" the form gets one entry per value. A stored value that is not in options stays and is submitted. errorMessage also stops the form. Search covers names, second lines, and keywords. There is no slot for custom content: options are data. Built-in texts follow the localization provider; labels replace single texts. See the [rich select contract](../rich-select.md).',
+    markup: `<RichSelect label="Course teacher" name="teacher" searchable required
+  options={[{ value: 'olena', label: 'Olena Kovalenko', description: 'Professor', group: 'Computer Science' }]}></RichSelect>`,
+    variants: {
+      web: `<RichSelect label="Course teacher" name="teacher" searchable required
+  options='[{"value":"olena","label":"Olena Kovalenko","description":"Professor","group":"Computer Science"}]'></RichSelect>`,
+    },
+  },
+  {
     components: ['tree-select'],
     notes: 'Give the field a visible label and every item a value that is unique in the whole tree. With several choices, the form receives the highest fully ticked items: a ticked faculty is submitted as the faculty and not as its groups, so the server has to expand it. Set hasChildren and loadChildren to fetch a branch when it opens. See the [tree select contract](../tree-select.md).',
     markup: `<TreeSelect label="Audience" name="audience" selectionMode="multiple" searchable required

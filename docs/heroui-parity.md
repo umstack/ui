@@ -95,6 +95,7 @@ Names present only in Umstack relative to that local reference:
 - `app-frame`, `bottom-nav`, `tab-bar`, `table-of-contents`, `page-header`, `account-switcher`, `navigation-progress`, `mega-menu`, `help-panel` (exported by all seven adapters; [decision](decisions/2026-12-25-app-navigation.md))
 - `text-editor`, `markdown-editor`, `code-field`, `form-wizard` (exported by all seven adapters; [editors](components/editors.md), [wizard](components/form-wizard.md), [decision](decisions/2026-12-25-wizard-and-editors.md)); HeroUI has no counterparts
 - `progress-circle`
+- `rich-select`, `virtual-table` (exported by all seven adapters; [decision](decisions/2026-12-31-rich-select-and-virtual-table.md))
 - `signature-pad`
 - `image-cropper` (exported by all seven adapters)
 - `camera-capture` (exported by all seven adapters)

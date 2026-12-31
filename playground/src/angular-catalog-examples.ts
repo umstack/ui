@@ -67,6 +67,8 @@ import { UmOrgChart } from '@umstack/angular/org-chart'
 import { UmFlowDiagram } from '@umstack/angular/flow-diagram'
 import { UmComparisonTable } from '@umstack/angular/comparison-table'
 import { UmPivotTable } from '@umstack/angular/pivot-table'
+import { UmRichSelect } from '@umstack/angular/rich-select'
+import { UmVirtualTable } from '@umstack/angular/virtual-table'
 import { UmCommentThread } from '@umstack/angular/comment-thread'
 import { UmActivityFeed } from '@umstack/angular/activity-feed'
 import { UmSeatMap } from '@umstack/angular/seat-map'
@@ -261,6 +263,7 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
+import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
 import { overlayDemoData } from './overlays-example-data'
 
 const frameStyle =
@@ -866,6 +869,12 @@ Component({ standalone: true, imports: [UmComparisonTable], template: `<um-compa
 
 class PivotTableHost { readonly d = pivotTableData[getContentLocale()] }
 Component({ standalone: true, imports: [UmPivotTable], template: `<um-pivot-table [label]="d.label" [labels]="d.labels" [data]="d.data" [rows]="d.rows" [columns]="d.columns" [valueField]="d.valueField" [locale]="d.locale" />` })(PivotTableHost)
+
+class VirtualTableHost { readonly d = virtualTableData(getContentLocale()) }
+Component({ standalone: true, imports: [UmVirtualTable], template: `<um-virtual-table [label]="d.label" [columns]="d.columns" [rows]="d.rows" selectionMode="multiple" [maxHeight]="320" />` })(VirtualTableHost)
+
+class RichSelectHost { readonly d = richSelectData[getContentLocale()] }
+Component({ standalone: true, imports: [UmRichSelect], template: `<um-rich-select [label]="d.label" [description]="d.description" [placeholder]="d.placeholder" [options]="d.options" [searchable]="true" [clearable]="true" />` })(RichSelectHost)
 
 class CommentThreadHost {
   private readonly locale = getContentLocale()
@@ -3194,6 +3203,8 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'flow-diagram': FlowDiagramHost,
   'comparison-table': ComparisonTableHost,
   'pivot-table': PivotTableHost,
+  'virtual-table': VirtualTableHost,
+  'rich-select': RichSelectHost,
   'comment-thread': CommentThreadHost,
   'activity-feed': ActivityFeedHost,
   'seat-map': SeatMapHost,

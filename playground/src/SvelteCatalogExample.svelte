@@ -58,6 +58,8 @@
   import { FlowDiagram } from '@umstack/svelte/flow-diagram'
   import { ComparisonTable } from '@umstack/svelte/comparison-table'
   import { PivotTable } from '@umstack/svelte/pivot-table'
+  import { RichSelect } from '@umstack/svelte/rich-select'
+  import { VirtualTable } from '@umstack/svelte/virtual-table'
   import { CommentThread } from '@umstack/svelte/comment-thread'
   import { ActivityFeed } from '@umstack/svelte/activity-feed'
   import { SeatMap } from '@umstack/svelte/seat-map'
@@ -231,6 +233,7 @@
     removeComment,
     seatMapData,
   } from './diagrams-and-tables-data'
+  import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
   import { overlayDemoData } from './overlays-example-data'
 
   let { kind }: { kind: CatalogKind } = $props()
@@ -243,6 +246,7 @@
   const flowDemo = flowDiagramData[locale]
   const compDemo = comparisonTableData[locale]
   const pivotDemo = pivotTableData[locale]
+  const richDemo = richSelectData[locale]
   const commentDemo = commentThreadData[locale]
   let comments = $state.raw(commentDemo.comments)
   const activityDemo = activityFeedData[locale]
@@ -911,6 +915,10 @@
   <ComparisonTable label={compDemo.label} labels={compDemo.labels} columns={compDemo.columns} rows={compDemo.rows} collapsibleGroups />
 {:else if kind === 'pivot-table'}
   <PivotTable label={pivotDemo.label} labels={pivotDemo.labels} data={pivotDemo.data} rows={pivotDemo.rows} columns={pivotDemo.columns} valueField={pivotDemo.valueField} locale={pivotDemo.locale} />
+{:else if kind === 'virtual-table'}
+  <VirtualTable {...virtualTableData(locale)} selectionMode="multiple" maxHeight={320} />
+{:else if kind === 'rich-select'}
+  <RichSelect label={richDemo.label} description={richDemo.description} placeholder={richDemo.placeholder} options={richDemo.options} searchable clearable />
 {:else if kind === 'comment-thread'}
   <CommentThread
     label={commentDemo.label}

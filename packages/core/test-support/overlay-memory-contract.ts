@@ -68,6 +68,10 @@ const overlays: Record<string, Overlay> = {
     // The adapters open on this month or on the month of the first allowed day; both show 1 October.
     close: (container, _flush, turn) => turn % 2 ? escape() : click(container.querySelector('[data-date="2026-10-01"], [aria-label="2026-10-01"]')!, '1 October'),
   },
+  'rich-select': {
+    open: container => click(container.querySelector('.catalog-picker-trigger')!, 'Course teacher'),
+    close: (container, _flush, turn) => turn % 2 ? escape() : click(container.querySelector('[role="option"]')!, 'Olena Kovalenko'),
+  },
   autocomplete: {
     open: (container, flush) => fillField(container, 'ky', { flush }),
     close: escape,

@@ -62,6 +62,8 @@ import { OrgChart } from '@umstack/vue/org-chart'
 import { FlowDiagram } from '@umstack/vue/flow-diagram'
 import { ComparisonTable } from '@umstack/vue/comparison-table'
 import { PivotTable } from '@umstack/vue/pivot-table'
+import { RichSelect } from '@umstack/vue/rich-select'
+import { VirtualTable } from '@umstack/vue/virtual-table'
 import { CommentThread } from '@umstack/vue/comment-thread'
 import { ActivityFeed } from '@umstack/vue/activity-feed'
 import { SeatMap } from '@umstack/vue/seat-map'
@@ -246,6 +248,7 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
+import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
 import { overlayDemoData } from './overlays-example-data'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
@@ -2256,6 +2259,8 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
       if (kind === 'flow-diagram') { const d = flowDiagramData[getContentLocale()]; return h(FlowDiagram, { label: d.label, labels: d.labels, nodes: d.nodes, edges: d.edges, defaultSelectedNodeId: 'legal' }) }
       if (kind === 'comparison-table') { const d = comparisonTableData[getContentLocale()]; return h(ComparisonTable, { label: d.label, labels: d.labels, columns: d.columns, rows: d.rows, collapsibleGroups: true }) }
       if (kind === 'pivot-table') { const d = pivotTableData[getContentLocale()]; return h(PivotTable, { label: d.label, labels: d.labels, data: d.data, rows: d.rows, columns: d.columns, valueField: d.valueField, locale: d.locale }) }
+      if (kind === 'virtual-table') { const d = virtualTableData(getContentLocale()); return h(VirtualTable, { label: d.label, columns: d.columns, rows: d.rows, selectionMode: 'multiple', maxHeight: 320 }) }
+      if (kind === 'rich-select') { const d = richSelectData[getContentLocale()]; return h(RichSelect, { label: d.label, description: d.description, placeholder: d.placeholder, options: d.options, searchable: true, clearable: true }) }
       if (kind === 'comment-thread') return h(CommentExample)
       if (kind === 'activity-feed') { const d = activityFeedData[getContentLocale()]; return h(ActivityFeed, { label: d.label, labels: d.labels, items: d.items, filterable: true, typeLabels: d.typeLabels }) }
       if (kind === 'seat-map') { const d = seatMapData[getContentLocale()]; return h(SeatMap, { label: d.label, labels: d.labels, stageLabel: d.stageLabel, items: d.items, defaultSelectedIds: ['a1'] }) }

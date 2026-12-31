@@ -434,7 +434,8 @@ function queryPart<T extends HTMLElement = HTMLElement>(root: HTMLElement, name:
   return root.querySelector<T>(`.catalog-picker-${name}`)
 }
 
-function syncPopover(popup: HTMLElement | null, open: boolean): void {
+/** Shows or hides a manual popover. */
+export function syncPopover(popup: HTMLElement | null, open: boolean): void {
   if (!popup?.isConnected) return
   // The adapter sets it with its next render, but a hidden popup cannot take focus before that.
   popup.hidden = !open

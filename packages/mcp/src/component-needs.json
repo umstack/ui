@@ -468,6 +468,11 @@
     "en": ["turn a setting on or off", "enable notifications", "dark mode", "toggle immediately", "allow access", "publish or hide", "automatic renewal"],
     "uk": ["увімкнути або вимкнути налаштування", "вмикати сповіщення", "темна тема", "перемикач", "дозволити доступ", "опублікувати або приховати", "автоматичне продовження", "активувати"]
   },
+  "rich-select": {
+    "en": ["select with pictures", "option with avatar and second line", "choose a person with a photo", "grouped options with descriptions", "choose several people", "dropdown with icons"],
+    "uk": ["список із зображеннями", "вибрати людину з фото", "варіант з описом у другому рядку", "вибрати кількох викладачів", "список із піктограмами", "варіанти, поділені на групи"],
+    "note": "Use Select for a short plain list, because it opens the system list on a phone."
+  },
   "table": {
     "en": ["rows and columns", "sort by column", "list of records with several fields", "data grid", "select rows", "gradebook", "students with groups and marks", "price list", "report with totals"],
     "uk": ["рядки і стовпці", "сортувати за стовпцем", "перелік записів із кількома полями", "вибрати рядки", "журнал або відомість", "список студентів з групами й оцінками", "прайс", "звіт із підсумками", "реєстр"]
@@ -513,6 +518,11 @@
     "en": ["move items between two lists", "available and assigned", "enrol students into a group", "dual list", "choose table columns and their order", "who is in the group and who is not", "give roles to an employee"],
     "uk": ["перенести між двома списками", "доступні та призначені", "зарахувати студентів до групи", "вибрати колонки таблиці та їх порядок", "хто в групі, а хто ні", "надати ролі працівнику"],
     "choice": { "count": "many", "size": "large" }
+  },
+  "virtual-table": {
+    "en": ["thousands of rows", "huge table without lag", "very long table that scrolls", "load rows while scrolling", "infinite table"],
+    "uk": ["таблиця з тисячами рядків", "величезна таблиця без затримок", "дуже довга таблиця з прокручуванням", "довантажувати рядки під час прокручування", "нескінченна таблиця"],
+    "note": "Use Table with Pagination when people need long text in the cells or fewer than a few hundred rows."
   },
   "tree-select": {
     "en": ["choose a department in a hierarchy", "form field with nested categories", "faculty, year and group", "category with subcategories"],

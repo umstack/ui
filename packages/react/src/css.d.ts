@@ -141,6 +141,8 @@ declare module '@umstack/core/css/org-chart';
 declare module '@umstack/core/css/flow-diagram';
 declare module '@umstack/core/css/comparison-table';
 declare module '@umstack/core/css/pivot-table';
+declare module '@umstack/core/css/rich-select';
+declare module '@umstack/core/css/virtual-table';
 declare module '@umstack/core/css/comment-thread';
 declare module '@umstack/core/css/activity-feed';
 declare module '@umstack/core/css/seat-map';

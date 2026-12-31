@@ -154,6 +154,8 @@ export default defineConfig({
         'flow-diagram': resolve(import.meta.dirname, 'src/flow-diagram.tsx'),
         'comparison-table': resolve(import.meta.dirname, 'src/comparison-table.tsx'),
         'pivot-table': resolve(import.meta.dirname, 'src/pivot-table.tsx'),
+        'rich-select': resolve(import.meta.dirname, 'src/rich-select.tsx'),
+        'virtual-table': resolve(import.meta.dirname, 'src/virtual-table.tsx'),
         'comment-thread': resolve(import.meta.dirname, 'src/comment-thread.tsx'),
         'activity-feed': resolve(import.meta.dirname, 'src/activity-feed.tsx'),
         'seat-map': resolve(import.meta.dirname, 'src/seat-map.tsx'),

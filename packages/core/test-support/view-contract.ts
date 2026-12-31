@@ -16,8 +16,10 @@ import type { MarkdownViewerOptions } from '../src/markdown-viewer.js'
 import type { OrgChartOptions } from '../src/org-chart.js'
 import type { PivotTableOptions } from '../src/pivot-table.js'
 import type { ResourcePlannerOptions } from '../src/resource-planner.js'
+import type { RichSelectOptions } from '../src/rich-select.js'
 import type { SeatMapOptions } from '../src/seat-map.js'
 import type { TimetableOptions } from '../src/timetable.js'
+import type { VirtualTableOptions } from '../src/virtual-table.js'
 import { renderOnServer } from './server-render.js'
 
 /** Every component whose content a core controller describes with `view.ts`. */
@@ -38,8 +40,10 @@ export interface ViewComponents {
   OrgChart: OrgChartOptions
   PivotTable: PivotTableOptions
   ResourcePlanner: ResourcePlannerOptions
+  RichSelect: RichSelectOptions
   SeatMap: SeatMapOptions
   Timetable: TimetableOptions
+  VirtualTable: VirtualTableOptions
 }
 export type ViewComponentName = keyof ViewComponents
 
@@ -88,10 +92,19 @@ const samples: ViewComponents = {
   OrgChart: { label: 'Team', searchable: true, items: [{ value: 'o', label: attack, children: [{ value: 'p', label: 'Taras' }] }] },
   PivotTable: { label: 'Students', data: [{ faculty: attack, term: '1', count: 3 }], rows: ['faculty'], columns: ['term'], valueField: 'count', aggregator: 'avg' },
   ResourcePlanner: planner,
+  RichSelect: {
+    label: 'Person', name: 'person', required: true, clearable: true, selectionMode: 'multiple', defaultSelectedKeys: ['a', 'b'],
+    options: [{ value: 'a', label: attack, description: attack, group: 'Staff' }, { value: 'b', label: 'Taras', badge: 'T' }],
+  },
   SeatMap: { label: 'Hall', name: 'seat', required: true, defaultSelectedIds: ['a'], items: [{ id: 'a', label: attack, x: 1, y: 1 }, { id: 'b', label: 'B', x: 2, y: 1, status: 'occupied' }] },
   Timetable: {
     label: 'Lessons', days: [{ id: 'mon', label: 'Monday' }], periods: [{ id: 'p', number: 1 }], room: '7',
     entries: [{ id: 'l', day: 'mon', period: 'p', title: attack, room: '7' }, { id: 'k', day: 'mon', period: 'p', title: 'Physics', room: '8' }],
+  },
+  VirtualTable: {
+    label: 'People', selectionMode: 'multiple', defaultSelectedKeys: ['a'], rowCount: 3, locale: 'en-US',
+    columns: [{ key: 'name', label: 'Name' }, { key: 'score', label: 'Score', sortable: true, align: 'end' }],
+    rows: [{ id: 'a', name: attack, score: 1200 }, { id: 'b', name: 'Taras', score: 7 }],
   },
 }
 const names = Object.keys(samples) as ViewComponentName[]

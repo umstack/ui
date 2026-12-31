@@ -130,6 +130,28 @@
       "drag": null,
       "reflowException": false
     },
+    "rich-select": {
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "list:ArrowDown",
+        "list:ArrowUp",
+        "list:PageDown",
+        "list:PageUp",
+        "list:Home",
+        "list:End",
+        "list:Enter",
+        "list:Space",
+        "A–Z",
+        "list:Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
     "checkbox-group": {
       "keyboard": [],
       "structure": [
@@ -989,6 +1011,15 @@
         "C",
         "F"
       ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "virtual-table": {
+      "keyboard": [],
       "structure": [
         "en",
         "uk"

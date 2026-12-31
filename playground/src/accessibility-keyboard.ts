@@ -304,6 +304,22 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
     ),
     typeahead,
   ),
+  'rich-select': keys(
+    own(['ArrowDown', 'ArrowUp'], 'Open the list from the button.', 'Відкрити список із кнопки.', 'button'),
+    browser(['Enter', 'Space'], 'Open or close the list from the button.', 'Відкрити або закрити список кнопкою.'),
+    own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous option.', 'Перейти до наступного або попереднього варіанта.', 'list'),
+    own(['PageDown', 'PageUp'], 'Move ten options down or up.', 'Перейти на десять варіантів нижче або вище.', 'list'),
+    own(['Home', 'End'], 'Move to the first or last option. In a search field these keys move the caret.', 'Перейти до першого або останнього варіанта. У полі пошуку ці клавіші рухають курсор.', 'list'),
+    own(['Enter', 'Space'], 'Choose the highlighted option. In a search field only Enter does it.', 'Вибрати підсвічений варіант. У полі пошуку це робить лише Enter.', 'list'),
+    typeahead,
+    own(['Escape'], 'Close the list and return to the button.', 'Закрити список і повернутися до кнопки.', 'list'),
+  ),
+  'virtual-table': keys(
+    tab('Move between the table, the headings that sort, the checkboxes, and the rows.', 'Переходити між таблицею, заголовками сортування, прапорцями й рядками.'),
+    browser(['ArrowDown', 'ArrowUp'], 'Scroll the table while it has the focus.', 'Прокрутити таблицю, коли вона у фокусі.'),
+    browser(['Enter', 'Space'], 'Sort by the heading, or open the row.', 'Відсортувати за заголовком або відкрити рядок.'),
+    browser(['Space'], 'Select the row or clear it.', 'Вибрати рядок або зняти вибір.'),
+  ),
   'tree-select': rtlKeys(
     own(['ArrowDown', 'ArrowUp'], 'Open the tree from the button.', 'Відкрити дерево з кнопки.', 'button'),
     browser(['Enter', 'Space'], 'Open or close the tree from the button.', 'Відкрити або закрити дерево кнопкою.'),

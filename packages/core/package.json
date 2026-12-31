@@ -219,6 +219,8 @@
     "./css/flow-diagram": "./dist/flow-diagram.css",
     "./css/comparison-table": "./dist/comparison-table.css",
     "./css/pivot-table": "./dist/pivot-table.css",
+    "./css/rich-select": "./dist/rich-select.css",
+    "./css/virtual-table": "./dist/virtual-table.css",
     "./css/comment-thread": "./dist/comment-thread.css",
     "./css/activity-feed": "./dist/activity-feed.css",
     "./css/seat-map": "./dist/seat-map.css",

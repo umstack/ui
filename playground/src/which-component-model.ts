@@ -485,6 +485,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('autocomplete', 'People need one item.', 'Потрібен один пункт.'),
             choice('multi-autocomplete', 'People need several items.', 'Потрібно кілька пунктів.'),
+            choice('rich-select', 'A picture or a second line tells the items apart, such as people with the same name.', 'Пункти розрізняють за фото чи другим рядком, наприклад людей з однаковим ім’ям.'),
           ],
         },
       },
@@ -560,7 +561,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         next: {
           choices: [
             choice('table', 'People compare values in columns.', 'Люди порівнюють значення в колонках.'),
-            choice('list', 'Each record is one line that can be chosen.', 'Кожен запис — один рядок, який можна обрати.'),
+            choice('virtual-table', 'There are thousands of records, and one line each is enough.', 'Записів тисячі, і кожному досить одного рядка.'),
             choice('comparison-table', 'A few plans or products stand side by side.', 'Кілька тарифів чи товарів стоять поруч.'),
             choice('pivot-table', 'People need totals by group, such as faculty and semester.', 'Потрібні підсумки за групами, наприклад за факультетом і семестром.'),
           ],

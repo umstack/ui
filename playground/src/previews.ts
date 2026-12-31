@@ -150,6 +150,7 @@ const loadThemes = memoizeModule(() => import('./themes-previews'))
 const loadLayoutGroup = memoizeModule(() => import('./layout-group-previews'))
 const loadMediaViewers = memoizeModule(() => import('./media-viewers-previews'))
 const loadFrameworks = memoizeModule(() => import('./frameworks-previews'))
+const loadRichSelectAndVirtualTable = memoizeModule(() => import('./rich-select-and-virtual-table-previews'))
 const loadDiagramsAndTables = memoizeModule(() => import('./diagrams-and-tables-previews'))
 const loadCodeAndText = memoizeModule(() => import('./code-and-text-previews'))
 const loadSchedules = memoizeModule(() => import('./schedules-previews'))
@@ -360,6 +361,8 @@ const previewLoaders: Record<string, PreviewLoader> = {
   'flow-diagram': lazyCatalog(loadDiagramsAndTables, (m) => m.flowDiagramPreview, 'flow-diagram'),
   'comparison-table': lazyCatalog(loadDiagramsAndTables, (m) => m.comparisonTablePreview, 'comparison-table'),
   'pivot-table': lazyCatalog(loadDiagramsAndTables, (m) => m.pivotTablePreview, 'pivot-table'),
+  'virtual-table': lazyCatalog(loadRichSelectAndVirtualTable, (m) => m.virtualTablePreview, 'virtual-table'),
+  'rich-select': lazyCatalog(loadRichSelectAndVirtualTable, (m) => m.richSelectPreview, 'rich-select'),
   'comment-thread': lazyCatalog(loadDiagramsAndTables, (m) => m.commentThreadPreview, 'comment-thread'),
   'activity-feed': lazyCatalog(loadDiagramsAndTables, (m) => m.activityFeedPreview, 'activity-feed'),
   'seat-map': lazyCatalog(loadDiagramsAndTables, (m) => m.seatMapPreview, 'seat-map'),

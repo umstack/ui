@@ -88,6 +88,8 @@ export default defineConfig({
         'elements/um-flow-diagram': resolve(import.meta.dirname, 'src/elements/um-flow-diagram.ts'),
         'elements/um-comparison-table': resolve(import.meta.dirname, 'src/elements/um-comparison-table.ts'),
         'elements/um-pivot-table': resolve(import.meta.dirname, 'src/elements/um-pivot-table.ts'),
+        'elements/um-rich-select': resolve(import.meta.dirname, 'src/elements/um-rich-select.ts'),
+        'elements/um-virtual-table': resolve(import.meta.dirname, 'src/elements/um-virtual-table.ts'),
         'elements/um-comment-thread': resolve(import.meta.dirname, 'src/elements/um-comment-thread.ts'),
         'elements/um-activity-feed': resolve(import.meta.dirname, 'src/elements/um-activity-feed.ts'),
         'elements/um-seat-map': resolve(import.meta.dirname, 'src/elements/um-seat-map.ts'),

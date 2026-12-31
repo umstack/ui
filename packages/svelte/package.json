@@ -683,6 +683,16 @@
       "svelte": "./dist/pivot-table.js",
       "import": "./dist/pivot-table.js"
     },
+    "./rich-select": {
+      "types": "./dist/rich-select.d.ts",
+      "svelte": "./dist/rich-select.js",
+      "import": "./dist/rich-select.js"
+    },
+    "./virtual-table": {
+      "types": "./dist/virtual-table.d.ts",
+      "svelte": "./dist/virtual-table.js",
+      "import": "./dist/virtual-table.js"
+    },
     "./comment-thread": {
       "types": "./dist/comment-thread.d.ts",
       "svelte": "./dist/comment-thread.js",

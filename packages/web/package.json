@@ -509,6 +509,14 @@
       "types": "./dist/elements/um-pivot-table.d.ts",
       "import": "./dist/elements/um-pivot-table.js"
     },
+    "./rich-select": {
+      "types": "./dist/elements/um-rich-select.d.ts",
+      "import": "./dist/elements/um-rich-select.js"
+    },
+    "./virtual-table": {
+      "types": "./dist/elements/um-virtual-table.d.ts",
+      "import": "./dist/elements/um-virtual-table.js"
+    },
     "./comment-thread": {
       "types": "./dist/elements/um-comment-thread.d.ts",
       "import": "./dist/elements/um-comment-thread.js"

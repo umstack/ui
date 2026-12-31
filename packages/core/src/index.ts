@@ -1472,6 +1472,18 @@ export type {
   NormalizedComparisonCell,
 } from './comparison-table.js'
 
+export { RichSelectController } from './rich-select.js'
+export type { RichSelectLabels, RichSelectOption, RichSelectOptions } from './rich-select.js'
+export { VirtualTableController } from './virtual-table.js'
+export type {
+  VirtualTableColumn,
+  VirtualTableLabels,
+  VirtualTableOptions,
+  VirtualTableRange,
+  VirtualTableRow,
+  VirtualTableSelectionMode,
+  VirtualTableSort,
+} from './virtual-table.js'
 export { PivotTableController, computePivot, computePivotWindow, flattenPivotRows } from './pivot-table.js'
 export type {
   PivotAggregatorFn,
@@ -1532,8 +1544,8 @@ export type {
 } from './markdown.js'
 export { formulaToSpokenText, parseFormula } from './formula.js'
 export type { FormulaParseOptions, FormulaParseResult, MathNode, MathVariant } from './formula.js'
-export { renderView } from './view.js'
-export type { View, ViewAttributes, ViewElement, ViewNode } from './view.js'
+export { h, renderView } from './view.js'
+export type { View, ViewAttributes, ViewContent, ViewElement, ViewInput, ViewNode } from './view.js'
 export { firstView } from './view-controller.js'
 export {
   buildJsonTree,

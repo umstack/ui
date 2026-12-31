@@ -7,7 +7,8 @@ import { useMergedRef } from './merge-refs.js'
 
 const reactNames: Readonly<Record<string, string>> = {
   autocomplete: 'autoComplete', checked: 'defaultChecked', class: 'className', colspan: 'colSpan', datetime: 'dateTime', novalidate: 'noValidate',
-  readonly: 'readOnly', referrerpolicy: 'referrerPolicy', rowspan: 'rowSpan', tabindex: 'tabIndex', value: 'defaultValue',
+  readonly: 'readOnly', referrerpolicy: 'referrerPolicy', rowspan: 'rowSpan', 'stroke-linecap': 'strokeLinecap', 'stroke-linejoin': 'strokeLinejoin', 'stroke-width': 'strokeWidth',
+  tabindex: 'tabIndex', value: 'defaultValue',
 }
 
 function reactStyle(style: string): CSSProperties {

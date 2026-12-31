@@ -20,8 +20,10 @@ import { UmMarkdownViewer } from '../dist/markdown-viewer.js'
 import { UmOrgChart } from '../dist/org-chart.js'
 import { UmPivotTable } from '../dist/pivot-table.js'
 import { UmResourcePlanner } from '../dist/resource-planner.js'
+import { UmRichSelect } from '../dist/rich-select.js'
 import { UmSeatMap } from '../dist/seat-map.js'
 import { UmTimetable } from '../dist/timetable.js'
+import { UmVirtualTable } from '../dist/virtual-table.js'
 
 const components: Record<ViewComponentName, Type<unknown>> = {
   ActivityFeed: UmActivityFeed,
@@ -40,8 +42,10 @@ const components: Record<ViewComponentName, Type<unknown>> = {
   OrgChart: UmOrgChart,
   PivotTable: UmPivotTable,
   ResourcePlanner: UmResourcePlanner,
+  RichSelect: UmRichSelect,
   SeatMap: UmSeatMap,
   Timetable: UmTimetable,
+  VirtualTable: UmVirtualTable,
 }
 
 async function start(name: ViewComponentName, props: object, platform = 'browser') {

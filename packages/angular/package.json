@@ -557,6 +557,14 @@
       "types": "./dist/pivot-table.component.d.ts",
       "import": "./dist/pivot-table.js"
     },
+    "./rich-select": {
+      "types": "./dist/rich-select.component.d.ts",
+      "import": "./dist/rich-select.js"
+    },
+    "./virtual-table": {
+      "types": "./dist/virtual-table.component.d.ts",
+      "import": "./dist/virtual-table.js"
+    },
     "./comment-thread": {
       "types": "./dist/comment-thread.component.d.ts",
       "import": "./dist/comment-thread.js"

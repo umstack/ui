@@ -148,6 +148,8 @@
 @import './flow-diagram.css';
 @import './comparison-table.css';
 @import './pivot-table.css';
+@import './rich-select.css';
+@import './virtual-table.css';
 @import './comment-thread.css';
 @import './activity-feed.css';
 @import './seat-map.css';

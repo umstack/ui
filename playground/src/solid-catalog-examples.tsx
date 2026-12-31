@@ -75,6 +75,8 @@ import { OrgChart } from '@umstack/solid/org-chart'
 import { FlowDiagram } from '@umstack/solid/flow-diagram'
 import { ComparisonTable } from '@umstack/solid/comparison-table'
 import { PivotTable } from '@umstack/solid/pivot-table'
+import { RichSelect } from '@umstack/solid/rich-select'
+import { VirtualTable } from '@umstack/solid/virtual-table'
 import { CommentThread } from '@umstack/solid/comment-thread'
 import { ActivityFeed } from '@umstack/solid/activity-feed'
 import { SeatMap } from '@umstack/solid/seat-map'
@@ -258,6 +260,7 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
+import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
 import { overlayDemoData } from './overlays-example-data'
 
 const tileStyle: JSX.CSSProperties = {
@@ -2337,6 +2340,8 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'flow-diagram'}><FlowDiagram label={flowDiagramData[getContentLocale()].label} labels={flowDiagramData[getContentLocale()].labels} nodes={flowDiagramData[getContentLocale()].nodes} edges={flowDiagramData[getContentLocale()].edges} defaultSelectedNodeId="legal" /></Match>
       <Match when={props.kind === 'comparison-table'}><ComparisonTable label={comparisonTableData[getContentLocale()].label} labels={comparisonTableData[getContentLocale()].labels} columns={comparisonTableData[getContentLocale()].columns} rows={comparisonTableData[getContentLocale()].rows} collapsibleGroups /></Match>
       <Match when={props.kind === 'pivot-table'}><PivotTable label={pivotTableData[getContentLocale()].label} labels={pivotTableData[getContentLocale()].labels} data={pivotTableData[getContentLocale()].data} rows={pivotTableData[getContentLocale()].rows} columns={pivotTableData[getContentLocale()].columns} valueField={pivotTableData[getContentLocale()].valueField} locale={pivotTableData[getContentLocale()].locale} /></Match>
+      <Match when={props.kind === 'virtual-table'}><VirtualTable {...virtualTableData(getContentLocale())} selectionMode="multiple" maxHeight={320} /></Match>
+      <Match when={props.kind === 'rich-select'}><RichSelect label={richSelectData[getContentLocale()].label} description={richSelectData[getContentLocale()].description} placeholder={richSelectData[getContentLocale()].placeholder} options={richSelectData[getContentLocale()].options} searchable clearable /></Match>
       <Match when={props.kind === 'comment-thread'}><CommentExample /></Match>
       <Match when={props.kind === 'activity-feed'}><ActivityFeed label={activityFeedData[getContentLocale()].label} labels={activityFeedData[getContentLocale()].labels} items={activityFeedData[getContentLocale()].items} filterable typeLabels={activityFeedData[getContentLocale()].typeLabels} /></Match>
       <Match when={props.kind === 'seat-map'}><SeatMap label={seatMapData[getContentLocale()].label} labels={seatMapData[getContentLocale()].labels} stageLabel={seatMapData[getContentLocale()].stageLabel} items={seatMapData[getContentLocale()].items} defaultSelectedIds={['a1']} /></Match>
