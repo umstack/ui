@@ -1,5 +1,6 @@
 import { CollectionState, CollectionTypeahead } from './collection.js'
 import { inlineArrowStep } from './direction.js'
+import { sameFields } from './item-fields.js'
 import type { SelectionMode } from './types.js'
 
 export interface TreeItem {
@@ -81,13 +82,8 @@ const hiddenToggle = { role: undefined, 'aria-label': undefined, 'aria-expanded'
 
 const itemKey = (value: string) => `item:${value}`
 
-function fullName({ label, description }: TreeItem) { return [label, description].filter(Boolean).join(', ') }
-
-/** Whether the owner edited the item in place after its row was made. */
-function isOutdated({ kind, item, text, attributes }: TreeRow) {
-  const name = attributes['aria-label']
-  return kind === 'item' && (text !== item.label || name !== undefined && name !== fullName(item))
-}
+/** The item as it is now. An owner may add or remove children in place too. */
+const readFields = (item: TreeItem) => ({ ...item, label: item.label, description: item.description, children: item.children?.length })
 
 /** Expansion, keyed selection, on-demand branches, and the roving tab stop, without any DOM. */
 export class TreeState {
@@ -105,6 +101,8 @@ export class TreeState {
   private branches = new Map<string, TreeBranch>()
   private active: { key: string; ancestors: string[]; index: number } | undefined
   private cachedRows: TreeRow[] | undefined
+  /** What `cachedRows` were made from. */
+  private rowFields: ReturnType<typeof readFields>[] = []
   private unread: string[] = []
   private hadRows = false
 
@@ -304,7 +302,7 @@ export class TreeState {
         attributes: {
           role: 'treeitem',
           // Without a name of its own, the row would repeat the name of its arrow control.
-          'aria-label': namedToggle ? fullName(item) : undefined,
+          'aria-label': namedToggle ? [item.label, item.description].filter(Boolean).join(', ') : undefined,
           'aria-level': String(level),
           'aria-posinset': String(node.position),
           'aria-setsize': String(node.setSize),
@@ -339,6 +337,7 @@ export class TreeState {
     }
     const stop = this.tabStop(rows)
     if (stop) stop.tabIndex = 0
+    this.rowFields = rows.map(({ item }) => readFields(item))
     return rows
   }
 
@@ -387,7 +386,8 @@ export class TreeState {
     this.active = { key, ancestors: ancestors.map(itemKey), index: focusableIndex }
     if (!moved) return false
     // Only the tab stop differs, so the other rows stay the same objects. New ones leave earlier renders alone.
-    if (row.kind === 'loading' || this.options.disabled || rows.some(isOutdated)) this.cachedRows = undefined
+    // An item that was edited in place needs new rows, because some renderers only look at rows that are new.
+    if (row.kind === 'loading' || this.options.disabled || !rows.every(({ item }, position) => sameFields(readFields(item), this.rowFields[position]!))) this.cachedRows = undefined
     else {
       const next = rows.slice()
       const stop = rows.findIndex(({ tabIndex }) => tabIndex === 0)

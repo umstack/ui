@@ -21,6 +21,21 @@ it('applies a move without changing the given columns, and ignores a card or col
 })
 
 describe('KanbanState', () => {
+  it('makes a new card view after any field changed in place, or the labels say something else', () => {
+    const card = { value: '3', label: 'Three', assignee: 'Ann' }
+    let language = 'en'
+    const state = new KanbanState({ columns: [{ value: 'a', label: 'A', cards: [{ value: '1', label: 'One' }, { value: '2', label: 'Two' }, card] }], labels: { move: label => `${language} ${label}` } })
+    const view = () => state.columns[0]!.cards[2]!
+    const step = () => { state.setActive(state.tabStop === '1' ? '2' : '1') }
+    const first = view()
+    card.assignee = 'Bob'
+    step()
+    expect(view()).not.toBe(first)
+    language = 'uk'
+    step()
+    expect(state.columns[0]!.cards.map(({ handleAttributes }) => handleAttributes['aria-label'])).toEqual(['uk One', 'uk Two', 'uk Three'])
+  })
+
   it('ignores repeated columns and cards', () => {
     const state = new KanbanState({ columns: [columns[0]!, { value: 'a', label: 'Again', cards: [] }, { value: 'x', label: 'X', cards: [{ value: '1', label: 'Copy' }] }] })
     expect(shown(state)).toEqual(['1,2', ''])

@@ -46,6 +46,20 @@ describe('TreeState', () => {
     expect(state.rows.map(row => row.text)).toEqual(['X', 'Y', 'Renamed'])
   })
 
+  it.each<[string, (item: TreeItem & Record<string, unknown>) => void]>([
+    ['a description', item => { item.description = 'New' }],
+    ['a field of the owner', item => { item.icon = 'star' }],
+    ['one field for another without a value', item => { delete item.count; item.icon = undefined }],
+    ['the inside of an object', item => { (item.meta as { read: boolean }).read = true }],
+  ])('makes new rows when the tab stop moves after %s changed in place', (_, edit) => {
+    const last: TreeItem & Record<string, unknown> = { value: 'z', label: 'Z', count: 1, meta: { read: false } }
+    const state = new TreeState({ items: [{ value: 'x', label: 'X' }, { value: 'y', label: 'Y' }, last] })
+    const before = state.rows
+    edit(last)
+    state.setActive('item:y')
+    expect(state.rows[2]).not.toBe(before[2])
+  })
+
   it('reads one-shot iterables once', () => {
     const state = new TreeState({ items, selectionMode: 'multiple', selectedKeys: new Set(['b']).values(), expandedKeys: new Set(['a']).values() })
     expect(keys(state)).toEqual(['item:a', 'item:a1', 'item:a2', 'item:b'])

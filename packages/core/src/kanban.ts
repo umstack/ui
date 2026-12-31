@@ -1,6 +1,7 @@
 import { Announcer } from './announcer.js'
 import { CollectionTypeahead } from './collection.js'
 import { inlineArrowStep } from './direction.js'
+import { sameFields } from './item-fields.js'
 
 export interface KanbanCard {
   /** Stable identity, unique on the whole board. Later duplicates are ignored. */
@@ -117,7 +118,9 @@ type KanbanDragMode = 'keyboard' | 'pointer'
 interface ArrangedColumn { column: KanbanColumn; cards: KanbanCard[] }
 interface LocatedCard extends KanbanPlace { card: KanbanCard }
 /** A view, and the parts of the owner's card it was made from, which the owner may change in place. */
-interface CachedCard { view: KanbanCardView; label: string; description: string | undefined; disabled: boolean | undefined; lifted: string | undefined; drop: string | undefined; open: boolean }
+interface CachedCard { view: KanbanCardView; fields: ReturnType<typeof readFields>; lifted: string | undefined; drop: string | undefined; open: boolean }
+
+const readFields = (card: KanbanCard) => ({ ...card, label: card.label, description: card.description, disabled: card.disabled })
 
 const defaultLabels: KanbanLabels = {
   instructions: 'Press Space or Enter to pick up the card, the arrow keys to choose a place, Space or Enter to drop it, and Escape to cancel. The arrow keys alone go to other cards.',
@@ -180,6 +183,8 @@ export class KanbanState {
   private cachedColumns: KanbanColumnView[] | undefined
   /** Reused until the next `sync`, so that a step of a move only changes the cards it touches. */
   private cardViews = new Map<string, CachedCard>()
+  /** How the labels name a card. They are functions, so the same ones can start to answer in another language. */
+  private wording = ''
 
   constructor(options: KanbanOptions = {}) { this.sync(options) }
 
@@ -262,6 +267,10 @@ export class KanbanState {
 
   private createColumns(): KanbanColumnView[] {
     const { drag, labels } = this
+    const named = this.arranged.find(({ cards }) => cards.length)?.cards[0]?.label ?? ''
+    const wording = `${labels.move(named)}\n${labels.moveTo(named)}`
+    if (this.wording !== wording) this.cardViews.clear()
+    this.wording = wording
     const tabStop = this.tabStop
     const origin = this.place(drag?.card)
     const target = drag?.target
@@ -302,13 +311,14 @@ export class KanbanState {
 
   private cardView(card: KanbanCard, tabStop: string | undefined, drop: string | undefined): KanbanCardView {
     const { drag, labels } = this
-    const { value, label, description, disabled } = card
+    const { value, label, disabled } = card
+    const fields = readFields(card)
     const pending = this.isPending(value)
     const tabIndex = value === tabStop ? 0 : -1
     const lifted = drag?.card === value ? drag.mode : undefined
     const open = this.menuCard === value
     const cached = this.cardViews.get(value)
-    if (cached && cached.view.card === card && cached.label === label && cached.description === description && cached.disabled === disabled
+    if (cached && cached.view.card === card && sameFields(fields, cached.fields)
       && cached.view.pending === pending && cached.view.tabIndex === tabIndex && cached.lifted === lifted && cached.drop === drop && cached.open === open) return cached.view
     const fixed = disabled || pending ? 'true' : undefined
     const view: KanbanCardView = {
@@ -337,7 +347,7 @@ export class KanbanState {
         'data-kanban-control': 'menu',
       },
     }
-    this.cardViews.set(value, { view, label, description, disabled, lifted, drop, open })
+    this.cardViews.set(value, { view, fields, lifted, drop, open })
     return view
   }
 

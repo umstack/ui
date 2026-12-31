@@ -99,6 +99,64 @@ describe('ChatMessageListController', () => {
     expect(announced()).toHaveLength(3)
   })
 
+  it('keeps a message that arrived while the announcement of another one failed', async () => {
+    await mount(3)
+    options = { label: 'Chat', labels: { announcement: () => { throw new Error('label') } } }
+    ;(items.children[0] as HTMLElement).dataset.status = 'failed'
+    items.append(create('Same batch'))
+    expect(() => controller!.sync()).toThrow('label')
+    options = { label: 'Chat' }
+    controller!.sync()
+    items.append(create('Later'))
+    controller!.sync()
+    expect(announced()).toEqual(['Olena: Later'])
+  })
+
+  it('announces a message once when a label adds it and syncs again', async () => {
+    await mount(3)
+    options = { label: 'Chat', labels: { announcement: (_, text) => {
+      if (!text) {
+        items.append(create('Second'))
+        controller!.sync()
+      }
+      return text || 'Failed'
+    } } }
+    ;(items.children[0] as HTMLElement).dataset.status = 'failed'
+    items.append(create('First'))
+    controller!.sync()
+    options = { label: 'Chat' }
+    items.append(create('Third'))
+    await Promise.resolve()
+    expect(announced().sort()).toEqual(['Failed', 'First', 'Olena: Third', 'Second'])
+  })
+
+  it('finds later what it could not read because the options failed once', async () => {
+    await mount(3)
+    const { labels } = options
+    Object.defineProperty(options, 'labels', { configurable: true, get() { throw new Error('options') } })
+    items.append(create('Waiting'))
+    expect(() => controller!.sync()).toThrow('options')
+    Object.defineProperty(options, 'labels', { value: labels })
+    controller!.sync()
+    expect(announced()).toEqual(['Olena: Waiting'])
+  })
+
+  it('finds an element that became a message by its class, once it is asked to look', async () => {
+    await mount(3)
+    const late = create('Late')
+    late.className = ''
+    items.append(late)
+    await Promise.resolve()
+    late.className = 'chat-message'
+    controller!.sync()
+    expect(announced()).toEqual(['Olena: Late'])
+    late.className = ''
+    await Promise.resolve()
+    late.className = 'chat-message'
+    await Promise.resolve()
+    expect(announced()).toEqual(['Olena: Late'])
+  })
+
   it('adds up slow moves that are a pixel each', async () => {
     await mount(5)
     for (let step = 0; step < 5; step++) scroll(viewport.scrollTop - 1)
