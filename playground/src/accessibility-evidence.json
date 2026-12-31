@@ -1806,6 +1806,15 @@
       ],
       "drag": null,
       "reflowException": false
+    },
+    "screen-shop": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
     }
   }
 }

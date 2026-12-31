@@ -185,3 +185,30 @@ test('a chat answers once, and a closed chat stays silent', async () => {
   await new Promise(resolve => setTimeout(resolve))
   assert.equal(state, before)
 })
+
+test('a shop never sells more than it has, and its sums are exact', async () => {
+  const { addToCart, changeCount, changeOrder, placeOrder, removeFromCart, shopTotals, startShop, undoCart } = screens.shop
+  const products = await sample('shop')
+  let shop = startShop(products)
+  assert.equal(addToCart(shop, 'planner', 'en').cart.length, 0, 'A sold out product is in the cart')
+  assert.equal(addToCart(shop, 'unknown', 'en'), shop)
+  assert.equal(placeOrder(shop, 'en'), shop, 'An empty cart can be ordered')
+
+  shop = addToCart(addToCart(shop, 'pens', 'en'), 'notebook', 'en')
+  for (const [wanted, count] of [[99, 25], [0, 1], [Number.NaN, 1], [2.7, 2], [3, 3]]) {
+    shop = changeCount(shop, 'pens', wanted)
+    assert.equal(shop.cart[0].count, count, String(wanted))
+  }
+  assert.deepEqual(shopTotals(shop), { goods: 44350, delivery: 7000, total: 51350, untilFree: 55650 })
+  // The free delivery starts exactly at the limit.
+  assert.equal(shopTotals({ ...shop, products: [{ ...products[0], price: 100000 }], cart: [{ id: 'notebook', count: 1 }] }).delivery, 0)
+
+  // Undo brings back one product and keeps what changed after the removal.
+  const undone = undoCart(changeCount(removeFromCart(shop, 'pens', 'en'), 'notebook', 5), 'en')
+  assert.deepEqual(undone.cart, [{ id: 'pens', count: 3 }, { id: 'notebook', count: 5 }])
+
+  const done = placeOrder(changeOrder(shop, { name: 'Olena', email: ' olena@example.com ' }), 'en')
+  assert.deepEqual(done.order, { email: 'olena@example.com', total: 51350 })
+  assert.deepEqual(done.cart, [])
+  assert.equal(done.products.find(({ id }) => id === 'pens').stock, 22)
+})

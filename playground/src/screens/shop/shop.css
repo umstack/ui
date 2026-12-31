@@ -1,0 +1,11 @@
+.shop-picture {
+  display: grid;
+  place-items: center;
+  block-size: 7rem;
+  border-radius: var(--um-radius-medium);
+  background: var(--um-content2);
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.shop-price { font-weight: 600; }

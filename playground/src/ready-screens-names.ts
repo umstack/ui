@@ -3,7 +3,7 @@ import type { FrameworkId } from './framework-preference'
 /** Folders of `screens/`. The slug of a screen is `screen-` and its folder. */
 export const SCREEN_NAMES = [
   'auth', 'list', 'detail', 'settings', 'members', 'approvals', 'dashboard',
-  'chat', 'files', 'notifications', 'audit-log', 'report', 'onboarding',
+  'chat', 'files', 'notifications', 'audit-log', 'report', 'onboarding', 'shop',
 ] as const
 export type ScreenName = (typeof SCREEN_NAMES)[number]
 

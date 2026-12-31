@@ -4683,6 +4683,15 @@ readonly registrationForm = form(this.model, (schema) => {
     example: `import '@umstack/core/css'\nimport { mountOnboardingScreen } from './screens/onboarding/web-onboarding'\n\nmountOnboardingScreen(document.querySelector('main')!, { locale: 'en' })`,
   },
   {
+    name: 'Online Shop',
+    slug: 'screen-shop',
+    category: 'Screens',
+    description: 'Products with search and filters, a cart with counts and undo, delivery with sums, and the result of an order.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountShopScreen } from './screens/shop/web-shop'\n\nmountShopScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
     name: 'Testing Helpers',
     slug: 'testing-helpers',
     category: 'Hooks',

@@ -808,6 +808,7 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
   'screen-audit-log': wholeScreen,
   'screen-report': wholeScreen,
   'screen-onboarding': wholeScreen,
+  'screen-shop': wholeScreen,
 }
 
 export function getComponentKeyboardSpec(slug: string): ComponentKeyboardSpec {
