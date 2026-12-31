@@ -154,6 +154,7 @@ const loadDiagramsAndTables = memoizeModule(() => import('./diagrams-and-tables-
 const loadCodeAndText = memoizeModule(() => import('./code-and-text-previews'))
 const loadSchedules = memoizeModule(() => import('./schedules-previews'))
 const loadDateFields = memoizeModule(() => import('./date-fields-previews'))
+const loadSmallDisplay = memoizeModule(() => import('./small-display-previews'))
 const loadReadyScreens = memoizeModule(() => import('./ready-screens-previews'))
 const loadInteractionHooks = memoizeModule(() => import('./interaction-hooks-previews'))
 
@@ -369,6 +370,16 @@ const previewLoaders: Record<string, PreviewLoader> = {
   'duration-field': lazyCatalog(loadDateFields, (m) => m.durationFieldPreview, 'duration-field'),
   'working-hours': lazyCatalog(loadDateFields, (m) => m.workingHoursPreview, 'working-hours'),
   'repeat-rule': lazyCatalog(loadDateFields, (m) => m.repeatRulePreview, 'repeat-rule'),
+  'relative-time': lazyCatalog(loadSmallDisplay, (m) => m.relativeTimePreview, 'relative-time'),
+  countdown: lazyCatalog(loadSmallDisplay, (m) => m.countdownPreview, 'countdown'),
+  'count-up': lazyCatalog(loadSmallDisplay, (m) => m.countUpPreview, 'count-up'),
+  meter: lazyCatalog(loadSmallDisplay, (m) => m.meterPreview, 'meter'),
+  'status-dot': lazyCatalog(loadSmallDisplay, (m) => m.statusDotPreview, 'status-dot'),
+  'reaction-bar': lazyCatalog(loadSmallDisplay, (m) => m.reactionBarPreview, 'reaction-bar'),
+  'result-page': lazyCatalog(loadSmallDisplay, (m) => m.resultPagePreview, 'result-page'),
+  'error-page': lazyCatalog(loadSmallDisplay, (m) => m.errorPagePreview, 'error-page'),
+  'settings-list': lazyCatalog(loadSmallDisplay, (m) => m.settingsListPreview, 'settings-list'),
+  watermark: lazyCatalog(loadSmallDisplay, (m) => m.watermarkPreview, 'watermark'),
   ...Object.fromEntries(SCREEN_NAMES.map((name): [string, PreviewLoader] => [
     `screen-${name}`,
     () => loadReadyScreens().then((m) => m.readyScreenPreviews[`screen-${name}`]!),

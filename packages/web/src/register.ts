@@ -201,6 +201,15 @@ import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
+import { UmRelativeTime } from './elements/um-relative-time.js'
+import { UmCountdown } from './elements/um-countdown.js'
+import { UmCountUp } from './elements/um-count-up.js'
+import { UmMeter } from './elements/um-meter.js'
+import { UmStatusDot } from './elements/um-status-dot.js'
+import { UmReactionBar } from './elements/um-reaction-bar.js'
+import { UmResultPage, UmErrorPage } from './elements/um-result-page.js'
+import { UmSettingsList } from './elements/um-settings-list.js'
+import { UmWatermark } from './elements/um-watermark.js'
 import { UmNaturalDateInput } from './elements/um-natural-date-input.js'
 import { UmQrCode } from './elements/um-qr-code.js'
 import { UmImageGallery } from './elements/um-image-gallery.js'
@@ -267,6 +276,16 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-relative-time', UmRelativeTime)
+customElements.define('um-countdown', UmCountdown)
+customElements.define('um-count-up', UmCountUp)
+customElements.define('um-meter', UmMeter)
+customElements.define('um-status-dot', UmStatusDot)
+customElements.define('um-reaction-bar', UmReactionBar)
+customElements.define('um-result-page', UmResultPage)
+customElements.define('um-error-page', UmErrorPage)
+customElements.define('um-settings-list', UmSettingsList)
+customElements.define('um-watermark', UmWatermark)
 customElements.define('um-natural-date-input', UmNaturalDateInput)
 customElements.define('um-overflow-list', UmOverflowList)
 customElements.define('um-container-visibility', UmContainerVisibility)

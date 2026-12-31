@@ -46,6 +46,8 @@ beforeAll(async () => {
   vite = await createServer({
     configFile: false,
     root: resolve(import.meta.dirname, '..'),
+    // Test files run at the same time: a shared cache folder would be rewritten while another server reads it.
+    cacheDir: resolve(import.meta.dirname, '../node_modules/.vite/diagrams-and-tables'),
     logLevel: 'error',
     appType: 'custom',
     server: { middlewareMode: true, hmr: false, watch: null, ws: false },

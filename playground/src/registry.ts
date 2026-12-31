@@ -1656,6 +1656,178 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // document.querySelector('um-file-viewer').files = [...input.files]`,
   },
   {
+    name: 'RelativeTime',
+    slug: 'relative-time',
+    category: 'Data Display',
+    description: 'Locale-aware relative timestamp such as "5 minutes ago" that reveals the exact formatted date on focus and hover.',
+    status: 'stable',
+    props: [
+      { name: 'value', type: 'Date | number | string', description: 'Timestamp to display as a native <time> element.' },
+      { name: 'now', type: 'Date | number | string', description: 'Optional fixed clock. Without it the server writes the exact date and the browser changes it to relative text.' },
+      { name: 'locale / timeZone', type: 'string', description: 'BCP 47 locale and IANA time zone used with Intl.RelativeTimeFormat and Intl.DateTimeFormat.' },
+      { name: 'numeric / styleFormat', type: "'auto' | 'always' / 'long' | 'short' | 'narrow'", default: "'auto' / 'long'", description: 'Controls wording such as "yesterday" vs "1 day ago" and unit verbosity.' },
+      { name: 'live / disableTooltip', type: 'boolean', default: 'true / false', description: 'Follow the clock. In long lists, disableTooltip keeps the exact date as a title and removes the tab stop.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-relative-time value="2026-12-25T11:55:00Z" locale="en"></um-relative-time>`,
+  },
+  {
+    name: 'Countdown',
+    slug: 'countdown',
+    category: 'Data Display',
+    description: 'Wall-clock countdown timer to a deadline with sleep recovery, urgency styling, and completion announcements.',
+    status: 'stable',
+    props: [
+      { name: 'target', type: 'Date | number | string', description: 'Deadline timestamp to count down toward.' },
+      { name: 'variant', type: "'default' | 'compact' | 'cards'", default: "'default'", description: 'Inline colon display, compact unit suffixes, or labelled unit cards.' },
+      { name: 'showDays / showSeconds', type: "boolean | 'auto' / boolean", default: "'auto' / true", description: 'Controls whether day and second segments are displayed.' },
+      { name: 'urgentThresholdMs', type: 'number', description: 'Marks the countdown urgent when remaining time drops below this threshold.' },
+      { name: 'paused / labels', type: 'boolean / CountdownLabels', default: 'false', description: 'Freeze the countdown, or replace the completion text, its announcement, and the unit words, which follow the locale.' },
+      { name: 'onTick / onComplete', type: '(parts) => void / () => void', description: 'Callbacks for each tick and single-fire deadline completion. Web: um-tick / um-complete.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-countdown target="2026-12-31T23:59:59Z" variant="cards"></um-countdown>`,
+  },
+  {
+    name: 'CountUp',
+    slug: 'count-up',
+    category: 'Data Display',
+    description: 'Animated numeric counter that counts up smoothly and stays completely still when reduced motion is enabled.',
+    status: 'stable',
+    props: [
+      { name: 'value / from', type: 'number', default: '0', description: 'Target number and starting value for the transition.' },
+      { name: 'duration / easing', type: "number / 'easeOut' | 'linear'", default: "800 / 'easeOut'", description: 'Animation duration in milliseconds and easing curve.' },
+      { name: 'locale / decimals / formatOptions', type: 'string / number / Intl.NumberFormatOptions', description: 'Number formatting options passed to Intl.NumberFormat.' },
+      { name: 'prefix / suffix', type: 'string', description: 'Text rendered directly before or after the formatted number.' },
+      { name: 'startOnVisible / disableAnimation', type: 'boolean', default: 'false / false', description: 'Wait for IntersectionObserver visibility or disable motion unconditionally.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-count-up value="12840" locale="en-US" suffix=" students"></um-count-up>`,
+  },
+  {
+    name: 'Meter',
+    slug: 'meter',
+    category: 'Data Display',
+    description: 'Native HTML <meter> bar for a scalar measurement in a known range with low, high, and optimum thresholds.',
+    status: 'stable',
+    props: [
+      { name: 'value / min / max', type: 'number', default: '0 / 0 / 100', description: 'Current scalar measurement and known numeric range.' },
+      { name: 'low / high / optimum', type: 'number', description: 'Threshold bounds used to classify optimum, warning, and danger zones.' },
+      { name: 'label / valueLabel / showValueLabel', type: 'string / string / boolean', default: 'showValueLabel: true', description: 'Visible and accessible label plus formatted or custom measurement text.' },
+      { name: 'color / size / radius', type: "SemanticColor / 'sm' | 'md' | 'lg' / Radius", default: "auto / 'md' / 'full'", description: 'Explicit color override, bar thickness, and corner radius.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-meter label="Storage used" value="78" min="0" max="100" low="60" high="85" optimum="20" value-label="78 GB / 100 GB"></um-meter>`,
+  },
+  {
+    name: 'StatusDot',
+    slug: 'status-dot',
+    category: 'Data Display',
+    description: 'Inline status indicator that pairs a distinct non-color shape and visible text with semantic color.',
+    status: 'stable',
+    props: [
+      { name: 'status', type: "'default' | 'online' | 'offline' | 'busy' | 'away' | 'success' | 'warning' | 'danger' | 'info'", default: "'default'", description: 'Semantic state determining color, shape, and fallback text.' },
+      { name: 'label', type: 'string', description: 'Visible status text; falls back to the status preset name so the indicator is never color-only.' },
+      { name: 'size / pulse / live', type: "Size / boolean / boolean | 'polite' | 'assertive'", default: "'md' / false / false", description: 'Indicator scale, optional reduced-motion-safe pulse ring, and live region announcement.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-status-dot status="online" label="Online" pulse></um-status-dot>`,
+  },
+  {
+    name: 'ReactionBar',
+    slug: 'reaction-bar',
+    category: 'Data Display',
+    description: 'Accessible emoji reaction bar with toggle counts, an add-reaction picker, RTL arrow navigation, and polite announcements.',
+    status: 'stable',
+    props: [
+      { name: 'reactions / defaultReactions', type: 'ReactionItem[]', description: 'Controlled or initial uncontrolled reaction items with id, emoji, label, count, reacted state, and names of the people who reacted.' },
+      { name: 'availableReactions / allowAdd', type: 'ReactionOption[] / boolean', description: 'Options shown in the add-reaction picker popup.' },
+      { name: 'disabled / size / locale / labels', type: 'boolean / Size / string / Partial<ReactionBarLabels>', description: 'Interaction lock, chip scale, locale of the numbers, and every string the component adds.' },
+      { name: 'onToggle / onAdd / onReactionsChange', type: 'callbacks', description: 'Notifications when a reaction is toggled or added. Web: um-toggle / um-add / um-reactions-change.' },
+    ],
+    example: `import '@umstack/web'
+
+// const bar = document.querySelector('um-reaction-bar')
+// bar.defaultReactions = [{ id: 'like', emoji: '👍', label: 'Thumbs up', count: 4 }]`,
+  },
+  {
+    name: 'ResultPage',
+    slug: 'result-page',
+    category: 'Feedback',
+    description: 'Outcome view for done, failed, waiting, warning, or info states with clear next-step actions.',
+    status: 'stable',
+    props: [
+      { name: 'status', type: "'success' | 'error' | 'waiting' | 'warning' | 'info'", default: "'info'", description: 'Outcome status determining default icon, tone, and fallback heading.' },
+      { name: 'title / description / code / details', type: 'string', description: 'Outcome heading, explanation text, optional status badge, and technical details.' },
+      { name: 'headingLevel / size / variant / live', type: "1..6 / 'default' | 'compact' / 'plain' | 'card' / boolean", default: "2 / 'default' / 'plain' / false", description: 'Semantic heading level, layout density, card surface, and optional status role.' },
+      { name: 'focusTitle', type: 'boolean', default: 'false', description: 'Move the focus to the title once, when the page replaces a form or a list.' },
+      { name: 'actions / icon', type: 'slot / content', description: 'Next-step buttons or links and an optional custom status icon.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-result-page status="success" title="Payment confirmed" description="Receipt sent.">
+//   <um-button color="primary">Continue</um-button>
+// </um-result-page>`,
+  },
+  {
+    name: 'ErrorPage',
+    slug: 'error-page',
+    category: 'Feedback',
+    description: 'Ready-made error pages for HTTP 403, 404, 500, and offline states with reference IDs and recovery actions.',
+    status: 'stable',
+    props: [
+      { name: 'code', type: "'403' | '404' | '500' | 'offline'", default: "'404'", description: 'Error preset determining default icon, badge, heading, and description.' },
+      { name: 'title / description / details / referenceId', type: 'string', description: 'Custom copy overrides, diagnostic details, and support reference code.' },
+      { name: 'headingLevel / size / variant / labels', type: "1..6 / 'default' | 'compact' / 'plain' | 'card' / ErrorPageLabels", default: "1 / 'default' / 'plain'", description: 'Semantic heading level, container style, and localized preset strings.' },
+      { name: 'focusTitle / onReconnect', type: 'boolean / () => void', default: 'false', description: 'Focus the title once; report that the browser is back online for the offline page. Web: um-reconnect.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-error-page code="404" reference-id="REQ-404">
+//   <um-button color="primary">Back home</um-button>
+// </um-error-page>`,
+  },
+  {
+    name: 'SettingsList',
+    slug: 'settings-list',
+    category: 'Data Display',
+    description: 'Structured settings rows pairing a label, description, current display value, and native switch control with form support.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'SettingsListItem[]', description: 'Row definitions with id, label, description, value or checkedValue/uncheckedValue, switch name, and kind.' },
+      { name: 'values / defaultValues', type: 'Record<string, boolean>', description: 'Controlled switch state map or uncontrolled defaults restored on native form reset.' },
+      { name: 'title / headingLevel / description / divided / variant', type: "string / 2..6 / string / boolean / 'plain' | 'card'", default: "headingLevel: 3, divided: true, variant: 'card'", description: 'Optional section heading and its level, row dividers, and surface framing.' },
+      { name: 'disabled / readOnly / onItemChange / onValuesChange', type: 'boolean / boolean / callbacks', description: 'Lock editing while preserving submitted form values in readOnly mode, plus change callbacks.' },
+    ],
+    example: `import '@umstack/web'
+
+// const list = document.querySelector('um-settings-list')
+// list.items = [{ id: 'alerts', label: 'Email alerts', checkedValue: 'Daily', uncheckedValue: 'Off', checked: true, name: 'alerts' }]`,
+  },
+  {
+    name: 'Watermark',
+    slug: 'watermark',
+    category: 'Data Display',
+    description: 'Non-interactive repeating SVG watermark over a container, picture, or full viewport for light and dark themes and print. A reminder, not a security feature.',
+    status: 'stable',
+    props: [
+      { name: 'text', type: 'string | string[]', description: 'Single-line or multi-line watermark text, escaped safely inside the generated SVG tile.' },
+      { name: 'rotate / gap / offset', type: 'number / [number, number] / [number, number]', default: '-22 / [96, 72] / [0, 0]', description: 'Tile angle in degrees, horizontal and vertical spacing, and pattern offset.' },
+      { name: 'fontSize / fontWeight / color / opacity', type: 'number / number | string / string / number', default: '14 / 500 / theme / 0.14', description: 'Watermark typography, optional explicit color, and opacity.' },
+      { name: 'fullPage / protect', type: 'boolean', default: 'false / false', description: 'Cover the entire viewport, and put the overlay back when a script removes or hides it. Easy to bypass.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-watermark text="CONFIDENTIAL" opacity="0.16">
+//   <img src="/avatar-demo.svg" alt="Preview" />
+// </um-watermark>`,
+  },
+  {
     name: 'QrCode',
     slug: 'qr-code',
     category: 'Data Display',

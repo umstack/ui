@@ -29,6 +29,21 @@ import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
 import { UmAreaChart, UmBarChart, UmCalendarHeatmap, UmComboChart, UmDonutChart, UmHeatmap, UmLineChart, UmSmallMultiples, UmSparkline } from '@umstack/angular/chart'
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
 import { UmFileViewer } from '@umstack/angular/file-viewer'
+import { UmRelativeTime } from '@umstack/angular/relative-time'
+import { UmCountdown } from '@umstack/angular/countdown'
+import { UmCountUp } from '@umstack/angular/count-up'
+import { UmMeter } from '@umstack/angular/meter'
+import { UmStatusDot } from '@umstack/angular/status-dot'
+import { UmReactionBar } from '@umstack/angular/reaction-bar'
+import { UmResultPage, UmErrorPage } from '@umstack/angular/result-page'
+import { UmSettingsList } from '@umstack/angular/settings-list'
+import { UmWatermark } from '@umstack/angular/watermark'
+import {
+  availableReactionOptions,
+  fixedRelativeTargets,
+  sampleReactions,
+  sampleSettingsItems,
+} from './small-display-example-data'
 import { UmQrCode } from '@umstack/angular/qr-code'
 import { UmImageGallery } from '@umstack/angular/image-gallery'
 import { UmImageCompare } from '@umstack/angular/image-compare'
@@ -559,6 +574,131 @@ Component({
     </div>
   `,
 })(FileViewerHost)
+
+class RelativeTimeHost { readonly targets = fixedRelativeTargets() }
+Component({
+  standalone: true,
+  imports: [UmRelativeTime],
+  template: `
+    <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+      <um-relative-time [value]="targets.fiveMinutesAgo" locale="en" />
+      <um-relative-time [value]="targets.fiveMinutesAgo" locale="uk" numeric="always" />
+      <um-relative-time [value]="targets.inThreeDays" locale="en" />
+    </div>
+  `,
+})(RelativeTimeHost)
+
+class CountdownHost { readonly targets = fixedRelativeTargets() }
+Component({
+  standalone: true,
+  imports: [UmCountdown],
+  template: `<um-countdown [target]="targets.deadlineSoon" variant="cards" locale="en" />`,
+})(CountdownHost)
+
+class CountUpHost {
+  readonly target = signal(12840)
+  toggle() { this.target.update(v => (v === 12840 ? 24500 : 12840)) }
+}
+Component({
+  standalone: true,
+  imports: [UmCountUp],
+  template: `
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center">
+      <strong style="font-size:1.5rem"><um-count-up [value]="target()" locale="en-US" prefix="$" /></strong>
+      <button type="button" (click)="toggle()">Change target</button>
+    </div>
+  `,
+})(CountUpHost)
+
+class MeterHost {
+  readonly usage = signal(78)
+  cycle() { this.usage.update(v => (v === 78 ? 92 : v === 92 ? 36 : 78)) }
+}
+Component({
+  standalone: true,
+  imports: [UmMeter],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%">
+      <um-meter label="Course storage" [value]="usage()" [min]="0" [max]="100" [low]="60" [high]="85" [optimum]="20" [valueLabel]="usage() + ' GB / 100 GB'" />
+      <button type="button" style="justify-self:start" (click)="cycle()">Cycle usage</button>
+    </div>
+  `,
+})(MeterHost)
+
+class StatusDotHost {}
+Component({
+  standalone: true,
+  imports: [UmStatusDot],
+  template: `
+    <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+      <um-status-dot status="online" label="Online" [pulse]="true" />
+      <um-status-dot status="busy" label="In class" />
+      <um-status-dot status="away" label="Away" />
+      <um-status-dot status="offline" label="Offline" />
+    </div>
+  `,
+})(StatusDotHost)
+
+class ReactionBarHost {
+  readonly reactions = sampleReactions
+  readonly available = availableReactionOptions
+}
+Component({
+  standalone: true,
+  imports: [UmReactionBar],
+  template: `<um-reaction-bar [defaultReactions]="reactions" [availableReactions]="available" />`,
+})(ReactionBarHost)
+
+class ResultPageHost {}
+Component({
+  standalone: true,
+  imports: [UmResultPage],
+  template: `
+    <um-result-page status="success" variant="card" size="compact" title="Grades published" description="Students can now view their final scores.">
+      <button actions type="button">View gradebook</button>
+    </um-result-page>
+  `,
+})(ResultPageHost)
+
+class ErrorPageHost {}
+Component({
+  standalone: true,
+  imports: [UmErrorPage],
+  template: `
+    <um-error-page code="404" variant="card" size="compact" referenceId="REQ-2026-404">
+      <button actions type="button">Back to courses</button>
+    </um-error-page>
+  `,
+})(ErrorPageHost)
+
+class SettingsListHost {
+  readonly items = sampleSettingsItems
+  readonly status = signal('Default settings active')
+  onItem(e: { id: string; checked: boolean }) { this.status.set(`${e.id}: ${e.checked ? 'on' : 'off'}`) }
+}
+Component({
+  standalone: true,
+  imports: [UmSettingsList],
+  template: `
+    <div style="display:grid;gap:0.5rem;inline-size:100%">
+      <um-settings-list title="Notifications" [items]="items" (itemChange)="onItem($event)" />
+      <output aria-live="polite" style="font-size:0.875rem">{{ status() }}</output>
+    </div>
+  `,
+})(SettingsListHost)
+
+class WatermarkHost { readonly text = ['CONFIDENTIAL', 'olena@umstack.edu'] }
+Component({
+  standalone: true,
+  imports: [UmWatermark],
+  template: `
+    <um-watermark [text]="text" [opacity]="0.18">
+      <div style="padding:1.5rem;border:1px solid var(--um-divider);border-radius:var(--um-radius-medium)">
+        <p style="margin:0">Internal exam draft. The watermark is a reminder, not copy protection.</p>
+      </div>
+    </um-watermark>
+  `,
+})(WatermarkHost)
 
 class QrCodeHost {
   readonly value = qrSampleUrl
@@ -2446,6 +2586,16 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'calendar-heatmap': UmCalendarHeatmap,
   'chat-message': ChatMessageHost,
   'file-viewer': FileViewerHost,
+  'relative-time': RelativeTimeHost,
+  countdown: CountdownHost,
+  'count-up': CountUpHost,
+  meter: MeterHost,
+  'status-dot': StatusDotHost,
+  'reaction-bar': ReactionBarHost,
+  'result-page': ResultPageHost,
+  'error-page': ErrorPageHost,
+  'settings-list': SettingsListHost,
+  watermark: WatermarkHost,
   'natural-date-input': NaturalDateInputHost,
   'overflow-list': OverflowListHost,
   'container-visibility': ContainerVisibilityHost,

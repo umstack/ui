@@ -413,6 +413,10 @@ HeroUI v2 has no phone field, so this is an Umstack addition in all seven adapte
 
 Added in every adapter on NumberInput's frame, with grouping and decimal marks by language, a fixed or selectable currency, and an exact decimal string as the value. HeroUI has no counterpart; its NumberInput formats currencies but keeps a JavaScript number. See the [contract](components/money-field.md) and [decision](decisions/2026-12-25-money-field.md).
 
+### Small display suite (`RelativeTime`, `Countdown`, `CountUp`, `Meter`, `StatusDot`, `ReactionBar`, `ResultPage`, `ErrorPage`, `SettingsList`, `Watermark`)
+
+Added across `@umstack/core` and all seven adapters (`web`, `react`, `vue`, `svelte`, `solid`, `angular`, `remix`) with standalone subpath exports and CSS files. `Meter` aligns with HeroUI's Meter using native HTML `<meter>` semantics; the remaining nine items extend umstack with shared relative-time formatting, sleep-safe countdowns, reduced-motion-safe count-up numbers, non-color-only status indicators, reaction bars, result/error pages, settings lists, and SVG watermarks. See [decision](decisions/2026-12-25-small-display.md).
+
 ### NaturalDateInput
 
 Added in every adapter for natural-language Ukrainian and English date entry (`"завтра"`, `"вчора"`, `"15 січня"`, `"tomorrow"`), displaying a visible interpretation preview before explicit Enter or Accept confirmation and submitting an ISO `YYYY-MM-DD` value. HeroUI has no counterpart. See the [decision](decisions/2026-12-25-languages.md).

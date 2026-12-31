@@ -1,0 +1,42 @@
+@layer components {
+  .watermark {
+    position: relative;
+    display: block;
+  }
+
+  .watermark-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: var(--watermark-z, 10);
+    pointer-events: none;
+    user-select: none;
+    background-color: var(--watermark-color, var(--um-foreground));
+    opacity: var(--watermark-opacity, 0.14);
+    -webkit-mask-image: var(--watermark-image, none);
+    mask-image: var(--watermark-image, none);
+    -webkit-mask-repeat: repeat;
+    mask-repeat: repeat;
+    -webkit-mask-size: var(--watermark-size, auto);
+    mask-size: var(--watermark-size, auto);
+    -webkit-mask-position: var(--watermark-offset, 0 0);
+    mask-position: var(--watermark-offset, 0 0);
+  }
+
+  .watermark[data-full-page] > .watermark-overlay {
+    position: fixed;
+  }
+
+  /* Paper is white in the dark theme too, and browsers leave out backgrounds by default. */
+  @media print {
+    .watermark-overlay {
+      background-color: var(--watermark-color, #000);
+      print-color-adjust: exact;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .watermark-overlay {
+      background-color: CanvasText;
+    }
+  }
+}

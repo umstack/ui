@@ -56,6 +56,12 @@ the Web Components and framework adapters.
   controller that owns scroll position, unseen count, and announcements.
 - `src/file-viewer.ts`: FileViewer loading, safe object URLs, stage content, and
   render model. Treat file bytes, names, and types as untrusted.
+- `src/relative-time.ts`, `src/countdown.ts`, `src/count-up.ts`, `src/meter.ts`,
+  `src/status-dot.ts`, `src/reaction-bar.ts`, `src/result-page.ts`,
+  `src/settings-list.ts`, and `src/watermark.ts`: shared relative-time formatting
+  and small-display models/controllers used across all seven adapters. The first render of
+  the clock components must not read the clock, time zone, or language of the machine
+  (`initialRelativeTime`, `initialCountdown`, `src/number-format.ts`).
 - `src/tab-stops.ts` and `src/editable.ts`: what Tab can reach in a container, and whether an event
   comes from a text field. Dialogs, focus traps, roving focus, hotkeys, and paste share them.
 - `src/roving-focus.ts`, `src/focus-trap.ts`, `src/scroll-lock.ts`, `src/drag.ts`, `src/swipe.ts`,

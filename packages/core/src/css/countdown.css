@@ -1,0 +1,115 @@
+@layer components {
+  .countdown {
+    --countdown-color: var(--um-foreground);
+    --countdown-accent: var(--um-primary);
+
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    color: var(--countdown-color);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+
+    &[data-color="default"] { --countdown-accent: var(--um-default-600); }
+    &[data-color="primary"] { --countdown-accent: var(--um-primary); }
+    &[data-color="secondary"] { --countdown-accent: var(--um-secondary); }
+    &[data-color="success"] { --countdown-accent: var(--um-success); }
+    &[data-color="warning"] { --countdown-accent: var(--um-warning); }
+    &[data-color="danger"] { --countdown-accent: var(--um-danger); }
+
+    &[data-size="sm"] { font-size: var(--um-font-size-small); }
+    &:not([data-size]),
+    &[data-size="md"] { font-size: var(--um-font-size-medium); }
+    &[data-size="lg"] { font-size: var(--um-font-size-large); }
+
+    &[data-urgent] {
+      --countdown-color: var(--um-danger);
+      --countdown-accent: var(--um-danger);
+    }
+
+    &[data-completed] {
+      --countdown-color: var(--um-default-600);
+    }
+
+    &[data-invalid] {
+      --countdown-color: var(--um-danger);
+    }
+  }
+
+  .countdown-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-weight: 600;
+    unicode-bidi: plaintext;
+  }
+
+  .countdown-segment {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.125rem;
+  }
+
+  .countdown-value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .countdown-unit {
+    font-size: 0.75em;
+    font-weight: 500;
+    color: var(--um-default-600);
+  }
+
+  .countdown-separator {
+    color: var(--um-default-500);
+    font-weight: 500;
+  }
+
+  .countdown[data-variant="cards"] .countdown-time {
+    gap: 0.5rem;
+  }
+
+  .countdown[data-variant="cards"] .countdown-segment {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 3.25rem;
+    padding: 0.5rem 0.625rem;
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-content1);
+    border: 1px solid var(--um-divider);
+    box-shadow: var(--um-shadow-small);
+    gap: 0.125rem;
+  }
+
+  .countdown[data-variant="cards"] .countdown-value {
+    font-size: 1.25em;
+    color: var(--countdown-accent);
+  }
+
+  .countdown[data-variant="cards"] .countdown-separator {
+    display: none;
+  }
+
+  .countdown-status-text {
+    font-weight: 600;
+  }
+
+  .countdown-live {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (forced-colors: active) {
+    .countdown[data-variant="cards"] .countdown-segment {
+      border: 1px solid ButtonText;
+    }
+  }
+}

@@ -465,6 +465,87 @@ export const examples = [
     },
   },
   {
+    components: ['relative-time'],
+    notes: 'Renders a native <time> that follows the clock and shows the exact date on focus and hover; Escape hides it. Every one is a tab stop, so set disableTooltip in long tables: the exact date stays as a title. The server and the first render write the exact date in UTC, and the browser changes it to relative text after mounting. Set locale, because the default is en-US everywhere.',
+    markup: `<RelativeTime value="2026-12-25T11:55:00Z" locale="en"></RelativeTime>`,
+  },
+  {
+    components: ['countdown'],
+    notes: 'Computes the remaining time from the clock, so it is right again after sleep or in a hidden tab. Screen readers hear only the end, once. Unit words and plural forms follow locale; labels replaces them. onComplete runs once for each deadline. The browser clock can be wrong, so check the deadline on the server too.',
+    markup: `<Countdown target="2026-12-31T23:59:59Z" variant="cards" locale="en"></Countdown>`,
+  },
+  {
+    components: ['count-up'],
+    notes: 'Animates numeric transitions with requestAnimationFrame and stays completely still whenever prefers-reduced-motion: reduce or disableAnimation is active. Screen readers get the final number at once.',
+    markup: `<CountUp value={12840} locale="en-US" prefix="$"></CountUp>`,
+    variants: {
+      web: `<CountUp value="12840" locale="en-US" prefix="$"></CountUp>`,
+    },
+  },
+  {
+    components: ['meter'],
+    notes: 'Wraps a native HTML <meter> element for scalar measurements in a known range (such as storage used). Set low, high, and optimum thresholds to classify optimal, warning, and danger states automatically.',
+    markup: `<Meter label="Storage used" value={78} min={0} max={100} low={60} high={85} optimum={20} valueLabel="78 GB / 100 GB"></Meter>`,
+    variants: {
+      web: `<Meter label="Storage used" value="78" min="0" max="100" low="60" high="85" optimum="20" value-label="78 GB / 100 GB"></Meter>`,
+    },
+  },
+  {
+    components: ['status-dot'],
+    notes: 'Always pairs semantic color with a distinct geometric shape and visible text so status is never conveyed by color alone. Pulse animations disable automatically under prefers-reduced-motion: reduce.',
+    markup: `<StatusDot status="online" label="Online" pulse></StatusDot>`,
+    variants: {
+      angular: `<StatusDot status="online" label="Online" [pulse]="true"></StatusDot>`,
+    },
+  },
+  {
+    components: ['reaction-bar'],
+    notes: 'Renders native toggle buttons with aria-pressed, RTL-aware arrow navigation, an add-reaction picker, and announcements after the owner accepts a change. Pass names to show who reacted. Translate all labels together for another language.',
+    markup: `<ReactionBar defaultReactions={[{ id: 'like', emoji: '👍', label: 'Thumbs up', count: 4 }]}></ReactionBar>`,
+    variants: {
+      web: `<ReactionBar default-reactions='[{"id":"like","emoji":"👍","label":"Thumbs up","count":4}]'></ReactionBar>`,
+    },
+  },
+  {
+    components: ['result-page'],
+    notes: 'Use ResultPage for done, failed, waiting, warning, or info outcomes with clear next-step actions. Set live when the result changes in place, or focusTitle when the page replaces a form.',
+    markup: `<ResultPage status="success" title="Payment confirmed" description="A receipt has been sent to your email.">
+  <button type="button">Continue</button>
+</ResultPage>`,
+  },
+  {
+    components: ['error-page'],
+    notes: 'Provides ready HTTP 403, 404, 500, and offline error screens built on ResultPage styling, with optional referenceId and localized labels. onReconnect runs when the browser is online again on the offline page; repeat the request there, because the network can be back before your server is.',
+    markup: `<ErrorPage code="404" referenceId="REQ-404">
+  <button type="button">Back home</button>
+</ErrorPage>`,
+    variants: {
+      web: `<ErrorPage code="404" reference-id="REQ-404">
+  <button type="button">Back home</button>
+</ErrorPage>`,
+    },
+  },
+  {
+    components: ['settings-list'],
+    notes: 'Pairs each setting label, description, and visible value with a native switch input that participates in HTML form submission and reset, and respects readOnly guards. The server renders the full list. Use values with onValuesChange to accept or reject a change.',
+    markup: `<SettingsList title="Notifications" items={[{ id: 'alerts', label: 'Email alerts', checkedValue: 'Daily', uncheckedValue: 'Off', checked: true, name: 'alerts' }]}></SettingsList>`,
+    variants: {
+      web: `<SettingsList title="Notifications" items='[{"id":"alerts","label":"Email alerts","checkedValue":"Daily","uncheckedValue":"Off","checked":true,"name":"alerts"}]'></SettingsList>`,
+    },
+  },
+  {
+    components: ['watermark'],
+    notes: 'Renders an aria-hidden, pointer-events-none repeating SVG watermark over content, images, or the full viewport. It is a reminder, not a security feature: anyone can remove it in the browser, also with protect, so put the mark into the file on the server when it matters. Text is escaped and works in light and dark themes and in print.',
+    markup: `<Watermark text="CONFIDENTIAL" opacity={0.16}>
+  <p>Protected content</p>
+</Watermark>`,
+    variants: {
+      web: `<Watermark text="CONFIDENTIAL" opacity="0.16">
+  <p>Protected content</p>
+</Watermark>`,
+    },
+  },
+  {
     components: ['overflow-list'],
     notes: 'Shows items that fit in a single horizontal row and collapses the rest into a "+N" button that opens an accessible keyboard menu. It measures the real width and follows late fonts and new items. Set maxVisible for predictable server-rendered output. Translate texts with labels; a text with a count takes {count} or a function, for languages with several plural forms.',
     markup: `<OverflowList

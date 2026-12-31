@@ -31,6 +31,21 @@ import { ChatMessage, ChatMessageList } from '@umstack/solid/chat-message'
 import { CopyButton } from '@umstack/solid/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/solid/diff-viewer'
 import { FileViewer } from '@umstack/solid/file-viewer'
+import { RelativeTime } from '@umstack/solid/relative-time'
+import { Countdown } from '@umstack/solid/countdown'
+import { CountUp } from '@umstack/solid/count-up'
+import { Meter } from '@umstack/solid/meter'
+import { StatusDot } from '@umstack/solid/status-dot'
+import { ReactionBar } from '@umstack/solid/reaction-bar'
+import { ResultPage, ErrorPage } from '@umstack/solid/result-page'
+import { SettingsList } from '@umstack/solid/settings-list'
+import { Watermark } from '@umstack/solid/watermark'
+import {
+  availableReactionOptions,
+  fixedRelativeTargets,
+  sampleReactions,
+  sampleSettingsItems,
+} from './small-display-example-data'
 import { QrCode } from '@umstack/solid/qr-code'
 import { ImageGallery } from '@umstack/solid/image-gallery'
 import { ImageCompare } from '@umstack/solid/image-compare'
@@ -1802,6 +1817,48 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
+      <Match when={props.kind === 'relative-time'}><SolidRelativeTimeDemo /></Match>
+      <Match when={props.kind === 'countdown'}><Countdown target={fixedRelativeTargets().deadlineSoon} variant="cards" locale="en" /></Match>
+      <Match when={props.kind === 'count-up'}><SolidCountUpDemo /></Match>
+      <Match when={props.kind === 'meter'}><SolidMeterDemo /></Match>
+      <Match when={props.kind === 'status-dot'}>
+        <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '1rem', 'align-items': 'center' }}>
+          <StatusDot status="online" label="Online" pulse />
+          <StatusDot status="busy" label="In class" />
+          <StatusDot status="away" label="Away" />
+          <StatusDot status="offline" label="Offline" />
+        </div>
+      </Match>
+      <Match when={props.kind === 'reaction-bar'}>
+        <ReactionBar defaultReactions={sampleReactions} availableReactions={availableReactionOptions} />
+      </Match>
+      <Match when={props.kind === 'result-page'}>
+        <ResultPage
+          status="success"
+          variant="card"
+          size="compact"
+          title="Grades published"
+          description="Students can now view their final scores."
+          actions={<button type="button">View gradebook</button>}
+        />
+      </Match>
+      <Match when={props.kind === 'error-page'}>
+        <ErrorPage
+          code="404"
+          variant="card"
+          size="compact"
+          referenceId="REQ-2026-404"
+          actions={<button type="button">Back to courses</button>}
+        />
+      </Match>
+      <Match when={props.kind === 'settings-list'}><SolidSettingsListDemo /></Match>
+      <Match when={props.kind === 'watermark'}>
+        <Watermark text={['CONFIDENTIAL', 'olena@umstack.edu']} opacity={0.18}>
+          <div style={{ padding: '1.5rem', border: '1px solid var(--um-divider)', 'border-radius': 'var(--um-radius-medium)' }}>
+            <p style={{ margin: 0 }}>Internal exam draft. The watermark is a reminder, not copy protection.</p>
+          </div>
+        </Watermark>
+      </Match>
       <Match when={props.kind === 'natural-date-input'}><NaturalDateInputDemo /></Match>
       <Match when={props.kind === 'overflow-list'}><OverflowListDemo /></Match>
       <Match when={props.kind === 'container-visibility'}><ContainerVisibilityDemo /></Match>
@@ -1845,6 +1902,17 @@ function Example(props: { kind: CatalogKind }) {
   )
 }
 
+function SolidRelativeTimeDemo() {
+  const targets = fixedRelativeTargets()
+  return (
+    <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '1rem', 'align-items': 'center' }}>
+      <RelativeTime value={targets.fiveMinutesAgo} locale="en" />
+      <RelativeTime value={targets.fiveMinutesAgo} locale="uk" numeric="always" />
+      <RelativeTime value={targets.inThreeDays} locale="en" />
+    </div>
+  )
+}
+
 function OverflowListDemo() {
   const [selected, setSelected] = createSignal('None')
   return (
@@ -1855,11 +1923,31 @@ function OverflowListDemo() {
   )
 }
 
+function SolidCountUpDemo() {
+  const [target, setTarget] = createSignal(12840)
+  return (
+    <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '0.75rem', 'align-items': 'center' }}>
+      <strong style={{ 'font-size': '1.5rem' }}><CountUp value={target()} locale="en-US" prefix="$" /></strong>
+      <button type="button" onClick={() => setTarget(v => (v === 12840 ? 24500 : 12840))}>Change target</button>
+    </div>
+  )
+}
+
 function ContainerVisibilityDemo() {
   return (
     <div style={{ padding: '0.75rem', border: '1px dashed var(--um-default-300)', 'border-radius': '8px' }}>
       <ContainerVisibility above="sm"><div>Solid shown at &ge; 480px</div></ContainerVisibility>
       <ContainerVisibility below="sm"><div>Solid compact below 480px</div></ContainerVisibility>
+    </div>
+  )
+}
+
+function SolidMeterDemo() {
+  const [usage, setUsage] = createSignal(78)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
+      <Meter label="Course storage" value={usage()} min={0} max={100} low={60} high={85} optimum={20} valueLabel={`${usage()} GB / 100 GB`} />
+      <button type="button" style={{ 'justify-self': 'start' }} onClick={() => setUsage(v => (v === 78 ? 92 : v === 92 ? 36 : 78))}>Cycle usage</button>
     </div>
   )
 }
@@ -1909,6 +1997,16 @@ function SplitTabsDemo() {
         end={<input aria-label="Solid status" value="Ready" style={{ 'inline-size': '100%' }} />}
       />
       <output aria-live="polite">Active side: {side()}</output>
+    </div>
+  )
+}
+
+function SolidSettingsListDemo() {
+  const [last, setLast] = createSignal('Default settings active')
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem', 'inline-size': '100%' }}>
+      <SettingsList title="Notifications" items={sampleSettingsItems} onItemChange={(id, checked) => setLast(`${id}: ${checked ? 'on' : 'off'}`)} />
+      <output aria-live="polite" style={{ 'font-size': '0.875rem' }}>{last()}</output>
     </div>
   )
 }

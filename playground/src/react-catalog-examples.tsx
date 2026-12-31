@@ -29,6 +29,21 @@ import { ChatMessage, ChatMessageList } from '@umstack/react/chat-message'
 import { CopyButton } from '@umstack/react/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/react/diff-viewer'
 import { FileViewer } from '@umstack/react/file-viewer'
+import { RelativeTime } from '@umstack/react/relative-time'
+import { Countdown } from '@umstack/react/countdown'
+import { CountUp } from '@umstack/react/count-up'
+import { Meter } from '@umstack/react/meter'
+import { StatusDot } from '@umstack/react/status-dot'
+import { ReactionBar } from '@umstack/react/reaction-bar'
+import { ResultPage, ErrorPage } from '@umstack/react/result-page'
+import { SettingsList } from '@umstack/react/settings-list'
+import { Watermark } from '@umstack/react/watermark'
+import {
+  availableReactionOptions,
+  fixedRelativeTargets,
+  sampleReactions,
+  sampleSettingsItems,
+} from './small-display-example-data'
 import { QrCode } from '@umstack/react/qr-code'
 import { ImageGallery } from '@umstack/react/image-gallery'
 import { ImageCompare } from '@umstack/react/image-compare'
@@ -1814,6 +1829,63 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
+    case 'relative-time': {
+      const targets = fixedRelativeTargets()
+      return (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+          <RelativeTime value={targets.fiveMinutesAgo} locale="en" />
+          <RelativeTime value={targets.fiveMinutesAgo} locale="uk" numeric="always" />
+          <RelativeTime value={targets.inThreeDays} locale="en" />
+        </div>
+      )
+    }
+    case 'countdown': {
+      const targets = fixedRelativeTargets()
+      return <Countdown target={targets.deadlineSoon} variant="cards" locale="en" />
+    }
+    case 'count-up': return <ReactCountUpDemo />
+    case 'meter': return <ReactMeterDemo />
+    case 'status-dot':
+      return (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+          <StatusDot status="online" label="Online" pulse />
+          <StatusDot status="busy" label="In class" />
+          <StatusDot status="away" label="Away" />
+          <StatusDot status="offline" label="Offline" />
+        </div>
+      )
+    case 'reaction-bar':
+      return <ReactionBar defaultReactions={sampleReactions} availableReactions={availableReactionOptions} />
+    case 'result-page':
+      return (
+        <ResultPage
+          status="success"
+          variant="card"
+          size="compact"
+          title="Grades published"
+          description="Students can now view their final scores."
+          actions={<button type="button">View gradebook</button>}
+        />
+      )
+    case 'error-page':
+      return (
+        <ErrorPage
+          code="404"
+          variant="card"
+          size="compact"
+          referenceId="REQ-2026-404"
+          actions={<button type="button">Back to courses</button>}
+        />
+      )
+    case 'settings-list': return <ReactSettingsListDemo />
+    case 'watermark':
+      return (
+        <Watermark text={['CONFIDENTIAL', 'olena@umstack.edu']} opacity={0.18}>
+          <div style={{ padding: '1.5rem', border: '1px solid var(--um-divider)', borderRadius: 'var(--um-radius-medium)' }}>
+            <p style={{ margin: 0 }}>Internal exam draft. The watermark is a reminder, not copy protection.</p>
+          </div>
+        </Watermark>
+      )
     case 'natural-date-input': return <NaturalDateInputDemo />
     case 'overflow-list': return <OverflowListDemo />
     case 'container-visibility': return <ContainerVisibilityDemo />
@@ -1856,6 +1928,16 @@ function Example({ kind }: { kind: CatalogKind }) {
   }
 }
 
+function ReactCountUpDemo() {
+  const [target, setTarget] = useState(12840)
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+      <strong style={{ fontSize: '1.5rem' }}><CountUp value={target} locale="en-US" prefix="$" /></strong>
+      <button type="button" onClick={() => setTarget(v => (v === 12840 ? 24500 : 12840))}>Change target</button>
+    </div>
+  )
+}
+
 function OverflowListDemo() {
   const [selected, setSelected] = useState('None')
   return (
@@ -1866,6 +1948,16 @@ function OverflowListDemo() {
         onSelect={(_key, item) => setSelected(item.label)}
       />
       <output aria-live="polite">Selected: {selected}</output>
+    </div>
+  )
+}
+
+function ReactMeterDemo() {
+  const [usage, setUsage] = useState(78)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <Meter label="Course storage" value={usage} min={0} max={100} low={60} high={85} optimum={20} valueLabel={`${usage} GB / 100 GB`} />
+      <button type="button" style={{ justifySelf: 'start' }} onClick={() => setUsage(v => (v === 78 ? 92 : v === 92 ? 36 : 78))}>Cycle usage</button>
     </div>
   )
 }
@@ -1882,6 +1974,16 @@ function ContainerVisibilityDemo() {
         <ContainerVisibility above="sm"><div>Shown at &ge; 480px (above=&quot;sm&quot;)</div></ContainerVisibility>
         <ContainerVisibility below="sm"><div>Compact below 480px (below=&quot;sm&quot;)</div></ContainerVisibility>
       </div>
+    </div>
+  )
+}
+
+function ReactSettingsListDemo() {
+  const [last, setLast] = useState('Default settings active')
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem', inlineSize: '100%' }}>
+      <SettingsList title="Notifications" items={sampleSettingsItems} onItemChange={(id, checked) => setLast(`${id}: ${checked ? 'on' : 'off'}`)} />
+      <output aria-live="polite" style={{ fontSize: '0.875rem' }}>{last}</output>
     </div>
   )
 }
