@@ -54,9 +54,6 @@ export function Checkbox(props: CheckboxProps) {
     () => (checked() ? 1 : 0) | (props.indeterminate ? 2 : 0) | (readOnly() ? 4 : 0),
     () => untrack(() => sync()),
   )
-  if (group) {
-    createEffect(snapshot, () => untrack(() => sync()))
-  }
   onSettled(() => {
     if (group) return untrack(() => group.register(sync))
     const form = input?.form

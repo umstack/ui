@@ -1,6 +1,6 @@
 import { createMemo, createSignal, flush as flushSolid, For, Show } from 'solid-js'
 import { render } from '@solidjs/web'
-import { afterEach, beforeEach, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { checkboxGroupContract } from '../../core/test-support/checkbox-group-contract.js'
 import type { CheckboxTestItem } from '../../core/test-support/checkbox-group-contract.js'
 import { CheckboxGroup } from '../src/checkbox-group.js'
@@ -28,4 +28,22 @@ checkboxGroupContract('Solid', async initial => {
   const flush = async () => { flushSolid(); vi.runAllTimers(); await Promise.resolve(); await Promise.resolve(); flushSolid() }
   await flush()
   return { container, flush, destroy, update: async next => { setOptions(previous => ({ ...previous, ...next })); await flush() } }
+})
+
+it('does not bring a box up to date for the group a second time', () => {
+  const container = document.createElement('div')
+  document.body.append(container)
+  const destroy = render(() => (
+    <CheckboxGroup><Checkbox value="a">A</Checkbox><Checkbox value="b">B</Checkbox></CheckboxGroup>
+  ), container)
+  flushSolid()
+  const [first, second] = container.querySelectorAll('input')
+  const validity = vi.spyOn(HTMLInputElement.prototype, 'setCustomValidity')
+  first!.click()
+  flushSolid()
+  // Once by the group, and once by the box itself.
+  expect(validity.mock.contexts.filter(input => input === second)).toHaveLength(2)
+  validity.mockRestore()
+  destroy()
+  container.remove()
 })
