@@ -131,6 +131,16 @@ the Web Components and framework adapters.
 - `src/event-calendar.ts`, `src/timetable.ts`, `src/agenda-list.ts`, `src/gantt-chart.ts`,
   and `src/resource-planner.ts`: scheduling controllers. `src/schedule-controller.ts` has what they share:
   focus, keyboard, pointer, menu, and telling the reader what became of a move.
+- `src/text-editor-html.ts` (HTML to a flat list of blocks and back, by allowlist), `src/text-editor-commands.ts`
+  (pure edits of that list), and `src/text-editor.ts` (state, undo, and the editable surface). Never put foreign
+  HTML into the page: parse it into blocks and render those. `src/safe-html.ts` turns that output into nodes,
+  because Trusted Types refuse `innerHTML`.
+- `src/markdown-editor.ts` and `src/code-field.ts`: the two textarea editors. The Markdown renderer must always
+  finish: every branch has to consume at least one line.
+- `src/textarea.ts`: caret-safe writes and edits with the browser's own undo for textareas. `src/shortcut.ts`: shortcut
+  matching on layouts of any script. `src/toolbar.ts`: arrow keys of a toolbar with one tab stop.
+- `src/form-wizard.ts`: steps, errors for each step, native submit, and drafts. The fields in the page are the
+  truth; the state writes only values that the owner changed. Private fields never reach the storage.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,

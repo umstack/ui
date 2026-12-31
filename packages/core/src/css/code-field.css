@@ -1,0 +1,275 @@
+@layer components {
+  .code-field {
+    --code-field-line-height: 1.5rem;
+    --code-field-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    inline-size: 100%;
+    min-inline-size: 0;
+    color: var(--um-foreground);
+
+    &[data-disabled="true"] {
+      opacity: var(--um-opacity-disabled);
+      pointer-events: none;
+    }
+  }
+
+  .code-field-label {
+    font-size: var(--um-font-size-small);
+    line-height: var(--um-line-height-small);
+    font-weight: 500;
+    color: var(--um-foreground-600);
+  }
+
+  .code-field[data-required="true"] .code-field-label::after {
+    content: " *";
+    color: var(--um-danger);
+  }
+
+  .code-field-frame {
+    display: flex;
+    flex-direction: column;
+    border: var(--um-border-width-medium) solid var(--um-default-200);
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-content1);
+    overflow: hidden;
+    transition: border-color var(--um-transition-duration) var(--um-transition-easing);
+
+    &:focus-within {
+      border-color: var(--um-primary);
+    }
+  }
+
+  .code-field[data-invalid="true"] .code-field-frame {
+    border-color: var(--um-danger);
+  }
+
+  .code-field-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: stretch;
+    background-color: var(--um-content1);
+  }
+
+  /* The numbers are out of the flow: a long text must not make the field taller than its rows. */
+  .code-field-gutter {
+    position: relative;
+    overflow: hidden;
+    border-inline-end: var(--um-border-width-small) solid var(--um-divider);
+    background-color: var(--um-default-50);
+    color: var(--um-foreground-600);
+    font-family: var(--code-field-font);
+    font-size: var(--um-font-size-small);
+    line-height: var(--code-field-line-height);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    user-select: none;
+  }
+
+  /* Reserves the width of the longest number and of the sign. */
+  .code-field-gutter-size {
+    display: block;
+    block-size: 0;
+    min-inline-size: 2ch;
+    padding-inline: 1.75rem 0.5rem;
+    visibility: hidden;
+  }
+
+  .code-field-gutter-content {
+    position: absolute;
+    inset-block-start: 0.625rem;
+    inset-inline: 0;
+  }
+
+  .code-field-lines {
+    position: relative;
+    z-index: 1;
+    padding-inline-end: 0.5rem;
+    white-space: pre;
+  }
+
+  .code-field-markers {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+  }
+
+  .code-field-marker {
+    position: absolute;
+    inset-inline: 0;
+    block-size: var(--code-field-line-height);
+    padding-inline-start: 0.5rem;
+    border-inline-start: 3px solid transparent;
+    font-weight: 700;
+    text-align: start;
+
+    &[data-kind="active"] {
+      background-color: var(--um-default-200);
+    }
+
+    &[data-kind="error"] {
+      border-color: var(--um-danger);
+      color: var(--um-danger-700);
+    }
+
+    &[data-kind="warning"] {
+      border-color: var(--um-warning);
+      color: var(--um-warning-700);
+    }
+
+    &[data-kind="info"] {
+      border-color: var(--um-primary);
+      color: var(--um-primary-700);
+    }
+  }
+
+  .code-field-textarea {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: 0.625rem 0.75rem;
+    border: 0;
+    background: transparent;
+    color: var(--um-foreground);
+    font-family: var(--code-field-font);
+    font-size: var(--um-font-size-small);
+    line-height: var(--code-field-line-height);
+    white-space: pre;
+    overflow: auto;
+    resize: vertical;
+    outline: none;
+  }
+
+  .code-field-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    border-block-start: var(--um-border-width-small) solid var(--um-divider);
+    background-color: var(--um-default-50);
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .code-field-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .code-field-language {
+    padding: 0.0625rem 0.375rem;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-default-200);
+    color: var(--um-foreground-700);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .code-field-diagnostics {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    max-block-size: 12rem;
+    margin: 0;
+    padding: 0.5rem;
+    overflow-y: auto;
+    border-block-start: var(--um-border-width-small) solid var(--um-divider);
+    background-color: var(--um-content2);
+    list-style: none;
+  }
+
+  .code-field-diagnostic-button {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    inline-size: 100%;
+    min-block-size: 1.75rem;
+    padding: 0.25rem 0.5rem;
+    border: var(--um-border-width-small) solid transparent;
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-tiny);
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--um-default-200);
+    }
+
+    &[data-severity="error"] .code-field-diagnostic-badge {
+      color: var(--um-danger-700);
+      font-weight: 600;
+    }
+
+    &[data-severity="warning"] .code-field-diagnostic-badge {
+      color: var(--um-warning-700);
+      font-weight: 600;
+    }
+
+    &[data-severity="info"] .code-field-diagnostic-badge {
+      color: var(--um-primary-700);
+      font-weight: 600;
+    }
+  }
+
+  .code-field-diagnostics-more {
+    padding-inline: 0.5rem;
+    color: var(--um-foreground-600);
+    font-size: var(--um-font-size-tiny);
+  }
+
+  .code-field-diagnostic-pos {
+    color: var(--um-foreground-500);
+    font-family: var(--code-field-font);
+    flex: none;
+  }
+
+  .code-field-helper {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .code-field-description {
+    margin: 0;
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-500);
+  }
+
+  .code-field-error {
+    margin: 0;
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-700);
+  }
+
+  .code-field-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .code-field-frame {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .code-field-frame,
+    .code-field-diagnostic-button {
+      border: 1px solid ButtonText;
+    }
+  }
+}

@@ -337,4 +337,37 @@ export const examples = [
     notes: 'Derives a clean Latin slug from source (including Ukrainian transliteration) until the user edits the slug manually, with a button to follow the title again. A saved address passed as value or defaultValue never changes by itself.',
     markup: '<SlugField label="Course address" name="slug" prefix="https://courses.edu.ua/" source="Вступ до алгебри" required></SlugField>',
   },
+  {
+    components: ['text-editor'],
+    notes: 'Give the editor a visible label and form name. It cleans its start value and everything that is pasted, but a request can skip the editor: always clean the submitted HTML again on your server with a maintained sanitizer before storing or showing it. Shortcuts follow the letter of the layout, and the physical key on layouts without Latin letters, such as Ukrainian. See the [editors contract](../editors.md).',
+    markup: '<TextEditor label="Course announcement" name="announcement" placeholder="Write an update" required></TextEditor>',
+  },
+  {
+    components: ['markdown-editor'],
+    notes: 'Provide a visible label and form name so the native textarea submits raw Markdown. The preview escapes raw HTML and refuses unsafe links, but the submitted text is what the person typed: turn off raw HTML in the renderer that shows it elsewhere. See the [editors contract](../editors.md).',
+    markup: '<MarkdownEditor label="Course syllabus" name="syllabus" defaultMode="split" required></MarkdownEditor>',
+    variants: {
+      web: '<MarkdownEditor label="Course syllabus" name="syllabus" default-mode="split" required></MarkdownEditor>',
+    },
+  },
+  {
+    components: ['code-field'],
+    notes: 'Pass line and column diagnostics to mark lines and list the problems. A click or F8 goes to a problem. Tab leaves the field by default; with indentWithTab it indents, and Escape then Tab leaves. See the [editors contract](../editors.md).',
+    markup: '<CodeField label="Course JSON" name="config" language="json" rows={6} required></CodeField>',
+  },
+  {
+    components: ['form-wizard'],
+    notes: 'Match each step ID in steps to a child panel carrying data-wizard-step="<id>", and keep all panels in the page. Set action for a native submit with the fields of all steps, or handle the complete event. draftKey keeps a draft in this browser for 7 days without passwords, codes, card data, and files. Name other private fields in draftExclude, put the user ID in the key on shared computers, and check all values again on the server. See the [form wizard contract](../form-wizard.md).',
+    markup: `<FormWizard label="Registration" steps={[{ id: 'account', title: 'Account' }, { id: 'details', title: 'Details' }]} draftKey="reg">
+  <div data-wizard-step="account"><label>Full name <input name="fullName" required /></label></div>
+  <div data-wizard-step="details"><label>City <input name="city" required /></label></div>
+</FormWizard>`,
+    variants: {
+      web: `<FormWizard label="Registration" draft-key="reg"
+  steps='[{"id":"account","title":"Account"},{"id":"details","title":"Details"}]'>
+  <div data-wizard-step="account"><label>Full name <input name="fullName" required /></label></div>
+  <div data-wizard-step="details"><label>City <input name="city" required /></label></div>
+</FormWizard>`,
+    },
+  },
 ]

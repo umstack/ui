@@ -93,6 +93,11 @@ import {
   sampleTimetableData,
   scheduleAnchorDate,
 } from './schedules-example-data'
+import { TextEditor } from '@umstack/vue/text-editor'
+import { MarkdownEditor } from '@umstack/vue/markdown-editor'
+import { CodeField } from '@umstack/vue/code-field'
+import { FormWizard, type FormWizardValues } from '@umstack/vue/form-wizard'
+import { codeFieldExample, formWizardExample, markdownEditorExample, textEditorExample } from './wizard-and-editors-example-data'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -2292,6 +2297,64 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             onValueChange: (next: string) => { repeatRuleValue.value = next },
           }),
           h('output', { 'aria-live': 'polite' }, `RRULE: ${repeatRuleValue.value}`),
+        ])
+      }
+
+      if (kind === 'text-editor') {
+        const ex = textEditorExample()
+        if (!result.value) result.value = ex.defaultValue
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
+          h(TextEditor, { label: `Vue: ${ex.label}`, name: 'vue-body', value: result.value, labels: ex.labels, onValueChange: (v: string) => { result.value = v } }),
+          h('output', ex.size(result.value)),
+        ])
+      }
+      if (kind === 'markdown-editor') {
+        const ex = markdownEditorExample()
+        if (!result.value) result.value = ex.defaultValue
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
+          h(MarkdownEditor, { label: `Vue: ${ex.label}`, name: 'vue-md', value: result.value, labels: ex.labels, onValueChange: (v: string) => { result.value = v } }),
+          h('output', ex.size(result.value)),
+        ])
+      }
+      if (kind === 'code-field') {
+        const ex = codeFieldExample()
+        if (!result.value) result.value = ex.invalidJson
+        return h(CodeField, {
+          label: `Vue: ${ex.label}`,
+          name: 'vue-code',
+          language: 'json',
+          rows: 5,
+          value: result.value,
+          diagnostics: ex.validateJson(result.value),
+          labels: ex.labels,
+          onValueChange: (v: string) => { result.value = v },
+        })
+      }
+      if (kind === 'form-wizard') {
+        const ex = formWizardExample()
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
+          h(FormWizard, {
+            label: `Vue: ${ex.label}`,
+            steps: ex.steps,
+            labels: ex.labels,
+            validateStep: ex.validateStep,
+            draftKey: 'playground-vue-wizard',
+            onComplete: (v: FormWizardValues) => { result.value = JSON.stringify(v) },
+          }, {
+            default: () => [
+              h('div', { 'data-wizard-step': 'student', style: 'display:grid;gap:0.5rem' }, [
+                h('label', [ex.fields.fullName, ' ', h('input', { name: 'fullName', required: true })]),
+                h('label', [ex.fields.email, ' ', h('input', { name: 'email', type: 'email', required: true })]),
+              ]),
+              h('div', { 'data-wizard-step': 'course', style: 'display:grid;gap:0.5rem' }, [
+                h('label', [ex.fields.group, ' ', h('input', { name: 'group', required: true })]),
+              ]),
+              h('div', { 'data-wizard-step': 'notes', style: 'display:grid;gap:0.5rem' }, [
+                h('label', [ex.fields.notes, ' ', h('textarea', { name: 'notes', rows: 3 })]),
+              ]),
+            ],
+          }),
+          result.value ? h('output', result.value) : null,
         ])
       }
 

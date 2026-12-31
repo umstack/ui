@@ -260,7 +260,11 @@
     "./css/cookie-consent": "./dist/cookie-consent.css",
     "./css/notification-center": "./dist/notification-center.css",
     "./css/swipe-actions": "./dist/swipe-actions.css",
-    "./css/pull-to-refresh": "./dist/pull-to-refresh.css"
+    "./css/pull-to-refresh": "./dist/pull-to-refresh.css",
+    "./css/text-editor": "./dist/text-editor.css",
+    "./css/markdown-editor": "./dist/markdown-editor.css",
+    "./css/code-field": "./dist/code-field.css",
+    "./css/form-wizard": "./dist/form-wizard.css"
   },
   "sideEffects": [
     "*.css"

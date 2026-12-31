@@ -173,3 +173,7 @@ declare module '@umstack/core/css/cookie-consent' {}
 declare module '@umstack/core/css/notification-center' {}
 declare module '@umstack/core/css/swipe-actions' {}
 declare module '@umstack/core/css/pull-to-refresh' {}
+declare module '@umstack/core/css/text-editor' {}
+declare module '@umstack/core/css/markdown-editor' {}
+declare module '@umstack/core/css/code-field' {}
+declare module '@umstack/core/css/form-wizard' {}

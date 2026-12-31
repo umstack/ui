@@ -382,6 +382,58 @@ export const goodBadExamples: Readonly<Record<string, GoodBadExample>> = {
     `<um-input name="phone" label="Phone number" pattern="0[0-9]{9}" required></um-input>`,
   ),
 
+  'text-editor': pair(
+    'Offer only the formats that the text needs', 'Залиште лише потрібне форматування',
+    'A short announcement needs bold text and links. Fewer buttons are easier to find, and a removed format also loses its shortcut.', 'Короткому оголошенню вистачить жирного тексту й посилань. Менше кнопок — легше знайти потрібну, а прибраний формат зникає і з гарячих клавіш.',
+    `<um-text-editor name="announcement" label="Announcement" features="bold link" required></um-text-editor>`,
+    'Trust the HTML because the editor cleaned it', 'Довіряти HTML, бо його очистив редактор',
+    'A request can be sent without the editor. HTML that nobody cleaned on the server can run a script for every reader.', 'Запит можна надіслати й без редактора. Якщо сервер не очистив HTML, скрипт з нього може виконатися в кожного читача.',
+    `// On the server: the HTML is stored as it came
+await save(request.body.announcement)
+
+// On the page of every reader
+article.innerHTML = announcement`,
+  ),
+
+  'markdown-editor': pair(
+    'Tell people what the field expects', 'Поясніть, що вводити в поле',
+    'The description says that Markdown works here, and the preview shows the result before it is sent.', 'Опис каже, що тут працює Markdown, а перегляд показує результат ще до надсилання.',
+    `<um-markdown-editor name="guide" label="Course guide" description="You can use Markdown." default-mode="split"></um-markdown-editor>`,
+    'Ask for Markdown from people who do not know it', 'Просити Markdown у людей, які його не знають',
+    'Signs such as ** and # look like mistakes to them. Use Text Editor, which shows bold text as bold.', 'Знаки ** і # здаватимуться їм помилками. Краще взяти Text Editor, де жирний текст одразу жирний.',
+    `<um-markdown-editor name="motivation" label="Why do you want to study here?"></um-markdown-editor>`,
+  ),
+
+  'code-field': pair(
+    'Put the problem on its line and say how to fix it', 'Покажіть помилку на її рядку й підкажіть, як виправити',
+    'The line gets a mark, and the message in the list takes people straight to it.', 'Рядок отримує позначку, а повідомлення у списку веде просто до нього.',
+    `<um-code-field name="config" label="Course settings (JSON)" default-value='{ "seats": -5 }'
+  diagnostics='[{"line":1,"column":12,"message":"Seats must be a number from 1 to 500."}]'></um-code-field>`,
+    'Say only that something is wrong', 'Сказати лише, що щось не так',
+    'In a long file, nobody can find the mistake from “Invalid JSON”.', 'У довгому файлі за словами «Неправильний JSON» помилку не знайти.',
+    `<um-code-field name="config" label="Settings" error-message="Invalid JSON"></um-code-field>`,
+  ),
+
+  'form-wizard': pair(
+    'Give each step one topic and a clear title', 'Дайте кожному кроку одну тему й чітку назву',
+    'People see how much is left, errors stay on their step, and the draft survives a closed tab.', 'Видно, скільки лишилося, помилки стоять на своєму кроці, а чернетка переживе закриту вкладку.',
+    `<um-form-wizard label="Enrolment" draft-key="enrolment" action="/enrolment"
+  steps='[{"id":"contacts","title":"Contacts"},{"id":"course","title":"Course"}]'>
+  <section data-wizard-step="contacts">
+    <um-input name="email" type="email" label="Email" required></um-input>
+  </section>
+  <section data-wizard-step="course">
+    <um-input name="group" label="Group" required></um-input>
+  </section>
+</um-form-wizard>`,
+    'Split a short form into steps', 'Ділити коротку форму на кроки',
+    'Two fields fit on one page. Steps only add clicks and hide what comes next.', 'Два поля вмістяться на одній сторінці. Кроки лише додають натискань і ховають, що буде далі.',
+    `<um-form-wizard label="Newsletter" steps='[{"id":"name","title":"Name"},{"id":"email","title":"Email"}]'>
+  <section data-wizard-step="name"><um-input name="name" label="Name"></um-input></section>
+  <section data-wizard-step="email"><um-input name="email" label="Email"></um-input></section>
+</um-form-wizard>`,
+  ),
+
   'money-field': pair(
     'Always show the currency', 'Завжди показуйте валюту',
     'The sum is formatted for the reader’s language, and both a comma and a full stop work.', 'Сума має звичний для мови вигляд, а дробову частину можна відділити комою чи крапкою.',

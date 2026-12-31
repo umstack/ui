@@ -2187,6 +2187,34 @@
         min-block-size: 0;
       }
     }
+    /* text-editor.css */
+    &.text-editor-tool {
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.text-editor-link-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.text-editor-link-button {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    /* markdown-editor.css */
+    &.markdown-editor-tool, &.markdown-editor-mode {
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    /* code-field.css */
+    &.code-field-diagnostic-button {
+      min-block-size: max(1.5rem, 1.75rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    /* form-wizard.css */
+    &.form-wizard-step-trigger {
+      min-block-size: 2.75rem;
+    }
+    &.form-wizard-button {
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
   }
 
   /* Larger text wraps instead of running out of its box. */

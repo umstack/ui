@@ -160,6 +160,7 @@ const loadChartsShapes = memoizeModule(() => import('./charts-shapes-previews'))
 const loadFormBasics = memoizeModule(() => import('./form-basics-previews'))
 const loadMediaFields = memoizeModule(() => import('./media-fields-previews'))
 const loadOverlays = memoizeModule(() => import('./overlays-previews'))
+const loadWizardAndEditors = memoizeModule(() => import('./wizard-and-editors-previews'))
 const loadReadyScreens = memoizeModule(() => import('./ready-screens-previews'))
 const loadInteractionHooks = memoizeModule(() => import('./interaction-hooks-previews'))
 
@@ -430,6 +431,10 @@ const previewLoaders: Record<string, PreviewLoader> = {
   'notification-center': lazyCatalog(loadOverlays, (m) => m.notificationCenterPreview, 'notification-center'),
   'swipe-actions': lazyCatalog(loadOverlays, (m) => m.swipeActionsPreview, 'swipe-actions'),
   'pull-to-refresh': lazyCatalog(loadOverlays, (m) => m.pullToRefreshPreview, 'pull-to-refresh'),
+  'text-editor': lazyCatalog(loadWizardAndEditors, (m) => m.textEditorPreview, 'text-editor'),
+  'markdown-editor': lazyCatalog(loadWizardAndEditors, (m) => m.markdownEditorPreview, 'markdown-editor'),
+  'code-field': lazyCatalog(loadWizardAndEditors, (m) => m.codeFieldPreview, 'code-field'),
+  'form-wizard': lazyCatalog(loadWizardAndEditors, (m) => m.formWizardPreview, 'form-wizard'),
   ...Object.fromEntries(SCREEN_NAMES.map((name): [string, PreviewLoader] => [
     `screen-${name}`,
     () => loadReadyScreens().then((m) => m.readyScreenPreviews[`screen-${name}`]!),

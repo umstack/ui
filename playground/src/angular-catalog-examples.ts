@@ -104,6 +104,11 @@ import { UmDurationField } from '@umstack/angular/duration-field'
 import { UmWorkingHours } from '@umstack/angular/working-hours'
 import { UmRepeatRule } from '@umstack/angular/repeat-rule'
 import { dateFieldsExample } from './date-fields-example-data'
+import { UmTextEditor } from '@umstack/angular/text-editor'
+import { UmMarkdownEditor } from '@umstack/angular/markdown-editor'
+import { UmCodeField } from '@umstack/angular/code-field'
+import { UmFormWizard, type FormWizardValues } from '@umstack/angular/form-wizard'
+import { codeFieldExample, formWizardExample, markdownEditorExample, textEditorExample } from './wizard-and-editors-example-data'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -2899,6 +2904,76 @@ Component({
   `,
 })(ProgressHost)
 
+class TextEditorHost {
+  readonly ex = textEditorExample()
+  readonly value = signal(this.ex.defaultValue)
+}
+Component({
+  standalone: true,
+  imports: [UmTextEditor],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%">
+      <um-text-editor [label]="'Angular: ' + ex.label" name="ng-body" [value]="value()" [labels]="ex.labels" (valueChange)="value.set($event)" />
+      <output>{{ ex.size(value()) }}</output>
+    </div>
+  `,
+})(TextEditorHost)
+
+class MarkdownEditorHost {
+  readonly ex = markdownEditorExample()
+  readonly value = signal(this.ex.defaultValue)
+}
+Component({
+  standalone: true,
+  imports: [UmMarkdownEditor],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%">
+      <um-markdown-editor [label]="'Angular: ' + ex.label" name="ng-md" [value]="value()" [labels]="ex.labels" (valueChange)="value.set($event)" />
+      <output>{{ ex.size(value()) }}</output>
+    </div>
+  `,
+})(MarkdownEditorHost)
+
+class CodeFieldHost {
+  readonly ex = codeFieldExample()
+  readonly value = signal(this.ex.invalidJson)
+  diagnostics() { return this.ex.validateJson(this.value()) }
+}
+Component({
+  standalone: true,
+  imports: [UmCodeField],
+  template: `
+    <um-code-field [label]="'Angular: ' + ex.label" name="ng-code" language="json" [rows]="5" [value]="value()" [diagnostics]="diagnostics()" [labels]="ex.labels" (valueChange)="value.set($event)" />
+  `,
+})(CodeFieldHost)
+
+class FormWizardHost {
+  readonly ex = formWizardExample()
+  readonly done = signal('')
+  onComplete(values: FormWizardValues) { this.done.set(JSON.stringify(values)) }
+}
+Component({
+  standalone: true,
+  imports: [UmFormWizard],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%">
+      <um-form-wizard [label]="'Angular: ' + ex.label" [steps]="ex.steps" [labels]="ex.labels" [validateStep]="ex.validateStep" draftKey="playground-ng-wizard" (complete)="onComplete($event)">
+        <div data-wizard-step="student" style="display:grid;gap:0.5rem">
+          <label>{{ ex.fields.fullName }} <input name="fullName" required /></label>
+          <label>{{ ex.fields.email }} <input name="email" type="email" required /></label>
+        </div>
+        <div data-wizard-step="course" style="display:grid;gap:0.5rem">
+          <label>{{ ex.fields.group }} <input name="group" required /></label>
+        </div>
+        <div data-wizard-step="notes" style="display:grid;gap:0.5rem">
+          <label>{{ ex.fields.notes }} <textarea name="notes" rows="3"></textarea></label>
+        </div>
+      </um-form-wizard>
+      @if (done()) { <output>{{ done() }}</output> }
+    </div>
+  `,
+})(FormWizardHost)
+
 const hosts: Record<CatalogKind, Type<unknown>> = {
   icons: IconsHost,
   button: ButtonHost,
@@ -3024,6 +3099,10 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'notification-center': NotificationCenterHost,
   'swipe-actions': SwipeActionsHost,
   'pull-to-refresh': PullToRefreshHost,
+  'text-editor': TextEditorHost,
+  'markdown-editor': MarkdownEditorHost,
+  'code-field': CodeFieldHost,
+  'form-wizard': FormWizardHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

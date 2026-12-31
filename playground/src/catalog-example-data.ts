@@ -45,6 +45,7 @@ export type CatalogKind =
   | 'confirm-popover' | 'selection-bar' | 'unsaved-changes-bar' | 'connection-bar'
   | 'shortcut-sheet' | 'session-warning' | 'cookie-consent' | 'notification-center'
   | 'swipe-actions' | 'pull-to-refresh'
+  | 'text-editor' | 'markdown-editor' | 'code-field' | 'form-wizard'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']

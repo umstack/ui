@@ -24,7 +24,7 @@ const aliases: Record<string, string> = {
   esc: 'escape', space: ' ', plus: '+', up: 'arrowup', down: 'arrowdown', left: 'arrowleft', right: 'arrowright',
 }
 
-const isApple = () => typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent)
+export const isApple = () => typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent)
 
 function parseHotkey(hotkey: string): ParsedHotkey {
   const parts = hotkey.toLowerCase().split('+').map(part => part.trim())
@@ -87,6 +87,11 @@ function matches(hotkey: ParsedHotkey, event: KeyboardEvent): boolean {
   const symbol = hotkey.key.length === 1 && !/[a-z0-9 ]/.test(hotkey.key)
   if (!symbol && event.shiftKey !== hotkey.shift) return false
   return key === hotkey.key || pressedKey(event) === hotkey.key
+}
+
+/** Whether a key press is this combination, in `bindHotkey` syntax. */
+export function matchesHotkey(hotkey: string, event: KeyboardEvent): boolean {
+  return matches(parseHotkey(hotkey), event)
 }
 
 interface HotkeyEntry {

@@ -277,6 +277,10 @@ import { UmCookieConsent } from './elements/um-cookie-consent.js'
 import { UmNotificationCenter } from './elements/um-notification-center.js'
 import { UmSwipeActions } from './elements/um-swipe-actions.js'
 import { UmPullToRefresh } from './elements/um-pull-to-refresh.js'
+import { UmTextEditor } from './elements/um-text-editor.js'
+import { UmMarkdownEditor } from './elements/um-markdown-editor.js'
+import { UmCodeField } from './elements/um-code-field.js'
+import { UmFormWizard } from './elements/um-form-wizard.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -411,3 +415,7 @@ customElements.define('um-cookie-consent', UmCookieConsent)
 customElements.define('um-notification-center', UmNotificationCenter)
 customElements.define('um-swipe-actions', UmSwipeActions)
 customElements.define('um-pull-to-refresh', UmPullToRefresh)
+customElements.define('um-text-editor', UmTextEditor)
+customElements.define('um-markdown-editor', UmMarkdownEditor)
+customElements.define('um-code-field', UmCodeField)
+customElements.define('um-form-wizard', UmFormWizard)

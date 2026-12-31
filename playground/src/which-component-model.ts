@@ -208,6 +208,19 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         },
       },
       {
+        id: 'formatted',
+        label: text('Formatted text or code', 'Текст із форматуванням або код'),
+        hint: text('An announcement, a guide, a settings file', 'Оголошення, інструкція, файл налаштувань'),
+        next: {
+          choices: [
+            choice('text-editor', 'People need bold text, lists and links, and should see the result at once.', 'Потрібні жирний текст, списки й посилання, а результат має бути видно одразу.'),
+            choice('markdown-editor', 'People know Markdown, and the text is stored as Markdown.', 'Людина знає Markdown, і текст зберігається саме так.'),
+            choice('code-field', 'It is code or data, and problems belong to a line.', 'Це код або дані, а помилки стосуються конкретного рядка.'),
+          ],
+          tip: text('Clean the submitted HTML again on the server, because a request can skip the editor.', 'Очищуйте надісланий HTML ще раз на сервері, бо запит можна надіслати й без редактора.'),
+        },
+      },
+      {
         id: 'number',
         label: text('An amount or a sum of money', 'Кількість або суму грошей'),
         hint: text('Seats, credits, a price', 'Місця, кредити, ціна'),
@@ -313,6 +326,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         next: {
           choices: [
             choice('form', 'All fields are sent together with one button.', 'Усі поля надсилаються разом однією кнопкою.'),
+            choice('form-wizard', 'The form is long, so people fill it in step by step and may finish it later.', 'Форма довга, тож її заповнюють крок за кроком і можуть завершити пізніше.'),
           ],
           tip: text('Give each field a name, or its value will not be sent.', 'Дайте кожному полю name, інакше його значення не надішлеться.'),
         },
