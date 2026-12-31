@@ -8,18 +8,35 @@ const command = payload.tool_input?.command
 if (typeof command !== 'string' || !command.trim()) process.exit(0)
 
 const GIT_GLOBAL_VALUE_FLAGS = new Set([
-  '-C', '-c', '--git-dir', '--work-tree', '--namespace', '--super-prefix', '--config-env', '--exec-path',
+  '-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--attr-source', '--shallow-file',
 ])
 const COMMIT_LONG_VALUE_FLAGS = new Set([
   '--message', '--file', '--reuse-message', '--reedit-message', '--fixup', '--squash',
   '--template', '--author', '--date', '--cleanup', '--untracked-files', '--trailer', '--pathspec-from-file',
 ])
 const COMMIT_SHORT_VALUE_FLAGS = new Set(['m', 'F', 'C', 'c', 't'])
-const WRAPPER_COMMANDS = new Set(['env', 'command', 'time', 'noglob'])
+// Words that may stand before the program of a simple command.
+const WRAPPER_COMMANDS = new Set([
+  'env', 'command', 'time', 'noglob', 'nohup', 'exec', '!', '{', 'if', 'elif', 'then', 'else', 'while', 'until', 'do',
+])
+const SHELL = /(?:^|\/)(?:ba|z|da|k)?sh$/
+// The current directory, a parent, the repository root or everything in it: `.`, `./.`, `..`, `:/`, `*`.
+const WHOLE_TREE = /^(?=.)(?::\/|:\(top\))?(?:[.*]\/*)*$/
+
+// A heredoc with a quoted delimiter: the line before `<<`, the delimiter, the rest of the line. Its body is plain text.
+const QUOTED_HEREDOC = /^([^\n]*?)<<-?[ \t]*(['"])(\w+)\2([^\n]*)\n(?:[\s\S]*?\n)??[ \t]*\3(?=\s|$)/gm
+const READS_COMMANDS = /(?:^|[\s/;|&(])(?:(?:ba|z|da|k)?sh|eval|source)(?=[\s;|&)]|$)/
+
+/** Drop the bodies of quoted heredocs (a document, a commit message), except those a shell on the same line reads. */
+function dropHeredocText(input) {
+  return input.replace(QUOTED_HEREDOC, (text, before, _quote, _delimiter, after) =>
+    READS_COMMANDS.test(`${before} ${after}`) ? text : before + after)
+}
 
 /**
  * Split a shell command into individual simple-command token arrays,
- * also extracting commands nested inside $(...) and `...` substitutions outside single quotes.
+ * also extracting commands nested inside $(...), <(...) and `...` substitutions outside single quotes.
+ * Redirections (`2>&1`, `&> file`) may stand anywhere in a command and are left out of its tokens.
  */
 function parseShellCommands(input) {
   const commands = []
@@ -27,16 +44,19 @@ function parseShellCommands(input) {
   let current = ''
   let hasToken = false
   let quote = null
+  let isRedirectTarget = false
 
   const pushToken = () => {
     if (hasToken) {
-      tokens.push(current)
+      if (!isRedirectTarget) tokens.push(current)
+      isRedirectTarget = false
       current = ''
       hasToken = false
     }
   }
   const pushCommand = () => {
     pushToken()
+    isRedirectTarget = false
     if (tokens.length > 0) {
       commands.push(tokens)
       tokens = []
@@ -97,13 +117,23 @@ function parseShellCommands(input) {
       pushCommand()
       continue
     }
-    if (ch === '$' && next === '(') {
+    if ((ch === '$' || ch === '<' || ch === '>') && next === '(') {
       const end = findCommandSubstitutionEnd(input, i + 2)
       if (end !== -1) {
         commands.push(...parseShellCommands(input.slice(i + 2, end)))
         i = end
       }
       hasToken = true
+      continue
+    }
+    if (ch === '<' || ch === '>' || (ch === '&' && next === '>')) {
+      if (/^(?:\d+|\{\w+\})$/.test(current)) {
+        current = ''
+        hasToken = false
+      }
+      pushToken()
+      i += /^(?:&>>?|<<<|<<-?|[<>][<>&|]?)/.exec(input.slice(i, i + 3))[0].length - 1
+      isRedirectTarget = true
       continue
     }
     if (ch === '`') {
@@ -177,6 +207,7 @@ function checkGitCommand(tokens) {
   }
   if (idx >= tokens.length) return null
   const bin = tokens[idx]
+  if (SHELL.test(bin)) return checkShellBody(tokens.slice(idx + 1))
   if (bin !== 'git' && !bin.endsWith('/git')) return null
   idx++
 
@@ -193,6 +224,8 @@ function checkGitCommand(tokens) {
 
   if (subcommand === 'add') {
     let afterDoubleDash = false
+    let isUpdate = false
+    let hasPath = false
     for (let i = 0; i < args.length; i++) {
       const arg = args[i]
       if (!afterDoubleDash && arg === '--') {
@@ -205,26 +238,38 @@ function checkGitCommand(tokens) {
         }
         if (arg === '--pathspec-from-file') {
           i++
+          hasPath = true
           continue
         }
+        if (arg === '--update') isUpdate = true
         if (/^-[a-zA-Z]+$/.test(arg)) {
           if (arg.includes('A')) {
             return 'Blocked: `git add -A` can stage unrelated or other agents\' files. Stage explicit paths instead (e.g., `git add path/to/file`).'
           }
+          if (arg.includes('u')) isUpdate = true
           continue
         }
         if (arg.startsWith('-')) continue
       }
-      if (/^\.(?:\/+)?$/.test(arg)) {
+      hasPath = true
+      if (WHOLE_TREE.test(arg)) {
         return 'Blocked: `git add .` can stage unrelated or other agents\' files. Stage explicit paths instead (e.g., `git add path/to/file`).'
       }
+    }
+    if (isUpdate && !hasPath) {
+      return 'Blocked: `git add -u` stages every tracked modification, including unrelated work. Stage explicit paths instead (e.g., `git add path/to/file`).'
     }
   }
 
   if (subcommand === 'commit') {
+    let afterDoubleDash = false
     for (let i = 0; i < args.length; i++) {
       const arg = args[i]
-      if (arg === '--') break
+      if ((afterDoubleDash || !arg.startsWith('-')) && WHOLE_TREE.test(arg)) {
+        return 'Blocked: `git commit .` takes every tracked modification, including unrelated work. Name explicit paths instead (e.g., `git commit -m "..." -- path/to/file`).'
+      }
+      if (arg === '--') afterDoubleDash = true
+      if (afterDoubleDash) continue
       if (arg === '--all') {
         return 'Blocked: `git commit --all` stages every tracked modification, including unrelated work. Stage explicit paths with `git add <path>` before committing.'
       }
@@ -252,12 +297,31 @@ function checkGitCommand(tokens) {
   return null
 }
 
-for (const tokens of parseShellCommands(command)) {
-  const reason = checkGitCommand(tokens)
-  if (reason) {
-    process.stderr.write(`${reason}\n`)
-    process.exit(2)
+/** Check the body of `bash -c '<body>'`: the first word after the options, when one of them is `-c`. */
+function checkShellBody(args) {
+  let takesBody = false
+  let idx = 0
+  while (idx < args.length && /^[-+]./.test(args[idx])) {
+    const option = args[idx++]
+    if (option === '--') break
+    if (/^[-+][a-zA-Z]*c[a-zA-Z]*$/.test(option)) takesBody = true
+    if (/^[-+][a-zA-Z]*o$/i.test(option)) idx++
   }
+  return takesBody && idx < args.length ? checkCommandLine(args[idx]) : null
+}
+
+function checkCommandLine(input) {
+  for (const tokens of parseShellCommands(input)) {
+    const reason = checkGitCommand(tokens)
+    if (reason) return reason
+  }
+  return null
+}
+
+const reason = checkCommandLine(dropHeredocText(command))
+if (reason) {
+  process.stderr.write(`${reason}\n`)
+  process.exit(2)
 }
 
 process.exit(0)
