@@ -10,7 +10,7 @@ import { UmModal } from '../dist/modal.js'
 const components: Record<string, Type<unknown>> = { modal: UmModal, drawer: UmDrawer, 'alert-dialog': UmAlertDialog }
 
 // The two-way `open` model of Angular has no way to refuse a change.
-dialogCommandContract('Angular', async ({ kind, id }) => {
+dialogCommandContract('Angular', async ({ kind, id, extra }) => {
   const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
   const container = document.createElement('div')
   document.body.append(container)
@@ -18,7 +18,8 @@ dialogCommandContract('Angular', async ({ kind, id }) => {
   const ref = createComponent(components[kind]!, {
     environmentInjector: app.injector,
     hostElement: container,
-    bindings: [twoWayBinding('open', open), inputBinding('dialogId', () => id)],
+    bindings: [twoWayBinding('open', open), inputBinding('dialogId', () => id),
+      ...Object.entries(extra ?? {}).map(([name, value]) => inputBinding(name, () => value))],
   })
   app.attachView(ref.hostView)
   app.tick()

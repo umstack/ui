@@ -119,6 +119,10 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/confirm-popover.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/container-visibility.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -310,6 +314,10 @@
       "browser": 6,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/notification-center.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/number-input.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -352,6 +360,10 @@
       "browser": 1,
       "server": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the current percentage."
+    },
+    "packages/angular/src/pull-to-refresh.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/qr-code.component.ts": {
       "browser": 1,
@@ -470,6 +482,10 @@
       "browser": 1,
       "server": 4,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/angular/src/swipe-actions.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/switch.component.ts": {
       "browser": 1,

@@ -79,3 +79,40 @@ it.each([
   vi.stubGlobal('navigator', { platform, userAgent: '' })
   expect(describeHotkey(hotkey)).toEqual({ keys, ariaKeyShortcuts })
 })
+
+describe('command palette nested pages, recents, and favourites', () => {
+  it('shows Favourites and Recent sections at root when query is empty without duplicating items', () => {
+    const state = new CommandPaletteState('test')
+    state.started = true
+    const items: CommandItem[] = [
+      { value: 'open', label: 'Open file', section: 'Files' },
+      { value: 'save', label: 'Save file', section: 'Files' },
+      { value: 'export', label: 'Export PDF', section: 'Files' },
+    ]
+    const view = state.view({
+      items,
+      allowFavorites: true,
+      defaultFavoriteValues: ['export'],
+      showRecent: true,
+      defaultRecentValues: ['save', 'export'],
+    })
+    expect(view.groups.map(g => g.section)).toEqual(['Favourites', 'Recent', 'Files'])
+    expect(view.groups[0]!.entries.map(e => e.item.value)).toEqual(['export'])
+    expect(view.groups[1]!.entries.map(e => e.item.value)).toEqual(['save'])
+    expect(view.groups[2]!.entries.map(e => e.item.value)).toEqual(['open'])
+  })
+
+  it('switches view items to nested page children and updates label to page title', () => {
+    const state = new CommandPaletteState('test')
+    state.started = true
+    const children: CommandItem[] = [
+      { value: 'light', label: 'Light theme' },
+      { value: 'dark', label: 'Dark theme' },
+    ]
+    state.pages = [{ value: 'theme', title: 'Appearance', items: children }]
+    const view = state.view({ items: [{ value: 'theme', label: 'Change theme', pageTitle: 'Appearance', children }] })
+    expect(view.label).toBe('Appearance')
+    expect(view.pages).toHaveLength(1)
+    expect(values(view)).toEqual(['light', 'dark'])
+  })
+})

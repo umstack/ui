@@ -129,6 +129,16 @@ import { Treemap } from '@umstack/vue/treemap'
 import { LiveChart } from '@umstack/vue/live-chart'
 import { InteractiveChart } from '@umstack/vue/interactive-chart'
 import { FeatureHint, ProductTour, type TourEndDetails } from '@umstack/vue/product-tour'
+import { ConfirmPopover } from '@umstack/vue/confirm-popover'
+import { SelectionBar } from '@umstack/vue/selection-bar'
+import { UnsavedChangesBar } from '@umstack/vue/unsaved-changes-bar'
+import { ConnectionBar, type ConnectionStatus } from '@umstack/vue/connection-bar'
+import { ShortcutSheet } from '@umstack/vue/shortcut-sheet'
+import { SessionWarning } from '@umstack/vue/session-warning'
+import { CookieConsent, type CookieConsentChoice } from '@umstack/vue/cookie-consent'
+import { NotificationCenter } from '@umstack/vue/notification-center'
+import { SwipeActions } from '@umstack/vue/swipe-actions'
+import { PullToRefresh } from '@umstack/vue/pull-to-refresh'
 import {
   useAnnouncer,
   useCopy,
@@ -219,6 +229,7 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
+import { overlayDemoData } from './overlays-example-data'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -569,6 +580,15 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const sliderHours = ref(8)
   const progressValue = ref(60)
   const progressStriped = ref(false)
+  const overlayData = overlayDemoData()
+  const selCount = ref(2)
+  const unsavedDirty = ref(true)
+  const connStatus = ref<ConnectionStatus>('offline')
+  const shortcutOpen = ref(false)
+  const sessionOpen = ref(false)
+  const cookieOpen = ref(false)
+  const notifications = ref(overlayData.notifications.map(i => ({ ...i })))
+  const refreshCount = ref(0)
 
   const app = createApp({
     render: () => {
@@ -1740,6 +1760,8 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             label: 'Vue course commands',
             items: commands,
             open: paletteOpen.value,
+            showRecent: true,
+            allowFavorites: true,
             'onUpdate:open': (open: boolean) => { paletteOpen.value = open },
             onAction: (_value: string, item: CommandItem) => { result.value = `Ran: ${item.label}` },
           }),
@@ -2062,6 +2084,154 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         return h('div', { style: 'display:flex;gap:0.75rem;align-items:center' }, [
           h(VisuallyHidden, { focusable: true }, { default: () => h('a', { href: '#vue-skip' }, 'Skip to Vue demo') }),
           h('button', { type: 'button' }, [h('span', { 'aria-hidden': 'true' }, '\u2605'), h(VisuallyHidden, {}, { default: () => 'Bookmark item' })]),
+        ])
+      }
+      if (kind === 'confirm-popover') {
+        return h('div', { style: 'display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap' }, [
+          h(ConfirmPopover, {
+            title: 'Delete course draft?',
+            description: 'Draft changes cannot be recovered.',
+            confirmLabel: 'Delete',
+            cancelLabel: 'Keep',
+            onConfirm: () => { result.value = 'Confirmed deletion' },
+            onCancel: () => { result.value = 'Cancelled' },
+          }, () => h('button', { type: 'button' }, 'Delete draft (Vue)')),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Click button to confirm'),
+        ])
+      }
+
+      if (kind === 'selection-bar') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h('div', [
+            h('button', { type: 'button', onClick: () => { selCount.value = selCount.value === 0 ? 3 : selCount.value + 1 } }, `Select row (${selCount.value})`),
+          ]),
+          h(SelectionBar, {
+            count: selCount.value,
+            total: 10,
+            placement: 'inline',
+            actions: overlayData.selectionActions,
+            onAction: (id: string) => { result.value = `Action: ${id}` },
+            onSelectAll: () => { selCount.value = 10; result.value = 'Selected all 10' },
+            onClear: () => { selCount.value = 0; result.value = 'Cleared selection' },
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || `${selCount.value} rows selected`),
+        ])
+      }
+
+      if (kind === 'unsaved-changes-bar') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h('div', [
+            h('button', { type: 'button', onClick: () => { unsavedDirty.value = true; result.value = 'Edited draft' } }, 'Mark dirty'),
+          ]),
+          h(UnsavedChangesBar, {
+            dirty: unsavedDirty.value,
+            placement: 'inline',
+            onSave: () => { unsavedDirty.value = false; result.value = 'Saved changes' },
+            onDiscard: () => { unsavedDirty.value = false; result.value = 'Discarded changes' },
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || (unsavedDirty.value ? 'Unsaved edits pending' : 'Clean')),
+        ])
+      }
+
+      if (kind === 'connection-bar') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h('div', { style: 'display:flex;gap:0.5rem;flex-wrap:wrap' }, [
+            h('button', { type: 'button', onClick: () => { connStatus.value = 'offline'; result.value = 'Offline' } }, 'Offline'),
+            h('button', { type: 'button', onClick: () => { connStatus.value = 'reconnecting'; result.value = 'Reconnecting' } }, 'Reconnecting'),
+            h('button', { type: 'button', onClick: () => { connStatus.value = 'online'; result.value = 'Back online' } }, 'Back online'),
+          ]),
+          h(ConnectionBar, {
+            status: connStatus.value,
+            placement: 'inline',
+            onlineDuration: 0,
+            onRetry: () => { connStatus.value = 'reconnecting'; result.value = 'Retrying...' },
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || `Status: ${connStatus.value}`),
+        ])
+      }
+
+      if (kind === 'shortcut-sheet') {
+        return h('div', { style: 'display:grid;gap:0.75rem;justify-items:start' }, [
+          h('button', { type: 'button', onClick: () => { shortcutOpen.value = true } }, 'Open Vue shortcuts (?)'),
+          h(ShortcutSheet, {
+            groups: overlayData.shortcuts,
+            open: shortcutOpen.value,
+            searchable: true,
+            onOpenChange: (open: boolean) => { shortcutOpen.value = open },
+          }),
+          h('output', { 'aria-live': 'polite' }, shortcutOpen.value ? 'Shortcut sheet open' : 'Press ? or click to open'),
+        ])
+      }
+
+      if (kind === 'session-warning') {
+        return h('div', { style: 'display:grid;gap:0.75rem;justify-items:start' }, [
+          h('button', { type: 'button', onClick: () => { sessionOpen.value = true } }, 'Preview Vue session warning'),
+          h(SessionWarning, {
+            open: sessionOpen.value,
+            remainingSeconds: 45,
+            onExtend: () => { sessionOpen.value = false; result.value = 'Session extended' },
+            onSignOut: () => { sessionOpen.value = false; result.value = 'Signed out' },
+            onExpire: () => { sessionOpen.value = false; result.value = 'Session expired' },
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Session active'),
+        ])
+      }
+
+      if (kind === 'cookie-consent') {
+        return h('div', { style: 'display:grid;gap:0.75rem;justify-items:start' }, [
+          h('button', { type: 'button', onClick: () => { cookieOpen.value = true } }, 'Open Vue cookie choices'),
+          h(CookieConsent, {
+            open: cookieOpen.value,
+            modal: true,
+            categories: overlayData.cookieCategories,
+            onOpenChange: (open: boolean) => { cookieOpen.value = open },
+            onSave: (_prefs: Record<string, boolean>, choice: CookieConsentChoice) => { cookieOpen.value = false; result.value = `Saved: ${choice}` },
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'No preference saved'),
+        ])
+      }
+
+      if (kind === 'notification-center') {
+        const unread = notifications.value.filter(i => !i.read).length
+        return h('div', { style: 'display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap' }, [
+          h(NotificationCenter, {
+            items: notifications.value,
+            dismissible: true,
+            onMarkRead: (id: string, read: boolean) => {
+              notifications.value = notifications.value.map(i => (i.id === id ? { ...i, read } : i))
+              result.value = `Marked ${id} ${read ? 'read' : 'unread'}`
+            },
+            onMarkAllRead: () => {
+              notifications.value = notifications.value.map(i => ({ ...i, read: true }))
+              result.value = 'Marked all read'
+            },
+            onDismiss: (id: string) => {
+              notifications.value = notifications.value.filter(i => i.id !== id)
+              result.value = `Dismissed ${id}`
+            },
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || `${unread} unread`),
+        ])
+      }
+
+      if (kind === 'swipe-actions') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:26rem' }, [
+          h(SwipeActions, {
+            leadingActions: overlayData.swipeLeading,
+            trailingActions: overlayData.swipeTrailing,
+            onAction: (id: string) => { result.value = `Triggered: ${id}` },
+          }, () => h('div', { style: tileStyle }, 'Algebra homework — Swipe or use menu')),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Swipe row or open More actions'),
+        ])
+      }
+
+      if (kind === 'pull-to-refresh') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:26rem' }, [
+          h(PullToRefresh, {
+            showRefreshButton: true,
+            onRefresh: () => { refreshCount.value++ },
+          }, () => h('div', { style: tileStyle }, `Vue feed — refreshed ${refreshCount.value} time(s). Pull down or press Refresh.`)),
+          h('output', { 'aria-live': 'polite' }, `Refreshes: ${refreshCount.value}`),
         ])
       }
 

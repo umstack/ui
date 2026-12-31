@@ -1,6 +1,6 @@
 <script lang="ts">
   import '@umstack/core/css/modal'
-  import { xIcon } from '@umstack/core'
+  import { moveIcon, xIcon } from '@umstack/core'
   import type {
     ModalSize,
     ModalRadius,
@@ -21,6 +21,14 @@
     noDismiss?: boolean
     noKeyboardDismiss?: boolean
     hideCloseButton?: boolean
+    /** Fill the screen on phones. */
+    fullScreenOnMobile?: boolean
+    /** Let people move the window by its header, or with the arrow keys and clicks of a button. No effect on phones. */
+    movable?: boolean
+    /** Name of the button that moves the window. */
+    moveLabel?: string
+    /** Leave the page behind the window usable: no backdrop, no scroll lock, and Tab can leave the window. */
+    nonModal?: boolean
     disableAnimation?: boolean
   }
 
@@ -33,6 +41,8 @@
     open = $bindable(false),
     initialFocus,
     restoreFocus,
+    queue,
+    queuePriority,
     size,
     radius,
     placement = 'auto',
@@ -42,6 +52,10 @@
     noDismiss = false,
     noKeyboardDismiss = false,
     hideCloseButton = false,
+    fullScreenOnMobile = false,
+    movable = false,
+    moveLabel = 'Move window',
+    nonModal = false,
     disableAnimation = false,
     children,
     onOpenChange,
@@ -51,6 +65,10 @@
     open,
     initialFocus,
     restoreFocus,
+    queue,
+    queuePriority,
+    modal: !nonModal,
+    movable,
     label: ariaLabel,
     labelledBy: ariaLabelledby,
     describedBy: ariaDescribedby,
@@ -80,6 +98,9 @@
   data-shadow={shadow}
   data-backdrop={backdrop}
   data-scroll-behavior={scrollBehavior}
+  data-fullscreen-mobile={fullScreenOnMobile ? '' : undefined}
+  data-movable={movable ? '' : undefined}
+  data-non-modal={nonModal ? '' : undefined}
   data-disable-animation={disableAnimation || undefined}
   data-has-close-button={!hideCloseButton ? 'true' : undefined}
 >
@@ -91,6 +112,11 @@
       data-dialog-close
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={xIcon} /></svg>
+    </button>
+  {/if}
+  {#if movable}
+    <button type="button" class="modal-move-btn" aria-label={moveLabel} title={moveLabel} data-dialog-move>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={moveIcon} /></svg>
     </button>
   {/if}
   {#if children}{@render children()}{/if}

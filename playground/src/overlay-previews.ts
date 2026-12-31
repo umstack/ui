@@ -13,6 +13,9 @@ export function modalPreview(c: HTMLElement) {
       `<button class="showcase__trigger" data-modal="modal-blur">Blur backdrop</button>`,
       `<button class="showcase__trigger" data-modal="modal-lg">Large (lg)</button>`,
       `<button class="showcase__trigger" data-modal="modal-full">Fullscreen</button>`,
+      `<button class="showcase__trigger" data-modal="modal-mobile-full">Full-screen on phone</button>`,
+      `<button class="showcase__trigger" data-modal="modal-movable">Movable window</button>`,
+      `<button class="showcase__trigger" id="modal-queue-trigger">Open 2 queued dialogs</button>`,
     ].join('')),
     `<um-modal id="modal-default" size="md" backdrop="opaque">
       <um-modal-header>Default Modal</um-modal-header>
@@ -43,7 +46,40 @@ export function modalPreview(c: HTMLElement) {
         <um-button variant="solid" color="primary" size="sm" class="modal-close-action">Close</um-button>
       </um-modal-footer>
     </um-modal>`,
+    `<um-modal id="modal-mobile-full" size="md" full-screen-on-mobile backdrop="opaque">
+      <um-modal-header>Full-Screen on Phones</um-modal-header>
+      <um-modal-body><p>Normal dialog on desktop; automatically expands to a full-screen dialog on narrow phone viewports (&lt; 640px).</p></um-modal-body>
+      <um-modal-footer>
+        <um-button variant="solid" color="primary" size="sm" class="modal-close-action">Close</um-button>
+      </um-modal-footer>
+    </um-modal>`,
+    `<um-modal id="modal-movable" size="sm" movable non-modal>
+      <um-modal-header>Movable Window</um-modal-header>
+      <um-modal-body><p>Drag this header with mouse/touch, or focus the header and use Arrow keys (Shift+Arrow for larger steps, Home to reset).</p></um-modal-body>
+      <um-modal-footer>
+        <um-button variant="solid" color="primary" size="sm" class="modal-close-action">Close</um-button>
+      </um-modal-footer>
+    </um-modal>`,
+    `<um-modal id="modal-queue-1" size="sm" queue>
+      <um-modal-header>Queued Dialog 1 of 2</um-modal-header>
+      <um-modal-body><p>Close this dialog to automatically open the second queued dialog. Two queued dialogs never open simultaneously.</p></um-modal-body>
+      <um-modal-footer>
+        <um-button variant="solid" color="primary" size="sm" class="modal-close-action">Continue to #2</um-button>
+      </um-modal-footer>
+    </um-modal>`,
+    `<um-modal id="modal-queue-2" size="sm" queue>
+      <um-modal-header>Queued Dialog 2 of 2</um-modal-header>
+      <um-modal-body><p>Opened automatically once dialog #1 closed.</p></um-modal-body>
+      <um-modal-footer>
+        <um-button variant="solid" color="primary" size="sm" class="modal-close-action">Done</um-button>
+      </um-modal-footer>
+    </um-modal>`,
   )
+
+  c.querySelector('#modal-queue-trigger')?.addEventListener('click', () => {
+    c.querySelector('#modal-queue-1')?.setAttribute('open', '')
+    c.querySelector('#modal-queue-2')?.setAttribute('open', '')
+  })
 
   // Wire up trigger buttons to open modals
   c.querySelectorAll<HTMLButtonElement>('[data-modal]').forEach(btn => {
@@ -79,6 +115,7 @@ export function drawerPreview(c: HTMLElement) {
     section('Open drawers', [
       `<button class="showcase__trigger" data-drawer="drawer-right">Right drawer</button>`,
       `<button class="showcase__trigger" data-drawer="drawer-left">Left drawer</button>`,
+      `<button class="showcase__trigger" data-drawer="drawer-inspector">Non-blocking side panel</button>`,
     ].join('')),
     `<um-drawer id="drawer-right" placement="right" size="md">
       <um-drawer-header>Right Drawer</um-drawer-header>
@@ -90,6 +127,13 @@ export function drawerPreview(c: HTMLElement) {
     `<um-drawer id="drawer-left" placement="left" size="md">
       <um-drawer-header>Left Drawer</um-drawer-header>
       <um-drawer-body><p>This drawer slides in from the left.</p></um-drawer-body>
+      <um-drawer-footer>
+        <um-button variant="solid" color="primary" size="sm" class="drawer-close-action">Close</um-button>
+      </um-drawer-footer>
+    </um-drawer>`,
+    `<um-drawer id="drawer-inspector" placement="right" size="sm" non-modal>
+      <um-drawer-header>Non-Blocking Side Panel</um-drawer-header>
+      <um-drawer-body><p>This panel does not block or lock scrolling on the page behind it. Press Escape or Close to dismiss.</p></um-drawer-body>
       <um-drawer-footer>
         <um-button variant="solid" color="primary" size="sm" class="drawer-close-action">Close</um-button>
       </um-drawer-footer>
@@ -150,8 +194,8 @@ const ukrainianCommands: CommandItem[] = [
 export function commandPalettePreview(c: HTMLElement) {
   c.innerHTML = showcase(
     section('Commands and shortcuts', `<button type="button" class="showcase__trigger" aria-haspopup="dialog" data-palette="palette-default">Open commands</button>
-      <p>Or press Cmd/Ctrl + Shift + L.</p>
-      <um-command-palette id="palette-default" hotkey="mod+shift+l" label="Course commands"></um-command-palette>
+      <p>Or press Cmd/Ctrl + Shift + L. Includes nested pages, recent history, and favourites.</p>
+      <um-command-palette id="palette-default" hotkey="mod+shift+l" show-recent allow-favorites label="Course commands"></um-command-palette>
       <output aria-live="polite">No command yet</output>`),
     section('Results from a server', `<button type="button" class="showcase__trigger" aria-haspopup="dialog" data-palette="palette-async">Search the server</button>
       <um-command-palette id="palette-async" filter="false" label="Server commands" empty-content="Nothing matches this search"></um-command-palette>

@@ -7,13 +7,13 @@ import { Modal } from '../src/modal.js'
 
 const components = { modal: Modal, drawer: Drawer, 'alert-dialog': AlertDialog }
 
-dialogCommandContract('Solid', ({ kind, id, accept }) => {
+dialogCommandContract('Solid', ({ kind, id, accept, extra }) => {
   const container = document.createElement('div')
   document.body.append(container)
   const [open, setOpen] = createSignal(false)
   const Dialog = components[kind]
   const dispose = render(() => (
-    <Dialog id={id} open={open()} onOpenChange={next => { if (accept) setOpen(next) }}>Review</Dialog>
+    <Dialog {...extra} id={id} open={open()} onOpenChange={next => { if (accept) setOpen(next) }}>Review</Dialog>
   ), container)
   return { container, isOpen: () => open(), flush: () => { flush() }, destroy: dispose }
 })

@@ -267,8 +267,62 @@
 
   /* ── Scroll lock ─────────────────────────────── */
 
-  body:has(dialog:is(:open, [open]).modal) {
+  body:has(dialog:is(:open, [open]).modal:not([data-non-modal])) {
     overflow: hidden;
+  }
+
+  /* ── Movable window ──────────────────────────── */
+
+  .modal-move-btn {
+    position: absolute;
+    top: 0.75rem;
+    inset-inline-end: 0.75rem;
+    z-index: 1;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+    border: none;
+    border-radius: var(--um-radius-full);
+    background: transparent;
+    color: var(--um-default-500);
+    appearance: none;
+    cursor: move;
+    touch-action: none;
+
+    .modal[data-has-close-button="true"] & { inset-inline-end: 3.25rem; }
+    &:hover { background-color: color-mix(in oklch, var(--um-default) 20%, transparent); }
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+    & > svg { width: 1.25rem; height: 1.25rem; }
+  }
+
+  /* The same condition as in `dialog-move.ts`: a dialog that takes the whole width does not move. */
+  @media (min-width: 640px) and (min-height: 480px) {
+    .modal[data-movable] {
+      /* rtl: the offset is in physical screen pixels */
+      translate: var(--dialog-x, 0px) var(--dialog-y, 0px);
+
+      &[data-dragging="true"] { user-select: none; }
+      & [data-dialog-drag-handle] { cursor: grab; touch-action: none; }
+      &[data-dragging="true"] [data-dialog-drag-handle] { cursor: grabbing; }
+      & .modal-move-btn { display: inline-flex; }
+      & .modal-header { padding-inline-end: 4rem; }
+      &[data-has-close-button="true"] .modal-header { padding-inline-end: 7rem; }
+    }
+  }
+
+  /* ── Non-modal window ────────────────────────── */
+
+  .modal[data-non-modal] {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+
+    /* The browser limits the height of a modal dialog only. */
+    &:where(:not([data-size="full"], [data-scroll-behavior="inside"])) {
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
+    }
   }
 
   /* ── Mobile ──────────────────────────────────── */
@@ -342,6 +396,42 @@
     .modal:not([open])[data-placement="auto"] {
       translate: 0 100%;
       scale: 1;
+    }
+  }
+
+  /* ── Full-screen dialog on phones ────────────── */
+
+  @media (max-width: 639px), (max-height: 479px) {
+    /* The attribute is repeated to win over the rules for `data-placement="auto"` and for other sizes above. */
+    .modal[data-fullscreen-mobile][data-fullscreen-mobile] {
+      inset: 0;
+      width: 100dvw;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      border-radius: 0;
+      overflow: hidden;
+
+      & .modal-header { padding-block-start: max(1rem, env(safe-area-inset-top)); }
+      & .modal-close-btn { top: max(0.75rem, env(safe-area-inset-top)); }
+
+      & .modal-body {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+        overscroll-behavior: contain;
+      }
+
+      & :is(.modal-header, .modal-body, .modal-footer) {
+        /* rtl: safe areas belong to the device, so these stay physical. */
+        padding-left: max(1.5rem, env(safe-area-inset-left));
+        padding-right: max(1.5rem, env(safe-area-inset-right));
+      }
+
+      &[data-has-close-button="true"] .modal-header {
+        padding-inline-end: max(4rem, env(safe-area-inset-left), env(safe-area-inset-right));
+      }
     }
   }
 }

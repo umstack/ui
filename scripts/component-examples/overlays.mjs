@@ -98,14 +98,14 @@ export const examples = [
     components: ['modal', 'modal-header', 'modal-body', 'modal-footer'],
     title: 'Enrollment details',
     body: 'Enrollment closes on Friday.',
-    notes: 'Use the header and body for the native dialog’s accessible name and description. The opener receives focus again after dismissal when it remains connected.',
+    notes: 'Use the header and body for the native dialog’s accessible name and description. The opener receives focus again after dismissal when it remains connected. Pass movable for a window that people drag by its header or move with a button in it (translate its name with moveLabel), fullScreenOnMobile to fill the screen of a phone, nonModal to keep the page usable, or queue to wait until no other dialog is open. See docs/components/dialogs.md.',
   }),
   dialogExample({
     component: 'Drawer',
     components: ['drawer', 'drawer-header', 'drawer-body', 'drawer-footer'],
     title: 'Course information',
     body: 'Two sections are available this term.',
-    notes: 'Name the drawer through its header and keep its content and actions inside the body and footer. Controlled owners should accept a close request by updating visibility.',
+    notes: 'Name the drawer through its header and keep its content and actions inside the body and footer. Controlled owners should accept a close request by updating visibility. Pass nonModal for a side panel that leaves the page usable, or queue to wait until no other dialog is open.',
   }),
   dialogExample({
     component: 'AlertDialog',
@@ -118,7 +118,7 @@ export const examples = [
   }),
   {
     components: ['command-palette'],
-    notes: 'Commands are data. Handle the chosen value in the action callback: the palette has already closed and restored focus by then. hotkey has no default, and mod means Cmd on Apple devices and Ctrl elsewhere. A command’s shortcut is only a hint, so bind that key in your application. For server results, pass filter={false}, update items when the query changes and set loading while a request runs. See docs/components/command-palette.md for matching, controlled visibility and the per-framework names.',
+    notes: 'Commands are data. Handle the chosen value in the action callback: the palette has already closed and restored focus by then. hotkey has no default, and mod means Cmd on Apple devices and Ctrl elsewhere. A command’s shortcut is only a hint, so bind that key in your application. Add children and pageTitle on an item for nested pages (Backspace/Escape returns to the parent page), pass showRecent and allowFavorites for recent and favourite commands, and storageKey to keep both between visits. For server results, pass filter={false}, update items when the query changes and set loading while a request runs. See docs/components/command-palette.md for matching, controlled visibility and the per-framework names.',
     markup: `${paletteExample('onClick={() => setOpen(true)}', 'items={commands} open={open} onOpenChange={setOpen}')} onAction={value => console.log(value)} />`,
     variants: {
       web: `${paletteExample('id="open-commands"', 'id="commands"')}></CommandPalette>`,
@@ -341,6 +341,193 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
         imports: ["import { useToast } from '@umstack/svelte'"],
         body: 'const toast = useToast()',
       },
+    },
+  },
+  {
+    components: ['confirm-popover'],
+    notes: 'Asks a question next to its button. Focus starts on the safer Cancel button, Escape and a press outside cancel, and focus returns to the trigger. When the confirm callback returns a promise (confirmAction in Angular), the bubble stays open and busy until it settles, and shows failedLabel when it rejects.',
+    markup: `<ConfirmPopover title="Delete draft?" confirmLabel="Delete" cancelLabel="Keep" onConfirm={() => console.log('deleted')}>
+  <button type="button">Delete draft</button>
+</ConfirmPopover>`,
+    variants: {
+      web: `<ConfirmPopover id="confirm-delete" title="Delete draft?" confirm-label="Delete" cancel-label="Keep">
+  <button type="button">Delete draft</button>
+</ConfirmPopover>`,
+      angular: `<ConfirmPopover title="Delete draft?" confirmLabel="Delete" cancelLabel="Keep" (confirm)="remove()">
+  <button type="button">Delete draft</button>
+</ConfirmPopover>`,
+    },
+    variantSetup: {
+      web: { body: "document.getElementById('confirm-delete')?.addEventListener('um-confirm', () => console.log('deleted'))" },
+      angular: { body: "remove() { console.log('deleted') }" },
+    },
+  },
+  {
+    components: ['selection-bar'],
+    notes: 'Actions for selected rows. The bar is there while count is above zero. Escape clears the selection unless someone types or another overlay is open. Select all appears when you handle it (showSelectAll in Angular). The bar owns no selection: change count in your own state.',
+    markup: `<SelectionBar count={3} total={12} placement="inline" actions={actions} onAction={id => console.log(id)} />`,
+    variants: {
+      web: `<SelectionBar id="selection-bar" count="3" total="12" placement="inline"></SelectionBar>`,
+      angular: `<SelectionBar [count]="3" [total]="12" placement="inline" [actions]="actions" (action)="run($event.id)" />`,
+    },
+    variantSetup: {
+      web: { body: "const bar = document.getElementById('selection-bar')\nbar.actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' }]" },
+      react: { body: "const actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' as const }]" },
+      remix: { body: "const actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' as const }]" },
+      vue: { body: "const actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' as const }]" },
+      svelte: { body: "const actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' as const }]" },
+      solid: { body: "const actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' as const }]" },
+      angular: { body: "readonly actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' as const }]\nrun(id: string) { console.log(id) }" },
+    },
+  },
+  {
+    components: ['unsaved-changes-bar'],
+    notes: 'Save and discard stay in view while dirty is true. When the save callback returns a promise (saveAction in Angular), the bar is busy until it settles, and shows failedLabel when it rejects. The bar does not stop people from leaving the page.',
+    markup: `<UnsavedChangesBar dirty={dirty} placement="inline" onSave={() => setDirty(false)} onDiscard={() => setDirty(false)} />`,
+    variants: {
+      web: `<UnsavedChangesBar id="unsaved-bar" dirty placement="inline"></UnsavedChangesBar>`,
+      remix: `<UnsavedChangesBar dirty={dirty} placement="inline" onSave={() => { dirty = false; handle.update() }} onDiscard={() => { dirty = false; handle.update() }} />`,
+      vue: `<UnsavedChangesBar :dirty="dirty" placement="inline" :onSave="clear" :onDiscard="clear" />`,
+      svelte: `<UnsavedChangesBar {dirty} placement="inline" onSave={() => { dirty = false }} onDiscard={() => { dirty = false }} />`,
+      solid: `<UnsavedChangesBar dirty={dirty()} placement="inline" onSave={() => setDirty(false)} onDiscard={() => setDirty(false)} />`,
+      angular: `<UnsavedChangesBar [dirty]="dirty" placement="inline" (save)="dirty = false" (discard)="dirty = false" />`,
+    },
+    variantSetup: {
+      web: { body: "const bar = document.getElementById('unsaved-bar')\nbar.addEventListener('um-save', () => bar.removeAttribute('dirty'))" },
+      remix: { body: 'let dirty = true' },
+      react: { imports: ["import { useState } from 'react'"], body: 'const [dirty, setDirty] = useState(true)' },
+      vue: { imports: ["import { ref } from 'vue'"], body: 'const dirty = ref(true)\nconst clear = () => { dirty.value = false }' },
+      svelte: { body: 'let dirty = $state(true)' },
+      solid: { imports: ["import { createSignal } from 'solid-js'"], body: 'const [dirty, setDirty] = createSignal(true)' },
+      angular: { body: 'dirty = true' },
+    },
+  },
+  {
+    components: ['connection-bar'],
+    notes: 'Says that the connection is lost, and shortly that it is back. Without status the bar follows the browser, which knows only about the network of the device: pass checkConnection to ask your server. The retry button appears when you pass onRetry or checkConnection. Angular cannot see whether someone listens to (retry), so also set showRetry.',
+    markup: `<ConnectionBar status="offline" placement="inline" onRetry={() => console.log('retry')} />`,
+    variants: {
+      web: `<ConnectionBar status="offline" placement="inline" show-retry></ConnectionBar>`,
+      angular: `<ConnectionBar status="offline" placement="inline" [showRetry]="true" (retry)="retry()" />`,
+    },
+    variantSetup: {
+      angular: { body: "retry() { console.log('retry') }" },
+    },
+  },
+  {
+    components: ['shortcut-sheet'],
+    notes: 'A list of keyboard shortcuts that ? opens and closes, except while someone types. Change the key with hotkey, or pass false. The list only describes shortcuts: bind them in your application. Offer a button as well, because phones have no ? key.',
+    markup: `<ShortcutSheet groups={groups} searchable />`,
+    variants: {
+      web: `<ShortcutSheet id="shortcuts" searchable></ShortcutSheet>`,
+      angular: `<ShortcutSheet [groups]="groups" [searchable]="true" />`,
+    },
+    variantSetup: {
+      web: { body: "document.getElementById('shortcuts').groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+      react: { body: "const groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+      remix: { body: "const groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+      vue: { body: "const groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+      svelte: { body: "const groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+      solid: { body: "const groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+      angular: { body: "readonly groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+    },
+  },
+  {
+    components: ['session-warning'],
+    notes: 'Shows how long the session still lasts. Your server ends the session; pass a new remainingSeconds when it gives more time. The countdown follows the clock, so it is right after a computer slept, and it is announced at 60, 30, 10 and 0 seconds. The warning opens over other dialogs, and Escape does not close it.',
+    markup: `<SessionWarning open={open} remainingSeconds={60} onExtend={() => setOpen(false)} onSignOut={() => setOpen(false)} />`,
+    variants: {
+      web: `<SessionWarning id="session-warning" remaining-seconds="60"></SessionWarning>`,
+      remix: `<SessionWarning open={open} remainingSeconds={60} onExtend={() => { open = false; handle.update() }} />`,
+      vue: `<SessionWarning :open="open" :remainingSeconds="60" :onExtend="extend" />`,
+      svelte: `<SessionWarning {open} remainingSeconds={60} onExtend={() => { open = false }} />`,
+      solid: `<SessionWarning open={open()} remainingSeconds={60} onExtend={() => setOpen(false)} />`,
+      angular: `<SessionWarning [open]="open" [remainingSeconds]="60" (extend)="open = false" />`,
+    },
+    variantSetup: {
+      web: { body: "const warning = document.getElementById('session-warning')\nwarning.addEventListener('um-extend', () => { warning.open = false })" },
+      remix: { body: 'let open = false' },
+      react: { imports: ["import { useState } from 'react'"], body: 'const [open, setOpen] = useState(false)' },
+      vue: { imports: ["import { ref } from 'vue'"], body: 'const open = ref(false)\nconst extend = () => { open.value = false }' },
+      svelte: { body: 'let open = $state(false)' },
+      solid: { imports: ["import { createSignal } from 'solid-js'"], body: 'const [open, setOpen] = createSignal(false)' },
+      angular: { body: 'open = false' },
+    },
+  },
+  {
+    components: ['cookie-consent'],
+    notes: 'Accept and reject look the same and take one press each. Optional categories start switched off. With storageKey the choice is kept in localStorage and the window asks once; read it with readCookieConsent from @umstack/core before you load optional scripts. Check your texts and categories with a lawyer.',
+    markup: `<CookieConsent storageKey="cookie-choice" policyHref="/cookies" onSave={(_preferences, choice) => console.log(choice)} />`,
+    variants: {
+      web: `<CookieConsent id="cookies" storage-key="cookie-choice" policy-href="/cookies"></CookieConsent>`,
+      vue: `<CookieConsent storageKey="cookie-choice" policyHref="/cookies" :onSave="save" />`,
+      angular: `<CookieConsent storageKey="cookie-choice" policyHref="/cookies" (save)="save($event.choice)" />`,
+    },
+    variantSetup: {
+      web: { body: "document.getElementById('cookies')?.addEventListener('um-save', event => console.log(event.detail.choice))" },
+      vue: { body: 'const save = (_preferences: Record<string, boolean>, choice: string) => console.log(choice)' },
+      angular: { body: 'save(choice: string) { console.log(choice) }' },
+    },
+  },
+  {
+    components: ['notification-center'],
+    notes: 'Messages behind a button with the number of unread ones. When you handle a change, update items yourself. Without a handler, React, Vue, Svelte, Solid and Remix remember the change until the page closes; Web and Angular always leave items to you.',
+    markup: `<NotificationCenter items={items} onMarkAllRead={() => console.log('all read')} />`,
+    variants: {
+      web: `<NotificationCenter id="notifications"></NotificationCenter>`,
+      angular: `<NotificationCenter [items]="items" (markAllRead)="markAll()" />`,
+    },
+    variantSetup: {
+      web: { body: "document.getElementById('notifications').items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]" },
+      react: { body: "const items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]" },
+      remix: { body: "const items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]" },
+      vue: { body: "const items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]" },
+      svelte: { body: "const items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]" },
+      solid: { body: "const items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]" },
+      angular: { body: "readonly items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]\nmarkAll() { console.log('all read') }" },
+    },
+  },
+  {
+    components: ['swipe-actions'],
+    notes: 'Actions behind a row, revealed by a swipe and always available in a menu. Name the menu button after its row with menuLabel. Set destructive for actions that delete.',
+    markup: `<SwipeActions trailingActions={trailing} onAction={id => console.log(id)}>
+  <div>Algebra homework</div>
+</SwipeActions>`,
+    variants: {
+      web: `<SwipeActions id="swipe-row">
+  <div>Algebra homework</div>
+</SwipeActions>`,
+      angular: `<SwipeActions [trailingActions]="trailing" (action)="run($event.id)">
+  <div>Algebra homework</div>
+</SwipeActions>`,
+    },
+    variantSetup: {
+      web: { body: "document.getElementById('swipe-row').trailingActions = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]" },
+      react: { body: "const trailing = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]" },
+      remix: { body: "const trailing = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]" },
+      vue: { body: "const trailing = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]" },
+      svelte: { body: "const trailing = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]" },
+      solid: { body: "const trailing = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]" },
+      angular: { body: "readonly trailing = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]\nrun(id: string) { console.log(id) }" },
+    },
+  },
+  {
+    components: ['pull-to-refresh'],
+    notes: 'Loads new data after a pull on a touch screen or a press on the refresh button. Return a promise from the refresh callback (refreshAction in Angular) to keep the indicator until the data is there.',
+    markup: `<PullToRefresh showRefreshButton onRefresh={() => console.log('refresh')}>
+  <div>Course feed</div>
+</PullToRefresh>`,
+    variants: {
+      web: `<PullToRefresh id="feed" show-refresh-button>
+  <div>Course feed</div>
+</PullToRefresh>`,
+      angular: `<PullToRefresh [showRefreshButton]="true" (refresh)="refresh()">
+  <div>Course feed</div>
+</PullToRefresh>`,
+    },
+    variantSetup: {
+      web: { body: "document.getElementById('feed')?.addEventListener('um-refresh', () => console.log('refresh'))" },
+      angular: { body: "refresh() { console.log('refresh') }" },
     },
   },
 ]

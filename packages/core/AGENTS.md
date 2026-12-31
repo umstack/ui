@@ -18,6 +18,13 @@ the Web Components and framework adapters.
   and DOM helpers with explicit lifecycle responsibilities.
 - `src/kanban.ts`: Kanban moves, limits, menu, pointer dragging and announcements,
   and the `moveKanbanCard` helper for the owner of the data.
+- `src/overlay-queue.ts`, `src/overlay-stack.ts`, `src/dialog-move.ts`, and `src/overlay-parts.ts`: which dialog may
+  open now, which open layer gets Escape, moving a dialog, and helpers of the parts below.
+- `src/confirm-popover.ts`, `src/selection-bar.ts`, `src/unsaved-changes-bar.ts`, `src/connection-bar.ts`,
+  `src/shortcut-sheet.ts`, `src/session-warning.ts`, `src/cookie-consent.ts`, `src/notification-center.ts`,
+  `src/swipe-actions.ts`, and `src/pull-to-refresh.ts`: controllers that draw their part inside the adapter's element.
+  A new option also needs a line in the Web element, the Angular component and the Solid effect;
+  `scripts/tests/overlay-options.test.mjs` checks that.
 - `src/command-palette.ts` and `src/search-text.ts`: command palette state and
   controller, and the Ukrainian-aware text folding it matches with.
 - `src/color.ts` and `src/color-picker.ts`: color parsing, and the ColorPicker

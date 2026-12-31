@@ -107,10 +107,11 @@ Names present only in Umstack relative to that local reference:
 - `tree-view`
 - `upload`
 - `line-chart`, `bar-chart`, `area-chart`, `combo-chart`, `small-multiples`, `donut-chart`, `sparkline`, `heatmap`, `calendar-heatmap` (an umstack addition with no HeroUI v2 reference; see the [chart contract](components/charts.md))
+- `confirm-popover`, `selection-bar`, `unsaved-changes-bar`, `connection-bar`, `shortcut-sheet`, `session-warning`, `cookie-consent`, `notification-center`, `swipe-actions`, `pull-to-refresh` (exported by all seven adapters; [decision](decisions/2026-12-25-overlays.md))
 
 The original missing component-family checkpoint (Calendar, DateInput, MultiAutocomplete) now has exports in every adapter. The local HeroUI checkout has no standalone MultiAutocomplete package; current HeroUI documents multiple selection within Autocomplete, which informs our shared implementation.
 
-CommandPalette has no HeroUI counterpart in that reference. It is in every adapter with one shared contract suite ([contract](components/command-palette.md), [decision](decisions/2026-12-24-command-palette.md)). Open items: list virtualization and nested command pages.
+CommandPalette has no HeroUI counterpart in that reference. It is in every adapter with one shared contract suite ([contract](components/command-palette.md), [decision](decisions/2026-12-24-command-palette.md)). Nested command pages and recent/favourite commands are now implemented ([decision](decisions/2026-12-25-overlays.md)); open item: list virtualization.
 
 ## Highest-Priority Gaps
 

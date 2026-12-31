@@ -7,14 +7,14 @@ import { Modal } from '../modal.js'
 
 const components = { modal: Modal, drawer: Drawer, 'alert-dialog': AlertDialog }
 
-dialogCommandContract('Remix', ({ kind, id, accept }) => {
+dialogCommandContract('Remix', ({ kind, id, accept, extra }) => {
   const container = document.createElement('div')
   document.body.append(container)
   const Dialog = components[kind]
   let open = false
   function Example(handle: Handle) {
     return () => (
-      <Dialog id={id} open={open} onOpenChange={next => {
+      <Dialog {...extra} id={id} open={open} onOpenChange={next => {
         if (accept) open = next
         void handle.update()
       }}>Review</Dialog>

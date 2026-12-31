@@ -243,9 +243,31 @@
     }
   }
 
+  /* ── Non-blocking side panel ─────────────────── */
+
+  .drawer[data-non-modal] {
+    z-index: 40;
+    border-inline-start: 1px solid var(--um-divider);
+
+    &[data-placement="left"] {
+      border-inline-start: none;
+      border-inline-end: 1px solid var(--um-divider);
+    }
+
+    &[data-placement="top"] {
+      border-inline-start: none;
+      border-block-end: 1px solid var(--um-divider);
+    }
+
+    &[data-placement="bottom"] {
+      border-inline-start: none;
+      border-block-start: 1px solid var(--um-divider);
+    }
+  }
+
   /* ── Scroll lock ─────────────────────────────── */
 
-  body:has(dialog[open].drawer) {
+  body:has(dialog[open].drawer:not([data-non-modal])) {
     overflow: hidden;
   }
 }

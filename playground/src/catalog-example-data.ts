@@ -42,6 +42,9 @@ export type CatalogKind =
   | 'json-viewer' | 'log-viewer' | 'code-block' | 'markdown-viewer' | 'formula-viewer' | 'expandable-text'
   | 'event-calendar' | 'timetable' | 'agenda-list' | 'gantt-chart' | 'resource-planner'
   | 'month-picker' | 'week-picker' | 'duration-field' | 'working-hours' | 'repeat-rule'
+  | 'confirm-popover' | 'selection-bar' | 'unsaved-changes-bar' | 'connection-bar'
+  | 'shortcut-sheet' | 'session-warning' | 'cookie-consent' | 'notification-center'
+  | 'swipe-actions' | 'pull-to-refresh'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']
@@ -67,6 +70,17 @@ export const commands: CommandItem[] = [
   { value: 'invite', label: 'Invite students', section: 'Create', description: 'Send a course code by email', icon: 'M4 6h16v12H4ZM4 7l8 6 8-6' },
   { value: 'gradebook', label: 'Open gradebook', section: 'Go to', shortcut: 'g', icon: 'M5 4h14v16H5ZM9 4v16', keywords: ['marks', 'scores'] },
   { value: 'schedule', label: 'Open schedule', section: 'Go to', icon: 'M4 6h16v14H4ZM4 10h16M8 3v4M16 3v4', keywords: ['calendar', 'timetable'] },
+  {
+    value: 'theme-page',
+    label: 'Switch theme…',
+    section: 'Preferences',
+    pageTitle: 'Theme',
+    children: [
+      { value: 'theme-light', label: 'Light theme' },
+      { value: 'theme-dark', label: 'Dark theme' },
+      { value: 'theme-system', label: 'Match system' },
+    ],
+  },
   { value: 'archive', label: 'Archive course', section: 'Manage', description: 'Only course owners can archive', disabled: true },
 ]
 export const courseTree: TreeItem[] = [

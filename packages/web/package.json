@@ -680,6 +680,46 @@
     "./image-annotator": {
       "types": "./dist/elements/um-image-annotator.d.ts",
       "import": "./dist/elements/um-image-annotator.js"
+    },
+    "./confirm-popover": {
+      "types": "./dist/elements/um-confirm-popover.d.ts",
+      "import": "./dist/elements/um-confirm-popover.js"
+    },
+    "./selection-bar": {
+      "types": "./dist/elements/um-selection-bar.d.ts",
+      "import": "./dist/elements/um-selection-bar.js"
+    },
+    "./unsaved-changes-bar": {
+      "types": "./dist/elements/um-unsaved-changes-bar.d.ts",
+      "import": "./dist/elements/um-unsaved-changes-bar.js"
+    },
+    "./connection-bar": {
+      "types": "./dist/elements/um-connection-bar.d.ts",
+      "import": "./dist/elements/um-connection-bar.js"
+    },
+    "./shortcut-sheet": {
+      "types": "./dist/elements/um-shortcut-sheet.d.ts",
+      "import": "./dist/elements/um-shortcut-sheet.js"
+    },
+    "./session-warning": {
+      "types": "./dist/elements/um-session-warning.d.ts",
+      "import": "./dist/elements/um-session-warning.js"
+    },
+    "./cookie-consent": {
+      "types": "./dist/elements/um-cookie-consent.d.ts",
+      "import": "./dist/elements/um-cookie-consent.js"
+    },
+    "./notification-center": {
+      "types": "./dist/elements/um-notification-center.d.ts",
+      "import": "./dist/elements/um-notification-center.js"
+    },
+    "./swipe-actions": {
+      "types": "./dist/elements/um-swipe-actions.d.ts",
+      "import": "./dist/elements/um-swipe-actions.js"
+    },
+    "./pull-to-refresh": {
+      "types": "./dist/elements/um-pull-to-refresh.d.ts",
+      "import": "./dist/elements/um-pull-to-refresh.js"
     }
   },
   "sideEffects": [

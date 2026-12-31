@@ -8,7 +8,7 @@ import { Modal } from '../src/modal.js'
 
 const components = { modal: Modal, drawer: Drawer, 'alert-dialog': AlertDialog }
 
-dialogCommandContract('React', async ({ kind, id, accept }) => {
+dialogCommandContract('React', async ({ kind, id, accept, extra }) => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const container = document.createElement('div')
   document.body.append(container)
@@ -17,7 +17,7 @@ dialogCommandContract('React', async ({ kind, id, accept }) => {
   function Example({ Component }: { Component: typeof components[DialogCommandOptions['kind']] }) {
     const [open, setOpen] = useState(false)
     state = open
-    return <Component id={id} open={open} onOpenChange={next => { if (accept) setOpen(next) }} />
+    return <Component {...extra} id={id} open={open} onOpenChange={next => { if (accept) setOpen(next) }} />
   }
   await act(() => root.render(<Example Component={components[kind]} />))
   return {

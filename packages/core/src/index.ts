@@ -255,7 +255,7 @@ export function cls(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ')
 }
 
-export { xIcon } from './icons.js'
+export { moveIcon, xIcon } from './icons.js'
 export { inlineArrowStep, isRtl } from './direction.js'
 export { triggerRipple, attachRipple } from './ripple.js'
 export type { RippleOptions } from './ripple.js'
@@ -417,6 +417,17 @@ export { AutocompleteController } from './autocomplete-controller.js'
 export type { AutocompleteElements } from './autocomplete-controller.js'
 export { DialogController } from './dialog.js'
 export type { DialogOptions, DialogCloseReason, DialogCloseDetails } from './dialog.js'
+export {
+  createOverlayQueue,
+  getDialogQueue,
+} from './overlay-queue.js'
+export type {
+  OverlayPriority,
+  OverlayQueue,
+  OverlayQueueEnqueueOptions,
+  OverlayQueueEntry,
+  OverlayQueueSnapshot,
+} from './overlay-queue.js'
 export { avatarInitials, AvatarImageController, avatarGroupCount, AvatarGroupController } from './avatar.js'
 export type { AvatarImageStatus, AvatarImageOptions, AvatarGroupOptions } from './avatar.js'
 
@@ -441,6 +452,7 @@ export type {
   CommandPaletteEntry,
   CommandPaletteGroup,
   CommandPaletteOptions,
+  CommandPalettePage,
   CommandPaletteView,
 } from './command-palette.js'
 export { observeInteractOutside } from './interact-outside.js'
@@ -654,6 +666,26 @@ export type {
   ChatMessageStatus,
   ChatMessageView,
 } from './chat-message.js'
+export { ConfirmPopoverController } from './confirm-popover.js'
+export type { ConfirmPopoverOptions } from './confirm-popover.js'
+export { SelectionBarController } from './selection-bar.js'
+export type { SelectionBarAction, SelectionBarOptions } from './selection-bar.js'
+export { UnsavedChangesBarController } from './unsaved-changes-bar.js'
+export type { UnsavedChangesBarOptions } from './unsaved-changes-bar.js'
+export { ConnectionBarController } from './connection-bar.js'
+export type { ConnectionBarOptions, ConnectionStatus } from './connection-bar.js'
+export { ShortcutSheetController } from './shortcut-sheet.js'
+export type { ShortcutGroup, ShortcutItem, ShortcutSheetOptions } from './shortcut-sheet.js'
+export { SessionWarningController, formatSessionCountdown } from './session-warning.js'
+export type { SessionWarningOptions } from './session-warning.js'
+export { CookieConsentController, defaultCookieCategories, readCookieConsent } from './cookie-consent.js'
+export type { CookieCategory, CookieConsentChoice, CookieConsentOptions } from './cookie-consent.js'
+export { NotificationCenterController } from './notification-center.js'
+export type { NotificationCenterOptions, NotificationFilter, NotificationItem } from './notification-center.js'
+export { SwipeActionsController } from './swipe-actions.js'
+export type { SwipeActionItem, SwipeActionsOptions, SwipeActionsSide } from './swipe-actions.js'
+export { PullToRefreshController } from './pull-to-refresh.js'
+export type { PullToRefreshOptions, PullToRefreshState } from './pull-to-refresh.js'
 export { FileViewerController, fileViewerDownloadIcon, fileViewerKind } from './file-viewer.js'
 export type {
   FileViewerAction,

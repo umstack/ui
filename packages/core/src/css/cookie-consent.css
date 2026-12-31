@@ -1,0 +1,186 @@
+@layer components {
+  :is(um-cookie-consent, [data-cookie-consent-root]) { display: contents; }
+
+  .cookie-consent {
+    position: fixed;
+    inset-block-end: max(1rem, env(safe-area-inset-bottom));
+    inset-inline: 1rem;
+    z-index: 48;
+    margin-inline: auto;
+    inline-size: min(34rem, calc(100dvi - 2rem));
+    max-block-size: calc(100dvb - 2rem);
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 1.25rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-large);
+    background-color: var(--um-content1);
+    color: var(--um-foreground);
+    box-shadow: var(--um-shadow-large);
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+
+    &[data-placement="center"] {
+      inset: 0;
+      margin: auto;
+    }
+
+    &:not([open]) { display: none; }
+
+    &::backdrop {
+      background: color-mix(in oklch, var(--um-overlay) 50%, transparent);
+    }
+  }
+
+  .cookie-consent-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .cookie-consent-title {
+    margin: 0;
+    font-size: var(--um-font-size-medium);
+    font-weight: 600;
+    color: var(--um-foreground);
+  }
+
+  .cookie-consent-description {
+    margin: 0;
+    font-size: var(--um-font-size-small);
+    color: var(--um-foreground-600);
+    line-height: 1.5;
+  }
+
+  .cookie-consent-policy {
+    align-self: flex-start;
+    font-size: var(--um-font-size-small);
+    color: var(--um-primary);
+
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+    &[hidden] { display: none; }
+  }
+
+  .cookie-consent-categories {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-block: 0.5rem;
+    border-block: 1px solid var(--um-divider);
+
+    &[hidden] { display: none; }
+  }
+
+  .cookie-consent-category {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.375rem 0;
+    cursor: pointer;
+  }
+
+  .cookie-consent-category-text {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  .cookie-consent-category-label {
+    font-size: var(--um-font-size-small);
+    font-weight: 500;
+    color: var(--um-foreground);
+  }
+
+  .cookie-consent-category-desc {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+
+  .cookie-consent-switch {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    flex-shrink: 0;
+    accent-color: var(--um-primary);
+    cursor: pointer;
+
+    &:disabled { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+  }
+
+  .cookie-consent-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .cookie-consent-equal-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  /* Accept and reject share one class, so neither can be made easier to choose by accident. */
+  .cookie-consent-equal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--um-radius-small);
+    border: 1px solid var(--um-primary);
+    background-color: var(--um-primary);
+    color: var(--um-primary-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+
+    &:hover { opacity: var(--um-opacity-hover); }
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+    &[hidden] { display: none; }
+  }
+
+  .cookie-consent-secondary-group {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .cookie-consent-customize {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.25rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover { background-color: var(--um-default-100); }
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+  }
+
+  /* Keep a focused field of the page above the window. */
+  html:has(.cookie-consent[open]:not([data-placement="center"])) { scroll-padding-block-end: 16rem; }
+
+  @media (pointer: coarse) {
+    .cookie-consent-equal-btn,
+    .cookie-consent-customize { min-block-size: 2.75rem; }
+  }
+
+  @media (forced-colors: active) {
+    .cookie-consent { border: 1px solid CanvasText; }
+    .cookie-consent-equal-btn,
+    .cookie-consent-customize { border: 1px solid ButtonText; }
+  }
+}

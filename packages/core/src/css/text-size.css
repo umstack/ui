@@ -872,6 +872,9 @@
     &.command-palette-empty {
       font-size: var(--um-font-size-small);
     }
+    &.command-palette-pages {
+      font-size: var(--um-font-size-tiny);
+    }
     @media (pointer: coarse) {
       &.command-palette-input {
         font-size: max(1rem * var(--um-text-scale), 16px);
@@ -2050,6 +2053,138 @@
       &.repeat-rule-weekday {
         min-inline-size: 2.75rem;
         min-block-size: 2.75rem;
+      }
+    }
+    /* selection-bar.css */
+    &.selection-bar-select-all, &.selection-bar-action {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.selection-bar-action, &.selection-bar-select-all, &.selection-bar-clear {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* connection-bar.css */
+    &.connection-bar-retry {
+      min-block-size: max(1.5rem, 1.75rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.connection-bar-retry, &.connection-bar-dismiss {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* shortcut-sheet.css */
+    &.shortcut-sheet-input {
+      font-size: var(--um-font-size-small);
+    }
+    &.shortcut-sheet-group-title {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.shortcut-sheet-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.shortcut-sheet-description {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.shortcut-sheet-empty {
+      font-size: var(--um-font-size-small);
+    }
+    @media (pointer: coarse) {
+      &.shortcut-sheet-input {
+        font-size: max(1rem * var(--um-text-scale), 16px);
+        min-block-size: 2.75rem;
+      }
+    }
+    /* session-warning.css */
+    &.session-warning-description {
+      font-size: var(--um-font-size-small);
+    }
+    &.session-warning-error {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.session-warning-countdown {
+      font-size: calc(1.5rem * var(--um-text-scale));
+    }
+    &.session-warning-signout, &.session-warning-stay {
+      font-size: var(--um-font-size-small);
+    }
+    /* cookie-consent.css */
+    &.cookie-consent-equal-btn {
+      min-block-size: max(1.5rem, 2.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.cookie-consent-equal-btn, &.cookie-consent-customize {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* notification-center.css */
+    &.notification-center-trigger {
+      inline-size: max(1.5rem, 2.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      block-size: auto;
+      min-block-size: max(1.5rem, 2.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.notification-center-badge {
+      font-size: calc(0.6875rem * var(--um-text-scale));
+    }
+    &.notification-center-title {
+      font-size: var(--um-font-size-medium);
+    }
+    &.notification-center-mark-all {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.notification-center-tab {
+      min-block-size: max(1.5rem, 1.75rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-tiny);
+    }
+    &.notification-center-group-title {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.notification-center-item-title {
+      font-size: var(--um-font-size-small);
+    }
+    &.notification-center-item-desc {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.notification-center-item-time {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.notification-center-empty {
+      font-size: var(--um-font-size-small);
+    }
+    @media (pointer: coarse) {
+      &.notification-center, &.notification-center-trigger, &.notification-center-tab, &.notification-center-mark-all, &.notification-center-read-toggle, &.notification-center-dismiss {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* swipe-actions.css */
+    &.swipe-actions-menu-trigger {
+      inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      block-size: auto;
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.swipe-actions-menu-item {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.swipe-actions-menu-trigger, &.swipe-actions-menu-item {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* pull-to-refresh.css */
+    &.pull-to-refresh-button {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.pull-to-refresh-button {
+        min-block-size: 2.75rem;
+      }
+      &.pull-to-refresh-button[data-always-visible="false"]:not(:focus-visible) {
+        block-size: 1px;
+        min-block-size: 0;
       }
     }
   }

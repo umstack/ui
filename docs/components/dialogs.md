@@ -119,3 +119,31 @@ Compose a header or heading and body to give the dialog an accessible name and d
 | Angular | `[(open)]` updates the model. `(openChange)` reports the new Boolean value once. | Backdrop is enabled and Escape is disabled. Set `noDismiss` to require an action. |
 
 React, Vue, Svelte, and Solid support `initialFocus` for a target inside the dialog and `restoreFocus` to control the controller's extra focus restoration. Angular supports native `autofocus` in projected content. React and Solid Modal now forward refs to the native `<dialog>` element. Angular Modal retains the `um-mdl` selector and renders a native `<dialog>` in its template.
+
+## Side panels, movable windows and phones
+
+These options are off unless you set them. A dialog without them behaves as described above.
+
+| Option | Web attribute | Where | Behavior |
+| --- | --- | --- | --- |
+| `nonModal` | `non-modal` | Modal, Drawer | The page stays usable next to the dialog: no backdrop, no scroll lock, and Tab can leave it. Escape closes it only while focus is inside. |
+| `movable` | `movable` | Modal | People drag the window by its header. A button in the header moves it with the arrow keys (Shift for bigger steps, Home to return) and with single clicks. |
+| `moveLabel` | `move-label` | Modal | Name of that button. Translate it. |
+| `fullScreenOnMobile` | `full-screen-on-mobile` | Modal | Fills the screen when it is narrower than 640 or lower than 480 pixels. |
+| `queue` | `queue` | Modal, Drawer, AlertDialog, ShortcutSheet, SessionWarning, CookieConsent | Waits until no other dialog of the queue is open. |
+| `queuePriority` | `queue-priority` | Modal, Drawer, AlertDialog | `high` goes before `normal`. `immediate` opens at once over the open dialog. |
+
+A window that was moved keeps its header within reach, also when the browser window gets smaller. It returns to the middle after closing, and it does not move on phones.
+
+On phones the on-screen keyboard covers the lower part of a dialog that stands at the bottom. Add `interactive-widget=resizes-content` to the viewport `<meta>` so that the page shrinks instead.
+
+## One dialog at a time
+
+```tsx
+<Modal queue open={welcomeOpen} onOpenChange={setWelcomeOpen}>…</Modal>
+<Modal queue open={newsOpen} onOpenChange={setNewsOpen}>…</Modal>
+```
+
+Both can be open in your state. The second one appears when the first one closes or is removed. A dialog that waits also reacts to `command` buttons: `show-modal` puts it in the queue, and `close` takes it out.
+
+`queue` uses one queue for the document. For a separate one, create it with `createOverlayQueue()` from `@umstack/core` and pass it to each dialog. Dialogs without `queue` open at once, as before.

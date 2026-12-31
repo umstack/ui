@@ -159,6 +159,7 @@ const loadAppNavigation = memoizeModule(() => import('./app-navigation-previews'
 const loadChartsShapes = memoizeModule(() => import('./charts-shapes-previews'))
 const loadFormBasics = memoizeModule(() => import('./form-basics-previews'))
 const loadMediaFields = memoizeModule(() => import('./media-fields-previews'))
+const loadOverlays = memoizeModule(() => import('./overlays-previews'))
 const loadReadyScreens = memoizeModule(() => import('./ready-screens-previews'))
 const loadInteractionHooks = memoizeModule(() => import('./interaction-hooks-previews'))
 
@@ -419,6 +420,16 @@ const previewLoaders: Record<string, PreviewLoader> = {
   'voice-recorder': lazyCatalog(loadMediaFields, (m) => m.voiceRecorderPreview, 'voice-recorder'),
   'barcode-scanner': lazyCatalog(loadMediaFields, (m) => m.barcodeScannerPreview, 'barcode-scanner'),
   'image-annotator': lazyCatalog(loadMediaFields, (m) => m.imageAnnotatorPreview, 'image-annotator'),
+  'confirm-popover': lazyCatalog(loadOverlays, (m) => m.confirmPopoverPreview, 'confirm-popover'),
+  'selection-bar': lazyCatalog(loadOverlays, (m) => m.selectionBarPreview, 'selection-bar'),
+  'unsaved-changes-bar': lazyCatalog(loadOverlays, (m) => m.unsavedChangesBarPreview, 'unsaved-changes-bar'),
+  'connection-bar': lazyCatalog(loadOverlays, (m) => m.connectionBarPreview, 'connection-bar'),
+  'shortcut-sheet': lazyCatalog(loadOverlays, (m) => m.shortcutSheetPreview, 'shortcut-sheet'),
+  'session-warning': lazyCatalog(loadOverlays, (m) => m.sessionWarningPreview, 'session-warning'),
+  'cookie-consent': lazyCatalog(loadOverlays, (m) => m.cookieConsentPreview, 'cookie-consent'),
+  'notification-center': lazyCatalog(loadOverlays, (m) => m.notificationCenterPreview, 'notification-center'),
+  'swipe-actions': lazyCatalog(loadOverlays, (m) => m.swipeActionsPreview, 'swipe-actions'),
+  'pull-to-refresh': lazyCatalog(loadOverlays, (m) => m.pullToRefreshPreview, 'pull-to-refresh'),
   ...Object.fromEntries(SCREEN_NAMES.map((name): [string, PreviewLoader] => [
     `screen-${name}`,
     () => loadReadyScreens().then((m) => m.readyScreenPreviews[`screen-${name}`]!),

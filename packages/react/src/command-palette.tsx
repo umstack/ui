@@ -76,6 +76,7 @@ export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, clas
           aria-controls={view.listId}
           aria-expanded={view.total > 0}
           aria-activedescendant={view.active?.id}
+          aria-keyshortcuts={view.favoriteShortcut}
           placeholder={view.placeholder}
         />
         {view.loading && <span className="spinner" data-size="sm" aria-hidden="true" />}
@@ -85,6 +86,23 @@ export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, clas
           </svg>
         </button>
       </div>
+      {view.pages.length > 0 && (
+        <div className="command-palette-pages">
+          <button type="button" className="command-palette-back" data-command-back="">
+            {view.backLabel}
+          </button>
+          {view.pages.map((page, index) => (
+            <span key={page.value} className="command-palette-page">
+              <span aria-hidden="true">/</span>
+              {index < view.pages.length - 1 ? (
+                <button type="button" className="command-palette-crumb" data-command-crumb={index + 1}>{page.title}</button>
+              ) : (
+                <span className="command-palette-page-current">{page.title}</span>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
       <div
         ref={listRef}
         id={view.listId}
@@ -97,7 +115,7 @@ export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, clas
         {view.groups.map(({ section, entries }) => (
           <div key={section} className="command-palette-group" role={section ? 'group' : undefined} aria-label={section || undefined}>
             {section && <div className="command-palette-heading" aria-hidden="true">{section}</div>}
-            {entries.map(({ id, item, active, disabled, descriptionId, shortcutKeys, ariaKeyShortcuts }) => {
+            {entries.map(({ id, item, active, disabled, hasChildren, favorite, favoriteLabel, descriptionId, shortcutKeys, ariaKeyShortcuts }) => {
               const icon = renderIcon ? renderIcon(item) : item.icon && (
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d={item.icon} />
@@ -124,6 +142,28 @@ export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, clas
                   {shortcutKeys.length > 0 && (
                     <span className="command-palette-shortcut" aria-hidden="true">
                       {shortcutKeys.map(key => <kbd key={key} className="kbd" data-size="sm">{key}</kbd>)}
+                    </span>
+                  )}
+                  {favoriteLabel && (
+                    <button
+                      type="button"
+                      className="command-palette-favorite"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      data-command-favorite={item.value}
+                      data-favorite={favorite || undefined}
+                      title={favoriteLabel}
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill={favorite ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z" />
+                      </svg>
+                    </button>
+                  )}
+                  {hasChildren && (
+                    <span className="command-palette-chevron" aria-hidden="true">
+                      <svg className="um-mirror-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
                     </span>
                   )}
                 </div>

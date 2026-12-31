@@ -95,3 +95,22 @@ export function keepKeyed<Item, Node extends HTMLElement>(
     if (parent.children[index] !== node) parent.insertBefore(node, parent.children[index] ?? null)
   })
 }
+
+/** Moves the children of an element into the part that shows them, also those that a framework adds later. */
+export class ChildAdopter {
+  private readonly observer = new MutationObserver(() => this.adopt())
+
+  constructor(private readonly host: HTMLElement, private readonly root: HTMLElement, private readonly target: () => HTMLElement) {}
+
+  connect() {
+    this.adopt()
+    this.observer.observe(this.host, { childList: true })
+  }
+
+  disconnect() { this.observer.disconnect() }
+
+  private adopt() {
+    const nodes = [...this.host.childNodes].filter(node => node !== this.root)
+    if (nodes.length) this.target().append(...nodes)
+  }
+}

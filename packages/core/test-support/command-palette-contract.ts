@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CommandItem, CommandPaletteOptions } from '../src/command-palette.js'
+import { createStoredPreference } from '../src/stored-preference.js'
 
 export interface CommandPaletteContractProps extends CommandPaletteOptions {
   defaultOpen?: boolean
@@ -255,6 +256,167 @@ export function commandPaletteContract(
       await app!.flush()
       expect(dialog().open).toBe(false)
       expect(document.activeElement).toBe(opener)
+    })
+
+    it('navigates into nested command pages and pops back with Backspace, Back button, and Escape (item 602)', async () => {
+      const onAction = vi.fn()
+      const onPageChange = vi.fn()
+      const nestedItems: CommandItem[] = [
+        {
+          value: 'theme-menu',
+          label: 'Change theme',
+          pageTitle: 'Theme',
+          children: [
+            { value: 'theme-light', label: 'Light mode' },
+            { value: 'theme-dark', label: 'Dark mode' },
+          ],
+        },
+        { value: 'help', label: 'Help' },
+      ]
+      await start({ defaultOpen: true, items: nestedItems, onAction, onPageChange })
+      expect(names()).toEqual(['Change theme', 'Help'])
+
+      // Choosing a parent item opens its nested page instead of closing.
+      await press({ key: 'Enter' })
+      expect(dialog().open).toBe(true)
+      expect(onAction).not.toHaveBeenCalled()
+      expect(names()).toEqual(['Light mode', 'Dark mode'])
+      expect(host.querySelector('.command-palette-pages')).not.toBeNull()
+      expect(onPageChange).toHaveBeenLastCalledWith([expect.objectContaining({ value: 'theme-menu', title: 'Theme' })])
+
+      // Backspace on empty query returns to root page.
+      await press({ key: 'Backspace' })
+      expect(names()).toEqual(['Change theme', 'Help'])
+      expect(host.querySelector('.command-palette-pages')).toBeNull()
+
+      // Navigate in again; Escape pops the page instead of closing the dialog.
+      await press({ key: 'Enter' })
+      expect(names()).toEqual(['Light mode', 'Dark mode'])
+      await cancel()
+      expect(dialog().open).toBe(true)
+      expect(names()).toEqual(['Change theme', 'Help'])
+
+      // Navigate in and execute a nested leaf command.
+      await press({ key: 'Enter' })
+      await press({ key: 'ArrowDown' })
+      await press({ key: 'Enter' })
+      expect(onAction).toHaveBeenCalledExactlyOnceWith('theme-dark', expect.objectContaining({ value: 'theme-dark' }))
+      expect(dialog().open).toBe(false)
+    })
+
+    it('tracks recent commands and toggles favourite commands without closing (item 603)', async () => {
+      const onRecentChange = vi.fn()
+      const onFavoriteChange = vi.fn()
+      const onAction = vi.fn()
+      await start({
+        defaultOpen: true,
+        closeOnSelect: false,
+        showRecent: true,
+        allowFavorites: true,
+        onAction,
+        onRecentChange,
+        onFavoriteChange,
+      })
+
+      // Toggle favourite on "Dark theme" without running it.
+      const favButton = host.querySelector<HTMLButtonElement>('[data-command-favorite="theme"]')!
+      expect(favButton).not.toBeNull()
+      favButton.click()
+      await app!.flush()
+      expect(onAction).not.toHaveBeenCalled()
+      expect(onFavoriteChange).toHaveBeenCalledWith(['theme'])
+      const groupLabels = () => [...host.querySelectorAll('.command-palette-group')].map(g => g.getAttribute('aria-label'))
+      expect(groupLabels()[0]).toBe('Favourites')
+      expect(names()[0]).toBe('Dark theme')
+
+      // Execute "Мій профіль" so it appears in Recent.
+      options().find(el => accessibleName(el) === 'Мій профіль')!.click()
+      await app!.flush()
+      expect(onRecentChange).toHaveBeenCalledWith(['profile'])
+      expect(groupLabels().slice(0, 2)).toEqual(['Favourites', 'Recent'])
+    })
+
+    const pages: CommandItem[] = [
+      { value: 'theme-menu', label: 'Change theme', pageTitle: 'Theme', children: [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] },
+      { value: 'help', label: 'Help' },
+    ]
+
+    it('goes back one page with Escape itself, so the browser gets no reason to close the dialog', async () => {
+      await start({ defaultOpen: true, items: pages })
+      await press({ key: 'Enter' })
+      expect(status()).toBe('Theme. 2 commands available.')
+      expect((await press({ key: 'Escape' })).defaultPrevented).toBe(true)
+      expect(names()).toEqual(['Change theme', 'Help'])
+      expect(document.activeElement).toBe(input())
+      expect((await press({ key: 'Escape' })).defaultPrevented).toBe(false)
+    })
+
+    it('stays on the page while Backspace is held down to clear the search', async () => {
+      await start({ defaultOpen: true, items: pages })
+      await press({ key: 'Enter' })
+      await press({ key: 'Backspace', repeat: true })
+      expect(names()).toEqual(['Light', 'Dark'])
+      await press({ key: 'Backspace' })
+      expect(names()).toEqual(['Change theme', 'Help'])
+    })
+
+    it('shows changes of the commands on an open page', async () => {
+      await start({ defaultOpen: true, items: pages })
+      await press({ key: 'Enter' })
+      await app!.update({ defaultOpen: true, items: [{ ...pages[0]!, children: [{ value: 'light', label: 'Світла' }] }, pages[1]!] })
+      await app!.flush()
+      expect(names()).toEqual(['Світла'])
+    })
+
+    it('marks a favourite from the keyboard and says so, with no second control inside the result', async () => {
+      const onAction = vi.fn()
+      const onFavoriteChange = vi.fn()
+      await start({ defaultOpen: true, allowFavorites: true, onAction, onFavoriteChange, formatFavorite: (item, favorite) => `${item.label}: ${favorite ? 'так' : 'ні'}` })
+      const star = host.querySelector<HTMLElement>('[data-command-favorite="new"]')!
+      expect(star.tabIndex).toBe(-1)
+      expect(star.getAttribute('aria-hidden')).toBe('true')
+      expect(input().getAttribute('aria-keyshortcuts')).toBe('Shift+Enter')
+      await press({ key: 'Enter', shiftKey: true })
+      expect(onFavoriteChange).toHaveBeenLastCalledWith(['new'])
+      expect(status()).toBe('Новий документ: так')
+      await press({ key: 'Enter', shiftKey: true })
+      expect(onFavoriteChange).toHaveBeenLastCalledWith([])
+      expect(status()).toBe('Новий документ: ні')
+      expect(onAction).not.toHaveBeenCalled()
+    })
+
+    describe('with a storage key', () => {
+      const sections = () => [...host.querySelectorAll('.command-palette-group')].map(group => group.getAttribute('aria-label'))
+      const props = { defaultOpen: true, storageKey: 'palette', showRecent: true, allowFavorites: true, closeOnSelect: false }
+      afterEach(() => {
+        vi.restoreAllMocks()
+        createStoredPreference('palette').remove()
+        localStorage.clear()
+      })
+
+      it('remembers recent and favourite commands, and skips those that no longer exist', async () => {
+        localStorage.setItem('palette', JSON.stringify({ recent: ['gone', 'profile'], favorites: ['gone', 'theme'] }))
+        await start({ ...props, maxRecent: 2 })
+        expect(sections().slice(0, 2)).toEqual(['Favourites', 'Recent'])
+        expect(names().slice(0, 2)).toEqual(['Dark theme', 'Мій профіль'])
+        options().find(option => accessibleName(option) === 'Новий документ')!.click()
+        await app!.flush()
+        expect(names().slice(0, 3)).toEqual(['Dark theme', 'Новий документ', 'Мій профіль'])
+        expect(JSON.parse(localStorage.getItem('palette')!)).toEqual({ recent: ['new', 'profile'], favorites: ['gone', 'theme'] })
+      })
+
+      it.each(['{broken', '[]', '{"recent":"new","favorites":[1,null]}'])('starts empty when the stored value is %s', async stored => {
+        localStorage.setItem('palette', stored)
+        await start(props)
+        expect(sections()).toEqual(['Документи', 'Налаштування'])
+      })
+
+      it('works when the browser blocks storage', async () => {
+        vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => { throw new DOMException('blocked', 'SecurityError') })
+        await start(props)
+        await press({ key: 'Enter' })
+        expect(sections()[0]).toBe('Recent')
+      })
     })
   })
 }

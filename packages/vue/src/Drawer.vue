@@ -13,6 +13,7 @@ const props = withDefaults(defineProps<VueDialogProps & {
   size?: DrawerSize
   noDismiss?: boolean
   hideCloseButton?: boolean
+  nonModal?: boolean
   disableAnimation?: boolean
 }>(), {
   placement: 'right',
@@ -22,6 +23,7 @@ const props = withDefaults(defineProps<VueDialogProps & {
 useDialogBinding('drawer', open, props, () => ({
   dismissable: !props.noDismiss,
   keyboardDismissDisabled: props.noDismiss,
+  modal: !props.nonModal,
 }), event => emit('close', event))
 </script>
 
@@ -29,12 +31,13 @@ useDialogBinding('drawer', open, props, () => ({
   <dialog
     ref="dialogRef"
     class="drawer"
-    aria-modal="true"
+    :aria-modal="nonModal ? 'false' : 'true'"
     :aria-label="ariaLabel"
     :aria-labelledby="ariaLabelledby"
     :aria-describedby="ariaDescribedby"
     :data-placement="placement"
     :data-size="size"
+    :data-non-modal="nonModal ? '' : undefined"
     :data-disable-animation="disableAnimation || undefined"
   >
     <button

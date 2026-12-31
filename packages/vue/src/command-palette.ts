@@ -1,7 +1,7 @@
 import type { CommandPaletteOptions } from '@umstack/core'
 
-/** Option callbacks are the `update:open`/`openChange`, `queryChange` and `action` events in Vue. */
-export interface CommandPaletteProps extends Omit<CommandPaletteOptions, 'onOpenChange' | 'onQueryChange' | 'onAction'> {
+/** Option callbacks are the `update:open`/`openChange`, `queryChange`, `pageChange`, `recentChange`, `favoriteChange` and `action` events in Vue. */
+export interface CommandPaletteProps extends Omit<CommandPaletteOptions, 'onOpenChange' | 'onQueryChange' | 'onPageChange' | 'onRecentChange' | 'onFavoriteChange' | 'onAction'> {
   defaultOpen?: boolean
   disableAnimation?: boolean
 }

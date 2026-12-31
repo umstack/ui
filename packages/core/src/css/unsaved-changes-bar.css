@@ -1,0 +1,130 @@
+@layer components {
+  um-unsaved-changes-bar { display: contents; }
+
+  .unsaved-changes-bar {
+    position: fixed;
+    inset-block-end: max(1rem, env(safe-area-inset-bottom));
+    /* rtl: centered horizontally; translate -50% shifts identically in both directions */
+    left: 50%;
+    translate: -50% 0;
+    z-index: 45;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    max-inline-size: calc(100dvi - 2rem);
+    padding: 0.75rem 1rem;
+    box-sizing: border-box;
+    border-radius: var(--um-radius-large);
+    border: 1px solid var(--um-divider);
+    background-color: var(--um-content1);
+    color: var(--um-foreground);
+    box-shadow: var(--um-shadow-large);
+    animation: var(--um-animation-appearance-in);
+
+    &[data-placement="top"] {
+      inset-block-end: auto;
+      inset-block-start: max(1rem, env(safe-area-inset-top));
+    }
+
+    &[data-placement="inline"] {
+      position: sticky;
+      inset-block-end: 0.75rem;
+      /* rtl: reset physical left centering for inline sticky bar */
+      left: auto;
+      translate: none;
+      max-inline-size: 100%;
+    }
+
+    &[hidden] { display: none; }
+    &[data-disable-animation] { animation: none; }
+  }
+
+  .unsaved-changes-indicator {
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    flex-shrink: 0;
+    border-radius: var(--um-radius-full);
+    background-color: var(--um-warning);
+  }
+
+  .unsaved-changes-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  .unsaved-changes-message {
+    font-size: var(--um-font-size-small);
+    font-weight: 500;
+    color: var(--um-foreground);
+  }
+
+  .unsaved-changes-error {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-solid);
+
+    &[hidden] { display: none; }
+  }
+
+  .unsaved-changes-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .unsaved-changes-discard,
+  .unsaved-changes-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2rem;
+    padding: 0.375rem 0.875rem;
+    border-radius: var(--um-radius-small);
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    font-weight: 500;
+    cursor: pointer;
+
+    &:is(:disabled, [aria-disabled="true"]) { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+  }
+
+  .unsaved-changes-discard {
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+
+    &:hover:not(:disabled, [aria-disabled="true"]) { background-color: var(--um-default-200); }
+    &[hidden] { display: none; }
+  }
+
+  .unsaved-changes-save {
+    background-color: var(--um-primary);
+    color: var(--um-primary-foreground);
+
+    &:hover:not(:disabled, [aria-disabled="true"]) { opacity: var(--um-opacity-hover); }
+  }
+
+  /* Keep a focused field of the page out from under the bar. */
+  html:has(.unsaved-changes-bar[data-placement="bottom"]:not([hidden])) { scroll-padding-block-end: 6rem; }
+  html:has(.unsaved-changes-bar[data-placement="top"]:not([hidden])) { scroll-padding-block-start: 6rem; }
+
+  @media (pointer: coarse) {
+    .unsaved-changes-discard,
+    .unsaved-changes-save { min-block-size: 2.75rem; padding-inline: 1rem; }
+  }
+
+  @media (forced-colors: active) {
+    .unsaved-changes-bar { border: 1px solid CanvasText; }
+    .unsaved-changes-discard,
+    .unsaved-changes-save { border: 1px solid ButtonText; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .unsaved-changes-bar { animation: none; }
+  }
+}

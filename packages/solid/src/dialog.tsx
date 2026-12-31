@@ -1,5 +1,5 @@
 import { DialogController, xIcon } from '@umstack/core'
-import type { DialogCloseDetails, DialogOptions } from '@umstack/core'
+import type { DialogCloseDetails, DialogOptions, OverlayPriority, OverlayQueue } from '@umstack/core'
 import { createEffect, createUniqueId, onSettled, untrack } from 'solid-js'
 import type { ParentProps } from 'solid-js'
 
@@ -11,6 +11,8 @@ export interface DialogProps extends ParentProps {
   open?: boolean
   initialFocus?: DialogOptions['initialFocus']
   restoreFocus?: boolean
+  queue?: boolean | OverlayQueue
+  queuePriority?: OverlayPriority
   class?: string
   ref?: (el: HTMLDialogElement) => void
   onOpenChange?: (open: boolean, details: DialogCloseDetails) => void
@@ -18,13 +20,13 @@ export interface DialogProps extends ParentProps {
 
 export const dialogPropKeys = [
   'id', 'aria-label', 'aria-labelledby', 'aria-describedby', 'open', 'initialFocus',
-  'restoreFocus', 'class', 'ref', 'onOpenChange', 'children',
+  'restoreFocus', 'queue', 'queuePriority', 'class', 'ref', 'onOpenChange', 'children',
 ] as const
 
 export function bindDialog(
   props: DialogProps,
   kind: 'modal' | 'drawer' | 'alert-dialog',
-  getDismissal: () => Pick<DialogOptions, 'dismissable' | 'keyboardDismissDisabled'>,
+  getDismissal: () => Pick<DialogOptions, 'dismissable' | 'keyboardDismissDisabled' | 'modal' | 'movable'>,
   onCloseRequest?: () => void,
 ) {
   const id = `um-solid-dialog-${createUniqueId()}`
@@ -33,6 +35,8 @@ export function bindDialog(
   const options = (): DialogOptions => ({
     ...getDismissal(),
     open: props.open ?? false,
+    queue: props.queue,
+    queuePriority: props.queuePriority,
     label: props['aria-label'],
     labelledBy: props['aria-labelledby'],
     describedBy: props['aria-describedby'],

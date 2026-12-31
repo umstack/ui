@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Name the drawer through its header and keep its content and actions inside the body and footer. Controlled owners should accept a close request by updating visibility.
+Name the drawer through its header and keep its content and actions inside the body and footer. Controlled owners should accept a close request by updating visibility. Pass nonModal for a side panel that leaves the page usable, or queue to wait until no other dialog is open.
 
 ## Web Components
 

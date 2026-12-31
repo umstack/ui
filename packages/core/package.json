@@ -250,7 +250,17 @@
     "./css/camera-capture": "./dist/camera-capture.css",
     "./css/voice-recorder": "./dist/voice-recorder.css",
     "./css/barcode-scanner": "./dist/barcode-scanner.css",
-    "./css/image-annotator": "./dist/image-annotator.css"
+    "./css/image-annotator": "./dist/image-annotator.css",
+    "./css/confirm-popover": "./dist/confirm-popover.css",
+    "./css/selection-bar": "./dist/selection-bar.css",
+    "./css/unsaved-changes-bar": "./dist/unsaved-changes-bar.css",
+    "./css/connection-bar": "./dist/connection-bar.css",
+    "./css/shortcut-sheet": "./dist/shortcut-sheet.css",
+    "./css/session-warning": "./dist/session-warning.css",
+    "./css/cookie-consent": "./dist/cookie-consent.css",
+    "./css/notification-center": "./dist/notification-center.css",
+    "./css/swipe-actions": "./dist/swipe-actions.css",
+    "./css/pull-to-refresh": "./dist/pull-to-refresh.css"
   },
   "sideEffects": [
     "*.css"

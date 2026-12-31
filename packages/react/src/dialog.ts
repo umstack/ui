@@ -1,4 +1,4 @@
-import { DialogController, type DialogCloseDetails, type DialogOptions } from '@umstack/core'
+import { DialogController, type DialogCloseDetails, type DialogOptions, type OverlayPriority, type OverlayQueue } from '@umstack/core'
 import { useId, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useMergedRef } from './merge-refs.js'
 
@@ -13,6 +13,9 @@ export interface DialogProps {
   restoreFocus?: boolean
   dismissable?: boolean
   keyboardDismissDisabled?: boolean
+  /** When true or given an OverlayQueue, waits until no other queued dialog is open before opening. */
+  queue?: boolean | OverlayQueue
+  queuePriority?: OverlayPriority
   disableAnimation?: boolean
   className?: string
   children?: ReactNode
@@ -21,7 +24,7 @@ export interface DialogProps {
 }
 
 type DialogKind = 'modal' | 'drawer' | 'alert-dialog'
-type DismissalOptions = Pick<DialogOptions, 'dismissable' | 'keyboardDismissDisabled'>
+type DismissalOptions = Pick<DialogOptions, 'dismissable' | 'keyboardDismissDisabled' | 'modal' | 'movable'>
 
 export function useDialog(
   kind: DialogKind,
@@ -55,6 +58,8 @@ export function useDialog(
     controller.current?.update({
       ...dismissal,
       open,
+      queue: props.queue,
+      queuePriority: props.queuePriority,
       label: props['aria-label'],
       labelledBy: props['aria-labelledby'],
       describedBy: props['aria-describedby'],

@@ -141,6 +141,16 @@ import { Treemap } from '@umstack/solid/treemap'
 import { LiveChart } from '@umstack/solid/live-chart'
 import { InteractiveChart } from '@umstack/solid/interactive-chart'
 import { FeatureHint, ProductTour } from '@umstack/solid/product-tour'
+import { ConfirmPopover } from '@umstack/solid/confirm-popover'
+import { SelectionBar } from '@umstack/solid/selection-bar'
+import { UnsavedChangesBar } from '@umstack/solid/unsaved-changes-bar'
+import { ConnectionBar, type ConnectionStatus } from '@umstack/solid/connection-bar'
+import { ShortcutSheet } from '@umstack/solid/shortcut-sheet'
+import { SessionWarning } from '@umstack/solid/session-warning'
+import { CookieConsent } from '@umstack/solid/cookie-consent'
+import { NotificationCenter } from '@umstack/solid/notification-center'
+import { SwipeActions } from '@umstack/solid/swipe-actions'
+import { PullToRefresh } from '@umstack/solid/pull-to-refresh'
 import {
   useAnnouncer,
   useCopy,
@@ -231,6 +241,7 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
+import { overlayDemoData } from './overlays-example-data'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -1215,6 +1226,8 @@ function CommandPaletteDemo() {
         label="Solid course commands"
         items={commands}
         open={open()}
+        showRecent
+        allowFavorites
         onOpenChange={setOpen}
         onAction={(_, item) => setStatus(`Ran: ${item.label}`)}
       />
@@ -1256,6 +1269,200 @@ function FeatureHintDemo() {
     <div>
       <button type="button" id="hint-solid" onClick={() => setOpen(true)}>Export from Solid</button>
       <FeatureHint {...exportHint} target="#hint-solid" open={open()} onOpenChange={setOpen} />
+    </div>
+  )
+}
+
+function ConfirmPopoverDemo() {
+  const [status, setStatus] = createSignal('Click button to confirm')
+  return (
+    <div style={{ display: 'flex', gap: '0.75rem', 'align-items': 'center', 'flex-wrap': 'wrap' }}>
+      <ConfirmPopover
+        title="Delete course draft?"
+        description="Draft changes cannot be recovered."
+        confirmLabel="Delete"
+        cancelLabel="Keep"
+        onConfirm={() => { setStatus('Confirmed deletion') }}
+        onCancel={() => { setStatus('Cancelled') }}
+      >
+        <button type="button">Delete draft (Solid)</button>
+      </ConfirmPopover>
+      <output aria-live="polite">{status()}</output>
+    </div>
+  )
+}
+
+function SelectionBarDemo() {
+  const { selectionActions } = overlayDemoData()
+  const [count, setCount] = createSignal(2)
+  const [status, setStatus] = createSignal('')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <div>
+        <button type="button" onClick={() => setCount(c => (c === 0 ? 3 : c + 1))}>
+          Select row ({count()})
+        </button>
+      </div>
+      <SelectionBar
+        count={count()}
+        total={10}
+        placement="inline"
+        actions={selectionActions}
+        onAction={id => setStatus(`Action: ${id}`)}
+        onSelectAll={() => { setCount(10); setStatus('Selected all 10') }}
+        onClear={() => { setCount(0); setStatus('Cleared selection') }}
+      />
+      <output aria-live="polite">{status() || `${count()} rows selected`}</output>
+    </div>
+  )
+}
+
+function UnsavedChangesBarDemo() {
+  const [dirty, setDirty] = createSignal(true)
+  const [status, setStatus] = createSignal('')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <div>
+        <button type="button" onClick={() => { setDirty(true); setStatus('Edited draft') }}>
+          Mark dirty
+        </button>
+      </div>
+      <UnsavedChangesBar
+        dirty={dirty()}
+        placement="inline"
+        onSave={() => { setDirty(false); setStatus('Saved changes') }}
+        onDiscard={() => { setDirty(false); setStatus('Discarded changes') }}
+      />
+      <output aria-live="polite">{status() || (dirty() ? 'Unsaved edits pending' : 'Clean')}</output>
+    </div>
+  )
+}
+
+function ConnectionBarDemo() {
+  const [conn, setConn] = createSignal<ConnectionStatus>('offline')
+  const [status, setStatus] = createSignal('')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', 'flex-wrap': 'wrap' }}>
+        <button type="button" onClick={() => { setConn('offline'); setStatus('Offline') }}>Offline</button>
+        <button type="button" onClick={() => { setConn('reconnecting'); setStatus('Reconnecting') }}>Reconnecting</button>
+        <button type="button" onClick={() => { setConn('online'); setStatus('Back online') }}>Back online</button>
+      </div>
+      <ConnectionBar
+        status={conn()}
+        placement="inline"
+        onlineDuration={0}
+        onRetry={() => { setConn('reconnecting'); setStatus('Retrying...') }}
+      />
+      <output aria-live="polite">{status() || `Status: ${conn()}`}</output>
+    </div>
+  )
+}
+
+function ShortcutSheetDemo() {
+  const { shortcuts } = overlayDemoData()
+  const [open, setOpen] = createSignal(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'justify-items': 'start' }}>
+      <button type="button" onClick={() => setOpen(true)}>Open Solid shortcuts (?)</button>
+      <ShortcutSheet groups={shortcuts} open={open()} onOpenChange={setOpen} searchable />
+      <output aria-live="polite">{open() ? 'Shortcut sheet open' : 'Press ? or click to open'}</output>
+    </div>
+  )
+}
+
+function SessionWarningDemo() {
+  const [open, setOpen] = createSignal(false)
+  const [status, setStatus] = createSignal('Session active')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'justify-items': 'start' }}>
+      <button type="button" onClick={() => setOpen(true)}>Preview Solid session warning</button>
+      <SessionWarning
+        open={open()}
+        remainingSeconds={45}
+        onExtend={() => { setOpen(false); setStatus('Session extended') }}
+        onSignOut={() => { setOpen(false); setStatus('Signed out') }}
+        onExpire={() => { setOpen(false); setStatus('Session expired') }}
+      />
+      <output aria-live="polite">{status()}</output>
+    </div>
+  )
+}
+
+function CookieConsentDemo() {
+  const { cookieCategories } = overlayDemoData()
+  const [open, setOpen] = createSignal(false)
+  const [status, setStatus] = createSignal('No preference saved')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'justify-items': 'start' }}>
+      <button type="button" onClick={() => setOpen(true)}>Open Solid cookie choices</button>
+      <CookieConsent
+        open={open()}
+        modal
+        categories={cookieCategories}
+        onOpenChange={setOpen}
+        onSave={(_prefs, choice) => { setOpen(false); setStatus(`Saved: ${choice}`) }}
+      />
+      <output aria-live="polite">{status()}</output>
+    </div>
+  )
+}
+
+function NotificationCenterDemo() {
+  const [items, setItems] = createSignal(overlayDemoData().notifications.map(item => ({ ...item })))
+  const [status, setStatus] = createSignal('')
+  return (
+    <div style={{ display: 'flex', gap: '0.75rem', 'align-items': 'center', 'flex-wrap': 'wrap' }}>
+      <NotificationCenter
+        items={items()}
+        dismissible
+        onMarkRead={(id, read) => {
+          setItems(prev => prev.map(i => (i.id === id ? { ...i, read } : i)))
+          setStatus(`Marked ${id} ${read ? 'read' : 'unread'}`)
+        }}
+        onMarkAllRead={() => {
+          setItems(prev => prev.map(i => ({ ...i, read: true })))
+          setStatus('Marked all read')
+        }}
+        onDismiss={id => {
+          setItems(prev => prev.filter(i => i.id !== id))
+          setStatus(`Dismissed ${id}`)
+        }}
+      />
+      <output aria-live="polite">{status() || `${items().filter(i => !i.read).length} unread`}</output>
+    </div>
+  )
+}
+
+function SwipeActionsDemo() {
+  const { swipeLeading, swipeTrailing } = overlayDemoData()
+  const [status, setStatus] = createSignal('Swipe row or open More actions')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '26rem' }}>
+      <SwipeActions
+        leadingActions={swipeLeading}
+        trailingActions={swipeTrailing}
+        onAction={id => setStatus(`Triggered: ${id}`)}
+      >
+        <div style={tileStyle}>
+          <strong>Algebra homework</strong> — Swipe or use menu
+        </div>
+      </SwipeActions>
+      <output aria-live="polite">{status()}</output>
+    </div>
+  )
+}
+
+function PullToRefreshDemo() {
+  const [count, setCount] = createSignal(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '26rem' }}>
+      <PullToRefresh showRefreshButton onRefresh={() => { setCount(c => c + 1) }}>
+        <div style={tileStyle}>
+          Solid feed — refreshed {count()} time(s). Pull down or press Refresh.
+        </div>
+      </PullToRefresh>
+      <output aria-live="polite">Refreshes: {count()}</output>
     </div>
   )
 }
@@ -2010,6 +2217,16 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'duration-field'}><DurationFieldDemo /></Match>
       <Match when={props.kind === 'working-hours'}><WorkingHoursDemo /></Match>
       <Match when={props.kind === 'repeat-rule'}><RepeatRuleDemo /></Match>
+      <Match when={props.kind === 'confirm-popover'}><ConfirmPopoverDemo /></Match>
+      <Match when={props.kind === 'selection-bar'}><SelectionBarDemo /></Match>
+      <Match when={props.kind === 'unsaved-changes-bar'}><UnsavedChangesBarDemo /></Match>
+      <Match when={props.kind === 'connection-bar'}><ConnectionBarDemo /></Match>
+      <Match when={props.kind === 'shortcut-sheet'}><ShortcutSheetDemo /></Match>
+      <Match when={props.kind === 'session-warning'}><SessionWarningDemo /></Match>
+      <Match when={props.kind === 'cookie-consent'}><CookieConsentDemo /></Match>
+      <Match when={props.kind === 'notification-center'}><NotificationCenterDemo /></Match>
+      <Match when={props.kind === 'swipe-actions'}><SwipeActionsDemo /></Match>
+      <Match when={props.kind === 'pull-to-refresh'}><PullToRefreshDemo /></Match>
     </Switch>
   )
 }
