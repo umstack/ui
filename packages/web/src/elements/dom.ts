@@ -26,17 +26,16 @@ export function patchAttributes(el: Element, next: Attributes, previous?: Attrib
   }
 }
 
-/** Puts a node right after `previous`, or first. A node that is already there is not moved, so it keeps focus. */
-export function placeAfter(parent: Element, previous: Element | undefined, node: Element) {
-  const next = previous ? previous.nextElementSibling : parent.firstElementChild
+/**
+ * Makes `node` the child at `index`. Going on from the child before it avoids counting through a long list,
+ * unless a renderer has taken that one away. A node that is already there is not moved, so it keeps focus.
+ */
+export function placeChild(parent: Element, node: Element, index: number, previous: Element | undefined) {
+  const next = previous?.parentNode === parent ? previous.nextElementSibling : parent.children[index] ?? null
   if (node !== next) parent.insertBefore(node, next)
 }
 
 /** Puts nodes first in `parent`, in this order. */
 export function placeChildren(parent: Element, nodes: readonly Element[]) {
-  let previous: Element | undefined
-  for (const node of nodes) {
-    placeAfter(parent, previous, node)
-    previous = node
-  }
+  nodes.forEach((node, index) => placeChild(parent, node, index, nodes[index - 1]))
 }

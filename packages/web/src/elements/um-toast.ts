@@ -13,7 +13,7 @@ import type {
   ToastVariant,
 } from '@umstack/core'
 import { createXIcon } from '../icons.js'
-import { placeAfter } from './dom.js'
+import { placeChild, setData } from './dom.js'
 
 export type {
   ToastQueue,
@@ -393,10 +393,8 @@ export class UmToaster extends HTMLElement {
   private _patchEntry(entry: ToasterEntry, item: ToastQueueItem<UmToastContent>) {
     const { el, body, title, description } = entry
 
-    if (item.color) el.dataset.color = item.color
-    else delete el.dataset.color
-    if (item.variant) el.dataset.variant = item.variant
-    else delete el.dataset.variant
+    setData(el, 'color', item.color || null)
+    setData(el, 'variant', item.variant || null)
 
     if (item.icon !== undefined && item.icon !== '') {
       if (!entry.icon) {
@@ -498,14 +496,14 @@ export class UmToaster extends HTMLElement {
     }
 
     let previous: Element | undefined
-    for (const item of visible) {
+    for (const [index, item] of visible.entries()) {
       let entry = this._entries.get(item.id)
       if (!entry) {
         entry = this._createEntry(item)
         this._entries.set(item.id, entry)
       }
       this._patchEntry(entry, item)
-      placeAfter(wrapper, previous, entry.el)
+      placeChild(wrapper, entry.el, index, previous)
       previous = entry.el
     }
 

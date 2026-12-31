@@ -2,7 +2,7 @@ import '@umstack/core/css/dropdown'
 import '@umstack/core/css/kanban'
 import { KanbanController, KanbanState } from '@umstack/core'
 import type { KanbanCard, KanbanCardView, KanbanColumn, KanbanColumnView, KanbanLabels, KanbanMoveEvent, KanbanOptions } from '@umstack/core'
-import { patchAttributes, placeAfter, setAttr } from './dom.js'
+import { patchAttributes, placeChild, setAttr } from './dom.js'
 
 export { moveKanbanCard } from '@umstack/core'
 export type { KanbanCard, KanbanColumn, KanbanLabels, KanbanMoveEvent }
@@ -26,7 +26,7 @@ function parseColumns(raw: string | null): KanbanColumn[] {
   })
 }
 
-interface CardEntry { node: HTMLLIElement; handle: HTMLButtonElement; content: HTMLDivElement; menuButton: HTMLButtonElement; drawn?: Pick<KanbanCard, 'label' | 'description'> & Pick<KanbanCardView, 'card' | 'pending'>; view?: KanbanCardView; readOnly?: boolean }
+interface CardEntry { node: HTMLLIElement; handle: HTMLButtonElement; content: HTMLDivElement; menuButton: HTMLButtonElement; signature?: string; card?: KanbanCard; view?: KanbanCardView }
 interface ColumnEntry { node: HTMLDivElement; title: HTMLDivElement; count: HTMLSpanElement; countLabel: HTMLSpanElement; list: HTMLUListElement; empty: HTMLParagraphElement; cards: Map<string, CardEntry> }
 
 function create<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
@@ -48,13 +48,13 @@ function patchList<Entry extends { node: HTMLElement }, Row extends { key: strin
   const keys = new Set(rows.map(row => row.key))
   for (const [key, { node }] of entries) if (!keys.has(key)) { node.remove(); entries.delete(key) }
   let previous: Element | undefined
-  for (const row of rows) {
+  rows.forEach((row, index) => {
     let entry = entries.get(row.key)
     if (!entry) entries.set(row.key, entry = build())
     patch(entry, row)
-    placeAfter(parent, previous, entry.node)
+    placeChild(parent, entry.node, index, previous)
     previous = entry.node
-  }
+  })
 }
 
 export class UmKanban extends HTMLElement {
@@ -78,7 +78,7 @@ export class UmKanban extends HTMLElement {
   get renderCard() { return this._renderCard }
   set renderCard(value: KanbanCardRenderer | undefined) {
     this._renderCard = value
-    for (const { cards } of this._entries.values()) for (const entry of cards.values()) entry.drawn = undefined
+    for (const { cards } of this._entries.values()) for (const entry of cards.values()) entry.signature = undefined
     this.patch()
   }
   get readOnly() { return this.hasAttribute('read-only') }
@@ -160,31 +160,26 @@ export class UmKanban extends HTMLElement {
   }
 
   private patchCard(entry: CardEntry, view: KanbanCardView) {
-    const { node, handle, content, menuButton, drawn, view: shown } = entry
-    const { readOnly } = this
-    const { card, pending } = view
-    const { label, description } = card
-    const current = drawn?.label === label && drawn.description === description
-      && (!this._renderCard || drawn.pending === pending && drawn.card === card)
-    // The state keeps the view of a card that has not changed.
-    if (shown === view && entry.readOnly === readOnly && current) return
+    const { node, handle, content, menuButton, view: shown } = entry
+    const { card } = view
     entry.view = view
-    entry.readOnly = readOnly
     patchAttributes(node, view.attributes, shown?.attributes)
     patchAttributes(handle, view.handleAttributes, shown?.handleAttributes)
     patchAttributes(menuButton, view.menuButtonAttributes, shown?.menuButtonAttributes)
-    if (shown?.tabIndex !== view.tabIndex) for (const button of [handle, menuButton]) button.setAttribute('tabindex', String(view.tabIndex))
-    if (readOnly) { handle.remove(); menuButton.remove() }
+    if (shown?.tabIndex !== view.tabIndex) for (const button of [handle, menuButton]) setAttr(button, 'tabindex', String(view.tabIndex))
+    if (this.readOnly) { handle.remove(); menuButton.remove() }
     if (!content.parentNode) node.append(content)
-    if (!readOnly && !handle.parentNode) { node.prepend(handle); node.append(menuButton) }
-    if (current) return
-    entry.drawn = { label, description, card, pending }
+    if (!this.readOnly && !handle.parentNode) { node.prepend(handle); node.append(menuButton) }
+    const signature = JSON.stringify([card.label, card.description, this._renderCard && view.pending])
+    if (entry.signature === signature && (!this._renderCard || entry.card === card)) return
+    entry.signature = signature
+    entry.card = card
     if (this._renderCard) { content.replaceChildren(this._renderCard(card, view)); return }
-    content.textContent = label
-    if (!description) return
-    const details = create('span', 'kanban-description')
-    details.textContent = description
-    content.append(details)
+    content.textContent = card.label
+    if (!card.description) return
+    const description = create('span', 'kanban-description')
+    description.textContent = card.description
+    content.append(description)
   }
 
   private patch() {

@@ -1,5 +1,5 @@
 import type { TreeItem, TreeRow } from '@umstack/core'
-import { patchAttributes, placeAfter, setAttr } from './dom.js'
+import { patchAttributes, placeChild, setAttr } from './dom.js'
 
 export type TreeItemRenderer = (item: TreeItem, row: TreeRow) => Node | string
 
@@ -16,12 +16,10 @@ export function parseTreeItems(raw: string | null): TreeItem[] {
   } catch { return [] }
 }
 
-/** `shown` and `description` are what the node was last completely written from. */
-interface RowEntry { node: HTMLDivElement; signature: string; item: TreeItem; shown?: TreeRow; description?: string }
-
 /** Keeps the row elements of a tree in step with `TreeState.rows`, reusing them so that the focused one keeps focus. */
 export class TreeRowElements {
-  private rows = new Map<string, RowEntry>()
+  /** `shown` is the row the node was last completely written from. */
+  private rows = new Map<string, { node: HTMLDivElement; signature: string; item: TreeItem; shown?: TreeRow }>()
 
   constructor(private readonly tree: HTMLElement) {}
 
@@ -53,39 +51,32 @@ export class TreeRowElements {
     const keys = new Set(rows.map(row => row.key))
     for (const [key, { node }] of this.rows) if (!keys.has(key)) { node.remove(); this.rows.delete(key) }
     let previous: Element | undefined
-    for (const row of rows) {
+    rows.forEach((row, index) => {
+      const signature = JSON.stringify([row.text, row.item.description, row.expandable, renderItem ? [row.level, row.selected, row.expanded, row.disabled] : 0])
       let entry = this.rows.get(row.key)
-      if (entry?.shown !== row || entry.description !== row.item.description) entry = this.patchRow(row, entry, renderItem)
-      placeAfter(this.tree, previous, entry.node)
-      previous = entry.node
-    }
-  }
-
-  private patchRow(row: TreeRow, existing: RowEntry | undefined, renderItem: TreeItemRenderer | undefined): RowEntry {
-    let entry = existing
-    if (!entry) {
-      const node = document.createElement('div')
-      node.className = 'tree-view-item'
-      entry = { node, signature: '', item: row.item }
-      this.rows.set(row.key, entry)
-    }
-    const { node } = entry
-    const signature = JSON.stringify([row.text, row.item.description, row.expandable, renderItem ? [row.level, row.selected, row.expanded, row.disabled] : 0])
-    const redrawn = entry.signature !== signature || renderItem !== undefined && entry.item !== row.item
-    if (redrawn) {
-      node.replaceChildren(...this.createContent(row, renderItem))
-      entry.signature = signature
-      entry.item = row.item
-    }
-    // Read and recorded only now: the renderer may have thrown, or updated this tree itself.
-    const { shown } = entry
-    patchAttributes(node, row.attributes, shown?.attributes)
-    // New content comes with a new arrow.
-    patchAttributes(node.firstElementChild!, row.toggleAttributes, redrawn ? undefined : shown?.toggleAttributes)
-    if (row.kind !== 'loading' && shown?.tabIndex !== row.tabIndex) setAttr(node, 'tabindex', String(row.tabIndex))
-    if (shown?.level !== row.level) node.style.setProperty('--tree-view-level', String(row.level))
-    entry.shown = row
-    entry.description = row.item.description
-    return entry
+      if (!entry) {
+        const node = document.createElement('div')
+        node.className = 'tree-view-item'
+        entry = { node, signature: '', item: row.item }
+        this.rows.set(row.key, entry)
+      }
+      const { node } = entry
+      const redrawn = entry.signature !== signature || renderItem && entry.item !== row.item
+      if (redrawn) {
+        node.replaceChildren(...this.createContent(row, renderItem))
+        entry.signature = signature
+        entry.item = row.item
+      }
+      // Read only now, because the renderer may have updated this tree itself.
+      const { shown } = entry
+      patchAttributes(node, row.attributes, shown?.attributes)
+      // New content comes with a new arrow.
+      patchAttributes(node.firstElementChild!, row.toggleAttributes, redrawn ? undefined : shown?.toggleAttributes)
+      if (row.kind !== 'loading' && shown?.tabIndex !== row.tabIndex) setAttr(node, 'tabindex', String(row.tabIndex))
+      if (shown?.level !== row.level) node.style.setProperty('--tree-view-level', String(row.level))
+      entry.shown = row
+      placeChild(this.tree, node, index, previous)
+      previous = node
+    })
   }
 }

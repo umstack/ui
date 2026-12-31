@@ -45,30 +45,7 @@ function setOptional(node: Element, name: string, value: string | undefined) {
   else node.setAttribute(name, value)
 }
 
-interface CommandRow {
-  node: HTMLElement
-  /** What the item said when it was drawn, because the owner may change it in place. */
-  drawn: ReadonlyMap<string, unknown>
-  active: boolean | undefined
-}
-
-/** A value as it counts for the row: functions show nothing, and the inside of an object may change in place. */
-function shownValue(value: unknown): unknown {
-  if (typeof value === 'function') return undefined
-  return typeof value === 'object' && value !== null ? JSON.stringify(value) : value
-}
-
-/** Whether the row still shows the item. A field without a value counts as missing. */
-function isDrawn({ drawn }: CommandRow, item: CommandItem): boolean {
-  let count = 0
-  for (const [name, field] of Object.entries(item)) {
-    const value = shownValue(field)
-    if (value === undefined) continue
-    if (drawn.get(name) !== value) return false
-    count++
-  }
-  return count === drawn.size
-}
+interface CommandRow { signature: string; node: HTMLElement; active: boolean | undefined }
 
 export class UmCommandPalette extends HTMLElement {
   static observedAttributes = ['open', 'items', 'hotkey', 'default-query', 'filter', 'locale', 'loading', 'keep-open', 'label', 'aria-label', 'placeholder', 'empty-content', 'loading-content', 'close-label', 'disable-animation']
@@ -202,12 +179,9 @@ export class UmCommandPalette extends HTMLElement {
     this.rows = new Map()
     const groups = view.groups.map(({ section, entries }) => {
       const nodes = entries.map(entry => {
+        const signature = JSON.stringify([entry.item, entry.shortcutKeys])
         const existing = previous.get(entry.id)
-        const row: CommandRow = existing && isDrawn(existing, entry.item) ? existing : {
-          node: this.createRow(entry),
-          drawn: new Map(Object.entries(entry.item).map(([name, value]) => [name, shownValue(value)] as const).filter(([, value]) => value !== undefined)),
-          active: undefined,
-        }
+        const row: CommandRow = existing?.signature === signature ? existing : { signature, node: this.createRow(entry), active: undefined }
         if (row.active !== entry.active) {
           row.active = entry.active
           row.node.setAttribute('aria-selected', String(entry.active))

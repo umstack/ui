@@ -5,7 +5,7 @@ import type { CommandItem, KanbanCard, TransferListItem, TreeItem } from '@umsta
 import type { UmCommandPalette } from '../elements/um-command-palette.js'
 import type { UmKanban } from '../elements/um-kanban.js'
 import { UmKeyValue } from '../elements/um-key-value.js'
-import { UmStepperItem } from '../elements/um-stepper.js'
+import { UmStepper, UmStepperItem } from '../elements/um-stepper.js'
 import { UmTimeline } from '../elements/um-timeline.js'
 import type { UmToastContent, UmToaster } from '../elements/um-toast.js'
 import type { UmTransferList } from '../elements/um-transfer-list.js'
@@ -226,15 +226,25 @@ describe('callbacks that throw or change the data', () => {
     expect(texts('.tree-view-content')).toEqual(['Bad', 'Bad'])
   })
 
-  it('keeps the arrow of a branch whose renderer updates the tree', () => {
-    const items: TreeItem[] = [{ value: 'a', label: 'a', children: [{ value: 'b', label: 'b' }] }]
-    const tree = mount<UmTreeView>('um-tree-view', { items }, { label: 'T' })
-    let ran = false
-    tree.renderItem = item => {
-      if (!ran) { ran = true; tree.items = items }
-      return item.label
-    }
-    expect(tree.querySelector('.tree-view-toggle')!.hasAttribute('data-tree-toggle')).toBe(true)
+  it('places a row whose renderer takes away the row before it, or puts it elsewhere', () => {
+    const [a, b, c]: TreeItem[] = labels(3).map(label => ({ value: label, label }))
+    const tree = mount<UmTreeView>('um-tree-view', { items: [a!, b!] }, { label: 'T' })
+    let once = () => {}
+    tree.renderItem = item => { if (item.description) { const run = once; once = () => {}; run() } return item.label }
+    const shown = () => texts('um-tree-view .tree-view-content')
+    const edited = { ...b!, description: 'New' }
+    once = () => { tree.items = [edited, c!] }
+    tree.items = [a!, edited]
+    expect(shown()).toEqual(['Item 1', 'Item 2'])
+
+    tree.items = [a!, b!]
+    const other = document.createElement('div')
+    other.append(document.createElement('p'))
+    once = () => { other.prepend(tree.querySelector('.tree-view-item')!) }
+    tree.items = [a!, { ...edited }]
+    expect(shown()).toEqual(['Item 1'])
+    tree.items = [a!, b!]
+    expect(shown()).toEqual(['Item 0', 'Item 1'])
   })
 
   it('places a new row whose renderer takes the other rows away', () => {
@@ -272,10 +282,14 @@ it('reads a step again after it was taken out and put back', async () => {
   expect(button.disabled).toBe(true)
 })
 
-it('updates the stepper when a step is written while the active one is out', async () => {
-  document.body.innerHTML = `<um-stepper>${['a', 'b'].map(name => `<um-stepper-item value="${name}" title="${name}"></um-stepper-item>`).join('')}</um-stepper>`
+it('leaves the other steps alone when one is appended, but not when one is written while the active one is out', async () => {
+  const step = (name: string) => Object.assign(document.createElement('um-stepper-item'), { value: name, title: name })
+  const stepper = mount('um-stepper', {})
+  stepper.append(step('a'), step('b'))
   await settle()
-  const [first, second] = document.querySelectorAll('um-stepper-item')
+  const [first, second] = stepper.querySelectorAll('um-stepper-item')
+  const nodes = touched(stepper, () => { stepper.append(step('c')); (stepper as UmStepper).refresh() })
+  expect([first, second].filter(item => [...nodes].some(node => item!.contains(node)))).toEqual([])
   first!.remove()
   second!.setAttribute('title', 'b')
   second!.before(first!)
@@ -285,7 +299,7 @@ it('updates the stepper when a step is written while the active one is out', asy
 it('updates one toast without writing to the others', () => {
   const queue = createToastQueue<UmToastContent>({ maxVisible: Infinity, defaultDuration: 0 })
   const toaster = mount<UmToaster>('um-toaster', { queue })
-  const [first] = labels(5).map(title => queue.add({ title }))
+  const [first] = labels(5).map(title => queue.add({ title, description: 'Text', color: 'success', variant: 'flat', closeable: true }))
   const toasts = [...toaster.querySelectorAll('.toast')]
   const target = toasts.find(toast => toast.textContent?.includes('Item 0'))!
   const others = toasts.filter(toast => toast !== target)

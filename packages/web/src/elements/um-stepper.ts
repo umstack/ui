@@ -1,9 +1,10 @@
 import { inlineArrowStep } from '@umstack/core'
 import '@umstack/core/css/stepper'
+import { setAttr } from './dom.js'
 
 let nextStepperItemId = 0
-/** Counts the steps that left a document. What a step wrote before may be out of date after that. */
-let removals = 0
+/** Steppers that lost a step since they last went over all of them. */
+const incomplete = new WeakSet<UmStepper>()
 
 export class UmStepper extends HTMLElement {
   static observedAttributes = ['active-step', 'default-active-step', 'label', 'disabled', 'error', 'orientation', 'disable-animation']
@@ -76,6 +77,7 @@ export class UmStepper extends HTMLElement {
         disabled || item.hasAttribute('disabled'),
         item.hasAttribute('error') || error && index === activeIndex,
         item === focusable))
+      incomplete.delete(this)
       this.nav.setAttribute('aria-label', this.getAttribute('label') ?? 'Progress')
       this.nav.dataset.orientation = this.getAttribute('orientation') ?? 'horizontal'
       this.nav.dataset.disabled = String(this.hasAttribute('disabled'))
@@ -133,6 +135,7 @@ export class UmStepperItem extends HTMLElement {
   private observer: MutationObserver | undefined
   /** What the last `syncState` read and wrote. */
   private synced: { inputs: string; state: string } | undefined
+  private owner: UmStepper | undefined
   get value(): string { return this.getAttribute('value') ?? '' }
   set value(value: string) { this.setAttribute('value', value) }
 
@@ -145,7 +148,8 @@ export class UmStepperItem extends HTMLElement {
   }
   disconnectedCallback() {
     this.observer?.disconnect()
-    removals++
+    if (this.owner) incomplete.add(this.owner)
+    this.owner = this.synced = undefined
   }
   attributeChangedCallback() { if (this.isConnected && this.item) this.refreshOwner() }
 
@@ -153,13 +157,14 @@ export class UmStepperItem extends HTMLElement {
   private refreshOwner() {
     this.patch()
     const owner = this.closest('um-stepper')
-    if (owner instanceof UmStepper && this.synced?.inputs !== this.inputs()) owner.refresh()
+    this.owner = owner instanceof UmStepper ? owner : undefined
+    if (this.owner && (incomplete.has(this.owner) || this.synced?.inputs !== this.inputs())) this.owner.refresh()
   }
 
   /** Everything that `UmStepper` and `syncState` read. */
   private inputs() {
     const flags = ['value', 'aria-label', 'disabled', 'error', 'completed'].map(name => this.getAttribute(name))
-    return JSON.stringify([removals, ...flags, this.titleContent.textContent, this.icon.childNodes.length > 0, this.description.hidden, this.hasContent(this.errorMessage)])
+    return JSON.stringify([...flags, this.titleContent.textContent, this.icon.childNodes.length > 0, this.description.hidden, this.hasContent(this.errorMessage)])
   }
 
   syncState(index: number, current: boolean, completed: boolean, disabled: boolean, error: boolean, focusable: boolean) {
@@ -250,10 +255,8 @@ export class UmStepperItem extends HTMLElement {
         if (this.text[name].data !== content) this.text[name].data = content
       }
     } else this.adopt()
-    this.description.hidden = !this.hasContent(this.description)
-    const panel = this.getAttribute('panel-id')
-    if (panel) this.button.setAttribute('aria-controls', panel)
-    else this.button.removeAttribute('aria-controls')
+    this.description.toggleAttribute('hidden', !this.hasContent(this.description))
+    setAttr(this.button, 'aria-controls', this.getAttribute('panel-id') || null)
   }
 
   /** The usual step has only attributes, so there is no slotted node to look for. */
