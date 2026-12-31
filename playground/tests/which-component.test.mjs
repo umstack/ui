@@ -61,6 +61,8 @@ const notOffered = {
   'chart-colorblind': 'a palette of the charts',
   'email-styles': 'styles for letters',
   icons: 'a separate package of pictures',
+  'testing-helpers': 'functions for tests, not a component',
+  'list-benchmark': 'a page that measures the lists',
 }
 /** Whole screens and guides to frameworks. */
 const notComponents = ['Screens', 'Frameworks']

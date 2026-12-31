@@ -25,6 +25,7 @@ export function RepeatableRows({
   ref,
   ...field
 }: RepeatableRowsProps) {
+  'use no memo'
   const id = `um-rr-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: RepeatableRowsOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new RepeatableRowsState(id, options))

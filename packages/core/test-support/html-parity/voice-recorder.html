@@ -1,0 +1,44 @@
+<div aria-labelledby="id-1" class="voice-recorder" data-required="true" role="group">
+  <label class="voice-recorder-label" for="id-2" id="id-1">
+    Voice note
+  </label>
+  <div class="voice-recorder-panel">
+    <div class="voice-recorder-meter">
+      <span aria-hidden="true" class="voice-recorder-indicator"></span>
+      <span class="voice-recorder-duration">
+        00:00
+      </span>
+      <span class="voice-recorder-limit">
+        / 02:00
+      </span>
+    </div>
+    <p class="voice-recorder-empty">
+      No voice note recorded. Record with a microphone or upload an audio file.
+    </p>
+    <div class="voice-recorder-actions">
+      <button class="voice-recorder-button" data-action="record" type="button">
+        Record voice note
+      </button>
+      <button class="voice-recorder-button" hidden type="button">
+        Pause
+      </button>
+      <button class="voice-recorder-button" hidden type="button">
+        Resume
+      </button>
+      <button class="voice-recorder-button" data-action="stop" hidden type="button">
+        Stop
+      </button>
+      <button class="voice-recorder-button" hidden type="button">
+        Record again
+      </button>
+      <button class="voice-recorder-button" type="button">
+        Upload audio
+      </button>
+      <button class="voice-recorder-button" hidden type="button">
+        Remove
+      </button>
+    </div>
+  </div>
+  <input accept="audio/*" aria-labelledby="id-1" class="voice-recorder-file" id="id-2" required type="file">
+  <p class="voice-recorder-status" role="status"></p>
+</div>

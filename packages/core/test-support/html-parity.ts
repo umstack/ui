@@ -37,6 +37,7 @@ function isElementDefault(element: Element, name: string, value: string): boolea
     case 'aria-orientation': return value === 'horizontal' && (element.localName === 'hr' || element.getAttribute('role') === 'tablist')
     case 'aria-required': return value === 'false' || element.hasAttribute('required')
     case 'rows': return value === '2'
+    case 'placeholder': return value === ''
     case 'tabindex': return value === '0' && element.matches(TAB_STOPS)
     // Vue writes the value of a select as an attribute too, which HTML does not define.
     case 'value': return element.localName === 'select'
@@ -51,10 +52,12 @@ const TAB_STOPS = 'a[href], button, input, select, textarea, summary'
 const IMPLICIT_ROLES = new Map([['hr', 'separator'], ['dialog', 'dialog'], ['nav', 'navigation'], ['button', 'button']])
 
 /** Parts that an adapter always renders, because it cannot see whether content was passed. Their styles hide an empty one. */
-const HIDDEN_WHEN_EMPTY = '.alert-icon, .chat-message-actions, .chat-message-avatar, .progress-circle-content, .stat-extra'
+const HIDDEN_WHEN_EMPTY = '.alert-icon, .app-frame-aside, .app-frame-bottom, .chat-message-actions, .chat-message-avatar, .page-header-actions, '
+  + '.page-header-badge, .page-header-extra, .progress-circle-content, .stat-extra'
 
 /** Optional parts that some adapters leave out and others keep in the page with `hidden` until they are needed. */
-const OPTIONAL_PARTS = '.avatar-count, .calendar-pickers, .chat-message-sources, .color-picker-opacity, .select-clear-btn, .slider-value'
+const OPTIONAL_PARTS = '.avatar-count, .calendar-pickers, .chat-message-sources, .color-picker-opacity, .form-wizard-draft-banner, '
+  + '.form-wizard-button, .rating-clear, .repeat-rule-field, .repeat-rule-preview-empty, .select-clear-btn, .slider-value, .slug-field-follow'
 
 /** Compiler markers and slot names, which no stylesheet, script or assistive technology reads. */
 const isAuthoringAttribute = (name: string) => /^(?:_ng|ng-|um-|data-v-|data-hk$|slot$)/.test(name)
@@ -261,11 +264,17 @@ export function prepareParityPage({ topLayer = true } = {}) {
   // jsdom has no layout, so there is no size to report.
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   return () => {
-    removeTopLayer?.()
+    // An open dialog closes when it leaves the page.
     document.body.replaceChildren()
+    removeTopLayer?.()
     vi.useRealTimers()
     vi.unstubAllGlobals()
   }
+}
+
+/** Some components ask the browser what it supports, which answers after a few steps. */
+export async function settle() {
+  for (let step = 0; step < 10; step++) await Promise.resolve()
 }
 
 export interface HtmlParityHarness {
@@ -306,6 +315,7 @@ export function htmlParityContract<Module>(
         // Long work, such as comparing two texts, runs in steps and says when it is done.
         const { container } = mounted
         await vi.waitFor(() => expect(container.querySelector('[aria-busy="true"]')).toBeNull())
+        await settle()
         await mounted.flush()
         const html = normalizeAdapterHtml(container)
         if (output) {

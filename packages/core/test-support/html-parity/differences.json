@@ -23,6 +23,15 @@
       ]
     }
   },
+  "account-switcher": {
+    "web": {
+      "reason": "Keeps a wrapper without a role around the search field and the list, so that a new list does not replace the field while someone types.",
+      "lines": [
+        "+ <div class=\"account-switcher-body\">",
+        "+ </div>"
+      ]
+    }
+  },
   "alert-dialog": {
     "react": {
       "reason": "Known gap: without a size the dialog is 28rem wide, and 24rem in the adapters that default to small. Aligning them changes the look, so the owner has to decide.",
@@ -43,6 +52,25 @@
       "lines": [
         "- <button type=\"button\">",
         "+ <button autofocus type=\"button\">"
+      ]
+    }
+  },
+  "app-frame": {
+    "angular": {
+      "reason": "Angular cannot see whether the header slot was filled, so the empty header stays in the page. The styles hide it.",
+      "lines": [
+        "+ <header class=\"app-frame-header\">",
+        "+ <div class=\"app-frame-header-content\"></div>",
+        "+ </header>"
+      ]
+    }
+  },
+  "audio-player": {
+    "web": {
+      "reason": "The audio element comes first instead of last. It draws nothing, so the order is not visible.",
+      "lines": [
+        "+ <audio class=\"audio-player-media\" preload=\"metadata\" src=\"/media/demo-lecture.wav\"></audio>",
+        "- <audio class=\"audio-player-media\" preload=\"metadata\" src=\"/media/demo-lecture.wav\"></audio>"
       ]
     }
   },
@@ -212,12 +240,30 @@
       ]
     }
   },
+  "cascading-select": {
+    "web": {
+      "reason": "Keeps a disabled hidden input for each level, which submits nothing, and turns it on only while the select itself cannot submit its value.",
+      "lines": [
+        "+ <input class=\"cascading-select-hidden\" disabled type=\"hidden\">",
+        "+ <input class=\"cascading-select-hidden\" disabled type=\"hidden\">"
+      ]
+    }
+  },
   "color-picker": {
     "web": {
       "reason": "Full width is an attribute that the author adds in HTML. The other adapters turn it on by default, so changing it would change existing pages.",
       "lines": [
         "- <div aria-labelledby=\"id-1\" class=\"color-picker\" data-full-width=\"true\" data-required=\"true\" role=\"group\">",
         "+ <div aria-labelledby=\"id-1\" class=\"color-picker\" data-required=\"true\" role=\"group\">"
+      ]
+    }
+  },
+  "cookie-consent": {
+    "web": {
+      "reason": "The attribute only marks the wrapper for the styles. The um-cookie-consent element is its own wrapper and the same rule names it.",
+      "lines": [
+        "- <div data-cookie-consent-root>",
+        "+ <div>"
       ]
     }
   },
@@ -807,6 +853,15 @@
       ]
     }
   },
+  "error-page": {
+    "web": {
+      "reason": "The content is passed in an element of its own, because HTML has no other way to name the part it belongs to. The element has no role and no style.",
+      "lines": [
+        "+ <span>",
+        "+ </span>"
+      ]
+    }
+  },
   "floating-action": {
     "angular": {
       "reason": "A slotted icon has to be an element, so the example cannot pass a bare character.",
@@ -820,6 +875,31 @@
       "lines": [
         "+ <span>",
         "+ </span>"
+      ]
+    }
+  },
+  "image-cropper": {
+    "angular": {
+      "reason": "Only in jsdom: Angular writes value before max, and jsdom does not lower the value when max changes. Browsers do.",
+      "lines": [
+        "- <input aria-valuetext=\"100%\" class=\"image-cropper-size\" disabled id=\"id-3\" max=\"63\" min=\"5\" type=\"range\" value=\"63\">",
+        "+ <input aria-valuetext=\"100%\" class=\"image-cropper-size\" disabled id=\"id-3\" max=\"63\" min=\"5\" type=\"range\" value=\"100\">"
+      ]
+    }
+  },
+  "input-otp": {
+    "vue": {
+      "reason": "The hidden input that submits the code comes after the visible fields instead of before them. Nobody can see or reach it.",
+      "lines": [
+        "- <input name=\"code\" type=\"hidden\">",
+        "+ <input name=\"code\" type=\"hidden\">"
+      ]
+    },
+    "svelte": {
+      "reason": "The hidden input that submits the code comes after the visible fields instead of before them. Nobody can see or reach it.",
+      "lines": [
+        "- <input name=\"code\" type=\"hidden\">",
+        "+ <input name=\"code\" type=\"hidden\">"
       ]
     }
   },
@@ -1039,6 +1119,15 @@
       ]
     }
   },
+  "overflow-list": {
+    "svelte": {
+      "reason": "The Svelte compiler asks for a tabindex on an element with this role. -1 does not add a Tab stop.",
+      "lines": [
+        "- <div aria-label=\"More items\" class=\"overflow-list-menu\" hidden id=\"id-1\" role=\"menu\">",
+        "+ <div aria-label=\"More items\" class=\"overflow-list-menu\" hidden id=\"id-1\" role=\"menu\" tabindex=\"-1\">"
+      ]
+    }
+  },
   "pagination": {
     "web": {
       "reason": "Writes the default size as an attribute. No style tells it from a missing one.",
@@ -1101,6 +1190,32 @@
       ]
     }
   },
+  "repeat-rule": {
+    "web": {
+      "reason": "Writes an empty max, which HTML treats as no limit.",
+      "lines": [
+        "- <input aria-label=\"Lecture recurrence: Дата завершення\" class=\"repeat-rule-input\" min=\"2026-01-05\" type=\"date\" value=\"2026-06-30\">",
+        "+ <input aria-label=\"Lecture recurrence: Дата завершення\" class=\"repeat-rule-input\" max=\"\" min=\"2026-01-05\" type=\"date\" value=\"2026-06-30\">"
+      ]
+    }
+  },
+  "repeatable-rows": {
+    "web": {
+      "reason": "Keeps a disabled hidden input for each field, which submits nothing, and turns it on only for a read-only select.",
+      "lines": [
+        "+ <input class=\"repeatable-field-hidden\" disabled type=\"hidden\">"
+      ]
+    }
+  },
+  "result-page": {
+    "web": {
+      "reason": "The content is passed in an element of its own, because HTML has no other way to name the part it belongs to. The element has no role and no style.",
+      "lines": [
+        "+ <span>",
+        "+ </span>"
+      ]
+    }
+  },
   "scroll-shadow": {
     "web": {
       "reason": "The scroll area is a named Tab stop, so it can be scrolled with the keyboard. The other adapters rely on the browser for that.",
@@ -1112,12 +1227,136 @@
       ]
     }
   },
+  "selection-bar": {
+    "angular": {
+      "reason": "Angular cannot see whether anybody listens to the clear output or filled the slot, so the clear button is always there.",
+      "lines": [
+        "+ <div class=\"selection-bar-slot\"></div>",
+        "+ <button aria-label=\"Clear selection\" class=\"selection-bar-clear\" title=\"Clear selection\" type=\"button\">",
+        "+ <svg aria-hidden=\"true\"></svg>",
+        "+ </button>"
+      ]
+    },
+    "web": {
+      "reason": "An element cannot see whether anybody listens to its events, so the clear button is always there.",
+      "lines": [
+        "+ <button aria-label=\"Clear selection\" class=\"selection-bar-clear\" title=\"Clear selection\" type=\"button\">",
+        "+ <svg aria-hidden=\"true\"></svg>",
+        "+ </button>"
+      ]
+    }
+  },
+  "session-warning": {
+    "web": {
+      "reason": "The attribute only marks the wrapper for the styles. The um-session-warning element is its own wrapper and the same rule names it.",
+      "lines": [
+        "- <div data-session-warning-root>",
+        "+ <div>"
+      ]
+    }
+  },
+  "shortcut-sheet": {
+    "web": {
+      "reason": "The attribute only marks the wrapper for the styles. The um-shortcut-sheet element is its own wrapper and the same rule names it.",
+      "lines": [
+        "- <div data-shortcut-sheet-root>",
+        "+ <div>"
+      ]
+    }
+  },
   "slider": {
     "web": {
       "reason": "Known gap: without a color the slider is primary, and gray in the other adapters. Aligning them changes the look, so the owner has to decide.",
       "lines": [
         "- <div class=\"slider\" data-color=\"default\">",
         "+ <div class=\"slider\">"
+      ]
+    }
+  },
+  "split-tabs": {
+    "vue": {
+      "reason": "The example passes the content in an element of its own. The element has no role and no style.",
+      "lines": [
+        "+ <div>",
+        "+ </div>",
+        "+ <div>",
+        "+ </div>"
+      ]
+    },
+    "svelte": {
+      "reason": "The example passes the content in an element of its own. The element has no role and no style.",
+      "lines": [
+        "- <div aria-label=\"Panels\" class=\"split-tabs-tablist\" role=\"tablist\">",
+        "+ <div aria-label=\"Panels\" class=\"split-tabs-tablist\" role=\"tablist\" tabindex=\"-1\">",
+        "+ <div>",
+        "+ </div>",
+        "+ <div>",
+        "+ </div>"
+      ]
+    },
+    "angular": {
+      "reason": "The content is passed in an element of its own, because Angular has no other way to name the part it belongs to. The element has no role and no style.",
+      "lines": [
+        "+ <div start=\"\">",
+        "+ </div>",
+        "+ <div end=\"\">",
+        "+ </div>"
+      ]
+    },
+    "web": {
+      "reason": "The content is passed in an element of its own, because HTML has no other way to name the part it belongs to. The element has no role and no style.",
+      "lines": [
+        "+ <div>",
+        "+ </div>",
+        "+ <div>",
+        "+ </div>"
+      ]
+    }
+  },
+  "sticky-section": {
+    "vue": {
+      "reason": "The example passes the content in an element of its own. The element has no role and no style.",
+      "lines": [
+        "+ <strong>",
+        "+ </strong>",
+        "+ <span>",
+        "+ </span>"
+      ]
+    },
+    "svelte": {
+      "reason": "The example passes the content in an element of its own. The element has no role and no style.",
+      "lines": [
+        "+ <strong>",
+        "+ </strong>",
+        "+ <span>",
+        "+ </span>"
+      ]
+    },
+    "angular": {
+      "reason": "The content is passed in an element of its own, because Angular has no other way to name the part it belongs to. The element has no role and no style.",
+      "lines": [
+        "+ <strong header=\"\">",
+        "+ </strong>",
+        "+ <span footer=\"\">",
+        "+ </span>"
+      ]
+    },
+    "web": {
+      "reason": "The content is passed in an element of its own, because HTML has no other way to name the part it belongs to. The element has no role and no style.",
+      "lines": [
+        "+ <strong>",
+        "+ </strong>",
+        "+ <span>",
+        "+ </span>"
+      ]
+    }
+  },
+  "survey-grid": {
+    "web": {
+      "reason": "Wraps the text of a cell in a span without a role and without a style, so that a new text does not replace the input next to it.",
+      "lines": [
+        "+ <span>",
+        "+ </span>"
       ]
     }
   },
@@ -1147,6 +1386,25 @@
       "reason": "Draws a line that moves to the selected tab. The adapters without it mark the selected tab with its own style.",
       "lines": [
         "+ <span aria-hidden=\"true\" class=\"tab-cursor\" style=\"height: 0px; left: 0px; top: 0px; width: 0px\"></span>"
+      ]
+    }
+  },
+  "text-editor": {
+    "svelte": {
+      "reason": "The Svelte compiler asks for a label with a control, so the label also points at the editor. The name comes from aria-labelledby in all adapters.",
+      "lines": [
+        "- <label class=\"text-editor-label\" id=\"id-1\">",
+        "+ <label class=\"text-editor-label\" for=\"id-1\" id=\"id-2\">",
+        "- <label class=\"text-editor-link-label\" for=\"id-2\">",
+        "+ <label class=\"text-editor-link-label\" for=\"id-3\">",
+        "- <input autocomplete=\"off\" class=\"text-editor-link-input text-editor-link-url\" id=\"id-2\" inputmode=\"url\" placeholder=\"https://example.com\" type=\"text\">",
+        "+ <input autocomplete=\"off\" class=\"text-editor-link-input text-editor-link-url\" id=\"id-3\" inputmode=\"url\" placeholder=\"https://example.com\" type=\"text\">",
+        "- <label class=\"text-editor-link-label\" for=\"id-3\">",
+        "+ <label class=\"text-editor-link-label\" for=\"id-4\">",
+        "- <input class=\"text-editor-link-input text-editor-link-text\" id=\"id-3\" placeholder=\"Visible text\" type=\"text\">",
+        "+ <input class=\"text-editor-link-input text-editor-link-text\" id=\"id-4\" placeholder=\"Visible text\" type=\"text\">",
+        "- <div aria-labelledby=\"id-1\" aria-multiline=\"true\" aria-placeholder=\"Write an update\" aria-required=\"true\" class=\"text-editor-surface\" contenteditable=\"true\" data-empty=\"true\" role=\"textbox\" tabindex=\"0\">",
+        "+ <div aria-labelledby=\"id-2\" aria-multiline=\"true\" aria-placeholder=\"Write an update\" aria-required=\"true\" class=\"text-editor-surface\" contenteditable=\"true\" data-empty=\"true\" id=\"id-1\" role=\"textbox\" tabindex=\"0\">"
       ]
     }
   },
@@ -1221,6 +1479,23 @@
         "+ <span aria-hidden=\"true\" class=\"avatar\">",
         "+ </span>",
         "+ <span class=\"user-extra\"></span>"
+      ]
+    }
+  },
+  "working-hours": {
+    "web": {
+      "reason": "Leaves out the wrapper around each shift, which the other adapters need for their list keys. It has no role and no style.",
+      "lines": [
+        "- <div>",
+        "- </div>",
+        "- <div>",
+        "- </div>",
+        "- <div>",
+        "- </div>",
+        "- <div>",
+        "- </div>",
+        "- <div>",
+        "- </div>"
       ]
     }
   }

@@ -73,11 +73,10 @@ export class UmFormulaViewer extends HTMLElement {
 
   private patch() {
     if (!this.root) return
-    for (const [target, source] of [['aria-label', 'label'], ['aria-labelledby', 'aria-labelledby']] as const) {
-      const value = this.getAttribute(source)
-      if (value === null) this.root.removeAttribute(target)
-      else this.root.setAttribute(target, value)
-    }
+    // The formula itself carries the label; a name on this plain wrapper would not be read.
+    const labelledBy = this.getAttribute('aria-labelledby')
+    if (labelledBy === null) this.root.removeAttribute('aria-labelledby')
+    else this.root.setAttribute('aria-labelledby', labelledBy)
     this.controller?.sync()
   }
 }

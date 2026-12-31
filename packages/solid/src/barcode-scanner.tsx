@@ -106,7 +106,7 @@ export function BarcodeScanner(props: BarcodeScannerProps) {
           class="barcode-scanner-input"
           name={props.name}
           autocomplete="off"
-          spellcheck={false}
+          spellcheck="false"
           placeholder={view().placeholder}
           pattern={view().pattern}
           value={view().value}

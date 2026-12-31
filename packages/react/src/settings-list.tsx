@@ -14,6 +14,7 @@ export interface SettingsListProps
 const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
 
 export function SettingsList(props: SettingsListProps) {
+  'use no memo'
   const {
     items, values, defaultValues, title, headingLevel, description, ariaLabel, divided, variant, size,
     disabled, readOnly, disableAnimation, onItemChange, onValuesChange, className, ref, ...rest

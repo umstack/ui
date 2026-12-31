@@ -1,0 +1,44 @@
+<div aria-labelledby="id-1" class="image-cropper" data-required="true" role="group">
+  <label class="image-cropper-label" for="id-2" id="id-1">
+    Profile photo
+  </label>
+  <div aria-label="Image crop preview" class="image-cropper-stage" role="group">
+    <p class="image-cropper-empty">
+      No image selected. Choose an image to crop and rotate.
+    </p>
+  </div>
+  <div class="image-cropper-controls">
+    <button class="image-cropper-button" data-action="choose" type="button">
+      Choose image
+    </button>
+    <button aria-disabled="true" class="image-cropper-button" type="button">
+      Rotate left 90°
+    </button>
+    <button aria-disabled="true" class="image-cropper-button" type="button">
+      Rotate right 90°
+    </button>
+    <button aria-disabled="true" aria-pressed="false" class="image-cropper-button" type="button">
+      Flip horizontal
+    </button>
+    <button aria-disabled="true" class="image-cropper-button" type="button">
+      Reset crop
+    </button>
+    <button aria-disabled="true" class="image-cropper-button" type="button">
+      Remove
+    </button>
+    <label class="image-cropper-size-field" for="id-3">
+      <span>
+        Crop size
+      </span>
+      <input aria-valuetext="100%" class="image-cropper-size" disabled id="id-3" max="63" min="5" type="range" value="63">
+    </label>
+    <label class="image-cropper-size-field" for="id-4" hidden>
+      <span>
+        Crop height
+      </span>
+      <input aria-valuetext="100%" class="image-cropper-size" disabled id="id-4" max="100" min="5" type="range" value="100">
+    </label>
+  </div>
+  <input accept="image/*" aria-labelledby="id-1" class="image-cropper-file" id="id-2" required type="file">
+  <p class="image-cropper-status" role="status"></p>
+</div>

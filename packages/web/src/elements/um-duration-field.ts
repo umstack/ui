@@ -155,6 +155,7 @@ export class UmDurationField extends HTMLElement {
     this._hours.type = this._minutes.type = 'text'
     this._hours.inputMode = this._minutes.inputMode = 'numeric'
     this._hours.autocomplete = this._minutes.autocomplete = 'off'
+    this._segments.setAttribute('role', 'group')
     this._hours.setAttribute('role', 'spinbutton')
     this._minutes.setAttribute('role', 'spinbutton')
     this._hours.dataset.durationPart = 'hours'
@@ -206,6 +207,8 @@ export class UmDurationField extends HTMLElement {
     this._arrange(this._field, [inside && !!options.label && this._label, this._inner])
     this._arrange(this._root, [!inside && !!options.label && this._label, this._field, this._helper, this._status, this._hiddenIso, this._hiddenMinutes, this._proxy])
 
+    setAttr(this._segments, 'aria-label', view.groupLabel ?? null)
+    setAttr(this._segments, 'aria-labelledby', this.getAttribute('aria-labelledby'))
     this._hoursUnit.textContent = view.hoursUnit
     this._minutesUnit.textContent = view.minutesUnit
     for (const [input, ariaLabel, valueNow, maxVal] of [

@@ -51,6 +51,7 @@ export function DurationField({
   ref,
   ...field
 }: DurationFieldProps) {
+  'use no memo'
   const id = `um-df-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: DurationFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new DurationFieldState(id, options))

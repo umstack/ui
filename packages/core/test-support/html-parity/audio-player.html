@@ -1,0 +1,80 @@
+<section aria-label="Linear Algebra — Audio Notes" class="audio-player">
+  <div class="audio-player-header">
+    <p class="audio-player-title">
+      Linear Algebra — Audio Notes
+    </p>
+  </div>
+  <audio class="audio-player-media" preload="metadata" src="/media/demo-lecture.wav"></audio>
+  <div class="audio-player-controls">
+    <button aria-label="Play" class="audio-player-btn audio-player-play" title="Play" type="button">
+      <svg aria-hidden="true"></svg>
+    </button>
+    <button aria-label="Skip back 10 seconds" class="audio-player-btn audio-player-skip-back" title="Skip back 10 seconds" type="button">
+      <svg aria-hidden="true" class="um-mirror-rtl"></svg>
+    </button>
+    <button aria-label="Skip forward 10 seconds" class="audio-player-btn audio-player-skip-forward" title="Skip forward 10 seconds" type="button">
+      <svg aria-hidden="true" class="um-mirror-rtl"></svg>
+    </button>
+    <div class="audio-player-seek-wrap">
+      <div aria-hidden="true" class="audio-player-ticks">
+        <span class="audio-player-tick" style="--audio-marker-pos: 0%"></span>
+        <span class="audio-player-tick" style="--audio-marker-pos: 33.33333333333333%"></span>
+      </div>
+      <input aria-label="Seek timeline" aria-valuetext="0:00 of 0:09" class="audio-player-seek" max="9" min="0" step="0.1" type="range" value="0">
+    </div>
+    <span class="audio-player-time">
+      0:00 / 0:09
+    </span>
+    <select aria-label="Playback speed" class="audio-player-speed">
+      <option value="0.5">
+        0.5×
+      </option>
+      <option value="0.75">
+        0.75×
+      </option>
+      <option selected value="1">
+        1×
+      </option>
+      <option value="1.25">
+        1.25×
+      </option>
+      <option value="1.5">
+        1.5×
+      </option>
+      <option value="2">
+        2×
+      </option>
+    </select>
+    <div class="audio-player-volume-wrap">
+      <button aria-label="Mute" class="audio-player-btn audio-player-mute" title="Mute" type="button">
+        <svg aria-hidden="true"></svg>
+      </button>
+      <input aria-label="Volume" class="audio-player-volume" max="1" min="0" step="0.05" type="range" value="1">
+    </div>
+  </div>
+  <nav aria-label="Time marks: Linear Algebra — Audio Notes" class="audio-player-markers-nav">
+    <ol class="audio-player-markers" role="list">
+      <li>
+        <button aria-current="true" aria-label="0:00 Introduction" class="audio-player-marker" type="button">
+          <span class="audio-player-marker-time">
+            0:00
+          </span>
+          <span class="audio-player-marker-label">
+            Introduction
+          </span>
+        </button>
+      </li>
+      <li>
+        <button aria-label="0:03 Vector basis" class="audio-player-marker" type="button">
+          <span class="audio-player-marker-time">
+            0:03
+          </span>
+          <span class="audio-player-marker-label">
+            Vector basis
+          </span>
+        </button>
+      </li>
+    </ol>
+  </nav>
+  <p class="audio-player-status" role="status"></p>
+</section>

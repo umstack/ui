@@ -1,0 +1,62 @@
+<section aria-label="Linear Algebra — Week 1" class="video-player">
+  <div class="video-player-stage">
+    <video class="video-player-media" playsinline poster="/media/video-poster.svg" preload="metadata" src="/media/demo-video.mp4">
+      <track default kind="captions" label="English" src="/media/demo-en.vtt" srclang="en">
+    </video>
+  </div>
+  <div class="video-player-controls">
+    <button aria-label="Play" class="video-player-btn video-player-play" title="Play" type="button">
+      <svg aria-hidden="true"></svg>
+    </button>
+    <div class="video-player-seek-wrap">
+      <input aria-label="Seek video" aria-valuetext="0:00" class="video-player-seek" disabled max="0" min="0" step="0.1" type="range" value="0">
+    </div>
+    <span class="video-player-time">
+      0:00
+    </span>
+    <button aria-label="Captions" aria-pressed="true" class="video-player-btn video-player-captions" title="Captions" type="button">
+      <svg aria-hidden="true"></svg>
+    </button>
+    <select aria-label="Caption language" class="video-player-track-select" hidden>
+      <option value="">
+        Captions off
+      </option>
+      <option lang="en" selected value="en">
+        English
+      </option>
+    </select>
+    <select aria-label="Playback speed" class="video-player-speed">
+      <option value="0.5">
+        0.5×
+      </option>
+      <option value="0.75">
+        0.75×
+      </option>
+      <option selected value="1">
+        1×
+      </option>
+      <option value="1.25">
+        1.25×
+      </option>
+      <option value="1.5">
+        1.5×
+      </option>
+      <option value="2">
+        2×
+      </option>
+    </select>
+    <div class="video-player-volume-wrap">
+      <button aria-label="Mute" class="video-player-btn video-player-mute" title="Mute" type="button">
+        <svg aria-hidden="true"></svg>
+      </button>
+      <input aria-label="Volume" class="video-player-volume" max="1" min="0" step="0.05" type="range" value="1">
+    </div>
+  </div>
+  <details class="video-player-transcript" hidden>
+    <summary class="video-player-transcript-summary">
+      Transcript
+    </summary>
+    <ol class="video-player-transcript-list" lang="en" role="list"></ol>
+  </details>
+  <p class="video-player-status" role="status"></p>
+</section>

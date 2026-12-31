@@ -24,6 +24,7 @@ export function Rating({
   ref,
   ...field
 }: RatingProps) {
+  'use no memo'
   const id = `um-rt-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: RatingOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new RatingState(id, options))

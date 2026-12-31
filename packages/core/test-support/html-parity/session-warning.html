@@ -1,0 +1,29 @@
+<div data-session-warning-root>
+  <dialog aria-describedby="id-1" aria-labelledby="id-2" aria-modal="true" class="alert-dialog session-warning" data-backdrop="opaque" data-size="sm" role="alertdialog">
+    <header class="alert-dialog-header">
+      <h2 class="alert-dialog-heading" id="id-2">
+        Your session is about to expire
+      </h2>
+    </header>
+    <div class="alert-dialog-body session-warning-body">
+      <p class="session-warning-description" id="id-1">
+        You will be signed out soon due to inactivity.
+      </p>
+      <div class="session-warning-meter">
+        <div class="session-warning-countdown" role="timer">
+          00:00
+        </div>
+        <progress aria-hidden="true" class="session-warning-progress" max="1" value="0"></progress>
+      </div>
+    </div>
+    <footer class="alert-dialog-footer session-warning-footer">
+      <button class="session-warning-signout" type="button">
+        Sign out
+      </button>
+      <button class="session-warning-stay" type="button">
+        Stay signed in
+      </button>
+    </footer>
+    <span class="session-warning-status" role="status"></span>
+  </dialog>
+</div>

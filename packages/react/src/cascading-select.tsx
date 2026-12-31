@@ -22,6 +22,7 @@ export function CascadingSelect({
   ref,
   ...field
 }: CascadingSelectProps) {
+  'use no memo'
   const id = `um-cs-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: CascadingSelectOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new CascadingSelectState(id, options))

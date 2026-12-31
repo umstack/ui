@@ -22,6 +22,7 @@ export function ConsentField({
   ref,
   ...field
 }: ConsentFieldProps) {
+  'use no memo'
   const id = `um-cf-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: ConsentFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new ConsentFieldState(id, options))

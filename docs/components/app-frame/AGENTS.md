@@ -124,7 +124,7 @@ import { UmAppFrame } from '@umstack/angular'
   standalone: true,
   imports: [UmAppFrame],
   template: `
-    <um-app-frame [collapsible]="true">
+    <um-app-frame [collapsible]="true" [noSidebar]="true">
       <p>Course workspace</p>
     </um-app-frame>
   `,

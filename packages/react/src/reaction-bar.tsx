@@ -14,6 +14,7 @@ export interface ReactionBarProps
 const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
 
 export function ReactionBar(props: ReactionBarProps) {
+  'use no memo'
   const {
     reactions, defaultReactions, availableReactions, allowAdd, disabled, size, locale,
     labels, onToggle, onAdd, onReactionsChange, className, ref, ...rest

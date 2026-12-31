@@ -1,0 +1,59 @@
+<section aria-label="Server logs" class="log-viewer">
+  <div class="log-viewer-toolbar">
+    <div aria-label="Filter by log level" class="log-viewer-levels" role="group">
+      <button aria-pressed="true" class="log-viewer-level-btn" data-level="debug" type="button">
+        Debug (0)
+      </button>
+      <button aria-pressed="true" class="log-viewer-level-btn" data-level="info" type="button">
+        Info (1)
+      </button>
+      <button aria-pressed="true" class="log-viewer-level-btn" data-level="warn" type="button">
+        Warn (0)
+      </button>
+      <button aria-pressed="true" class="log-viewer-level-btn" data-level="error" type="button">
+        Error (0)
+      </button>
+    </div>
+    <div class="log-viewer-search">
+      <input aria-label="Search logs" class="log-viewer-search-input" placeholder="Filter messages…" type="search">
+      <button aria-label="Clear search" class="log-viewer-clear" hidden type="button">
+        ×
+      </button>
+    </div>
+    <div class="log-viewer-actions">
+      <span class="log-viewer-summary">
+        1 of 1
+      </span>
+      <button aria-pressed="true" class="log-viewer-follow" type="button">
+        Follow end
+      </button>
+      <button class="log-viewer-copy" type="button">
+        Copy logs
+      </button>
+    </div>
+  </div>
+  <div aria-label="Server logs" class="log-viewer-viewport" role="log" tabindex="0">
+    <div class="log-viewer-list">
+      <div class="log-viewer-row">
+        <div class="log-viewer-line">
+          <span aria-hidden="true" class="log-viewer-number">
+            1
+          </span>
+          <span class="log-viewer-time">
+            09:14:03
+          </span>
+          <span class="log-viewer-badge" data-level="info">
+            Info
+          </span>
+          <span class="log-viewer-message">
+            Ready
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="log-viewer-jump" hidden type="button">
+    Jump to latest
+  </button>
+  <span aria-live="polite" class="log-viewer-status" role="status"></span>
+</section>

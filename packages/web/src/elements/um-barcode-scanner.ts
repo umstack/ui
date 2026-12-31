@@ -169,7 +169,7 @@ export class UmBarcodeScanner extends HTMLElement {
     label.htmlFor = input.id = `${id}-input`
     input.type = 'text'
     input.autocomplete = 'off'
-    input.spellcheck = false
+    input.setAttribute('spellcheck', 'false')
 
     const row = el('div', 'barcode-scanner-row')
     const actions = el('div', 'barcode-scanner-actions')

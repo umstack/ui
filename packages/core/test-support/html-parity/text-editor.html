@@ -1,0 +1,69 @@
+<div class="text-editor" data-required="true">
+  <label class="text-editor-label" id="id-1">
+    Course announcement
+  </label>
+  <div class="text-editor-frame">
+    <div aria-label="Formatting options" class="text-editor-toolbar" role="toolbar">
+      <button aria-label="Bold" aria-pressed="false" class="text-editor-tool" title="Bold (Ctrl+B)" type="button">
+        B
+      </button>
+      <button aria-label="Italic" aria-pressed="false" class="text-editor-tool" tabindex="-1" title="Italic (Ctrl+I)" type="button">
+        I
+      </button>
+      <button aria-label="Bulleted list" aria-pressed="false" class="text-editor-tool" tabindex="-1" title="Bulleted list (Ctrl+Shift+8)" type="button">
+        •
+      </button>
+      <button aria-label="Numbered list" aria-pressed="false" class="text-editor-tool" tabindex="-1" title="Numbered list (Ctrl+Shift+7)" type="button">
+        1.
+      </button>
+      <button aria-label="Link" aria-pressed="false" class="text-editor-tool" tabindex="-1" title="Link (Ctrl+K)" type="button">
+        Link
+      </button>
+      <button aria-disabled="true" aria-label="Undo" class="text-editor-tool" tabindex="-1" title="Undo (Ctrl+Z)" type="button">
+        ↶
+      </button>
+      <button aria-disabled="true" aria-label="Redo" class="text-editor-tool" tabindex="-1" title="Redo (Ctrl+Shift+Z)" type="button">
+        ↷
+      </button>
+    </div>
+    <div aria-label="Insert or edit link" class="text-editor-link-bar" hidden role="region">
+      <div class="text-editor-link-field">
+        <label class="text-editor-link-label" for="id-2">
+          Link address
+        </label>
+        <input autocomplete="off" class="text-editor-link-input text-editor-link-url" id="id-2" inputmode="url" placeholder="https://example.com" type="text">
+      </div>
+      <div class="text-editor-link-field">
+        <label class="text-editor-link-label" for="id-3">
+          Link text
+        </label>
+        <input class="text-editor-link-input text-editor-link-text" id="id-3" placeholder="Visible text" type="text">
+      </div>
+      <div class="text-editor-link-actions">
+        <button class="text-editor-link-button" data-editor-link-action="apply" type="button">
+          Apply link
+        </button>
+        <button class="text-editor-link-button" data-editor-link-action="remove" hidden type="button">
+          Remove link
+        </button>
+        <button class="text-editor-link-button" type="button">
+          Cancel
+        </button>
+      </div>
+    </div>
+    <div aria-labelledby="id-1" aria-multiline="true" aria-placeholder="Write an update" aria-required="true" class="text-editor-surface" contenteditable="true" data-empty="true" role="textbox" tabindex="0">
+      <p>
+        <br>
+      </p>
+    </div>
+  </div>
+  <div class="text-editor-footer">
+    <div class="text-editor-helper"></div>
+    <span class="text-editor-count">
+      0 characters
+    </span>
+  </div>
+  <input aria-hidden="true" class="text-editor-validity" required tabindex="-1" type="text">
+  <input class="text-editor-value" name="announcement" type="hidden">
+  <p class="text-editor-status" role="status"></p>
+</div>

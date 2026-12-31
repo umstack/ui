@@ -1,0 +1,104 @@
+<section aria-label="Room and faculty planner" class="resource-planner">
+  <div class="planner-toolbar">
+    <div class="planner-nav">
+      <button aria-label="Previous period" class="planner-nav-btn" type="button">
+        ‹
+      </button>
+      <button class="planner-nav-btn planner-today-btn" type="button">
+        Today
+      </button>
+      <button aria-label="Next period" class="planner-nav-btn" type="button">
+        ›
+      </button>
+    </div>
+    <h2 aria-live="polite" class="planner-title">
+      Tuesday, September 15, 2026
+    </h2>
+    <div class="planner-controls">
+      <div aria-label="Planner view" class="planner-views" role="group">
+        <button aria-pressed="true" class="planner-view-btn" type="button">
+          Day
+        </button>
+        <button aria-pressed="false" class="planner-view-btn" type="button">
+          Week
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="planner-scroll">
+    <div class="planner-grid" style="--planner-columns: 10">
+      <div class="planner-header">
+        <div class="planner-resource-head">
+          Resource
+        </div>
+        <div class="planner-slots-head">
+          <div class="planner-slot-head">
+            08:00 AM
+          </div>
+          <div class="planner-slot-head">
+            09:00 AM
+          </div>
+          <div class="planner-slot-head">
+            10:00 AM
+          </div>
+          <div class="planner-slot-head">
+            11:00 AM
+          </div>
+          <div class="planner-slot-head">
+            12:00 PM
+          </div>
+          <div class="planner-slot-head">
+            01:00 PM
+          </div>
+          <div class="planner-slot-head">
+            02:00 PM
+          </div>
+          <div class="planner-slot-head">
+            03:00 PM
+          </div>
+          <div class="planner-slot-head">
+            04:00 PM
+          </div>
+          <div class="planner-slot-head">
+            05:00 PM
+          </div>
+        </div>
+      </div>
+      <div aria-label="Room and faculty planner" class="planner-body" role="list">
+        <div class="planner-row" role="listitem">
+          <div class="planner-resource-cell">
+            <span class="planner-resource-name">
+              Room 204
+            </span>
+            <span class="planner-resource-meta">
+              Capacity 60
+            </span>
+          </div>
+          <div class="planner-track" style="min-block-size: 3.25rem">
+            <div class="planner-items-layer" role="list">
+              <article class="planner-allocation" role="listitem" style="inline-size: max(10%, 20%); inset-block-start: 0.25rem; inset-inline-start: 10%">
+                <button aria-label="Linear Algebra, Room 204, Tuesday, September 15, 09:00 AM – 11:00 AM" class="planner-allocation-btn" type="button">
+                  <span class="planner-allocation-title">
+                    Linear Algebra
+                  </span>
+                  <span class="planner-allocation-time">
+                    09:00 AM–11:00 AM
+                  </span>
+                </button>
+                <div class="planner-allocation-controls">
+                  <button aria-description="Press Space or Enter to pick up, Up/Down to change resource, Left/Right to shift time, Space or Enter to drop, Escape to cancel." aria-label="Move Linear Algebra" aria-pressed="false" class="planner-control planner-handle" type="button">
+                    ✥
+                  </button>
+                  <button aria-expanded="false" aria-haspopup="menu" aria-label="Reassign Linear Algebra" class="planner-control planner-menu-btn" type="button">
+                    ⋯
+                  </button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="dropdown planner-menu" popover="auto" role="menu"></div>
+</section>

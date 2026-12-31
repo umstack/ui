@@ -30,6 +30,7 @@ export function CameraCapture({
   ref,
   ...field
 }: CameraCaptureProps) {
+  'use no memo'
   const id = `um-cc-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: CameraCaptureOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new CameraCaptureState(id, options))

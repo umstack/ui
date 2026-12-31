@@ -22,6 +22,7 @@ export function AddressField({
   ref,
   ...field
 }: AddressFieldProps) {
+  'use no memo'
   const id = `um-af-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: AddressFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new AddressFieldState(id, options))

@@ -22,6 +22,7 @@ export function UkrainianNameField({
   ref,
   ...field
 }: UkrainianNameFieldProps) {
+  'use no memo'
   const id = `um-un-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: UkrainianNameFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new UkrainianNameFieldState(id, options))

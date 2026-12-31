@@ -22,6 +22,7 @@ export function ChoiceCards({
   ref,
   ...field
 }: ChoiceCardsProps) {
+  'use no memo'
   const id = `um-cc-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: ChoiceCardsOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new ChoiceCardsState(id, options))

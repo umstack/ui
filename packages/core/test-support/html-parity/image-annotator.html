@@ -1,0 +1,68 @@
+<div aria-labelledby="id-1" class="image-annotator" data-required="true" role="group">
+  <label class="image-annotator-label" for="id-2" id="id-1">
+    Inspection photo
+  </label>
+  <div class="image-annotator-toolbar">
+    <div class="image-annotator-tools">
+      <button class="image-annotator-button" type="button">
+        Choose picture
+      </button>
+      <button aria-pressed="true" class="image-annotator-button" type="button">
+        Draw
+      </button>
+      <button aria-pressed="false" class="image-annotator-button" type="button">
+        Arrow
+      </button>
+      <button aria-pressed="false" class="image-annotator-button" type="button">
+        Box
+      </button>
+      <button aria-pressed="false" class="image-annotator-button" type="button">
+        Text
+      </button>
+      <button class="image-annotator-button" hidden type="button">
+        Add shape
+      </button>
+    </div>
+    <div aria-label="Annotation color" class="image-annotator-colors" role="group">
+      <button aria-label="Red" aria-pressed="true" class="image-annotator-color" style="background-color: rgb(225, 29, 72)" type="button"></button>
+      <button aria-label="Blue" aria-pressed="false" class="image-annotator-color" style="background-color: rgb(0, 111, 238)" type="button"></button>
+      <button aria-label="Green" aria-pressed="false" class="image-annotator-color" style="background-color: rgb(22, 163, 74)" type="button"></button>
+      <button aria-label="Amber" aria-pressed="false" class="image-annotator-color" style="background-color: rgb(217, 119, 6)" type="button"></button>
+      <button aria-label="Black" aria-pressed="false" class="image-annotator-color" style="background-color: rgb(17, 24, 39)" type="button"></button>
+      <button aria-label="White" aria-pressed="false" class="image-annotator-color" style="background-color: rgb(255, 255, 255)" type="button"></button>
+    </div>
+    <div class="image-annotator-history">
+      <button aria-disabled="true" class="image-annotator-button" type="button">
+        Undo
+      </button>
+      <button aria-disabled="true" class="image-annotator-button" type="button">
+        Redo
+      </button>
+      <button aria-disabled="true" class="image-annotator-button" type="button">
+        Clear
+      </button>
+    </div>
+  </div>
+  <div class="image-annotator-stage" style="--image-annotator-ratio: 1.6">
+    <img alt="Annotated picture" class="image-annotator-picture" crossorigin="anonymous" draggable="false" src="/photos/parcel.jpg">
+    <svg aria-label="No marks" class="image-annotator-svg" role="img" viewBox="0 0 1000 625">
+      <g class="image-annotator-items"></g>
+      <path class="image-annotator-live" d="" fill="none" stroke="#e11d48" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"></path>
+      <g class="image-annotator-live-group"></g>
+    </svg>
+    <p class="image-annotator-empty" hidden>
+      Choose a picture to draw and write on.
+    </p>
+  </div>
+  <label class="image-annotator-note-label" for="id-3">
+    Text note on picture
+  </label>
+  <div class="image-annotator-note-row">
+    <input class="image-annotator-note-input" id="id-3" maxlength="140" placeholder="Type a label to place on the picture" type="text">
+    <button aria-disabled="true" class="image-annotator-button" type="button">
+      Add note
+    </button>
+  </div>
+  <input accept="image/*" aria-labelledby="id-1" class="image-annotator-file" id="id-2" required type="file">
+  <p class="image-annotator-status" role="status"></p>
+</div>

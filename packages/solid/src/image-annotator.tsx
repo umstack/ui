@@ -162,7 +162,7 @@ export function ImageAnnotator(props: ImageAnnotatorProps) {
         </div>
       </div>
       <div class="image-annotator-stage">
-        <img class="image-annotator-picture" crossorigin={view().crossOrigin} src={view().src || undefined} alt={view().alt} draggable={false} hidden={!view().hasImage} />
+        <img class="image-annotator-picture" crossorigin={view().crossOrigin} src={view().src || undefined} alt={view().alt} draggable="false" hidden={!view().hasImage} />
         <svg class="image-annotator-svg" viewBox={view().viewBox} role="img" aria-label={view().drawingLabel}>
           <g class="image-annotator-items">
             <For each={view().items}>

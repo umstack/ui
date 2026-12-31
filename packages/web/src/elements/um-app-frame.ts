@@ -271,6 +271,7 @@ export class UmAppFrame extends HTMLElement {
     this._menuToggle!.setAttribute('aria-expanded', String(mobileOpen))
     this._menuToggle!.setAttribute('aria-label', mobileOpen ? labels.closeMenu : labels.openMenu)
 
+    this._backdrop!.hidden = !hasSidebar
     this._backdrop!.setAttribute('aria-label', labels.closeMenu)
     this._sidebar!.hidden = !hasSidebar
     this._sidebar!.setAttribute('aria-label', this.getAttribute('sidebar-label') || labels.sidebarNavigation)

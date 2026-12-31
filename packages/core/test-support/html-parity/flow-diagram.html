@@ -1,0 +1,64 @@
+<section aria-label="Purchase approval" class="flow-diagram">
+  <div class="flow-diagram-summary">
+    <span class="flow-diagram-summary-text">
+      1 of 2 approved, 1 in progress
+    </span>
+  </div>
+  <div class="flow-diagram-stage" data-orientation="horizontal">
+    <ol class="flow-diagram-stages" role="list">
+      <li class="flow-diagram-stage-col">
+        <span class="flow-diagram-stage-label">
+          Stage 1
+        </span>
+        <div class="flow-diagram-lane">
+          <button aria-pressed="false" class="flow-diagram-node" data-status="approved" type="button">
+            <span class="flow-diagram-node-top">
+              <span class="flow-diagram-badge" data-status="approved">
+                <span aria-hidden="true">
+                  ✓
+                </span>
+                Approved
+              </span>
+            </span>
+            <span class="flow-diagram-node-label">
+              Request
+            </span>
+            <span class="flow-diagram-edges">
+              <span class="flow-diagram-edge-pill">
+                Submitted
+                <span aria-hidden="true">
+                  →
+                </span>
+                <span class="flow-diagram-sr">
+                  Next:
+                </span>
+                Legal review
+              </span>
+            </span>
+          </button>
+        </div>
+      </li>
+      <li class="flow-diagram-stage-col">
+        <span class="flow-diagram-stage-label">
+          Stage 2
+        </span>
+        <div class="flow-diagram-lane">
+          <button aria-current="step" aria-pressed="false" class="flow-diagram-node" data-status="active" tabindex="-1" type="button">
+            <span class="flow-diagram-node-top">
+              <span class="flow-diagram-badge" data-status="active">
+                <span aria-hidden="true">
+                  ●
+                </span>
+                In progress
+              </span>
+            </span>
+            <span class="flow-diagram-node-label">
+              Legal review
+            </span>
+          </button>
+        </div>
+      </li>
+    </ol>
+  </div>
+  <p aria-live="polite" class="flow-diagram-status" role="status"></p>
+</section>

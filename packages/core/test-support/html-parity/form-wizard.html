@@ -1,0 +1,62 @@
+<div aria-label="Registration" class="form-wizard" role="group">
+  <nav aria-label="Form steps" class="form-wizard-nav">
+    <ol class="form-wizard-steps">
+      <li class="form-wizard-step" data-current="true">
+        <button aria-controls="id-1" aria-current="step" aria-label="Step 1 of 2: Account" class="form-wizard-step-trigger" id="id-2" type="button">
+          <span aria-hidden="true" class="form-wizard-step-index">
+            1
+          </span>
+          <span class="form-wizard-step-meta">
+            <span class="form-wizard-step-title">
+              Account
+            </span>
+          </span>
+        </button>
+      </li>
+      <li class="form-wizard-step">
+        <button aria-controls="id-3" aria-label="Step 2 of 2: Details" class="form-wizard-step-trigger" id="id-4" tabindex="-1" type="button">
+          <span aria-hidden="true" class="form-wizard-step-index">
+            2
+          </span>
+          <span class="form-wizard-step-meta">
+            <span class="form-wizard-step-title">
+              Details
+            </span>
+          </span>
+        </button>
+      </li>
+    </ol>
+  </nav>
+  <form class="form-wizard-form" method="post">
+    <fieldset class="form-wizard-panels" role="presentation">
+      <div aria-labelledby="id-2" data-active="true" data-wizard-step id="id-1" role="region">
+        <label>
+          Full name
+          <input name="fullName" required>
+        </label>
+      </div>
+      <div aria-labelledby="id-4" data-wizard-step hidden id="id-3" role="region">
+        <label>
+          City
+          <input name="city" required>
+        </label>
+      </div>
+    </fieldset>
+    <div class="form-wizard-footer">
+      <div class="form-wizard-actions-start">
+        <button class="form-wizard-button" disabled type="button">
+          Back
+        </button>
+        <button class="form-wizard-button" type="button">
+          Save draft
+        </button>
+      </div>
+      <div class="form-wizard-actions-end">
+        <button class="form-wizard-button" data-primary="true" formnovalidate type="submit">
+          Next
+        </button>
+      </div>
+    </div>
+  </form>
+  <p class="form-wizard-status" role="status"></p>
+</div>

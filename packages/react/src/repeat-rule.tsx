@@ -26,6 +26,7 @@ export function RepeatRule({
   ref,
   ...field
 }: RepeatRuleProps) {
+  'use no memo'
   const id = `um-rr-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: RepeatRuleOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new RepeatRuleState(id, options))

@@ -1,0 +1,41 @@
+<fieldset aria-labelledby="id-1" class="repeatable-rows">
+  <legend class="repeatable-rows-label" id="id-1">
+    Team members
+  </legend>
+  <div class="repeatable-rows-list">
+    <div aria-labelledby="id-2" class="repeatable-row" role="group">
+      <div class="repeatable-row-header">
+        <span class="repeatable-row-title" id="id-2">
+          Row 1
+        </span>
+        <div class="repeatable-row-actions">
+          <button aria-label="Move row 1 up" class="repeatable-row-btn" disabled type="button">
+            ↑
+          </button>
+          <button aria-label="Move row 1 down" class="repeatable-row-btn" disabled type="button">
+            ↓
+          </button>
+          <button aria-label="Copy row 1" class="repeatable-row-btn" type="button">
+            Copy
+          </button>
+          <button aria-label="Remove row 1" class="repeatable-row-btn" data-repeatable-action="remove" disabled type="button">
+            Remove
+          </button>
+        </div>
+      </div>
+      <div class="repeatable-row-fields">
+        <div class="repeatable-field">
+          <label class="repeatable-field-label" for="id-3">
+            Name
+          </label>
+          <input class="repeatable-field-control" id="id-3" name="team[0].name" required type="text">
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="repeatable-rows-add" type="button">
+    Add row
+  </button>
+  <p class="repeatable-rows-status" role="status"></p>
+  <input aria-hidden="true" class="repeatable-rows-sentinel" tabindex="-1" type="text">
+</fieldset>

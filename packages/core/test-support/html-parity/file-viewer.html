@@ -1,4 +1,4 @@
-<section aria-label="Attachments" class="file-viewer" data-status="loading">
+<section aria-label="Attachments" class="file-viewer" data-status="error">
   <div class="file-viewer-header">
     <div class="file-viewer-title">
       <bdi class="file-viewer-name">
@@ -24,9 +24,14 @@
     <div class="file-viewer-stage"></div>
     <div class="file-viewer-message">
       <p>
-        Loading…
+        This file could not be loaded. Check your connection and try again.
       </p>
+      <button class="file-viewer-retry" type="button">
+        Try again
+      </button>
     </div>
   </div>
-  <p class="file-viewer-status" role="status"></p>
+  <p class="file-viewer-status" role="status">
+    This file could not be loaded. Check your connection and try again.
+  </p>
 </section>

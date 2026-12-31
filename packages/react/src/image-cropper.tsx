@@ -30,6 +30,7 @@ export function ImageCropper({
   ref,
   ...field
 }: ImageCropperProps) {
+  'use no memo'
   const id = `um-ic-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: ImageCropperOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new ImageCropperState(id, options))

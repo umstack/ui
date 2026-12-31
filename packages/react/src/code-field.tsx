@@ -24,6 +24,7 @@ export function CodeField({
   ref,
   ...field
 }: CodeFieldProps) {
+  'use no memo'
   const id = `um-cf-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: CodeFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new CodeFieldState(id, options))

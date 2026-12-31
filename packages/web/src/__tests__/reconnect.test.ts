@@ -1,8 +1,9 @@
 import cases from 'virtual:umstack-html-parity'
 import { beforeEach, expect, it } from 'vitest'
-import { normalizeAdapterHtml, prepareParityPage } from '../../../core/test-support/html-parity.js'
+import { normalizeAdapterHtml, prepareParityPage, settle } from '../../../core/test-support/html-parity.js'
 
 beforeEach(() => prepareParityPage())
+
 
 // A framework moves keyed rows, and a dialog or a portal moves its content. The browser then disconnects and connects
 // the same element again, which must not wrap the content once more.
@@ -11,13 +12,13 @@ it.each(Object.entries(cases as Record<string, { markup: string; run: () => void
   container.innerHTML = markup
   document.body.append(container)
   run()
-  await Promise.resolve()
+  await settle()
   const before = normalizeAdapterHtml(container)
 
   const place = document.createElement('div')
   document.body.append(place)
   place.append(...container.childNodes)
-  await Promise.resolve()
+  await settle()
 
   expect(normalizeAdapterHtml(place)).toBe(before)
 })

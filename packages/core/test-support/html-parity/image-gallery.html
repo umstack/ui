@@ -1,0 +1,48 @@
+<section aria-label="Campus photos" class="image-gallery">
+  <ul class="image-gallery-grid" role="list">
+    <li class="image-gallery-item">
+      <button aria-label="Open Kyiv campus. Main university hall (1 of 1)" class="image-gallery-thumb" type="button">
+        <img alt="Main university hall" class="image-gallery-thumb-img" decoding="async" loading="lazy" src="/media/campus-hall.svg">
+        <span class="image-gallery-thumb-caption">
+          Kyiv campus
+        </span>
+      </button>
+    </li>
+  </ul>
+  <p class="image-gallery-empty" hidden>
+    No images to display.
+  </p>
+  <dialog aria-describedby="id-1" aria-label="Campus photos — Full-screen image viewer" aria-modal="true" class="image-gallery-dialog">
+    <div class="image-gallery-topbar">
+      <span class="image-gallery-counter">
+        1 / 1
+      </span>
+      <div class="image-gallery-tools">
+        <div class="image-gallery-zoom-group">
+          <button aria-disabled="true" aria-label="Zoom out" class="image-gallery-tool image-gallery-zoom-out" title="Zoom out" type="button">
+            <svg aria-hidden="true"></svg>
+          </button>
+          <button aria-disabled="true" aria-label="Reset zoom" class="image-gallery-tool image-gallery-zoom-reset" title="Reset zoom" type="button">
+            100%
+          </button>
+          <button aria-label="Zoom in" class="image-gallery-tool image-gallery-zoom-in" title="Zoom in" type="button">
+            <svg aria-hidden="true"></svg>
+          </button>
+        </div>
+        <button aria-label="Close full-screen view" class="image-gallery-close image-gallery-tool" title="Close full-screen view" type="button">
+          <svg aria-hidden="true"></svg>
+        </button>
+      </div>
+    </div>
+    <div class="image-gallery-stage" style="--image-gallery-zoom: 1">
+      <div class="image-gallery-media-wrap">
+        <img alt="" class="image-gallery-full" draggable="false">
+        <p class="image-gallery-error" hidden>
+          This image could not be loaded. Check your connection and reload the page.
+        </p>
+      </div>
+    </div>
+    <div class="image-gallery-footer"></div>
+    <p class="image-gallery-status" id="id-1" role="status"></p>
+  </dialog>
+</section>

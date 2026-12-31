@@ -341,7 +341,7 @@ export class UmRepeatableRows extends HTMLElement {
       error.textContent = field.error
       error.hidden = !field.error
       if (control instanceof HTMLInputElement) {
-        if (control.type !== field.type) control.type = field.type
+        if (control.getAttribute('type') !== field.type) control.type = field.type
         for (const name of ['placeholder', 'autocomplete', 'min', 'max', 'step'] as const) setAttr(control, name, field[name] ?? null)
         control.disabled = disabled
         control.readOnly = readOnly

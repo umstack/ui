@@ -28,6 +28,7 @@ export function PasswordField({
   ref,
   ...field
 }: PasswordFieldProps) {
+  'use no memo'
   const id = `um-pw-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: PasswordFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new PasswordFieldState(id, options))

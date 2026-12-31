@@ -152,6 +152,12 @@ export const examples = [
       ...Object.fromEntries(['remix', 'react', 'vue', 'svelte', 'solid'].map(id => [id, { imports: ["import { readCodes } from './read-codes'"] }])),
       angular: { imports: ["import { readCodes } from './read-codes'"], body: 'readonly readCodes = readCodes' },
     },
+    // The decoder is the application's own module, which the parity suites do not have.
+    parity: {
+      markup: '<BarcodeScanner label="Parcel barcode" name="code" required></BarcodeScanner>',
+      variants: {},
+      variantSetup: {},
+    },
   },
   {
     components: ['image-annotator'],

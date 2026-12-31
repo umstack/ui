@@ -28,6 +28,7 @@ export function MonthPicker({
   ref,
   ...field
 }: MonthPickerProps) {
+  'use no memo'
   const id = `um-mp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: MonthPickerOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new MonthPickerState(id, options))

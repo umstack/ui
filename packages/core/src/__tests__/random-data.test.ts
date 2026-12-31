@@ -174,7 +174,7 @@ describe('random-data properties: dates', () => {
         return
       }
       expect(dateValidation(mid, { min, max })).toBe('')
-      expect(dateValidation(mid, { min, max, unavailableDates: [mid] })).toBe('This date is unavailable.')
+      expect(dateValidation(mid, { min, max, unavailableDates: [mid] })).toBe('This date is unavailable. Choose another date.')
       if (min < mid) {
         expect(dateValidation(min, { min: mid, max })).toContain('on or after')
       }
@@ -195,7 +195,7 @@ describe('random-data properties: dates', () => {
       const message = dateValidation(text, { required: true, min: '2020-01-01', max: '2030-12-31' })
       expect(typeof message).toBe('string')
       if (!parsed && text.length > 0) {
-        expect(message).toBe('Enter a valid date.')
+        expect(message).toBe('This date is incomplete or does not exist. Enter a full date.')
       }
     }, { iterations: 300 })
   })

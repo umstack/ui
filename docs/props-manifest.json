@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "0.1.0",
-  "stats": {"componentCount":236,"frameworkCount":7,"propCount":21243,"sharedTypeCount":202},
+  "stats": {"componentCount":236,"frameworkCount":7,"propCount":21249,"sharedTypeCount":202},
   "frameworks": {
     "web": {"packageName":"@umstack/web","version":"0.1.0"},
     "remix": {"packageName":"@umstack/remix","version":"0.1.0"},
@@ -1781,7 +1781,7 @@
             {"name":"children","type":"ReactNode","required":false},
             {"name":"className","type":"string","required":false},
             {"name":"ref","type":"Ref<HTMLDivElement>","required":false},
-            {"name":"status","type":"SemanticColor","required":false,"values":["default","primary","secondary","success","warning","danger"]}
+            {"name":"status","type":"SemanticColor","required":false,"values":["default","primary","secondary","success","warning","danger"],"defaultValue":"'default'"}
           ]
         },
         "vue": {
@@ -1820,7 +1820,7 @@
           "tagName": "um-alert-dlg-icon",
           "slots": ["default"],
           "props": [
-            {"name":"status","type":"SemanticColor","required":false,"values":["default","primary","secondary","success","warning","danger"]}
+            {"name":"status","type":"SemanticColor","required":false,"values":["default","primary","secondary","success","warning","danger"],"defaultValue":"'default'"}
           ]
         }
       }
@@ -34089,6 +34089,8 @@
           "importPath": "@umstack/remix/toggle-button",
           "sourceFile": "packages/remix/src/toggle-button.tsx",
           "props": [
+            {"name":"aria-label","type":"string","required":false,"stage":"render"},
+            {"name":"aria-labelledby","type":"string","required":false,"stage":"render"},
             {"name":"children","type":"RemixNode","required":false,"stage":"render"},
             {"name":"class","type":"string","required":false,"stage":"render"},
             {"name":"orientation","type":"Orientation","required":false,"values":["horizontal","vertical"],"stage":"setup","defaultValue":"'horizontal'"}
@@ -34099,6 +34101,8 @@
           "importPath": "@umstack/react/toggle-button",
           "sourceFile": "packages/react/src/toggle-button.tsx",
           "props": [
+            {"name":"aria-label","type":"string","required":false},
+            {"name":"aria-labelledby","type":"string","required":false},
             {"name":"children","type":"ReactNode","required":false},
             {"name":"className","type":"string","required":false},
             {"name":"orientation","type":"Orientation","required":false,"values":["horizontal","vertical"],"defaultValue":"'horizontal'"},
@@ -34146,6 +34150,8 @@
           "tagName": "um-toggle-button-group",
           "slots": ["default"],
           "props": [
+            {"name":"aria-label","type":"string","required":false},
+            {"name":"aria-labelledby","type":"string","required":false},
             {"name":"orientation","type":"Orientation","required":false,"values":["horizontal","vertical"],"defaultValue":"'horizontal'"}
           ]
         }

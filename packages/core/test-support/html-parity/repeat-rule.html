@@ -1,0 +1,121 @@
+<div aria-label="Lecture recurrence" class="repeat-rule" role="group">
+  <span class="repeat-rule-label">
+    Lecture recurrence
+  </span>
+  <div class="repeat-rule-row">
+    <label class="repeat-rule-field">
+      <span class="repeat-rule-field-label">
+        Частота
+      </span>
+      <select aria-label="Lecture recurrence: Частота" class="repeat-rule-select">
+        <option value="">
+          Не повторювати
+        </option>
+        <option value="DAILY">
+          Щодня
+        </option>
+        <option selected value="WEEKLY">
+          Щотижня
+        </option>
+        <option value="MONTHLY">
+          Щомісяця
+        </option>
+        <option value="YEARLY">
+          Щороку
+        </option>
+      </select>
+    </label>
+    <label class="repeat-rule-field">
+      <span class="repeat-rule-field-label">
+        Кожні
+      </span>
+      <input aria-label="Lecture recurrence: Кожні" class="repeat-rule-input" max="999" min="1" type="number" value="2">
+    </label>
+  </div>
+  <div aria-label="Lecture recurrence: Дні тижня" class="repeat-rule-weekdays" role="group">
+    <button aria-label="понеділок" aria-pressed="true" class="repeat-rule-weekday" type="button">
+      пн
+    </button>
+    <button aria-label="вівторок" aria-pressed="false" class="repeat-rule-weekday" type="button">
+      вт
+    </button>
+    <button aria-label="середа" aria-pressed="false" class="repeat-rule-weekday" type="button">
+      ср
+    </button>
+    <button aria-label="четвер" aria-pressed="false" class="repeat-rule-weekday" type="button">
+      чт
+    </button>
+    <button aria-label="пʼятниця" aria-pressed="false" class="repeat-rule-weekday" type="button">
+      пт
+    </button>
+    <button aria-label="субота" aria-pressed="false" class="repeat-rule-weekday" type="button">
+      сб
+    </button>
+    <button aria-label="неділя" aria-pressed="false" class="repeat-rule-weekday" type="button">
+      нд
+    </button>
+  </div>
+  <div class="repeat-rule-row">
+    <label class="repeat-rule-field">
+      <span class="repeat-rule-field-label">
+        Завершення
+      </span>
+      <select aria-label="Lecture recurrence: Завершення" class="repeat-rule-select">
+        <option value="never">
+          Ніколи
+        </option>
+        <option selected value="until">
+          До дати
+        </option>
+        <option value="count">
+          Після кількості повторів
+        </option>
+      </select>
+    </label>
+    <label class="repeat-rule-field">
+      <span class="repeat-rule-field-label">
+        Дата завершення
+      </span>
+      <input aria-label="Lecture recurrence: Дата завершення" class="repeat-rule-input" min="2026-01-05" type="date" value="2026-06-30">
+    </label>
+  </div>
+  <p class="repeat-rule-summary">
+    Кожні 2 тижні у понеділок, до 30 червня 2026 р. включно
+  </p>
+  <div class="repeat-rule-preview-box">
+    <p class="repeat-rule-preview-heading">
+      Наступні дати
+    </p>
+    <ol class="repeat-rule-preview">
+      <li class="repeat-rule-preview-item">
+        <time datetime="2026-01-05">
+          5 січ. 2026 р.
+        </time>
+      </li>
+      <li class="repeat-rule-preview-item">
+        <time datetime="2026-01-19">
+          19 січ. 2026 р.
+        </time>
+      </li>
+      <li class="repeat-rule-preview-item">
+        <time datetime="2026-02-02">
+          2 лют. 2026 р.
+        </time>
+      </li>
+      <li class="repeat-rule-preview-item">
+        <time datetime="2026-02-16">
+          16 лют. 2026 р.
+        </time>
+      </li>
+      <li class="repeat-rule-preview-item">
+        <time datetime="2026-03-02">
+          2 бер. 2026 р.
+        </time>
+      </li>
+    </ol>
+  </div>
+  <div class="repeat-rule-helper"></div>
+  <p class="repeat-rule-status" role="status"></p>
+  <input class="repeat-rule-value" name="rrule" type="hidden" value="FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;UNTIL=20260630">
+  <input aria-hidden="true" class="repeat-rule-proxy" required tabindex="-1" type="text" value="FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;UNTIL=20260630">
+</div>

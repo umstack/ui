@@ -1,0 +1,27 @@
+<div aria-labelledby="id-1" class="barcode-scanner" data-required="true" role="group">
+  <label class="barcode-scanner-label" for="id-2" id="id-1">
+    Parcel barcode
+  </label>
+  <div class="barcode-scanner-row">
+    <input aria-describedby="id-3" autocomplete="off" class="barcode-scanner-input" id="id-2" name="code" required spellcheck="false" type="text">
+    <div class="barcode-scanner-actions">
+      <button class="barcode-scanner-button" data-action="scan" hidden type="button">
+        Scan with camera
+      </button>
+      <button class="barcode-scanner-button" hidden type="button">
+        Stop camera
+      </button>
+      <button class="barcode-scanner-button" hidden type="button">
+        Scan image
+      </button>
+      <button aria-disabled="true" class="barcode-scanner-button" type="button">
+        Clear
+      </button>
+    </div>
+  </div>
+  <input accept="image/*" aria-hidden="true" class="barcode-scanner-file" tabindex="-1" type="file">
+  <p class="barcode-scanner-hint" id="id-3">
+    This browser cannot read codes from a camera or a picture. Type or paste the code.
+  </p>
+  <p class="barcode-scanner-status" role="status"></p>
+</div>

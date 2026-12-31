@@ -1,0 +1,59 @@
+<section aria-label="API response" class="json-viewer">
+  <div class="json-viewer-toolbar">
+    <div class="json-viewer-search">
+      <input aria-label="Search JSON" class="json-viewer-search-input" placeholder="Search keys or values…" type="search">
+      <button aria-label="Clear search" class="json-viewer-clear" hidden type="button">
+        ×
+      </button>
+    </div>
+    <span class="json-viewer-matches"></span>
+    <div class="json-viewer-actions">
+      <button class="json-viewer-action" type="button">
+        Expand all
+      </button>
+      <button class="json-viewer-action" type="button">
+        Collapse all
+      </button>
+      <button class="json-viewer-action json-viewer-copy" type="button">
+        Copy JSON
+      </button>
+    </div>
+  </div>
+  <div class="json-viewer-body">
+    <div aria-label="API response" class="json-viewer-tree" role="tree">
+      <div aria-expanded="true" aria-level="1" aria-posinset="1" aria-setsize="1" class="json-viewer-node" role="treeitem" style="--json-depth: 0" tabindex="0">
+        <span aria-hidden="true" class="json-viewer-toggle">
+          ▾
+        </span>
+        <span class="json-viewer-value json-viewer-value-object">
+          { 2 keys }
+        </span>
+      </div>
+      <div aria-level="2" aria-posinset="1" aria-setsize="2" class="json-viewer-node" role="treeitem" style="--json-depth: 1" tabindex="-1">
+        <span aria-hidden="true" class="json-viewer-leaf-spacer"></span>
+        <span class="json-viewer-key">
+          service
+        </span>
+        <span class="json-viewer-punct">
+          :
+        </span>
+        <span class="json-viewer-value json-viewer-value-string">
+          "umstack"
+        </span>
+      </div>
+      <div aria-level="2" aria-posinset="2" aria-setsize="2" class="json-viewer-node" role="treeitem" style="--json-depth: 1" tabindex="-1">
+        <span aria-hidden="true" class="json-viewer-leaf-spacer"></span>
+        <span class="json-viewer-key">
+          active
+        </span>
+        <span class="json-viewer-punct">
+          :
+        </span>
+        <span class="json-viewer-value json-viewer-value-boolean">
+          true
+        </span>
+      </div>
+    </div>
+  </div>
+  <span aria-live="polite" class="json-viewer-status" role="status"></span>
+</section>

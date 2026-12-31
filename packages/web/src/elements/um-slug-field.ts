@@ -107,7 +107,7 @@ export class UmSlugField extends HTMLElement {
     this._prefix.id = `${this._baseId}-prefix`
     this._input.type = 'text'
     this._input.autocomplete = 'off'
-    this._input.spellcheck = false
+    this._input.setAttribute('spellcheck', 'false')
     this._followBtn.type = 'button'
     this._help.id = `${this._baseId}-description`
     this._error.id = `${this._baseId}-error`

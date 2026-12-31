@@ -1,0 +1,35 @@
+<div class="duration-field number-input-wrapper" data-color="default" data-full-width="true" data-required="true" data-variant="flat">
+  <label class="number-input-label" for="id-1">
+    Lesson duration
+  </label>
+  <div class="number-input-field-wrapper">
+    <div class="number-input-inner-wrapper">
+      <div aria-label="Lesson duration" class="duration-field-segments" role="group">
+        <input aria-label="Lesson duration: Hours" aria-valuemin="0" aria-valuenow="1" autocomplete="off" class="duration-field-part" id="id-1" inputmode="numeric" placeholder="0" role="spinbutton" type="text" value="1">
+        <span aria-hidden="true" class="duration-field-unit">
+          h
+        </span>
+        <input aria-label="Lesson duration: Minutes" aria-valuemax="59" aria-valuemin="0" aria-valuenow="30" autocomplete="off" class="duration-field-part" inputmode="numeric" placeholder="00" role="spinbutton" type="text" value="30">
+        <span aria-hidden="true" class="duration-field-unit">
+          m
+        </span>
+      </div>
+      <button aria-label="Lesson duration: Clear duration" class="duration-field-clear" type="button">
+        ×
+      </button>
+      <div class="number-input-stepper-wrapper">
+        <button aria-label="Lesson duration: Increase duration" class="number-input-stepper" type="button">
+          <svg aria-hidden="true" class="number-input-stepper-icon"></svg>
+        </button>
+        <button aria-label="Lesson duration: Decrease duration" class="number-input-stepper" type="button">
+          <svg aria-hidden="true" class="number-input-stepper-icon"></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="duration-field-helper"></div>
+  <p class="duration-field-status" role="status"></p>
+  <input class="duration-field-value" name="duration" type="hidden" value="PT1H30M">
+  <input class="duration-field-minutes-value" name="minutes" type="hidden" value="90">
+  <input aria-hidden="true" class="duration-field-proxy" required tabindex="-1" type="text" value="PT1H30M">
+</div>

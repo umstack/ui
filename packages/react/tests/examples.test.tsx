@@ -14,6 +14,12 @@ const mount = ({ Example }: { Example: ComponentType }) => {
   return { container, flush: () => flushSync(() => {}), destroy: () => flushSync(() => root.unmount()) }
 }
 
-htmlParityContract('react', cases, mount)
+// An update from an effect or a promise waits for React's scheduler, which `flushSync` does not run.
+htmlParityContract('react', cases, (example: Parameters<typeof mount>[0]) => ({
+  ...mount(example),
+  flush: async () => {
+    for (let turn = 0; turn < 2; turn++) await new Promise(done => setTimeout(done))
+  },
+}))
 testingExamplesContract('react', cases, mount)
 overlayMemoryContract('react', cases, mount)

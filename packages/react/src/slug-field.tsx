@@ -28,6 +28,7 @@ export function SlugField({
   ref,
   ...field
 }: SlugFieldProps) {
+  'use no memo'
   const id = `um-sl-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: SlugFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new SlugFieldState(id, options))

@@ -30,6 +30,7 @@ export function VoiceRecorder({
   ref,
   ...field
 }: VoiceRecorderProps) {
+  'use no memo'
   const id = `um-vr-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: VoiceRecorderOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new VoiceRecorderState(id, options))

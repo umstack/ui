@@ -69,6 +69,9 @@
     min-inline-size: 0;
   }
 
+  /* Angular cannot see whether a slot was filled. A header without content and without a menu has nothing to show. */
+  .app-frame-header:has(> .app-frame-header-content:only-child:empty) { display: none; }
+
   .app-frame-menu-toggle,
   .app-frame-sidebar-toggle,
   .app-frame-drawer-close {

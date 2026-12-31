@@ -30,6 +30,7 @@ export function BarcodeScanner({
   ref,
   ...field
 }: BarcodeScannerProps) {
+  'use no memo'
   const id = `um-bs-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: BarcodeScannerOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new BarcodeScannerState(id, options))

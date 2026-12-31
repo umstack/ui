@@ -28,6 +28,7 @@ export function FormWizard({
   ref,
   ...wizard
 }: FormWizardProps) {
+  'use no memo'
   const id = `um-fw-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const [state] = useState(() => new FormWizardState(id, wizard))
   const [, setVersion] = useState(0)

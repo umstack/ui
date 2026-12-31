@@ -26,6 +26,7 @@ export function MarkdownEditor({
   ref,
   ...editor
 }: MarkdownEditorProps) {
+  'use no memo'
   const id = `um-md-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: MarkdownEditorOptions = { ...editor, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new MarkdownEditorState(id, options))

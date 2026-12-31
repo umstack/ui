@@ -97,7 +97,7 @@ export function ImageCropper(props: ImageCropperProps) {
       </Show>
       <div class="image-cropper-stage" role="group" aria-label={view().labels.stageLabel}>
         <div class="image-cropper-canvas" dir="ltr" hidden={!view().hasImage}>
-          <img class="image-cropper-image" crossorigin={view().crossOrigin} src={view().src || undefined} alt="" draggable={false} />
+          <img class="image-cropper-image" crossorigin={view().crossOrigin} src={view().src || undefined} alt="" draggable="false" />
           <div
             class="image-cropper-frame"
             role="application"

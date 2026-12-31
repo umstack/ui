@@ -219,6 +219,11 @@ export const examples = [
     markup: `<AppFrame collapsible>
   <p>Course workspace</p>
 </AppFrame>`,
+    variants: {
+      angular: `<AppFrame collapsible noSidebar>
+  <p>Course workspace</p>
+</AppFrame>`,
+    },
   },
   {
     components: ['bottom-nav'],

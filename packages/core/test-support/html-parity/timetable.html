@@ -1,0 +1,74 @@
+<section aria-label="Group CS-21 timetable" class="timetable">
+  <div class="timetable-toolbar">
+    <label class="timetable-filter-label">
+      <span class="timetable-filter-text">
+        Filter by room
+      </span>
+      <select aria-label="Filter by room" class="timetable-room-select timetable-select">
+        <option selected value="">
+          All rooms
+        </option>
+        <option value="Room 204">
+          Room 204
+        </option>
+      </select>
+    </label>
+  </div>
+  <div class="timetable-scroll">
+    <table aria-label="Group CS-21 timetable" class="timetable-table" style="--timetable-days: 2">
+      <thead>
+        <tr>
+          <th class="timetable-corner" scope="col">
+            Lesson
+          </th>
+          <th class="timetable-day-header" scope="col">
+            Monday
+          </th>
+          <th class="timetable-day-header" scope="col">
+            Tuesday
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th class="timetable-period-header" scope="row">
+            <span class="timetable-period-number">
+              1
+            </span>
+            <span class="timetable-period-time">
+              08:30–10:05
+            </span>
+          </th>
+          <td class="timetable-cell">
+            <div class="timetable-cell-entries">
+              <article class="timetable-entry">
+                <button aria-label="Linear Algebra, Monday, lesson 1, 08:30–10:05, Room 204" class="timetable-entry-btn" type="button">
+                  <span class="timetable-entry-title">
+                    Linear Algebra
+                  </span>
+                  <span class="timetable-entry-meta">
+                    Room 204
+                  </span>
+                </button>
+                <div class="timetable-entry-controls">
+                  <button aria-description="Press Space or Enter to pick up, arrow keys to choose a day and lesson, Space or Enter to drop, Escape to cancel." aria-label="Move Linear Algebra" aria-pressed="false" class="timetable-control timetable-handle" type="button">
+                    ↕
+                  </button>
+                  <button aria-expanded="false" aria-haspopup="menu" aria-label="Move Linear Algebra to…" class="timetable-control timetable-menu-btn" type="button">
+                    ⋯
+                  </button>
+                </div>
+              </article>
+            </div>
+          </td>
+          <td class="timetable-cell">
+            <span class="timetable-empty">
+              Free slot
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="dropdown timetable-menu" popover="auto" role="menu"></div>
+</section>

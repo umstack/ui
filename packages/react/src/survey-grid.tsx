@@ -22,6 +22,7 @@ export function SurveyGrid({
   ref,
   ...field
 }: SurveyGridProps) {
+  'use no memo'
   const id = `um-sg-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: SurveyGridOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new SurveyGridState(id, options))

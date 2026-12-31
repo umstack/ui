@@ -73,6 +73,8 @@ async function setup(initial: UploadProps = {}) {
   }
 }
 
+const hintIds = (container: Element) => [...container.querySelectorAll('.upload-dropzone-hint')].map(hint => hint.id).join(' ')
+
 describe('Svelte Upload', () => {
   it('renders native file input, label, maxSize hint, and accepts valid files', async () => {
     const view = await setup({
@@ -92,7 +94,7 @@ describe('Svelte Upload', () => {
     expect(input.accept).toBe('.pdf,.txt')
     expect(input.multiple).toBe(true)
     expect(view.container.textContent).toContain('Max size: 1 KB')
-    expect(input.getAttribute('aria-describedby')).toBe(`upload-note ${view.description()!.id}`)
+    expect(input.getAttribute('aria-describedby')).toBe(`upload-note ${view.description()!.id} ${hintIds(view.container)}`)
     expect(input.getAttribute('aria-invalid')).toBeNull()
 
     const ok = new File(['hello'], 'readme.txt', { type: 'text/plain' })
@@ -120,7 +122,7 @@ describe('Svelte Upload', () => {
     expect(view.error()?.textContent).toContain('this type of file is not accepted. Choose another type.')
     expect(input.getAttribute('aria-invalid')).toBe('true')
     expect(view.wrapper().dataset.invalid).toBe('true')
-    expect(input.getAttribute('aria-describedby')).toBe(view.error()!.id)
+    expect(input.getAttribute('aria-describedby')).toBe(`${hintIds(view.container)} ${view.error()!.id}`)
 
     const tooBig = new File(['0123456789abcdef'], 'big.png', { type: 'image/png' })
     setSelectedFiles(input, [tooBig])

@@ -18,4 +18,5 @@ export const keyboardTablesToWrite = new Set([
   'connection-bar', 'session-warning', 'cookie-consent', 'tag-input', 'repeatable-rows', 'cascading-select',
   'password-field', 'choice-cards', 'survey-grid', 'rating', 'unit-field', 'ukrainian-name-field',
   'address-field', 'consent-field', 'slug-field',
+  'testing-helpers', 'list-benchmark',
 ])

@@ -77,7 +77,7 @@ describe('Vue Upload', () => {
     expect(view.dropzone().querySelector('.upload-dropzone-text')?.textContent).toBe('Drop files here or click to browse')
     expect(view.hint()?.textContent).toBe('.pdf,.png')
     expect(input.getAttribute('aria-invalid')).toBeNull()
-    expect(input.getAttribute('aria-describedby')).toBe(`external-help ${desc.id}`)
+    expect(input.getAttribute('aria-describedby')).toBe(`external-help ${desc.id} ${view.hint()!.id}`)
 
     await view.update({
       placeholder: 'Select invoice',
@@ -91,7 +91,7 @@ describe('Vue Upload', () => {
     expect(err.textContent).toBe('File is required')
     expect(view.wrapper().dataset.invalid).toBe('true')
     expect(input.getAttribute('aria-invalid')).toBe('true')
-    expect(input.getAttribute('aria-describedby')).toBe(`external-help ${desc.id} ${err.id}`)
+    expect(input.getAttribute('aria-describedby')).toBe(`external-help ${desc.id} ${view.hint()!.id} ${err.id}`)
   })
 
   it('tracks selected files on the native input and clears on form reset', async () => {

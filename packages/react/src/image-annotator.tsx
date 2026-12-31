@@ -45,6 +45,7 @@ export function ImageAnnotator({
   ref,
   ...field
 }: ImageAnnotatorProps) {
+  'use no memo'
   const id = `um-ia-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: ImageAnnotatorOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new ImageAnnotatorState(id, options))

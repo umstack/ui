@@ -100,6 +100,33 @@ const overlays: Record<string, Overlay> = {
     open: container => press(container, 'Save'),
     close: (container, flush) => dismissToast(container, 'Saved', { flush }),
   },
+  'image-gallery': {
+    open: container => click(container.querySelector('.image-gallery-thumb')!, 'The picture'),
+    close: (container, flush, turn) => turn % 2 ? closeDialog(container, { method: 'escape', flush }) : click(container.querySelector('.image-gallery-close')!, 'Close'),
+  },
+  'shortcut-sheet': {
+    open: () => pressKey(document.body, '?'),
+    close: (container, flush, turn) => closeDialog(container, { method: turn % 2 ? 'button' : 'escape', flush }),
+  },
+  'gantt-chart': {
+    open: container => click(container.querySelector('.gantt-menu-btn')!, 'The menu of a task'),
+    close: escape,
+  },
+  'resource-planner': {
+    open: container => click(container.querySelector('.planner-menu-btn')!, 'The menu of an allocation'),
+    close: escape,
+  },
+  timetable: {
+    open: container => click(container.querySelector('.timetable-menu-btn')!, 'The menu of a lesson'),
+    close: escape,
+  },
+}
+
+/** The examples of these cannot open the overlay a second time. */
+const openedOnce: Record<string, string> = {
+  'cookie-consent': 'asks once, until the application forgets the choice',
+  'event-calendar': 'has a menu only for a day with more events than fit',
+  'session-warning': 'is opened by the application when the session ends soon',
 }
 
 const htmlDirectory = resolve(import.meta.dirname, 'html-parity')
@@ -137,7 +164,7 @@ export function overlayMemoryContract<Module>(
     })
 
     it('includes every documented overlay', () => {
-      expect(documentedOverlays().filter(name => !overlays[name]), 'add these to `overlays` in overlay-memory-contract.ts').toEqual([])
+      expect(documentedOverlays().filter(name => !overlays[name] && !openedOnce[name]), 'add these to `overlays` in overlay-memory-contract.ts').toEqual([])
     })
 
     it.each(Object.entries(overlays))('%s leaves nothing behind', async (name, { example = name, open, close }) => {

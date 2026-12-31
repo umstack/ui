@@ -92,7 +92,7 @@ describe('Angular UmUpload', () => {
     expect(host.querySelector('.upload-dropzone-text')?.textContent?.trim()).toBe('Drop files here or click to browse')
     expect(host.querySelector('.upload-dropzone-hint')?.textContent?.trim()).toBe('.pdf,.png')
     expect(input.getAttribute('aria-invalid')).toBeNull()
-    expect(input.getAttribute('aria-describedby')).toBe(`external-help ${desc.id}`)
+    expect(input.getAttribute('aria-describedby')).toBe(`external-help ${desc.id} ${host.querySelector('.upload-dropzone-hint')!.id}`)
 
     placeholder.set('Choose invoice')
     hint.set('Max 5 MB')
@@ -105,7 +105,7 @@ describe('Angular UmUpload', () => {
     expect(err.textContent?.trim()).toBe('Attachment required')
     expect(wrapper.dataset.invalid).toBe('true')
     expect(input.getAttribute('aria-invalid')).toBe('true')
-    expect(input.getAttribute('aria-describedby')).toBe(`external-help ${desc.id} ${err.id}`)
+    expect(input.getAttribute('aria-describedby')).toBe(`external-help ${desc.id} ${host.querySelector('.upload-dropzone-hint')!.id} ${err.id}`)
   })
 
   it('accepts file selection on native input and resets on native form reset', async () => {

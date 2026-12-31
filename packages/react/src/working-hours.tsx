@@ -24,6 +24,7 @@ export function WorkingHours({
   ref,
   ...field
 }: WorkingHoursProps) {
+  'use no memo'
   const id = `um-wh-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: WorkingHoursOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new WorkingHoursState(id, options))

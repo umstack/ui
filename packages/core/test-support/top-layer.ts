@@ -47,6 +47,7 @@ export function installTopLayer(): () => void {
     this.open = true
     ;(this.querySelector<HTMLElement>('[autofocus]') ?? this.querySelector<HTMLElement>('button, input, select, textarea, a[href]'))?.focus()
   })
+  method(dialog, 'show', function (this: HTMLDialogElement) { this.open = true })
   method(dialog, 'close', function (this: HTMLDialogElement, returnValue?: string) {
     if (!this.open) return
     this.open = false

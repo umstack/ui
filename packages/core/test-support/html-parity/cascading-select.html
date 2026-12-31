@@ -1,0 +1,34 @@
+<fieldset aria-labelledby="id-1" class="cascading-select" data-required="true">
+  <legend class="cascading-select-label" id="id-1">
+    Academic unit
+  </legend>
+  <div class="cascading-select-levels">
+    <div class="cascading-select-level">
+      <label class="cascading-select-level-label" for="id-2">
+        Faculty
+      </label>
+      <select class="cascading-select-control" id="id-2" name="faculty" required>
+        <option selected value="">
+          Choose Faculty
+        </option>
+        <option value="science">
+          Science
+        </option>
+      </select>
+    </div>
+    <div class="cascading-select-level">
+      <label class="cascading-select-level-label" for="id-3">
+        Department
+      </label>
+      <select class="cascading-select-control" disabled id="id-3" name="department">
+        <option selected value="">
+          Choose Department
+        </option>
+      </select>
+      <span class="cascading-select-empty">
+        No options for Department.
+      </span>
+    </div>
+  </div>
+  <p class="cascading-select-status" role="status"></p>
+</fieldset>

@@ -313,6 +313,16 @@ export function commandPaletteContract(
       expect(dialog().open).toBe(false)
     })
 
+    it('offers no favourites and no recent commands until they are turned on', async () => {
+      await start({ defaultOpen: true, closeOnSelect: false, onAction: vi.fn() })
+      expect(host.querySelector('[data-command-favorite]')).toBeNull()
+      expect(host.querySelector('.command-palette-input')!.hasAttribute('aria-keyshortcuts')).toBe(false)
+      const before = names()
+      options().find(el => accessibleName(el) === 'Мій профіль')!.click()
+      await app!.flush()
+      expect(names()).toEqual(before)
+    })
+
     it('tracks recent commands and toggles favourite commands without closing (item 603)', async () => {
       const onRecentChange = vi.fn()
       const onFavoriteChange = vi.fn()

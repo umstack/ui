@@ -1,0 +1,37 @@
+<fieldset aria-labelledby="id-1" class="uk-name-field" data-required="true">
+  <legend class="uk-name-label" id="id-1">
+    Student full name
+  </legend>
+  <div class="uk-name-parts">
+    <div class="uk-name-part">
+      <label class="uk-name-part-label" for="id-2">
+        <span>
+          Surname
+        </span>
+      </label>
+      <input autocomplete="family-name" class="uk-name-input" id="id-2" name="student[surname]" required type="text">
+    </div>
+    <div class="uk-name-part">
+      <label class="uk-name-part-label" for="id-3">
+        <span>
+          First name
+        </span>
+      </label>
+      <input autocomplete="given-name" class="uk-name-input" id="id-3" name="student[firstName]" required type="text">
+    </div>
+    <div class="uk-name-part">
+      <label class="uk-name-part-label" for="id-4">
+        <span>
+          Patronymic
+        </span>
+        <span class="uk-name-part-hint">
+          Optional
+        </span>
+      </label>
+      <input autocomplete="additional-name" class="uk-name-input" id="id-4" name="student[patronymic]" type="text">
+    </div>
+  </div>
+  <div class="uk-name-notice">
+    <p class="uk-name-status" role="status"></p>
+  </div>
+</fieldset>

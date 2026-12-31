@@ -32,6 +32,7 @@ export function UnitField({
   ref,
   ...field
 }: UnitFieldProps) {
+  'use no memo'
   const id = `um-uf-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: UnitFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new UnitFieldState(id, options))

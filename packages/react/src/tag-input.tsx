@@ -44,6 +44,7 @@ export function TagInput({
   ref,
   ...field
 }: TagInputProps) {
+  'use no memo'
   const id = `um-ti-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: TagInputOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new TagInputState(id, options))

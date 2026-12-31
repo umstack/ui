@@ -45,6 +45,7 @@ export function NaturalDateInput({
   ref,
   ...field
 }: NaturalDateInputProps) {
+  'use no memo'
   const id = `um-ndi-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: NaturalDateInputOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new NaturalDateInputState(id, options))

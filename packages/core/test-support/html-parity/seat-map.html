@@ -1,0 +1,68 @@
+<section aria-label="Lecture Hall A" class="seat-map">
+  <div class="seat-map-toolbar">
+    <span class="seat-map-selection-count">
+      0 of 4 selected
+    </span>
+    <div class="seat-map-controls">
+      <button aria-label="Zoom out" class="seat-map-tool" type="button">
+        −
+      </button>
+      <button aria-label="Reset zoom" class="seat-map-tool seat-map-zoom-label" type="button">
+        100%
+      </button>
+      <button aria-label="Zoom in" class="seat-map-tool" type="button">
+        +
+      </button>
+    </div>
+  </div>
+  <ul class="seat-map-legend" role="list">
+    <li class="seat-map-legend-item">
+      <span aria-hidden="true" class="seat-map-legend-swatch">
+        ○
+      </span>
+      <span>
+        Available
+      </span>
+    </li>
+    <li class="seat-map-legend-item">
+      <span aria-hidden="true" class="seat-map-legend-swatch" data-status="selected">
+        ✓
+      </span>
+      <span>
+        Selected
+      </span>
+    </li>
+    <li class="seat-map-legend-item">
+      <span aria-hidden="true" class="seat-map-legend-swatch" data-status="occupied">
+        ×
+      </span>
+      <span>
+        Occupied
+      </span>
+    </li>
+    <li class="seat-map-legend-item">
+      <span aria-hidden="true" class="seat-map-legend-swatch" data-status="reserved">
+        ◐
+      </span>
+      <span>
+        Reserved
+      </span>
+    </li>
+  </ul>
+  <div class="seat-map-stage">
+    <div aria-label="Lecture Hall A" class="seat-map-viewport" role="group">
+      <div class="seat-map-front">
+        Stage
+      </div>
+      <div class="seat-map-canvas" style="block-size: 40px; inline-size: 40px">
+        <button aria-label="Row A, A1, $20, Available" aria-pressed="false" class="seat-map-item" style="block-size: 36px; inline-size: 36px; inset-block-start: 2px; inset-inline-start: 2px" title="Row A, A1, $20, Available" type="button">
+          <span class="seat-map-item-label">
+            A1
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <p class="seat-map-error" role="alert"></p>
+  <p aria-live="polite" class="seat-map-status" role="status"></p>
+</section>

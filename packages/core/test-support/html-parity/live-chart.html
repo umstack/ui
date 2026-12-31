@@ -1,0 +1,152 @@
+<figure aria-labelledby="id-1" class="chart" data-type="live" data-zoomable>
+  <figcaption class="chart-caption">
+    <span class="chart-title" id="id-1">
+      API latency stream
+    </span>
+  </figcaption>
+  <div aria-label="API latency stream. Chart controls" class="chart-toolbar" role="group">
+    <button class="chart-action" type="button">
+      Pause live updates
+    </button>
+    <button aria-label="Zoom in" class="chart-action" type="button">
+      +
+    </button>
+    <button aria-disabled="true" aria-label="Zoom out" class="chart-action" type="button">
+      −
+    </button>
+    <button aria-disabled="true" class="chart-action" type="button">
+      Reset zoom
+    </button>
+    <button class="chart-action" type="button">
+      Save SVG
+    </button>
+    <button class="chart-action" type="button">
+      Save PNG
+    </button>
+    <button class="chart-action" type="button">
+      Export CSV
+    </button>
+  </div>
+  <div class="chart-plot" dir="ltr">
+    <svg aria-label="API latency stream. Live chart with 2 series and 3 samples, values from 39 to 92" class="chart-image" height="280" role="img" viewBox="0 0 640 280" width="640">
+      <path class="chart-grid" d="M64 252H626"></path>
+      <path class="chart-grid" d="M64 192.5H626"></path>
+      <path class="chart-grid" d="M64 133H626"></path>
+      <path class="chart-grid" d="M64 73.5H626"></path>
+      <path class="chart-grid" d="M64 14H626"></path>
+      <path class="chart-mark" d="M64 195.48L115.09 189.53L166.18 192.5" data-kind="line"></path>
+      <path class="chart-mark" d="M60.5 195.48a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0ZM111.59 189.53a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0ZM161.68 192.5a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0Z" data-kind="marker"></path>
+      <path class="chart-mark" d="M64 49.7L115.09 37.8L166.18 52.67" data-kind="line"></path>
+      <path class="chart-mark" d="M60.85 46.55L67.15 46.55L67.15 52.85L60.85 52.85ZM111.94 34.65L118.24 34.65L118.24 40.95L111.94 40.95ZM162.13 48.62L170.23 48.62L170.23 56.72L162.13 56.72Z" data-kind="marker"></path>
+      <text class="chart-axis" text-anchor="end" x="56" y="256">
+        20
+      </text>
+      <text class="chart-axis" text-anchor="end" x="56" y="196.5">
+        40
+      </text>
+      <text class="chart-axis" text-anchor="end" x="56" y="137">
+        60
+      </text>
+      <text class="chart-axis" text-anchor="end" x="56" y="77.5">
+        80
+      </text>
+      <text class="chart-axis" text-anchor="end" x="56" y="18">
+        100
+      </text>
+      <text class="chart-axis" text-anchor="middle" x="80.5" y="272">
+        10:00
+      </text>
+      <text class="chart-axis" text-anchor="middle" x="166.18" y="272">
+        10:10
+      </text>
+    </svg>
+    <input aria-label="API latency stream. Explore values" aria-valuetext="10:00: p50 39, p95 88" class="chart-cursor" form="" max="2" min="0" step="1" type="range" value="0">
+  </div>
+  <ul class="chart-legend" role="list">
+    <li class="chart-legend-item">
+      <svg aria-hidden="true" class="chart-key" viewBox="0 0 16 16">
+        <path class="chart-mark" d="M0 8H16" data-kind="line"></path>
+        <path class="chart-mark" d="M4 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z" data-kind="marker"></path>
+      </svg>
+      <span class="chart-legend-label">
+        p50
+      </span>
+      <span class="chart-legend-value">
+        40
+      </span>
+    </li>
+    <li class="chart-legend-item">
+      <svg aria-hidden="true" class="chart-key" viewBox="0 0 16 16">
+        <path class="chart-mark" d="M0 8H16" data-kind="line"></path>
+        <path class="chart-mark" d="M4.4 4.4L11.6 4.4L11.6 11.6L4.4 11.6Z" data-kind="marker"></path>
+      </svg>
+      <span class="chart-legend-label">
+        p95
+      </span>
+      <span class="chart-legend-value">
+        87
+      </span>
+    </li>
+  </ul>
+  <details class="chart-data">
+    <summary class="chart-data-toggle">
+      Data table
+    </summary>
+    <div aria-label="API latency stream" class="chart-data-scroll" role="group" tabindex="0">
+      <table class="chart-table">
+        <caption>
+          API latency stream
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              Category
+            </th>
+            <th scope="col">
+              p50
+            </th>
+            <th scope="col">
+              p95
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">
+              10:00
+            </th>
+            <td>
+              39
+            </td>
+            <td>
+              88
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              10:05
+            </th>
+            <td>
+              41
+            </td>
+            <td>
+              92
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              10:10
+            </th>
+            <td>
+              40
+            </td>
+            <td>
+              87
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <p class="chart-live-status" role="status"></p>
+</figure>

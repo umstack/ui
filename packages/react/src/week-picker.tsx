@@ -28,6 +28,7 @@ export function WeekPicker({
   ref,
   ...field
 }: WeekPickerProps) {
+  'use no memo'
   const id = `um-wp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: WeekPickerOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new WeekPickerState(id, options))

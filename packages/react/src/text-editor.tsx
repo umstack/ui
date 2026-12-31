@@ -26,6 +26,7 @@ export function TextEditor({
   ref,
   ...editor
 }: TextEditorProps) {
+  'use no memo'
   const id = `um-te-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: TextEditorOptions = { ...editor, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new TextEditorState(id, options))

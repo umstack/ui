@@ -2512,6 +2512,7 @@ function sideIssues(side: 'good' | 'bad', part: ExampleSide): string[] {
 const guideCategories: ReadonlySet<string> = new Set(['Frameworks', 'Screens'])
 const topicPages: ReadonlySet<string> = new Set([
   'density', 'motion-tokens', 'native-tokens', 'icons', 'email-styles', 'languages', 'browser-features', 'chart-colorblind',
+  'testing-helpers', 'list-benchmark',
 ])
 
 /**

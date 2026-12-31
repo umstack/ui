@@ -260,10 +260,11 @@ function filterCommands(sourceItems: readonly CommandItem[] | undefined, options
   return alternate ? ranked(alternate) : direct
 }
 
+// The change callbacks do not count: some adapters always pass them, whether anybody listens or not.
 const tracksFavorites = (options: CommandPaletteOptions) => Boolean(options.allowFavorites || options.favoriteValues
-  || options.defaultFavoriteValues || options.onFavoriteChange)
+  || options.defaultFavoriteValues)
 const tracksRecent = (options: CommandPaletteOptions) => Boolean(options.showRecent || options.recentValues
-  || options.defaultRecentValues || options.onRecentChange)
+  || options.defaultRecentValues)
 
 const stringList = (value: unknown) => Array.isArray(value) ? value.filter(item => typeof item === 'string') : []
 
