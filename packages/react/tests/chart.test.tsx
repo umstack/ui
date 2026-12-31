@@ -1,4 +1,5 @@
-import { Activity, StrictMode, act } from 'react'
+import { Activity, StrictMode, act, startTransition, Suspense, use } from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -104,5 +105,70 @@ it('draws again only when a parent that renders may bring other data, also when 
   unit = 'kg'
   await draw({ formatValue })
   expect(cells()).toEqual(['1 kg', '7 kg'])
+  await act(async () => { root.unmount() })
+})
+
+it('redraws from the data its owner gave last, not from equal data it had before', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  let resize = (_width: number) => {}
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: ResizeObserverCallback) {
+      resize = width => callback([{ borderBoxSize: [{ inlineSize: width, blockSize: 280 }], contentRect: { width } } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver)
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  })
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  const cells = () => [...container.querySelectorAll('td')].map(cell => cell.textContent)
+  const draw = (series: BarChartProps['series']) => act(async () => { root.render(<BarChart label="Sales" categories={['A', 'B']} series={series} />) })
+  const abandoned = [{ name: 'Shop', values: [1, 2] }]
+  await draw(abandoned)
+  await draw([{ name: 'Shop', values: [1, 2] }])
+  const before = container.querySelector('.chart-image')!.getAttribute('viewBox')
+  abandoned[0]!.values[0] = 999
+  await act(async () => { resize(420) })
+  expect(container.querySelector('.chart-image')!.getAttribute('viewBox')).not.toBe(before)
+  expect(cells()).toEqual(['1', '2'])
+  await act(async () => { root.unmount() })
+})
+
+it('draws an edit in place after a transition with other data was given up', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  const never = new Promise<never>(() => {})
+  const Wait = ({ waiting }: { waiting: boolean }) => { if (waiting) use(never); return null }
+  const series = [{ name: 'Shop', values: [1, 2] }]
+  const draw = (data: typeof series, waiting = false) => root.render(
+    <Suspense><BarChart label="Sales" categories={['A', 'B']} series={data} /><Wait waiting={waiting} /></Suspense>,
+  )
+  await act(async () => { draw(series) })
+  series[0]!.values[0] = 5
+  await act(async () => { startTransition(() => { draw([{ name: 'Shop', values: [9, 9] }], true) }) })
+  const cursor = container.querySelector<HTMLInputElement>('.chart-cursor')!
+  // Both before React tries the transition again.
+  await act(async () => {
+    flushSync(() => { cursor.value = '1'; cursor.dispatchEvent(new Event('input', { bubbles: true })) })
+    flushSync(() => { draw(series) })
+  })
+  expect([...container.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['5', '2'])
+  await act(async () => { root.unmount() })
+})
+
+it('notices a value deleted in place', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  const series = [{ name: 'Shop', values: [1, 2, 3] }]
+  const draw = () => act(async () => { root.render(<BarChart label="Sales" categories={['A', 'B', 'C']} series={series} />) })
+  await draw()
+  delete series[0]!.values[1]
+  await draw()
+  expect([...container.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['1', 'No data', '3'])
   await act(async () => { root.unmount() })
 })

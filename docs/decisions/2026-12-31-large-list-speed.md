@@ -11,7 +11,7 @@ Large lists, boards, and charts should cost time for what changed, not for every
 - **Chat reads the mutation records.** Streamed text, new messages at the end, and one changed status need no look at every message. Anything else, and a pass that a callback interrupted, is followed by a full look.
 - **The kanban controller remembers card elements** and checks each before use. A pointer move used to search the whole board once per card.
 - **React `Autocomplete` marks the active option on its element**, outside rendering. Handlers use only options that React has committed.
-- **Charts are drawn again only when their data differs** (React) or their owner rendered (Remix). Options that contain a function are always drawn again.
+- **Charts are drawn again only when their data differs from what React last committed** (React) or their owner rendered (Remix). Options that contain a function are always drawn again.
 - **Vue trees use `v-memo` with copied values**, never with the row or item itself.
 - **Remix checkboxes subscribe to their group directly** and render once per change.
 
@@ -28,7 +28,7 @@ Medians or best times in jsdom, in milliseconds, against `9a411130`. A browser s
 | Kanban, 20 pointer moves | 1,000 cards | 4,859 | 58 | 84x |
 | Toaster, update 10 | 1,000 toasts | 300 | 30 | 10x |
 | Vue tree, parent render | 1,000 rows | 5.0 | 0.6 | 8.5x |
-| React chart, parent render | 200 values | 1.54 | 0.25 | 6x |
+| React chart, parent render | 200 values | 2.3 | 0.23 | 10x |
 | React Autocomplete, arrow key | 1,000 items | 2.55 | 0.61 | 4x |
 | Web tree, arrow keys | 5,000 rows | 244 | 70 | 3.5x |
 | Command palette, arrow keys | 5,000 commands | 166 | 48 | 3.5x |
@@ -53,4 +53,4 @@ Ten times was not reached for keyboard use in trees, boards, and palettes: what 
 
 ## Verification
 
-Two reviews per half ran the same steps on the old and the new code. Random operations compared old and new output, including items edited in place, getters, class instances, renderers that throw or change the list, and interrupted React renders. Only the two differences above remained. Nothing was checked in a real browser: layout, touch dragging, focus rings, and screen readers still need a check by hand.
+Reviewers ran the same steps on the old and the new code, and every realistic fault they proved has a test. The last one found that the React chart remembered data from renders that React had thrown away, and could redraw from arrays its owner no longer used; it now remembers only committed data. Random operations compared old and new output, including items edited in place, getters, class instances, renderers that throw or change the list, and interrupted React renders. Only the two differences above remained. Nothing was checked in a real browser: layout, touch dragging, focus rings, and screen readers still need a check by hand.

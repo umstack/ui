@@ -187,7 +187,7 @@
     "calendar": {"size":11381,"loads":["css/calendar"]},
     "card": {"size":372,"loads":["css/card"]},
     "carousel": {"size":6148,"loads":["css/carousel"]},
-    "chart": {"size":11070,"loads":["css/chart"]},
+    "chart": {"size":11104,"loads":["css/chart"]},
     "chat-message": {"size":4331,"loads":["css/chat-message"]},
     "checkbox": {"size":1467,"loads":["css/checkbox"]},
     "checkbox-group": {"size":1600,"loads":["css/checkbox-group"]},

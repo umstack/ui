@@ -82,9 +82,7 @@ function ChartFrame<Options extends ChartOptions>({ options, create, rest }: {
   const id = useId()
   const root = useRef<HTMLElement>(null)
   const [state, setState] = useState(initialChartState)
-  // Exploring values re-renders this component alone, so `options` and the view keep their identity.
-  const drawn = useSameOptions(options)
-  const view = useMemo(() => create(drawn, id, state.width), [create, drawn, id, state.width])
+  const view = useView(options, create, id, state.width)
   const current = useRef(view)
   useLayoutEffect(() => { current.current = view }, [view])
   useLayoutEffect(() => {
@@ -199,19 +197,28 @@ function sameData(now: unknown, before: unknown, depth = dataDepth): boolean {
   if (typeof now === 'function') return false
   if (typeof now !== 'object' || now === null) return Object.is(now, before)
   if (!depth) return false
-  if (Array.isArray(now)) return Array.isArray(before) && now.length === before.length && now.every((item, index) => sameData(item, before[index], depth - 1))
+  if (Array.isArray(now)) return Array.isArray(before) && now.length === before.length
+    // Unlike `every`, `findIndex` also visits the holes of a sparse array.
+    && now.findIndex((item, index) => !sameData(item, before[index], depth - 1)) < 0
   if (!isRecord(now) || !isRecord(before)) return false
   const keys = Object.keys(now)
   return keys.length === Object.keys(before).length && keys.every(key => Object.hasOwn(before, key) && sameData(now[key], before[key], depth - 1))
 }
 
-/** The options of an earlier render while the data is equal, so that a parent that renders again does not draw the chart again. */
-function useSameOptions<Options extends object>(options: Options): Options {
-  const kept = useRef<{ options: Options; latest: Options; data: unknown }>(undefined)
-  if (kept.current?.latest === options) return kept.current.options
-  const same = kept.current && sameData(options, kept.current.data)
-  kept.current = same ? { ...kept.current!, latest: options } : { options, latest: options, data: copyData(options) }
-  return kept.current.options
+/**
+ * Keeps the view on screen while the data is equal, so that a parent that renders again does not draw the chart again.
+ * It compares only with what React has committed, because a render can be thrown away.
+ */
+function useView<Options extends object>(options: Options, create: CreateView<Options>, id: string, width: number | undefined): ChartView {
+  const committed = useRef<{ options: Options; data: unknown; create: CreateView<Options>; width: number | undefined; view: ChartView }>(undefined)
+  const shown = committed.current
+  const canKeep = shown?.create === create && shown.width === width
+  // Exploring values re-renders the frame alone, with the same options.
+  const next = canKeep && shown.options === options ? shown
+    : canKeep && sameData(options, shown.data) ? { ...shown, options }
+      : { options, data: copyData(options), create, width, view: create(options, id, width) }
+  useLayoutEffect(() => { committed.current = next })
+  return next.view
 }
 
 /** The controller reads the native event; React only needs to know the value is controlled. */

@@ -47,3 +47,30 @@ it('supports v-model:selected-keys and server rendering', async () => {
   const html = await renderToString(createSSRApp({ render: () => h(TreeSelect, { items: [{ value: 'a', label: 'Alpha' }], defaultSelectedKeys: ['a'] }) }))
   expect(html).toContain('Alpha')
 })
+
+it('renders only the rows that changed', async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const app = createApp({ render: () => h(TreeSelect, { selectionMode: 'multiple', items: ['a', 'b', 'c'].map(value => ({ value, label: value })) }) })
+  app.mount(host)
+  try {
+    // jsdom has no popovers, so this reports the opening as a browser does.
+    const popover = host.querySelector('.tree-select-popover')!
+    for (const type of ['beforetoggle', 'toggle']) popover.dispatchEvent(Object.assign(new Event(type), { oldState: 'closed', newState: 'open' }))
+    await nextTick()
+    await nextTick()
+    const rows = () => [...host.querySelectorAll<HTMLElement>('[role="treeitem"]')]
+    // Vue keeps the latest virtual node on its element, and reuses it for a row that it skips.
+    const nodes = () => rows().map(node => Reflect.get(node, '__vnode'))
+    const before = nodes()
+    rows()[1]!.click()
+    await nextTick()
+    expect(rows()[1]!.getAttribute('aria-checked')).toBe('true')
+    const after = nodes()
+    expect(after[2]).toBe(before[2])
+    expect(after[1]).not.toBe(before[1])
+  } finally {
+    app.unmount()
+    host.remove()
+  }
+})

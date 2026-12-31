@@ -32,14 +32,15 @@ async function open(node: (items: typeof fruit) => ReactNode) {
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
-  const render = (items: typeof fruit) => act(async () => { root.render(node(items)) })
+  const draw = (items: typeof fruit) => { root.render(node(items)) }
+  const render = (items: typeof fruit) => act(async () => { draw(items) })
   cleanup = () => { act(() => root.unmount()); vi.unstubAllGlobals() }
   await render(fruit)
   const input = container.querySelector('input')!
   await act(async () => { input.focus() })
   const press = (key: string) => act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })) })
   const active = () => container.querySelector<HTMLElement>('[data-active]')
-  return { root, container, input, render, press, active }
+  return { container, input, draw, render, press, active }
 }
 
 it.each(['click', 'Enter'])('selects the option on screen by %s while a transition with other items waits', async how => {
@@ -49,7 +50,7 @@ it.each(['click', 'Enter'])('selects the option on screen by %s while a transiti
   const view = await open(items => (
     <Suspense><Autocomplete items={items} onSelectionChange={change} /><Wait waiting={items !== fruit} /></Suspense>
   ))
-  await act(async () => { startTransition(() => { void view.render([{ value: 'other', label: 'Other' }]) }) })
+  await act(async () => { startTransition(() => { view.draw([{ value: 'other', label: 'Other' }]) }) })
   const option = view.container.querySelector<HTMLElement>('[role="option"]')!
   expect(option.dataset.value).toBe('apple')
   if (how === 'click') await act(async () => { option.click() })
