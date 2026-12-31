@@ -17,6 +17,7 @@ export default defineConfig({
         'amount-in-words': resolve(import.meta.dirname, 'src/amount-in-words.ts'),
         transliterate: resolve(import.meta.dirname, 'src/transliterate.ts'),
         'pseudo-locale': resolve(import.meta.dirname, 'src/pseudo-locale.ts'),
+        'time-zone-cities-uk': resolve(import.meta.dirname, 'src/time-zone-cities-uk.ts'),
         'natural-date': resolve(import.meta.dirname, 'src/natural-date.ts'),
         testing: resolve(import.meta.dirname, 'src/testing.ts'),
         index: resolve(import.meta.dirname, 'src/index.ts'),

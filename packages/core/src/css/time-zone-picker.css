@@ -1,0 +1,16 @@
+@import './catalog-picker.css';
+
+@layer components {
+  um-time-zone-picker { display: block; }
+
+  .time-zone-picker .catalog-picker-popup {
+    min-inline-size: min(22rem, calc(100dvw - 1rem));
+    max-block-size: min(22rem, 55dvb);
+  }
+  .time-zone-picker .catalog-picker-code {
+    padding: 0.125rem 0.375rem;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-default-200);
+    color: var(--um-foreground);
+  }
+}

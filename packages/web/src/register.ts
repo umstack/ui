@@ -281,6 +281,13 @@ import { UmTextEditor } from './elements/um-text-editor.js'
 import { UmMarkdownEditor } from './elements/um-markdown-editor.js'
 import { UmCodeField } from './elements/um-code-field.js'
 import { UmFormWizard } from './elements/um-form-wizard.js'
+import { UmMentionField } from './elements/um-mention-field.js'
+import { UmFilterBuilder } from './elements/um-filter-builder.js'
+import { UmCountryPicker } from './elements/um-country-picker.js'
+import { UmLanguagePicker } from './elements/um-language-picker.js'
+import { UmTimeZonePicker } from './elements/um-time-zone-picker.js'
+import { UmCurrencyPicker } from './elements/um-currency-picker.js'
+import { UmEmojiPicker } from './elements/um-emoji-picker.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -419,3 +426,10 @@ customElements.define('um-text-editor', UmTextEditor)
 customElements.define('um-markdown-editor', UmMarkdownEditor)
 customElements.define('um-code-field', UmCodeField)
 customElements.define('um-form-wizard', UmFormWizard)
+customElements.define('um-mention-field', UmMentionField)
+customElements.define('um-filter-builder', UmFilterBuilder)
+customElements.define('um-country-picker', UmCountryPicker)
+customElements.define('um-language-picker', UmLanguagePicker)
+customElements.define('um-time-zone-picker', UmTimeZonePicker)
+customElements.define('um-currency-picker', UmCurrencyPicker)
+customElements.define('um-emoji-picker', UmEmojiPicker)

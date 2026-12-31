@@ -162,6 +162,7 @@ const loadMediaFields = memoizeModule(() => import('./media-fields-previews'))
 const loadOverlays = memoizeModule(() => import('./overlays-previews'))
 const loadWizardAndEditors = memoizeModule(() => import('./wizard-and-editors-previews'))
 const loadQuality = memoizeModule(() => import('./quality-previews'))
+const loadPickers = memoizeModule(() => import('./pickers-previews'))
 const loadReadyScreens = memoizeModule(() => import('./ready-screens-previews'))
 const loadInteractionHooks = memoizeModule(() => import('./interaction-hooks-previews'))
 
@@ -438,6 +439,13 @@ const previewLoaders: Record<string, PreviewLoader> = {
   'form-wizard': lazyCatalog(loadWizardAndEditors, (m) => m.formWizardPreview, 'form-wizard'),
   'testing-helpers': () => loadQuality().then((m) => m.testingHelpersPreview),
   'list-benchmark': () => loadQuality().then((m) => m.listBenchmarkPreview),
+  'mention-field': lazyCatalog(loadPickers, (m) => m.mentionFieldPreview, 'mention-field'),
+  'filter-builder': lazyCatalog(loadPickers, (m) => m.filterBuilderPreview, 'filter-builder'),
+  'country-picker': lazyCatalog(loadPickers, (m) => m.countryPickerPreview, 'country-picker'),
+  'language-picker': lazyCatalog(loadPickers, (m) => m.languagePickerPreview, 'language-picker'),
+  'time-zone-picker': lazyCatalog(loadPickers, (m) => m.timeZonePickerPreview, 'time-zone-picker'),
+  'currency-picker': lazyCatalog(loadPickers, (m) => m.currencyPickerPreview, 'currency-picker'),
+  'emoji-picker': lazyCatalog(loadPickers, (m) => m.emojiPickerPreview, 'emoji-picker'),
   ...Object.fromEntries(SCREEN_NAMES.map((name): [string, PreviewLoader] => [
     `screen-${name}`,
     () => loadReadyScreens().then((m) => m.readyScreenPreviews[`screen-${name}`]!),

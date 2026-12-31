@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { moveKanbanCard } from '../src/kanban.js'
 import type { KanbanColumn, KanbanMove, KanbanMoveEvent, KanbanOptions } from '../src/kanban.js'
+import { mockPopover } from './popover.js'
 
 export interface KanbanTestProps extends KanbanOptions {
   label?: string
@@ -33,20 +34,6 @@ function mockLayout() {
     if (!card) return new DOMRect(x, 0, 200, 400)
     return new DOMRect(x, 40 + [...card.parentElement!.children].indexOf(card) * 40, 200, 40)
   })
-}
-
-/** jsdom keeps a popover hidden, and so unfocusable, because it has no `showPopover`. */
-function mockPopover() {
-  const toggle = (newState: 'open' | 'closed') => function (this: HTMLElement) {
-    if ((this.style.display === 'block') === (newState === 'open')) return
-    this.dispatchEvent(Object.assign(new Event('beforetoggle'), { newState }))
-    this.style.display = newState === 'open' ? 'block' : ''
-  }
-  Object.defineProperties(HTMLElement.prototype, {
-    showPopover: { configurable: true, value: toggle('open') },
-    hidePopover: { configurable: true, value: toggle('closed') },
-  })
-  return () => { for (const name of ['showPopover', 'hidePopover']) Reflect.deleteProperty(HTMLElement.prototype, name) }
 }
 
 /** Run the same user-visible contract against each adapter's actual renderer. */

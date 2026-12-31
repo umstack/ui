@@ -1,0 +1,55 @@
+import type { Ref } from 'react'
+import { currencyPickerConfig } from '@umstack/core'
+import type { AccessibilityProps, CurrencyPickerOptions, InputVariant, Radius, Size } from '@umstack/core'
+import { CatalogPickerField } from './catalog-picker-field.js'
+import '@umstack/core/css/currency-picker'
+
+export type { CurrencyPickerItem, CurrencyPickerLabels } from '@umstack/core'
+
+export interface CurrencyPickerProps
+  extends AccessibilityProps, Omit<CurrencyPickerOptions, 'ariaLabel' | 'ariaLabelledby' | 'ariaDescribedby'> {
+  variant?: InputVariant
+  size?: Size
+  radius?: Radius
+  fullWidth?: boolean
+  name?: string
+  onValueChange?: (value: string) => void
+  onOpenChange?: (open: boolean) => void
+  className?: string
+  ref?: Ref<HTMLDivElement>
+}
+
+export function CurrencyPicker({
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledby,
+  'aria-describedby': ariaDescribedby,
+  variant,
+  size,
+  radius,
+  fullWidth,
+  name,
+  onValueChange,
+  onOpenChange,
+  className,
+  ref,
+  ...options
+}: CurrencyPickerProps) {
+  return (
+    <CatalogPickerField
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledby}
+      aria-describedby={ariaDescribedby}
+      variant={variant}
+      size={size}
+      radius={radius}
+      fullWidth={fullWidth}
+      name={name}
+      onValueChange={onValueChange}
+      onOpenChange={onOpenChange}
+      className={className}
+      ref={ref}
+      config={currencyPickerConfig}
+      options={options}
+    />
+  )
+}

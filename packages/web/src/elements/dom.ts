@@ -114,3 +114,15 @@ export class ChildAdopter {
     if (nodes.length) this.target().append(...nodes)
   }
 }
+
+/** Creates an element with its content. Unlike a string of HTML, this works under a strict Trusted Types policy. */
+export function createElement<Name extends keyof HTMLElementTagNameMap>(
+  name: Name,
+  attributes: Readonly<Record<string, string>>,
+  ...children: (Node | string)[]
+): HTMLElementTagNameMap[Name] {
+  const node = document.createElement(name)
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value)
+  node.append(...children)
+  return node
+}

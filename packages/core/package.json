@@ -268,7 +268,19 @@
     "./css/text-editor": "./dist/text-editor.css",
     "./css/markdown-editor": "./dist/markdown-editor.css",
     "./css/code-field": "./dist/code-field.css",
-    "./css/form-wizard": "./dist/form-wizard.css"
+    "./css/form-wizard": "./dist/form-wizard.css",
+    "./time-zone-cities-uk": {
+      "types": "./dist/time-zone-cities-uk.d.ts",
+      "import": "./dist/time-zone-cities-uk.js"
+    },
+    "./css/mention-field": "./dist/mention-field.css",
+    "./css/filter-builder": "./dist/filter-builder.css",
+    "./css/catalog-picker": "./dist/catalog-picker.css",
+    "./css/country-picker": "./dist/country-picker.css",
+    "./css/language-picker": "./dist/language-picker.css",
+    "./css/time-zone-picker": "./dist/time-zone-picker.css",
+    "./css/currency-picker": "./dist/currency-picker.css",
+    "./css/emoji-picker": "./dist/emoji-picker.css"
   },
   "sideEffects": [
     "*.css"

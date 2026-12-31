@@ -730,6 +730,34 @@
     "./form-wizard": {
       "types": "./dist/form-wizard.d.ts",
       "import": "./dist/form-wizard.js"
+    },
+    "./mention-field": {
+      "types": "./dist/mention-field.d.ts",
+      "import": "./dist/mention-field.js"
+    },
+    "./filter-builder": {
+      "types": "./dist/filter-builder.d.ts",
+      "import": "./dist/filter-builder.js"
+    },
+    "./country-picker": {
+      "types": "./dist/country-picker.d.ts",
+      "import": "./dist/country-picker.js"
+    },
+    "./language-picker": {
+      "types": "./dist/language-picker.d.ts",
+      "import": "./dist/language-picker.js"
+    },
+    "./time-zone-picker": {
+      "types": "./dist/time-zone-picker.d.ts",
+      "import": "./dist/time-zone-picker.js"
+    },
+    "./currency-picker": {
+      "types": "./dist/currency-picker.d.ts",
+      "import": "./dist/currency-picker.js"
+    },
+    "./emoji-picker": {
+      "types": "./dist/emoji-picker.d.ts",
+      "import": "./dist/emoji-picker.js"
     }
   },
   "files": [

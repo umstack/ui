@@ -431,3 +431,45 @@ export { UmCodeField } from './elements/um-code-field.js'
 export type { CodeFieldDiagnostic, CodeFieldLabels } from './elements/um-code-field.js'
 export { UmFormWizard } from './elements/um-form-wizard.js'
 export type { FormWizardDraft, FormWizardLabels, FormWizardStep, FormWizardValues } from './elements/um-form-wizard.js'
+
+export { UmMentionField } from './elements/um-mention-field.js'
+export type { MentionFieldLabels, MentionFieldOptions, MentionItem, MentionMatch } from './elements/um-mention-field.js'
+export {
+  UmFilterBuilder,
+  addFilterGroup,
+  addFilterRule,
+  countFilterRules,
+  createFilterGroup,
+  createFilterPredicate,
+  createFilterRule,
+  evaluateFilterGroup,
+  formatFilterSummary,
+  parseFilterGroup,
+  removeFilterNode,
+  serializeFilterGroup,
+  updateFilterCombinator,
+  updateFilterRule,
+  validateFilterGroup,
+} from './elements/um-filter-builder.js'
+export type {
+  FilterBuilderLabels,
+  FilterBuilderOptions,
+  FilterCombinator,
+  FilterFieldDefinition,
+  FilterFieldOption,
+  FilterFieldType,
+  FilterGroup,
+  FilterNode,
+  FilterOperator,
+  FilterRule,
+} from './elements/um-filter-builder.js'
+export { UmCountryPicker } from './elements/um-country-picker.js'
+export type { CountryPickerLabels, CountryPickerOptions } from './elements/um-country-picker.js'
+export { UmLanguagePicker } from './elements/um-language-picker.js'
+export type { LanguagePickerLabels, LanguagePickerOptions } from './elements/um-language-picker.js'
+export { UmTimeZonePicker } from './elements/um-time-zone-picker.js'
+export type { TimeZonePickerLabels, TimeZonePickerOptions } from './elements/um-time-zone-picker.js'
+export { UmCurrencyPicker } from './elements/um-currency-picker.js'
+export type { CurrencyPickerLabels, CurrencyPickerOptions } from './elements/um-currency-picker.js'
+export { UmEmojiPicker } from './elements/um-emoji-picker.js'
+export type { EmojiCategoryId, EmojiItem, EmojiPickerLabels, EmojiPickerOptions, EmojiSkinTone } from './elements/um-emoji-picker.js'

@@ -10,15 +10,15 @@
     .progress-circle, .radio, .radio-group, .scroll-shadow, .search-input,
     .search-input-wrapper, .select-wrapper, .sidebar-nav, .signature-pad, .skeleton, .slider, .snippet,
     .spacer, .sparkline, .spinner, .stat, .stepper, .switch, .table, .table-root, .tabs,
-    .textarea-wrapper, .text-editor, .markdown-editor, .code-field, .form-wizard, .toast, .toast-region, .toggle-btn, .toggle-btn-group,
-    .tooltip, .tooltip-trigger, .transfer-list, .tree-select, .tree-view, .upload-wrapper, .user,
+    .textarea-wrapper, .text-editor, .markdown-editor, .code-field, .form-wizard, .toast, .toast-region, .toggle-btn,
+    .toggle-btn-group, .tooltip, .tooltip-trigger, .transfer-list, .tree-select, .tree-view, .upload-wrapper, .user,
     .relative-time, .countdown, .count-up, .meter, .status-dot, .reaction-bar, .result-page, .settings-list,
     .watermark, .overflow-list, .sticky-section, .masonry, .split-tabs, .snap-row, .auto-hide-header, .visually-hidden,
     .qr-code, .image-gallery, .image-compare, .audio-player, .video-player, .org-chart, .flow-diagram, .comparison-table,
     .pivot-table, .comment-thread, .activity-feed, .seat-map, .json-viewer, .log-viewer, .code-block, .markdown-viewer,
     .formula-viewer, .expandable-text, .app-frame, .bottom-nav, .page-header, .tab-bar, .toc, .navigation-progress,
     .account-switcher, .mega-menu, .help-panel, .event-calendar, .timetable, .agenda-list, .gantt-chart, .resource-planner,
-    .voice-recorder
+    .voice-recorder, .mention-field, .filter-builder, .catalog-picker, .emoji-picker,
   ) {
     &:focus-visible,
     & :focus-visible {

@@ -46,7 +46,7 @@ the Web Components and framework adapters.
   the date fields, and the plain functions for their values. `repeatOccurrences` is a
   generator over plain dates; do not expand a rule in an adapter.
 - `src/field-lifecycle.ts`: focus-out, reset, and `novalidate` handling shared by
-  the fields above, and focus and error links for fields made of several controls.
+  the fields above and the pickers, and focus and error links for fields made of several controls.
 - `src/text-diff.ts` and `src/diff-viewer.ts`: text comparison in steps, and the
   DiffViewer rows and controller that fill every adapter's element.
 - `src/chart.ts` (geometry, text, and table of a chart as plain data) and
@@ -141,6 +141,12 @@ the Web Components and framework adapters.
   matching on layouts of any script. `src/toolbar.ts`: arrow keys of a toolbar with one tab stop.
 - `src/form-wizard.ts`: steps, errors for each step, native submit, and drafts. The fields in the page are the
   truth; the state writes only values that the owner changed. Private fields never reach the storage.
+- `src/filter-model.ts` and `src/filter-builder.ts`: shared immutable AND/OR filter AST,
+  validation, JSON serialization, evaluation, and FilterBuilder DOM controller.
+- `src/catalog-picker.ts`, `src/country-picker.ts`, `src/language-picker.ts`,
+  `src/time-zone-picker.ts`, `src/currency-picker.ts`, `src/mention-field.ts`, and
+  `src/emoji-picker.ts`: shared searchable picker state/wiring and domain pickers.
+  `src/time-zone-cities-uk.ts` is a separate entry, so that only its users load it.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,

@@ -1,0 +1,18 @@
+@import './catalog-picker.css';
+
+@layer components {
+  um-currency-picker { display: block; }
+
+  .currency-picker .catalog-picker-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.5rem;
+    padding: 0.125rem 0.25rem;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-default-200);
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-tiny);
+    font-weight: 600;
+  }
+}

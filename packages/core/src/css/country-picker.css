@@ -1,0 +1,11 @@
+@import './catalog-picker.css';
+
+@layer components {
+  um-country-picker { display: block; }
+
+  /* Flags are emoji, which look small next to text. */
+  .country-picker .catalog-picker-badge {
+    font-size: 1.125em;
+    line-height: 1;
+  }
+}

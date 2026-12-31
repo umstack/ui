@@ -1,0 +1,5 @@
+@import './catalog-picker.css';
+
+@layer components {
+  um-language-picker { display: block; }
+}

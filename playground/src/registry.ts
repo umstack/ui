@@ -4624,6 +4624,134 @@ await selectTab(container, 'Details')`,
     example: `# Open http://<lan-ip>:3000/#list-benchmark on a real phone, export JSON, then summarize:
 node scripts/bench/list-response-phone.mjs --summarize phone-list-report.json`,
   },
+
+  // ── Pickers & Query Inputs ───────────────────────────────
+  {
+    name: 'MentionField',
+    slug: 'mention-field',
+    category: 'Forms',
+    description: 'Text area where typing @ opens searchable person suggestions and tracks structured mentions.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'MentionItem[]', description: 'People or entities offered when the trigger character is typed.' },
+      { name: 'loadItems', type: '(query, { trigger, signal }) => Promise<MentionItem[]>', description: 'Loads people from a server while the user types. Answers to older queries are ignored.' },
+      { name: 'trigger / triggers', type: 'string / string[]', default: "'@'", description: 'One or more single-character prefixes that open the suggestion list.' },
+      { name: 'allowSpaces', type: 'boolean', default: 'false', description: 'Lets the user type a full name with spaces after the trigger.' },
+      { name: 'value / defaultValue', type: 'string', default: "''", description: 'Controlled or initial field text.' },
+      { name: 'name / mentionsName', type: 'string', description: 'Form field names for the plain text and structured JSON mentions.' },
+      { name: 'maxSuggestions / rows', type: 'number', default: '8 / 3', description: 'Maximum suggestions shown at once and visible textarea rows.' },
+      { name: 'onValueChange / onSelect', type: '(value, mentions) => void / (item) => void', description: 'Callbacks fired on text edits and mention insertion (Web: um-value-change, um-select).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-mention-field label="Review comment" name="comment" mentions-name="mentions" required></um-mention-field>`,
+  },
+  {
+    name: 'FilterBuilder',
+    slug: 'filter-builder',
+    category: 'Forms',
+    description: 'Visual filter builder with field, condition, value, and nested AND / OR groups backed by the shared filter model.',
+    status: 'stable',
+    props: [
+      { name: 'fields', type: 'FilterFieldDefinition[]', description: 'Filterable field definitions (text, number, date, boolean, select) with optional operators and choices.' },
+      { name: 'value / defaultValue', type: 'FilterGroup', description: 'Controlled or initial filter tree.' },
+      { name: 'maxDepth / allowGroups', type: 'number / boolean', default: '3 / true', description: 'Maximum nesting depth and whether nested AND/OR groups can be added.' },
+      { name: 'name / required / disabled / readOnly', type: 'string / boolean', default: 'false', description: 'Submits serialized JSON in FormData and enforces completeness when required.' },
+      { name: 'onValueChange', type: '(group: FilterGroup) => void', description: 'Called whenever a condition, combinator, or group changes (Web: um-value-change).' },
+    ],
+    example: `import { createFilterPredicate, formatFilterSummary } from '@umstack/core'
+import '@umstack/web'
+
+// <um-filter-builder label="Course filters" name="filters" required></um-filter-builder>
+// const matches = courses.filter(createFilterPredicate(builder.value, fields))`,
+  },
+  {
+    name: 'CountryPicker',
+    slug: 'country-picker',
+    category: 'Forms',
+    description: 'Searchable ISO 3166-1 country picker with localized names, flags, preferred pinning, and native form support.',
+    status: 'stable',
+    props: [
+      { name: 'value / defaultValue', type: 'string', default: "''", description: 'Controlled or initial ISO 3166-1 alpha-2 country code (such as UA).' },
+      { name: 'countries / preferred', type: 'string[]', description: 'Optional subset of country codes and codes pinned to the top of the list.' },
+      { name: 'locale / showFlags / showCode', type: 'string / boolean', default: "'en' / true / true", description: 'Display language, regional-indicator flag visibility, and ISO code visibility.' },
+      { name: 'clearable / required / disabled / readOnly', type: 'boolean', default: 'false', description: 'Form participation and locking controls.' },
+      { name: 'onValueChange', type: '(value: string) => void', description: 'Called with the selected two-letter country code (Web: um-value-change).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-country-picker label="Country" name="country" preferred="UA PL DE" default-value="UA" clearable required></um-country-picker>`,
+  },
+  {
+    name: 'LanguagePicker',
+    slug: 'language-picker',
+    category: 'Forms',
+    description: 'Searchable BCP-47 language picker with localized names, native autonyms, and script-aware search.',
+    status: 'stable',
+    props: [
+      { name: 'value / defaultValue', type: 'string', default: "''", description: 'Controlled or initial BCP-47 language tag (such as uk or en-GB).' },
+      { name: 'languages / preferred', type: 'string[]', description: 'Optional subset of language tags and tags pinned to the top.' },
+      { name: 'locale / showNativeName / showCode', type: 'string / boolean', default: "'en' / true / true", description: 'Display language, native autonym visibility, and BCP-47 tag visibility.' },
+      { name: 'clearable / required / disabled / readOnly', type: 'boolean', default: 'false', description: 'Form participation and locking controls.' },
+      { name: 'onValueChange', type: '(value: string) => void', description: 'Called with the selected BCP-47 tag (Web: um-value-change).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-language-picker label="Language" name="language" preferred="uk en pl" default-value="uk" clearable required></um-language-picker>`,
+  },
+  {
+    name: 'TimeZonePicker',
+    slug: 'time-zone-picker',
+    category: 'Forms',
+    description: 'Searchable IANA time zone picker showing UTC offsets and the current local time in each zone.',
+    status: 'stable',
+    props: [
+      { name: 'value / defaultValue', type: 'string', default: "''", description: 'Controlled or initial IANA time zone identifier (such as Europe/Kyiv).' },
+      { name: 'timeZones / preferred', type: 'string[]', description: 'Optional subset of IANA identifiers and zones pinned to the top.' },
+      { name: 'cityNames', type: 'Record<string, string>', description: 'City names in the language of the page. Ukrainian names are in @umstack/core/time-zone-cities-uk.' },
+      { name: 'hour12 / now / showCurrentTime / showOffset', type: 'boolean / Date | number', default: 'locale / live / true / true', description: 'Clock format, optional fixed timestamp, and current time / UTC offset visibility.' },
+      { name: 'clearable / required / disabled / readOnly', type: 'boolean', default: 'false', description: 'Form participation and locking controls.' },
+      { name: 'onValueChange', type: '(value: string) => void', description: 'Called with the selected IANA time zone (Web: um-value-change).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-time-zone-picker label="Time zone" name="timezone" preferred="Europe/Kyiv UTC" default-value="Europe/Kyiv" clearable required></um-time-zone-picker>`,
+  },
+  {
+    name: 'CurrencyPicker',
+    slug: 'currency-picker',
+    category: 'Forms',
+    description: 'Searchable ISO 4217 currency picker with narrow symbols, localized names, and everyday aliases.',
+    status: 'stable',
+    props: [
+      { name: 'value / defaultValue', type: 'string', default: "''", description: 'Controlled or initial ISO 4217 currency code (such as UAH or EUR).' },
+      { name: 'currencies / preferred', type: 'string[]', description: 'Optional subset of currency codes and codes pinned to the top.' },
+      { name: 'locale / showSymbol / showCode', type: 'string / boolean', default: "'en' / true / true", description: 'Display language, narrow symbol badge visibility, and ISO code visibility.' },
+      { name: 'clearable / required / disabled / readOnly', type: 'boolean', default: 'false', description: 'Form participation and locking controls.' },
+      { name: 'onValueChange', type: '(value: string) => void', description: 'Called with the selected three-letter currency code (Web: um-value-change).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-currency-picker label="Currency" name="currency" preferred="UAH USD EUR" default-value="UAH" clearable required></um-currency-picker>`,
+  },
+  {
+    name: 'EmojiPicker',
+    slug: 'emoji-picker',
+    category: 'Forms',
+    description: 'Accessible Unicode emoji picker with search, categories, skin tones, recents, and popover or inline modes.',
+    status: 'stable',
+    props: [
+      { name: 'value / defaultValue', type: 'string', default: "''", description: 'Controlled or initial selected emoji string.' },
+      { name: 'inline / columns', type: 'boolean / number', default: 'false / 8', description: 'Render inline instead of a trigger popover, and number of grid columns.' },
+      { name: 'skinTone / recent / maxRecent', type: 'EmojiSkinTone / string[] / number', default: "'' / [] / 12", description: 'Fitzpatrick skin-tone modifier and recently used emoji list.' },
+      { name: 'recentStorageKey', type: 'string', description: 'Remembers the recently used emojis in the browser under this key (Web: recent-storage-key).' },
+      { name: 'clearable / required / disabled / readOnly', type: 'boolean', default: 'false', description: 'Form participation and locking controls.' },
+      { name: 'onValueChange / onRecentChange / onSkinToneChange', type: 'callbacks', description: 'Called when an emoji, recent list, or skin tone changes (Web: um-value-change, um-recent-change, um-skin-tone-change).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-emoji-picker label="Reaction" name="emoji" default-value="🚀" clearable></um-emoji-picker>`,
+  },
 ]
 
 export function getBySlug(slug: string): ComponentEntry | undefined {

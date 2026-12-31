@@ -736,6 +736,34 @@
     "./form-wizard": {
       "types": "./dist/elements/um-form-wizard.d.ts",
       "import": "./dist/elements/um-form-wizard.js"
+    },
+    "./mention-field": {
+      "types": "./dist/elements/um-mention-field.d.ts",
+      "import": "./dist/elements/um-mention-field.js"
+    },
+    "./filter-builder": {
+      "types": "./dist/elements/um-filter-builder.d.ts",
+      "import": "./dist/elements/um-filter-builder.js"
+    },
+    "./country-picker": {
+      "types": "./dist/elements/um-country-picker.d.ts",
+      "import": "./dist/elements/um-country-picker.js"
+    },
+    "./language-picker": {
+      "types": "./dist/elements/um-language-picker.d.ts",
+      "import": "./dist/elements/um-language-picker.js"
+    },
+    "./time-zone-picker": {
+      "types": "./dist/elements/um-time-zone-picker.d.ts",
+      "import": "./dist/elements/um-time-zone-picker.js"
+    },
+    "./currency-picker": {
+      "types": "./dist/elements/um-currency-picker.d.ts",
+      "import": "./dist/elements/um-currency-picker.js"
+    },
+    "./emoji-picker": {
+      "types": "./dist/elements/um-emoji-picker.d.ts",
+      "import": "./dist/elements/um-emoji-picker.js"
     }
   },
   "sideEffects": [

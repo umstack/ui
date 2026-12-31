@@ -109,6 +109,13 @@ import { UmMarkdownEditor } from '@umstack/angular/markdown-editor'
 import { UmCodeField } from '@umstack/angular/code-field'
 import { UmFormWizard, type FormWizardValues } from '@umstack/angular/form-wizard'
 import { codeFieldExample, formWizardExample, markdownEditorExample, textEditorExample } from './wizard-and-editors-example-data'
+import { UmMentionField } from '@umstack/angular/mention-field'
+import { UmFilterBuilder, formatFilterSummary, type FilterGroup } from '@umstack/angular/filter-builder'
+import { UmCountryPicker } from '@umstack/angular/country-picker'
+import { UmLanguagePicker } from '@umstack/angular/language-picker'
+import { UmTimeZonePicker } from '@umstack/angular/time-zone-picker'
+import { UmCurrencyPicker } from '@umstack/angular/currency-picker'
+import { UmEmojiPicker } from '@umstack/angular/emoji-picker'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -194,6 +201,10 @@ import {
   courses,
   courseTabItems,
   courseTree,
+  mentionPeople,
+  filterFields,
+  defaultFilterGroup,
+  pickerLocales,
   createArchiveLoader,
   createGroupLoader,
   defaultAudience,
@@ -2113,6 +2124,117 @@ Component({
     </div>
   `,
 })(BarChartHost)
+class MentionFieldHost {
+  readonly items = mentionPeople
+  readonly label = `Angular: ${pickerLocales.en.mentionLabel}`
+  readonly value = signal('Review with @olena.koval')
+}
+Component({
+  standalone: true,
+  imports: [UmMentionField],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:26rem">
+      <um-mention-field [label]="label" [items]="items" [value]="value()" (valueChange)="value.set($event)" />
+      <output aria-live="polite">{{ value() || '—' }}</output>
+    </div>
+  `,
+})(MentionFieldHost)
+
+class FilterBuilderHost {
+  readonly fields = filterFields
+  readonly label = `Angular: ${pickerLocales.en.filterLabel}`
+  readonly group = signal<FilterGroup>(defaultFilterGroup)
+  summary(): string { return formatFilterSummary(this.group(), this.fields) || '—' }
+}
+Component({
+  standalone: true,
+  imports: [UmFilterBuilder],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:40rem">
+      <um-filter-builder [label]="label" [fields]="fields" [value]="group()" (valueChange)="group.set($event)" />
+      <output aria-live="polite">{{ summary() }}</output>
+    </div>
+  `,
+})(FilterBuilderHost)
+
+class CountryPickerHost {
+  readonly label = `Angular: ${pickerLocales.en.countryLabel}`
+  readonly preferred = ['UA', 'PL', 'DE']
+  readonly value = signal('UA')
+}
+Component({
+  standalone: true,
+  imports: [UmCountryPicker],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+      <um-country-picker [label]="label" [preferred]="preferred" [clearable]="true" [value]="value()" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Country: {{ value() || '—' }}</output>
+    </div>
+  `,
+})(CountryPickerHost)
+
+class LanguagePickerHost {
+  readonly label = `Angular: ${pickerLocales.en.languageLabel}`
+  readonly preferred = ['uk', 'en', 'pl']
+  readonly value = signal('uk')
+}
+Component({
+  standalone: true,
+  imports: [UmLanguagePicker],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+      <um-language-picker [label]="label" [preferred]="preferred" [clearable]="true" [value]="value()" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Language: {{ value() || '—' }}</output>
+    </div>
+  `,
+})(LanguagePickerHost)
+
+class TimeZonePickerHost {
+  readonly label = `Angular: ${pickerLocales.en.timeZoneLabel}`
+  readonly preferred = ['Europe/Kyiv', 'UTC']
+  readonly value = signal('Europe/Kyiv')
+}
+Component({
+  standalone: true,
+  imports: [UmTimeZonePicker],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:24rem">
+      <um-time-zone-picker [label]="label" [preferred]="preferred" [clearable]="true" [value]="value()" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Time zone: {{ value() || '—' }}</output>
+    </div>
+  `,
+})(TimeZonePickerHost)
+
+class CurrencyPickerHost {
+  readonly label = `Angular: ${pickerLocales.en.currencyLabel}`
+  readonly preferred = ['UAH', 'USD', 'EUR']
+  readonly value = signal('UAH')
+}
+Component({
+  standalone: true,
+  imports: [UmCurrencyPicker],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+      <um-currency-picker [label]="label" [preferred]="preferred" [clearable]="true" [value]="value()" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Currency: {{ value() || '—' }}</output>
+    </div>
+  `,
+})(CurrencyPickerHost)
+
+class EmojiPickerHost {
+  readonly label = `Angular: ${pickerLocales.en.emojiLabel}`
+  readonly value = signal('🚀')
+}
+Component({
+  standalone: true,
+  imports: [UmEmojiPicker],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+      <um-emoji-picker [label]="label" [clearable]="true" [value]="value()" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Emoji: {{ value() || '—' }}</output>
+    </div>
+  `,
+})(EmojiPickerHost)
 
 class OverflowListHost {
   readonly items = overflowTopics
@@ -3103,6 +3225,13 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'markdown-editor': MarkdownEditorHost,
   'code-field': CodeFieldHost,
   'form-wizard': FormWizardHost,
+  'mention-field': MentionFieldHost,
+  'filter-builder': FilterBuilderHost,
+  'country-picker': CountryPickerHost,
+  'language-picker': LanguagePickerHost,
+  'time-zone-picker': TimeZonePickerHost,
+  'currency-picker': CurrencyPickerHost,
+  'emoji-picker': EmojiPickerHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]
