@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CalendarState } from '../calendar.js'
 import { DateFieldState } from '../date-field.js'
-import { dateValidation, parseDateValue } from '../date.js'
+import { dateLocale, dateValidation, parseDateValue } from '../date.js'
 
 it('parses real ISO dates including early years and rejects impossible dates', () => {
   expect(parseDateValue('0099-02-28')?.toString()).toBe('0099-02-28')
@@ -17,6 +17,22 @@ it('validates inclusive day bounds, time bounds, required and unavailable dates'
   expect(dateValidation('', { required: true })).toContain('select a date')
   expect(dateValidation('', { required: true, readOnly: true })).toBe('')
   expect(dateValidation('2026-09-06', { unavailableDates: ['2026-09-06'] })).toContain('unavailable')
+})
+
+it('asks for the system language once in a job, and again later because the user can change it', async () => {
+  await Promise.resolve()
+  const resolved = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+  try {
+    const locale = dateLocale()
+    expect([dateLocale(), dateLocale(''), dateLocale('uk')]).toEqual([locale, locale, 'uk'])
+    expect(resolved).toHaveBeenCalledTimes(1)
+    await Promise.resolve()
+    resolved.mockReturnValueOnce({ locale: 'fr-CA' } as Intl.ResolvedDateTimeFormatOptions)
+    expect(dateLocale()).toBe('fr-CA')
+  } finally {
+    await Promise.resolve()
+    resolved.mockRestore()
+  }
 })
 
 describe('CalendarState', () => {

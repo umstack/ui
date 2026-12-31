@@ -116,6 +116,8 @@ export interface KanbanPlace { column: string; index: number }
 type KanbanDragMode = 'keyboard' | 'pointer'
 interface ArrangedColumn { column: KanbanColumn; cards: KanbanCard[] }
 interface LocatedCard extends KanbanPlace { card: KanbanCard }
+/** A view, and the parts of the owner's card it was made from, which the owner may change in place. */
+interface CachedCard { view: KanbanCardView; label: string; description: string | undefined; disabled: boolean | undefined; lifted: string | undefined; drop: string | undefined; open: boolean }
 
 const defaultLabels: KanbanLabels = {
   instructions: 'Press Space or Enter to pick up the card, the arrow keys to choose a place, Space or Enter to drop it, and Escape to cancel. The arrow keys alone go to other cards.',
@@ -176,6 +178,8 @@ export class KanbanState {
   private active: { card: string } & KanbanPlace | undefined
   private arranged: ArrangedColumn[] = []
   private cachedColumns: KanbanColumnView[] | undefined
+  /** Reused until the next `sync`, so that a step of a move only changes the cards it touches. */
+  private cardViews = new Map<string, CachedCard>()
 
   constructor(options: KanbanOptions = {}) { this.sync(options) }
 
@@ -183,6 +187,7 @@ export class KanbanState {
   sync(options: KanbanOptions) {
     this.options = options
     this.labels = { ...defaultLabels, ...options.labels }
+    this.cardViews = new Map()
     const columnKeys = new Set<string>()
     const cardKeys = new Set<string>()
     this.data = []
@@ -288,38 +293,52 @@ export class KanbanState {
           role: 'list',
           'data-drop': over && !followers!.length ? 'inside' : undefined,
         },
-        cards: cards.map(card => {
-          const pending = this.isPending(card.value)
-          const fixed = card.disabled || pending ? 'true' : undefined
-          return {
-            card,
-            key: card.value,
-            pending,
-            tabIndex: card.value === tabStop ? 0 : -1,
-            attributes: {
-              'data-kanban-card': card.value,
-              'data-disabled': card.disabled ? 'true' : undefined,
-              'data-pending': pending ? 'true' : undefined,
-              'data-lifted': drag?.card === card.value ? drag.mode : undefined,
-              'data-drop': over ? (card.value === before ? 'before' : card.value === after ? 'after' : undefined) : undefined,
-            },
-            handleAttributes: {
-              'aria-label': labels.move(card.label),
-              'aria-description': labels.instructions,
-              'aria-disabled': fixed,
-              'data-kanban-control': 'handle',
-            },
-            menuButtonAttributes: {
-              'aria-label': labels.moveTo(card.label),
-              'aria-haspopup': 'menu',
-              'aria-expanded': String(this.menuCard === card.value),
-              'aria-disabled': fixed,
-              'data-kanban-control': 'menu',
-            },
-          }
-        }),
+        cards: cards.map(card => this.cardView(
+          card, tabStop, over ? (card.value === before ? 'before' : card.value === after ? 'after' : undefined) : undefined,
+        )),
       }
     })
+  }
+
+  private cardView(card: KanbanCard, tabStop: string | undefined, drop: string | undefined): KanbanCardView {
+    const { drag, labels } = this
+    const { value, label, description, disabled } = card
+    const pending = this.isPending(value)
+    const tabIndex = value === tabStop ? 0 : -1
+    const lifted = drag?.card === value ? drag.mode : undefined
+    const open = this.menuCard === value
+    const cached = this.cardViews.get(value)
+    if (cached && cached.view.card === card && cached.label === label && cached.description === description && cached.disabled === disabled
+      && cached.view.pending === pending && cached.view.tabIndex === tabIndex && cached.lifted === lifted && cached.drop === drop && cached.open === open) return cached.view
+    const fixed = disabled || pending ? 'true' : undefined
+    const view: KanbanCardView = {
+      card,
+      key: value,
+      pending,
+      tabIndex,
+      attributes: {
+        'data-kanban-card': value,
+        'data-disabled': disabled ? 'true' : undefined,
+        'data-pending': pending ? 'true' : undefined,
+        'data-lifted': lifted,
+        'data-drop': drop,
+      },
+      handleAttributes: {
+        'aria-label': labels.move(label),
+        'aria-description': labels.instructions,
+        'aria-disabled': fixed,
+        'data-kanban-control': 'handle',
+      },
+      menuButtonAttributes: {
+        'aria-label': labels.moveTo(label),
+        'aria-haspopup': 'menu',
+        'aria-expanded': String(open),
+        'aria-disabled': fixed,
+        'data-kanban-control': 'menu',
+      },
+    }
+    this.cardViews.set(value, { view, label, description, disabled, lifted, drop, open })
+    return view
   }
 
   get menu(): KanbanMenuView {
@@ -507,6 +526,7 @@ export class KanbanController {
   /** The menu that was open when a press started, because the browser closes it before the click arrives. */
   private pressedMenu: string | undefined
   private swallowClick = false
+  private cardNodes = new Map<string, HTMLElement>()
 
   constructor(readonly state: KanbanState, private root: HTMLElement, private render: () => void) {}
 
@@ -544,6 +564,7 @@ export class KanbanController {
       this.menuShown = undefined
       this.focusInside = false
       this.announcer?.dispose()
+      this.cardNodes.clear()
     }, { once: true })
   }
 
@@ -586,7 +607,17 @@ export class KanbanController {
   private own(parent: HTMLElement, selector: string): HTMLElement[] {
     return [...parent.querySelectorAll<HTMLElement>(selector)].filter(node => node.closest('.kanban') === this.root)
   }
-  private cardNode(card: string) { return this.own(this.root, '[data-kanban-card]').find(node => node.dataset.kanbanCard === card) }
+  /** Finding one node reads the whole board, and a pointer move needs every card of a column. */
+  private cardNode(card: string): HTMLElement | undefined {
+    const known = this.cardNodes.get(card)
+    if (known && known.dataset.kanbanCard === card && known.closest('.kanban') === this.root) return known
+    this.cardNodes = new Map()
+    for (const node of this.own(this.root, '[data-kanban-card]')) {
+      const { kanbanCard } = node.dataset
+      if (kanbanCard !== undefined && !this.cardNodes.has(kanbanCard)) this.cardNodes.set(kanbanCard, node)
+    }
+    return this.cardNodes.get(card)
+  }
   private get menuNode() { return this.own(this.root, '.kanban-menu')[0] }
 
   private eventCard(event: Event): string | undefined {
@@ -715,8 +746,9 @@ export class KanbanController {
 
   private paintMenu() {
     const { menuCard } = this.state
+    if (menuCard === this.menuShown) return
     const menu = this.menuNode
-    if (!menu || menuCard === this.menuShown) return
+    if (!menu) return
     if (this.menuShown !== undefined) {
       // Cleared first: closing it here is not the user's request.
       this.menuShown = undefined

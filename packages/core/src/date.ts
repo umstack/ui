@@ -26,7 +26,18 @@ export function parseDateValue(value?: string | null): DateValue | undefined {
   } catch { return }
 }
 
-export function dateLocale(locale?: string) { return locale || new Intl.DateTimeFormat().resolvedOptions().locale }
+let systemLocale: string | undefined
+
+/** Asking Intl is slow, and one calendar needs the answer many times. It is kept for the current job only, as the user can change it. */
+function readSystemLocale(): string {
+  if (systemLocale === undefined) {
+    systemLocale = new Intl.DateTimeFormat().resolvedOptions().locale
+    void Promise.resolve().then(() => { systemLocale = undefined })
+  }
+  return systemLocale
+}
+
+export function dateLocale(locale?: string) { return locale || readSystemLocale() }
 export function dateCalendar(locale?: string, calendar?: CalendarIdentifier) {
   const identifier = calendar ?? new DateFormatter(dateLocale(locale)).resolvedOptions().calendar as CalendarIdentifier
   return createCalendar(identifier)

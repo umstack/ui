@@ -81,6 +81,14 @@ const hiddenToggle = { role: undefined, 'aria-label': undefined, 'aria-expanded'
 
 const itemKey = (value: string) => `item:${value}`
 
+function fullName({ label, description }: TreeItem) { return [label, description].filter(Boolean).join(', ') }
+
+/** Whether the owner edited the item in place after its row was made. */
+function isOutdated({ kind, item, text, attributes }: TreeRow) {
+  const name = attributes['aria-label']
+  return kind === 'item' && (text !== item.label || name !== undefined && name !== fullName(item))
+}
+
 /** Expansion, keyed selection, on-demand branches, and the roving tab stop, without any DOM. */
 export class TreeState {
   options: TreeOptions = {}
@@ -296,7 +304,7 @@ export class TreeState {
         attributes: {
           role: 'treeitem',
           // Without a name of its own, the row would repeat the name of its arrow control.
-          'aria-label': namedToggle ? [item.label, item.description].filter(Boolean).join(', ') : undefined,
+          'aria-label': namedToggle ? fullName(item) : undefined,
           'aria-level': String(level),
           'aria-posinset': String(node.position),
           'aria-setsize': String(node.setSize),
@@ -377,8 +385,17 @@ export class TreeState {
     let focusableIndex = 0
     for (let i = 0; i < index; i++) if (rows[i]!.kind !== 'loading') focusableIndex++
     this.active = { key, ancestors: ancestors.map(itemKey), index: focusableIndex }
-    if (moved) this.cachedRows = undefined
-    return moved
+    if (!moved) return false
+    // Only the tab stop differs, so the other rows stay the same objects. New ones leave earlier renders alone.
+    if (row.kind === 'loading' || this.options.disabled || rows.some(isOutdated)) this.cachedRows = undefined
+    else {
+      const next = rows.slice()
+      const stop = rows.findIndex(({ tabIndex }) => tabIndex === 0)
+      if (stop >= 0) next[stop] = { ...rows[stop]!, tabIndex: -1 }
+      next[index] = { ...row, tabIndex: 0 }
+      this.cachedRows = next
+    }
+    return true
   }
 
   parentRow(row: TreeRow): TreeRow | undefined {
@@ -551,6 +568,8 @@ export class TreeController {
   }
 
   private node(key: string) {
+    const expected = this.root.children[this.state.rows.findIndex(row => row.key === key)]
+    if (expected instanceof HTMLElement && expected.dataset.treeKey === key) return expected
     for (const node of this.root.children) if (node instanceof HTMLElement && node.dataset.treeKey === key) return node
     return undefined
   }

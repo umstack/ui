@@ -33,6 +33,19 @@ describe('TreeState', () => {
     expect(state.setExpanded('b', true)).toBeUndefined()
   })
 
+  it('replaces only the rows that trade the tab stop, and every row once an item was edited in place', () => {
+    const own: TreeItem[] = [{ value: 'x', label: 'X' }, { value: 'y', label: 'Y' }, { value: 'z', label: 'Z' }]
+    const state = new TreeState({ items: own })
+    const before = state.rows
+    expect(state.setActive('item:y')).toBe(true)
+    expect(state.rows.map((row, index) => row === before[index])).toEqual([false, false, true])
+    expect(before.map(row => row.tabIndex)).toEqual([0, -1, -1])
+    expect(state.rows.map(row => row.tabIndex)).toEqual([-1, 0, -1])
+    own[2]!.label = 'Renamed'
+    state.setActive('item:x')
+    expect(state.rows.map(row => row.text)).toEqual(['X', 'Y', 'Renamed'])
+  })
+
   it('reads one-shot iterables once', () => {
     const state = new TreeState({ items, selectionMode: 'multiple', selectedKeys: new Set(['b']).values(), expandedKeys: new Set(['a']).values() })
     expect(keys(state)).toEqual(['item:a', 'item:a1', 'item:a2', 'item:b'])

@@ -80,6 +80,25 @@ describe('ChatMessageListController', () => {
     expect(viewport.scrollTop).toBe(end())
   })
 
+  it('looks at every message only when a change needs it', async () => {
+    await mount(5)
+    const scan = vi.spyOn(items, 'querySelectorAll')
+    items.lastElementChild!.querySelector('.chat-message-body')!.append(' more')
+    await Promise.resolve()
+    items.append(create('New'))
+    controller!.sync()
+    ;(items.children[2] as HTMLElement).dataset.status = 'failed'
+    await Promise.resolve()
+    expect(scan).not.toHaveBeenCalled()
+    expect(announced()).toHaveLength(2)
+    items.children[1]!.remove()
+    await Promise.resolve()
+    expect(scan).toHaveBeenCalled()
+    items.append(create('After a removal'))
+    await Promise.resolve()
+    expect(announced()).toHaveLength(3)
+  })
+
   it('adds up slow moves that are a pixel each', async () => {
     await mount(5)
     for (let step = 0; step < 5; step++) scroll(viewport.scrollTop - 1)
