@@ -227,6 +227,18 @@ import { UmNavigationProgress } from './elements/um-navigation-progress.js'
 import { UmAccountSwitcher } from './elements/um-account-switcher.js'
 import { UmMegaMenu } from './elements/um-mega-menu.js'
 import { UmHelpPanel } from './elements/um-help-panel.js'
+import { UmTagInput } from './elements/um-tag-input.js'
+import { UmRepeatableRows } from './elements/um-repeatable-rows.js'
+import { UmCascadingSelect } from './elements/um-cascading-select.js'
+import { UmPasswordField } from './elements/um-password-field.js'
+import { UmChoiceCards } from './elements/um-choice-cards.js'
+import { UmSurveyGrid } from './elements/um-survey-grid.js'
+import { UmRating } from './elements/um-rating.js'
+import { UmUnitField } from './elements/um-unit-field.js'
+import { UmUkrainianNameField } from './elements/um-ukrainian-name-field.js'
+import { UmAddressField } from './elements/um-address-field.js'
+import { UmConsentField } from './elements/um-consent-field.js'
+import { UmSlugField } from './elements/um-slug-field.js'
 import { UmQrCode } from './elements/um-qr-code.js'
 import { UmImageGallery } from './elements/um-image-gallery.js'
 import { UmImageCompare } from './elements/um-image-compare.js'
@@ -319,6 +331,18 @@ customElements.define('um-navigation-progress', UmNavigationProgress)
 customElements.define('um-account-switcher', UmAccountSwitcher)
 customElements.define('um-mega-menu', UmMegaMenu)
 customElements.define('um-help-panel', UmHelpPanel)
+customElements.define('um-tag-input', UmTagInput)
+customElements.define('um-repeatable-rows', UmRepeatableRows)
+customElements.define('um-cascading-select', UmCascadingSelect)
+customElements.define('um-password-field', UmPasswordField)
+customElements.define('um-choice-cards', UmChoiceCards)
+customElements.define('um-survey-grid', UmSurveyGrid)
+customElements.define('um-rating', UmRating)
+customElements.define('um-unit-field', UmUnitField)
+customElements.define('um-ukrainian-name-field', UmUkrainianNameField)
+customElements.define('um-address-field', UmAddressField)
+customElements.define('um-consent-field', UmConsentField)
+customElements.define('um-slug-field', UmSlugField)
 customElements.define('um-overflow-list', UmOverflowList)
 customElements.define('um-container-visibility', UmContainerVisibility)
 customElements.define('um-sticky-section', UmStickySection)

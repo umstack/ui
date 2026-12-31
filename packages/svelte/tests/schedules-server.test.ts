@@ -14,6 +14,8 @@ beforeAll(async () => {
     root: resolve(import.meta.dirname, '..'),
     // Test files run at the same time: a shared cache folder would be rewritten while another server reads it.
     cacheDir: resolve(import.meta.dirname, '../node_modules/.vite/schedules'),
+    // Servers of other test files run at the same time, and a shared cache makes them reload each other.
+    cacheDir: resolve(import.meta.dirname, '../node_modules/.vite/schedules-server'),
     configFile: false,
     logLevel: 'error',
     plugins: [svelte({ configFile: false })],

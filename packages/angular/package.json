@@ -389,6 +389,54 @@
       "types": "./dist/natural-date-input.component.d.ts",
       "import": "./dist/natural-date-input.js"
     },
+    "./tag-input": {
+      "types": "./dist/tag-input.component.d.ts",
+      "import": "./dist/tag-input.js"
+    },
+    "./repeatable-rows": {
+      "types": "./dist/repeatable-rows.component.d.ts",
+      "import": "./dist/repeatable-rows.js"
+    },
+    "./cascading-select": {
+      "types": "./dist/cascading-select.component.d.ts",
+      "import": "./dist/cascading-select.js"
+    },
+    "./password-field": {
+      "types": "./dist/password-field.component.d.ts",
+      "import": "./dist/password-field.js"
+    },
+    "./choice-cards": {
+      "types": "./dist/choice-cards.component.d.ts",
+      "import": "./dist/choice-cards.js"
+    },
+    "./survey-grid": {
+      "types": "./dist/survey-grid.component.d.ts",
+      "import": "./dist/survey-grid.js"
+    },
+    "./rating": {
+      "types": "./dist/rating.component.d.ts",
+      "import": "./dist/rating.js"
+    },
+    "./unit-field": {
+      "types": "./dist/unit-field.component.d.ts",
+      "import": "./dist/unit-field.js"
+    },
+    "./ukrainian-name-field": {
+      "types": "./dist/ukrainian-name-field.component.d.ts",
+      "import": "./dist/ukrainian-name-field.js"
+    },
+    "./address-field": {
+      "types": "./dist/address-field.component.d.ts",
+      "import": "./dist/address-field.js"
+    },
+    "./consent-field": {
+      "types": "./dist/consent-field.component.d.ts",
+      "import": "./dist/consent-field.js"
+    },
+    "./slug-field": {
+      "types": "./dist/slug-field.component.d.ts",
+      "import": "./dist/slug-field.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

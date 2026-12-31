@@ -60,6 +60,151 @@ export type {
   MoneyFieldOptions,
   MoneyFieldView,
 } from './money-field.js'
+export { connectTagInput, splitTagText, syncTagInput, TagInputState, validateTagValue } from './tag-input.js'
+export type {
+  TagInputBinding,
+  TagInputCommitResult,
+  TagInputItemView,
+  TagInputLabels,
+  TagInputOptions,
+  TagInputRejection,
+  TagInputType,
+  TagInputView,
+} from './tag-input.js'
+export {
+  connectRepeatableRows,
+  formatRepeatableFieldName,
+  repeatableControl,
+  RepeatableRowsState,
+  syncRepeatableRows,
+} from './repeatable-rows.js'
+export type {
+  RepeatableControlAttributes,
+  RepeatableField,
+  RepeatableFieldOption,
+  RepeatableFieldType,
+  RepeatableFieldView,
+  RepeatableRowsBinding,
+  RepeatableRowsFocus,
+  RepeatableRowsLabels,
+  RepeatableRowsOptions,
+  RepeatableRowsResult,
+  RepeatableRowsView,
+  RepeatableRowValues,
+  RepeatableRowView,
+} from './repeatable-rows.js'
+export {
+  CascadingSelectState,
+  connectCascadingSelect,
+  syncCascadingSelect,
+} from './cascading-select.js'
+export type {
+  CascadingLevelStatus,
+  CascadingSelectBinding,
+  CascadingSelectLabels,
+  CascadingSelectLevel,
+  CascadingSelectLevelView,
+  CascadingSelectOption,
+  CascadingSelectOptions,
+  CascadingSelectView,
+} from './cascading-select.js'
+export {
+  connectPasswordField,
+  createPasswordRules,
+  PasswordFieldState,
+  syncPasswordField,
+} from './password-field.js'
+export type {
+  PasswordFieldBinding,
+  PasswordFieldLabels,
+  PasswordFieldOptions,
+  PasswordFieldView,
+  PasswordPurpose,
+  PasswordRule,
+  PasswordRuleView,
+} from './password-field.js'
+export { ChoiceCardsState, connectChoiceCards, syncChoiceCards } from './choice-cards.js'
+export type {
+  ChoiceCardItemView,
+  ChoiceCardOption,
+  ChoiceCardsBinding,
+  ChoiceCardsLabels,
+  ChoiceCardsMode,
+  ChoiceCardsOptions,
+  ChoiceCardsView,
+} from './choice-cards.js'
+export { connectSurveyGrid, SurveyGridState, syncSurveyGrid } from './survey-grid.js'
+export type {
+  SurveyGridBinding,
+  SurveyGridCellView,
+  SurveyGridLabels,
+  SurveyGridOptions,
+  SurveyGridRowView,
+  SurveyGridView,
+  SurveyQuestion,
+  SurveyScaleOption,
+} from './survey-grid.js'
+export { connectRating, RatingState, syncRating } from './rating.js'
+export type {
+  RatingBinding,
+  RatingItemView,
+  RatingLabels,
+  RatingOptions,
+  RatingVariant,
+  RatingView,
+} from './rating.js'
+export { connectUnitField, parseUnitNumber, syncUnitField, UnitFieldState } from './unit-field.js'
+export type {
+  UnitFieldBinding,
+  UnitFieldChange,
+  UnitFieldLabels,
+  UnitFieldOptions,
+  UnitFieldView,
+  UnitOption,
+} from './unit-field.js'
+export {
+  connectUkrainianNameField,
+  splitUkrainianFullName,
+  syncUkrainianNameField,
+  UkrainianNameFieldState,
+} from './ukrainian-name-field.js'
+export type {
+  UkrainianNameFieldBinding,
+  UkrainianNameFieldLabels,
+  UkrainianNameFieldOptions,
+  UkrainianNameFieldView,
+  UkrainianNamePartView,
+  UkrainianNameValue,
+} from './ukrainian-name-field.js'
+export { AddressFieldState, connectAddressField, syncAddressField } from './address-field.js'
+export type {
+  AddressFieldBinding,
+  AddressFieldLabels,
+  AddressFieldOptions,
+  AddressFieldView,
+  AddressPartView,
+  AddressValue,
+} from './address-field.js'
+export {
+  connectConsentField,
+  ConsentFieldState,
+  hashConsentText,
+  syncConsentField,
+} from './consent-field.js'
+export type {
+  ConsentFieldBinding,
+  ConsentFieldLabels,
+  ConsentFieldOptions,
+  ConsentFieldView,
+  ConsentRecord,
+} from './consent-field.js'
+export { connectSlugField, SlugFieldState, slugifyTitle, syncSlugField } from './slug-field.js'
+export type {
+  SlugFieldBinding,
+  SlugFieldLabels,
+  SlugFieldOptions,
+  SlugFieldView,
+} from './slug-field.js'
 export { NativeSelectController } from './native-select.js'
 export type { NativeSelectOptions } from './native-select.js'
 export { progressPercent } from './progress.js'

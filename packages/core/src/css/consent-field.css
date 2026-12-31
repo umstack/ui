@@ -1,0 +1,97 @@
+@layer components {
+  um-consent-field {
+    display: block;
+  }
+
+  .consent-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    inline-size: 100%;
+
+    & [hidden] { display: none; }
+    & p { margin: 0; }
+  }
+
+  .consent-field-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.75rem;
+    border: 1px solid var(--um-default-200);
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-content1);
+    cursor: pointer;
+
+    &:has(.consent-field-input:focus-visible) {
+      outline: 2px solid var(--um-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  .consent-field[data-invalid="true"] .consent-field-row {
+    border-color: var(--um-danger);
+  }
+
+  .consent-field[data-disabled="true"] .consent-field-row {
+    opacity: var(--um-opacity-disabled);
+    cursor: not-allowed;
+  }
+
+  .consent-field-input {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin-block-start: 0.125rem;
+    margin-inline: 0;
+    flex-shrink: 0;
+    accent-color: var(--um-primary);
+    cursor: inherit;
+  }
+
+  .consent-field-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-inline-size: 0;
+  }
+
+  .consent-field-text {
+    font-size: var(--um-font-size-small);
+    line-height: 1.45;
+    /* The hash covers every line break and space, so all of them are shown. */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--um-foreground);
+  }
+
+  .consent-field-meta {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-500);
+  }
+
+  .consent-field-description {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+    padding-inline: 0.25rem;
+  }
+
+  .consent-field-error {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-700);
+    padding-inline: 0.25rem;
+  }
+
+  .consent-field-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (forced-colors: active) {
+    .consent-field-row { border-color: ButtonBorder; }
+  }
+}

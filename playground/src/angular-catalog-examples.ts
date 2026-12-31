@@ -51,6 +51,7 @@ import {
   sampleReactions,
   sampleSettingsItems,
 } from './small-display-example-data'
+import { angularFormBasicsHosts } from './angular-form-basics'
 import { UmQrCode } from '@umstack/angular/qr-code'
 import { UmImageGallery } from '@umstack/angular/image-gallery'
 import { UmImageCompare } from '@umstack/angular/image-compare'
@@ -2620,6 +2621,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   watermark: WatermarkHost,
   'natural-date-input': NaturalDateInputHost,
   ...angularAppNavigationHosts,
+  ...angularFormBasicsHosts,
   'overflow-list': OverflowListHost,
   'container-visibility': ContainerVisibilityHost,
   'sticky-section': StickySectionHost,

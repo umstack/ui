@@ -56,6 +56,7 @@ import {
   ReactTabBarDemo,
   ReactTableOfContentsDemo,
 } from './react-app-navigation-examples'
+import { ReactFormBasicsDemo } from './react-form-basics'
 import { QrCode } from '@umstack/react/qr-code'
 import { ImageGallery } from '@umstack/react/image-gallery'
 import { ImageCompare } from '@umstack/react/image-compare'
@@ -1930,6 +1931,19 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'mega-menu': return <ReactMegaMenuDemo />
     case 'help-panel': return <ReactHelpPanelDemo />
     case 'breadcrumb': return <ReactBreadcrumbOverflowDemo />
+    case 'tag-input':
+    case 'repeatable-rows':
+    case 'cascading-select':
+    case 'password-field':
+    case 'choice-cards':
+    case 'survey-grid':
+    case 'rating':
+    case 'unit-field':
+    case 'ukrainian-name-field':
+    case 'address-field':
+    case 'consent-field':
+    case 'slug-field':
+      return <ReactFormBasicsDemo kind={kind} />
     case 'overflow-list': return <OverflowListDemo />
     case 'container-visibility': return <ContainerVisibilityDemo />
     case 'sticky-section': return <StickySectionDemo />

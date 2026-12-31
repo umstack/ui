@@ -473,6 +473,66 @@
       "svelte": "./dist/natural-date-input.js",
       "import": "./dist/natural-date-input.js"
     },
+    "./tag-input": {
+      "types": "./dist/tag-input.d.ts",
+      "svelte": "./dist/tag-input.js",
+      "import": "./dist/tag-input.js"
+    },
+    "./repeatable-rows": {
+      "types": "./dist/repeatable-rows.d.ts",
+      "svelte": "./dist/repeatable-rows.js",
+      "import": "./dist/repeatable-rows.js"
+    },
+    "./cascading-select": {
+      "types": "./dist/cascading-select.d.ts",
+      "svelte": "./dist/cascading-select.js",
+      "import": "./dist/cascading-select.js"
+    },
+    "./password-field": {
+      "types": "./dist/password-field.d.ts",
+      "svelte": "./dist/password-field.js",
+      "import": "./dist/password-field.js"
+    },
+    "./choice-cards": {
+      "types": "./dist/choice-cards.d.ts",
+      "svelte": "./dist/choice-cards.js",
+      "import": "./dist/choice-cards.js"
+    },
+    "./survey-grid": {
+      "types": "./dist/survey-grid.d.ts",
+      "svelte": "./dist/survey-grid.js",
+      "import": "./dist/survey-grid.js"
+    },
+    "./rating": {
+      "types": "./dist/rating.d.ts",
+      "svelte": "./dist/rating.js",
+      "import": "./dist/rating.js"
+    },
+    "./unit-field": {
+      "types": "./dist/unit-field.d.ts",
+      "svelte": "./dist/unit-field.js",
+      "import": "./dist/unit-field.js"
+    },
+    "./ukrainian-name-field": {
+      "types": "./dist/ukrainian-name-field.d.ts",
+      "svelte": "./dist/ukrainian-name-field.js",
+      "import": "./dist/ukrainian-name-field.js"
+    },
+    "./address-field": {
+      "types": "./dist/address-field.d.ts",
+      "svelte": "./dist/address-field.js",
+      "import": "./dist/address-field.js"
+    },
+    "./consent-field": {
+      "types": "./dist/consent-field.d.ts",
+      "svelte": "./dist/consent-field.js",
+      "import": "./dist/consent-field.js"
+    },
+    "./slug-field": {
+      "types": "./dist/slug-field.d.ts",
+      "svelte": "./dist/slug-field.js",
+      "import": "./dist/slug-field.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

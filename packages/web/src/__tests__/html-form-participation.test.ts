@@ -455,6 +455,169 @@ const fieldScenarios: FieldScenario[] = [
     disabledMarkup: `<um-seat-map name="seat" default-selected-ids='["A1"]' disabled items='[{"id":"A1","label":"A1","x":0,"y":0},{"id":"A2","label":"A2","x":1,"y":0}]'></um-seat-map>`,
   },
   {
+    tag: 'um-tag-input',
+    markup: `<um-tag-input name="emails" label="Адреси" default-value='["a@edu.ua"]'></um-tag-input>`,
+    expectedInitial: { emails: 'a@edu.ua' },
+    edit(field) {
+      (field as ValueElement).value = ['a@edu.ua', 'b@edu.ua']
+    },
+    expectedAfterEdit: { emails: ['a@edu.ua', 'b@edu.ua'] },
+    requiredEmptyMarkup: '<um-tag-input name="emails" label="Адреси" required></um-tag-input>',
+    errorMarkup: '<um-tag-input name="emails" label="Адреси" error-message="Перевірте поле"></um-tag-input>',
+    expectedErrorText: 'Перевірте поле',
+    disabledMarkup: `<um-tag-input name="emails" label="Адреси" default-value='["a@edu.ua"]' disabled></um-tag-input>`,
+  },
+  {
+    tag: 'um-repeatable-rows',
+    markup: `<um-repeatable-rows name="team" label="Учасники" fields='[{"name":"title","label":"Назва","required":true}]' default-value='[{"title":"Перший"}]'></um-repeatable-rows>`,
+    expectedInitial: { 'team[0].title': 'Перший' },
+    edit(field) {
+      setNativeValue(field.querySelector<HTMLInputElement>('input')!, 'Другий')
+    },
+    expectedAfterEdit: { 'team[0].title': 'Другий' },
+    requiredEmptyMarkup: `<um-repeatable-rows name="team" label="Учасники" fields='[{"name":"title","label":"Назва","required":true}]' required></um-repeatable-rows>`,
+    errorMarkup: `<um-repeatable-rows name="team" label="Учасники" fields='[{"name":"title","label":"Назва","required":true}]' error-message="Перевірте поле"></um-repeatable-rows>`,
+    expectedErrorText: 'Перевірте поле',
+    disabledMarkup: `<um-repeatable-rows name="team" label="Учасники" fields='[{"name":"title","label":"Назва","required":true}]' default-value='[{"title":"Перший"}]' disabled></um-repeatable-rows>`,
+  },
+  {
+    tag: 'um-cascading-select',
+    markup: `<um-cascading-select name="unit" label="Підрозділ" levels='[{"id":"faculty","label":"Факультет","options":[{"value":"cs","label":"Інформатика","children":[{"value":"ai","label":"ШІ"}]},{"value":"law","label":"Право","children":[{"value":"civil","label":"Цивільне право"}]}]},{"id":"department","label":"Кафедра"}]' default-value='["cs","ai"]'></um-cascading-select>`,
+    expectedInitial: { 'unit[faculty]': 'cs', 'unit[department]': 'ai' },
+    edit(field) {
+      const faculty = field.querySelector('select')!
+      faculty.value = 'law'
+      faculty.dispatchEvent(new Event('change', { bubbles: true }))
+    },
+    expectedAfterEdit: { 'unit[faculty]': 'law', 'unit[department]': '' },
+    requiredEmptyMarkup: `<um-cascading-select name="unit" label="Підрозділ" levels='[{"id":"faculty","label":"Факультет","options":[{"value":"cs","label":"Інформатика","children":[{"value":"ai","label":"ШІ"}]},{"value":"law","label":"Право","children":[{"value":"civil","label":"Цивільне право"}]}]},{"id":"department","label":"Кафедра"}]' required></um-cascading-select>`,
+    errorMarkup: `<um-cascading-select name="unit" label="Підрозділ" levels='[{"id":"faculty","label":"Факультет","options":[{"value":"cs","label":"Інформатика","children":[{"value":"ai","label":"ШІ"}]},{"value":"law","label":"Право","children":[{"value":"civil","label":"Цивільне право"}]}]},{"id":"department","label":"Кафедра"}]' error-message="Перевірте поле"></um-cascading-select>`,
+    expectedErrorText: 'Перевірте поле',
+    disabledMarkup: `<um-cascading-select name="unit" levels='[{"id":"faculty","label":"Факультет","options":[{"value":"cs","label":"Інформатика","children":[{"value":"ai","label":"ШІ"}]},{"value":"law","label":"Право","children":[{"value":"civil","label":"Цивільне право"}]}]},{"id":"department","label":"Кафедра"}]' default-value='["cs","ai"]' disabled></um-cascading-select>`,
+  },
+  {
+    tag: 'um-password-field',
+    markup: '<um-password-field name="password" label="Пароль" default-value="початковий"></um-password-field>',
+    expectedInitial: { password: 'початковий' },
+    edit(field) {
+      setNativeValue(field.querySelector<HTMLInputElement>('input')!, 'новий пароль')
+    },
+    expectedAfterEdit: { password: 'новий пароль' },
+    requiredEmptyMarkup: '<um-password-field name="password" label="Пароль" required></um-password-field>',
+    errorMarkup: '<um-password-field name="password" label="Пароль" error-message="Перевірте поле"></um-password-field>',
+    expectedErrorText: 'Перевірте поле',
+    disabledMarkup: '<um-password-field name="password" label="Пароль" default-value="початковий" disabled></um-password-field>',
+  },
+  {
+    tag: 'um-choice-cards',
+    markup: `<um-choice-cards name="format" label="Формат" options='[{"value":"day","title":"Денна"},{"value":"evening","title":"Вечірня"}]' default-value='["day"]'></um-choice-cards>`,
+    expectedInitial: { format: 'day' },
+    edit(field) {
+      field.querySelector<HTMLInputElement>('input[value="evening"]')!.click()
+    },
+    expectedAfterEdit: { format: 'evening' },
+    requiredEmptyMarkup: `<um-choice-cards name="format" label="Формат" options='[{"value":"day","title":"Денна"},{"value":"evening","title":"Вечірня"}]' required></um-choice-cards>`,
+    errorMarkup: `<um-choice-cards name="format" label="Формат" options='[{"value":"day","title":"Денна"},{"value":"evening","title":"Вечірня"}]' error-message="Перевірте поле"></um-choice-cards>`,
+    expectedErrorText: 'Перевірте поле',
+    disabledMarkup: `<um-choice-cards name="format" label="Формат" options='[{"value":"day","title":"Денна"},{"value":"evening","title":"Вечірня"}]' default-value='["day"]' disabled></um-choice-cards>`,
+  },
+  {
+    tag: 'um-survey-grid',
+    markup: `<um-survey-grid name="survey" label="Опитування" questions='[{"id":"q1","label":"Зрозуміло?"},{"id":"q2","label":"Корисно?"}]' scale='[{"value":"1","label":"Ні"},{"value":"2","label":"Так"}]' default-value='{"q1":"1","q2":"2"}'></um-survey-grid>`,
+    expectedInitial: { 'survey[q1]': '1', 'survey[q2]': '2' },
+    edit(field) {
+      field.querySelector<HTMLInputElement>('input[value="2"]')!.click()
+    },
+    expectedAfterEdit: { 'survey[q1]': '2', 'survey[q2]': '2' },
+    requiredEmptyMarkup: `<um-survey-grid name="survey" label="Опитування" questions='[{"id":"q1","label":"Зрозуміло?"},{"id":"q2","label":"Корисно?"}]' scale='[{"value":"1","label":"Ні"},{"value":"2","label":"Так"}]' required></um-survey-grid>`,
+    errorMarkup: `<um-survey-grid name="survey" label="Опитування" questions='[{"id":"q1","label":"Зрозуміло?"},{"id":"q2","label":"Корисно?"}]' scale='[{"value":"1","label":"Ні"},{"value":"2","label":"Так"}]' error-message="Перевірте поле"></um-survey-grid>`,
+    expectedErrorText: 'Перевірте поле',
+    disabledMarkup: `<um-survey-grid name="survey" label="Опитування" questions='[{"id":"q1","label":"Зрозуміло?"},{"id":"q2","label":"Корисно?"}]' scale='[{"value":"1","label":"Ні"},{"value":"2","label":"Так"}]' default-value='{"q1":"1","q2":"2"}' disabled></um-survey-grid>`,
+  },
+  {
+    tag: 'um-rating',
+    markup: '<um-rating name="score" label="Оцінка" default-value="3"></um-rating>',
+    expectedInitial: { score: '3' },
+    edit(field) {
+      field.querySelector<HTMLInputElement>('input[value="5"]')!.click()
+    },
+    expectedAfterEdit: { score: '5' },
+    requiredEmptyMarkup: '<um-rating name="score" label="Оцінка" required></um-rating>',
+    errorMarkup: '<um-rating name="score" label="Оцінка" error-message="Перевірте поле"></um-rating>',
+    expectedErrorText: 'Перевірте поле',
+    disabledMarkup: '<um-rating name="score" label="Оцінка" default-value="3" disabled></um-rating>',
+  },
+  {
+    tag: 'um-unit-field',
+    markup: '<um-unit-field name="area" label="Площа" unit-name="areaUnit" unit="m2" unit-symbol="м²" locale="uk-UA" default-value="12.5"></um-unit-field>',
+    expectedInitial: { area: '12.5', areaUnit: 'm2' },
+    edit(field) {
+      setNativeValue(field.querySelector<HTMLInputElement>('.unit-field-input')!, '48,25')
+    },
+    expectedAfterEdit: { area: '48.25', areaUnit: 'm2' },
+    requiredEmptyMarkup: '<um-unit-field name="area" label="Площа" unit-name="areaUnit" unit="m2" unit-symbol="м²" locale="uk-UA" required></um-unit-field>',
+    errorMarkup: '<um-unit-field name="area" label="Площа" unit-name="areaUnit" unit="m2" unit-symbol="м²" locale="uk-UA" error-message="Перевірте поле"></um-unit-field>',
+    expectedErrorText: 'Перевірте поле',
+    disabledMarkup: '<um-unit-field name="area" label="Площа" unit-name="areaUnit" unit="m2" unit-symbol="м²" locale="uk-UA" default-value="12.5" disabled></um-unit-field>',
+  },
+  {
+    tag: 'um-ukrainian-name-field',
+    markup: `<um-ukrainian-name-field name="student" label="Студент" default-value='{"surname":"Коваль","firstName":"Олена"}'></um-ukrainian-name-field>`,
+    expectedInitial: { 'student[surname]': 'Коваль', 'student[firstName]': 'Олена', 'student[patronymic]': '' },
+    edit(field) {
+      setNativeValue(field.querySelector<HTMLInputElement>('input')!, 'Бондар')
+    },
+    expectedAfterEdit: { 'student[surname]': 'Бондар', 'student[firstName]': 'Олена', 'student[patronymic]': '' },
+    requiredEmptyMarkup: '<um-ukrainian-name-field name="student" label="Студент" required></um-ukrainian-name-field>',
+    errorMarkup: '<um-ukrainian-name-field name="student" label="Студент" error-message="Перевірте поле"></um-ukrainian-name-field>',
+    expectedErrorText: 'Перевірте поле',
+    disabledMarkup: `<um-ukrainian-name-field name="student" label="Студент" default-value='{"surname":"Коваль","firstName":"Олена"}' disabled></um-ukrainian-name-field>`,
+  },
+  {
+    tag: 'um-address-field',
+    markup: `<um-address-field name="address" label="Адреса" default-value='{"city":"Київ"}'></um-address-field>`,
+    expectedInitial: { 'address[region]': '', 'address[city]': 'Київ', 'address[street]': '', 'address[building]': '', 'address[postcode]': '' },
+    edit(field) {
+      setNativeValue(field.querySelector<HTMLInputElement>('[data-address-part="city"]')!, 'Львів')
+    },
+    expectedAfterEdit: { 'address[region]': '', 'address[city]': 'Львів', 'address[street]': '', 'address[building]': '', 'address[postcode]': '' },
+    requiredEmptyMarkup: '<um-address-field name="address" label="Адреса" required></um-address-field>',
+    errorMarkup: '<um-address-field name="address" label="Адреса" error-message="Перевірте поле"></um-address-field>',
+    expectedErrorText: 'Перевірте поле',
+    disabledMarkup: `<um-address-field name="address" label="Адреса" default-value='{"city":"Київ"}' disabled></um-address-field>`,
+  },
+  {
+    tag: 'um-slug-field',
+    markup: '<um-slug-field name="slug" label="Адреса сторінки" default-value="algebra"></um-slug-field>',
+    expectedInitial: { slug: 'algebra' },
+    edit(field) {
+      setNativeValue(field.querySelector<HTMLInputElement>('input')!, 'geometry')
+    },
+    expectedAfterEdit: { slug: 'geometry' },
+    requiredEmptyMarkup: '<um-slug-field name="slug" label="Адреса сторінки" required></um-slug-field>',
+    errorMarkup: '<um-slug-field name="slug" label="Адреса сторінки" error-message="Перевірте поле"></um-slug-field>',
+    expectedErrorText: 'Перевірте поле',
+    disabledMarkup: '<um-slug-field name="slug" label="Адреса сторінки" default-value="algebra" disabled></um-slug-field>',
+  },
+  {
+    tag: 'um-consent-field',
+    markup: '<um-consent-field name="consent" version="v1" text="Я погоджуюся"></um-consent-field>',
+    expectedInitial: {},
+    edit(field) {
+      field.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
+    },
+    expectedAfterEdit: {
+      consent: 'agreed',
+      consentVersion: 'v1',
+      // printf 'Я погоджуюся' | shasum -a 256
+      consentHash: '4b6c7fe25a2e405db15b0d4b4a7e7519888fd4bea9afb26921f0136d93bce305',
+    },
+    requiredEmptyMarkup: '<um-consent-field name="consent" version="v1" text="Я погоджуюся" required></um-consent-field>',
+    errorMarkup: '<um-consent-field name="consent" version="v1" text="Я погоджуюся" error-message="Потрібна згода"></um-consent-field>',
+    expectedErrorText: 'Потрібна згода',
+    disabledMarkup: '<um-consent-field name="consent" version="v1" text="Я погоджуюся" disabled></um-consent-field>',
+  },
+  {
     tag: 'um-upload',
     markup: '<um-upload name="attachment" label="Файл"></um-upload>',
     expectedInitial: { attachment: '' },
@@ -528,7 +691,8 @@ describe('plain HTML <form> participation for um-* fields', () => {
     it.runIf(scenario.errorMarkup)('shows an error text and connects it to the invalid control', () => {
       const form = mountForm(scenario.errorMarkup!)
       // ARIA does not allow `aria-invalid` on a group, so a field of several controls has only the description.
-      const invalid = [...form.querySelectorAll('[aria-invalid="true"], [role="group"][data-invalid="true"], [data-invalid="true"] [role="group"]')]
+      // A `<fieldset>` is a group without the attribute.
+      const invalid = [...form.querySelectorAll('[aria-invalid="true"], fieldset[data-invalid="true"], [role="group"][data-invalid="true"], [data-invalid="true"] [role="group"]')]
       expect(invalid.length).toBeGreaterThan(0)
       const descriptions = invalid.flatMap(control => (control.getAttribute('aria-describedby') ?? '').split(' '))
       const described = descriptions.map(id => document.getElementById(id)?.textContent ?? '').join(' ')

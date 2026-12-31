@@ -42,6 +42,7 @@
     sampleReactions,
     sampleSettingsItems,
   } from './small-display-example-data'
+  import SvelteFormBasics from './SvelteFormBasics.svelte'
   import { QrCode } from '@umstack/svelte/qr-code'
   import { ImageGallery } from '@umstack/svelte/image-gallery'
   import { ImageCompare } from '@umstack/svelte/image-compare'
@@ -1452,6 +1453,8 @@
     </div>
     <output aria-live="polite">{hookStatus}</output>
   </div>
+{:else if kind === 'tag-input' || kind === 'repeatable-rows' || kind === 'cascading-select' || kind === 'password-field' || kind === 'choice-cards' || kind === 'survey-grid' || kind === 'rating' || kind === 'unit-field' || kind === 'ukrainian-name-field' || kind === 'address-field' || kind === 'consent-field' || kind === 'slug-field'}
+  <SvelteFormBasics {kind} />
   <SvelteInteractionHooksExample />
 {:else if kind === 'app-frame' || kind === 'bottom-nav' || kind === 'tab-bar' || kind === 'table-of-contents' || kind === 'page-header' || kind === 'account-switcher' || kind === 'navigation-progress' || kind === 'mega-menu' || kind === 'help-panel' || kind === 'breadcrumb'}
   <SvelteAppNavigationExample {kind} />

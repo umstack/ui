@@ -45,6 +45,8 @@ import {
   sampleSettingsItems,
 } from './small-display-example-data'
 import { VueAppNavigationDemo, type VueAppNavKind } from './vue-app-navigation-examples'
+import { VueFormBasicsDemo } from './vue-form-basics'
+import type { FormBasicsSlug } from './remix-form-basics'
 import { QrCode } from '@umstack/vue/qr-code'
 import { ImageGallery } from '@umstack/vue/image-gallery'
 import { ImageCompare } from '@umstack/vue/image-compare'
@@ -1900,6 +1902,15 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         || kind === 'mega-menu' || kind === 'help-panel' || kind === 'breadcrumb'
       ) {
         return h(VueAppNavigationDemo, { kind: kind as VueAppNavKind })
+      }
+
+      if (
+        kind === 'tag-input' || kind === 'repeatable-rows' || kind === 'cascading-select'
+        || kind === 'password-field' || kind === 'choice-cards' || kind === 'survey-grid'
+        || kind === 'rating' || kind === 'unit-field' || kind === 'ukrainian-name-field'
+        || kind === 'address-field' || kind === 'consent-field' || kind === 'slug-field'
+      ) {
+        return h(VueFormBasicsDemo, { kind: kind as FormBasicsSlug })
       }
 
       if (kind === 'overflow-list') {

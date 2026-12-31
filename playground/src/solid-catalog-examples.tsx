@@ -58,6 +58,7 @@ import {
   SolidTabBarDemo,
   SolidTableOfContentsDemo,
 } from './solid-app-navigation-examples'
+import { SolidFormBasicsDemo } from './solid-form-basics'
 import { QrCode } from '@umstack/solid/qr-code'
 import { ImageGallery } from '@umstack/solid/image-gallery'
 import { ImageCompare } from '@umstack/solid/image-compare'
@@ -1903,6 +1904,18 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'mega-menu'}><SolidMegaMenuDemo /></Match>
       <Match when={props.kind === 'help-panel'}><SolidHelpPanelDemo /></Match>
       <Match when={props.kind === 'breadcrumb'}><SolidBreadcrumbOverflowDemo /></Match>
+      <Match when={props.kind === 'tag-input'}><SolidFormBasicsDemo kind="tag-input" /></Match>
+      <Match when={props.kind === 'repeatable-rows'}><SolidFormBasicsDemo kind="repeatable-rows" /></Match>
+      <Match when={props.kind === 'cascading-select'}><SolidFormBasicsDemo kind="cascading-select" /></Match>
+      <Match when={props.kind === 'password-field'}><SolidFormBasicsDemo kind="password-field" /></Match>
+      <Match when={props.kind === 'choice-cards'}><SolidFormBasicsDemo kind="choice-cards" /></Match>
+      <Match when={props.kind === 'survey-grid'}><SolidFormBasicsDemo kind="survey-grid" /></Match>
+      <Match when={props.kind === 'rating'}><SolidFormBasicsDemo kind="rating" /></Match>
+      <Match when={props.kind === 'unit-field'}><SolidFormBasicsDemo kind="unit-field" /></Match>
+      <Match when={props.kind === 'ukrainian-name-field'}><SolidFormBasicsDemo kind="ukrainian-name-field" /></Match>
+      <Match when={props.kind === 'address-field'}><SolidFormBasicsDemo kind="address-field" /></Match>
+      <Match when={props.kind === 'consent-field'}><SolidFormBasicsDemo kind="consent-field" /></Match>
+      <Match when={props.kind === 'slug-field'}><SolidFormBasicsDemo kind="slug-field" /></Match>
       <Match when={props.kind === 'overflow-list'}><OverflowListDemo /></Match>
       <Match when={props.kind === 'container-visibility'}><ContainerVisibilityDemo /></Match>
       <Match when={props.kind === 'sticky-section'}><StickySectionDemo /></Match>

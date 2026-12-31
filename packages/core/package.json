@@ -233,7 +233,19 @@
     "./css/week-picker": "./dist/week-picker.css",
     "./css/duration-field": "./dist/duration-field.css",
     "./css/working-hours": "./dist/working-hours.css",
-    "./css/repeat-rule": "./dist/repeat-rule.css"
+    "./css/repeat-rule": "./dist/repeat-rule.css",
+    "./css/tag-input": "./dist/tag-input.css",
+    "./css/repeatable-rows": "./dist/repeatable-rows.css",
+    "./css/cascading-select": "./dist/cascading-select.css",
+    "./css/password-field": "./dist/password-field.css",
+    "./css/choice-cards": "./dist/choice-cards.css",
+    "./css/survey-grid": "./dist/survey-grid.css",
+    "./css/rating": "./dist/rating.css",
+    "./css/unit-field": "./dist/unit-field.css",
+    "./css/ukrainian-name-field": "./dist/ukrainian-name-field.css",
+    "./css/address-field": "./dist/address-field.css",
+    "./css/consent-field": "./dist/consent-field.css",
+    "./css/slug-field": "./dist/slug-field.css"
   },
   "sideEffects": [
     "*.css"

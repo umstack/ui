@@ -157,6 +157,7 @@ const loadDateFields = memoizeModule(() => import('./date-fields-previews'))
 const loadSmallDisplay = memoizeModule(() => import('./small-display-previews'))
 const loadAppNavigation = memoizeModule(() => import('./app-navigation-previews'))
 const loadChartsShapes = memoizeModule(() => import('./charts-shapes-previews'))
+const loadFormBasics = memoizeModule(() => import('./form-basics-previews'))
 const loadReadyScreens = memoizeModule(() => import('./ready-screens-previews'))
 const loadInteractionHooks = memoizeModule(() => import('./interaction-hooks-previews'))
 
@@ -400,6 +401,18 @@ const previewLoaders: Record<string, PreviewLoader> = {
   'interactive-chart': lazyCatalog(loadChartsShapes, (m) => m.interactiveChartPreview, 'interactive-chart'),
   'chart-zoom': () => loadChartsShapes().then((m) => m.chartZoomPreview),
   'chart-export': () => loadChartsShapes().then((m) => m.chartExportPreview),
+  'tag-input': lazyCatalog(loadFormBasics, (m) => m.tagInputPreview, 'tag-input'),
+  'repeatable-rows': lazyCatalog(loadFormBasics, (m) => m.repeatableRowsPreview, 'repeatable-rows'),
+  'cascading-select': lazyCatalog(loadFormBasics, (m) => m.cascadingSelectPreview, 'cascading-select'),
+  'password-field': lazyCatalog(loadFormBasics, (m) => m.passwordFieldPreview, 'password-field'),
+  'choice-cards': lazyCatalog(loadFormBasics, (m) => m.choiceCardsPreview, 'choice-cards'),
+  'survey-grid': lazyCatalog(loadFormBasics, (m) => m.surveyGridPreview, 'survey-grid'),
+  rating: lazyCatalog(loadFormBasics, (m) => m.ratingPreview, 'rating'),
+  'unit-field': lazyCatalog(loadFormBasics, (m) => m.unitFieldPreview, 'unit-field'),
+  'ukrainian-name-field': lazyCatalog(loadFormBasics, (m) => m.ukrainianNameFieldPreview, 'ukrainian-name-field'),
+  'address-field': lazyCatalog(loadFormBasics, (m) => m.addressFieldPreview, 'address-field'),
+  'consent-field': lazyCatalog(loadFormBasics, (m) => m.consentFieldPreview, 'consent-field'),
+  'slug-field': lazyCatalog(loadFormBasics, (m) => m.slugFieldPreview, 'slug-field'),
   ...Object.fromEntries(SCREEN_NAMES.map((name): [string, PreviewLoader] => [
     `screen-${name}`,
     () => loadReadyScreens().then((m) => m.readyScreenPreviews[`screen-${name}`]!),
