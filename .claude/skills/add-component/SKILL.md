@@ -12,7 +12,7 @@ Follow [AGENTS.md](../../../AGENTS.md) and each target package's `AGENTS.md`. Pr
 1. **Design the shared core contract (`packages/core/`)**
    - Add shared prop/appearance types in `packages/core/src/types.ts` and framework-independent state/controllers under `packages/core/src/`.
    - When core builds the whole content, extend `ViewController` and describe the content with `h()` from `packages/core/src/view.ts`. Do not write another module for this, and never use HTML from a string. Adapters connect it with their `use-view` helper (`connect-view` in Angular). Add the component to `packages/core/test-support/view-contract.ts` and [server-content.md](../../../docs/components/server-content.md).
-   - Add styles in `packages/core/src/css/<slug>.css` inside `@layer components` using `--um-*` tokens (follow [packages/core/src/css/AGENTS.md](../../../packages/core/src/css/AGENTS.md)): register it in `src/css/index.css` and `packages/core/package.json` `./css/<slug>`.
+   - Add styles in `packages/core/src/css/<slug>.css` inside `@layer components` using `--um-*` tokens (follow [packages/core/src/css/AGENTS.md](../../../packages/core/src/css/AGENTS.md)): register it in `src/css/index.css` and `packages/core/package.json` `./css/<slug>`, then run `pnpm css:scales` to regenerate `density.css` and `text-size.css`.
    - Add unit tests in `packages/core/src/__tests__/` and, for interactive components, a shared adapter contract in `packages/core/test-support/` (follow [packages/core/test-support/AGENTS.md](../../../packages/core/test-support/AGENTS.md)).
    - Build core so adapters resolve the new exports:
      ```sh

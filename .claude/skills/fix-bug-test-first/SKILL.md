@@ -5,7 +5,7 @@ description: Fix a bug or regression test-first in @umstack/core or any framewor
 
 # Fix a bug test-first
 
-Follow rule 6 of [AGENTS.md](../../../AGENTS.md). Every bug or regression fix must prove a failing regression test before modifying production code.
+Follow the test-first rule under "Component changes and testing" in [AGENTS.md](../../../AGENTS.md). Every bug or regression fix must prove a failing regression test before modifying production code.
 
 ## Steps
 
