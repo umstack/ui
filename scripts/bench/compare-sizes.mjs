@@ -3,9 +3,13 @@ export const ALLOWANCE = { ratio: 0.05, bytes: 150 }
 
 /** Hard minified+Brotli CSS ceilings (bytes) so individual stylesheets cannot quietly grow unbounded. */
 export const CSS_LIMITS = {
-  component: 2600,
-  bundle: 45_000,
-  exceptions: {},
+  component: 2700,
+  // All components together. An application that needs less imports single stylesheets.
+  bundle: 90_000,
+  exceptions: {
+    'css/density': { limit: 13_500, reason: 'Compact and comfortable sizes of every component.' },
+    'css/text-size': { limit: 6200, reason: 'The four text sizes of every component.' },
+  },
 }
 
 export const limitFor = size => size + Math.max(ALLOWANCE.bytes, Math.round(size * ALLOWANCE.ratio))

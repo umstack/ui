@@ -97,8 +97,8 @@ test('measures what a consumer loads for each public entry', async t => {
 })
 
 test('checkCssLimits enforces per-component and total CSS byte caps and reports heaviest stylesheets', () => {
-  assert.equal(cssLimitFor('css/button'), 2600)
-  assert.equal(cssLimitFor('css'), 45_000)
+  assert.equal(cssLimitFor('css/button'), 2700)
+  assert.equal(cssLimitFor('css'), 90_000)
 
   const ok = checkCssLimits({
     '@umstack/core': {
@@ -117,16 +117,16 @@ test('checkCssLimits enforces per-component and total CSS byte caps and reports 
         'css/date-input': { size: 2300 },
       },
     }, 2),
-    ['@umstack/core/css/date-input 2,300 B / 2,600 B', '@umstack/core/css/button 1,500 B / 2,600 B'],
+    ['@umstack/core/css/date-input 2,300 B / 2,700 B', '@umstack/core/css/button 1,500 B / 2,700 B'],
   )
 
   const over = checkCssLimits({
     '@umstack/core': {
-      css: { size: 46_000 },
+      css: { size: 91_000 },
       'css/huge': { size: 2800 },
     },
   })
   assert.equal(over.failures.length, 2)
-  assert.match(over.failures[0], /@umstack\/core\/css exceeds CSS limit: 46,000 B > 45,000 B/)
-  assert.match(over.failures[1], /@umstack\/core\/css\/huge exceeds CSS limit: 2,800 B > 2,600 B/)
+  assert.match(over.failures[0], /@umstack\/core\/css exceeds CSS limit: 91,000 B > 90,000 B/)
+  assert.match(over.failures[1], /@umstack\/core\/css\/huge exceeds CSS limit: 2,800 B > 2,700 B/)
 })

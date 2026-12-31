@@ -106,3 +106,20 @@ put such a string into the page in the browser too, so with `require-trusted-typ
 
 `view-contract.ts` checks all 18 components in every adapter, with a simulation of Trusted Types. No browser has run them under
 a real policy yet.
+
+## All groups combined (31 December)
+
+`main` at 9a411130 and all remaining `feat/250-*` branches are in `merge/umstack-250`. The owner approved this order: bring
+`main` into the branch, add the groups with checks after each, build the missing items there, and ask before merging into `main`.
+
+- **Sizes.** The combined library is larger, and `bundle-sizes.json` records that. All core CSS is 86 kB (was 37 kB), so its
+  limit is now 90 kB. A dialog is about 8 kB (was 2.6 kB) and breadcrumbs about 6 kB (was 0.8 kB). About 3.5 kB of each is
+  the shared language support, which an application downloads once.
+- **Language keys.** 93 files of components that were written next to the localization group still have English texts only.
+  Applications replace them through label props. `scripts/localization-to-write.json` lists them.
+- **Keyboard tables.** Components that came before the accessibility pages are listed in
+  `playground/tests/support/keyboard-tables-to-write.mjs`. Their pages say that the keys are not documented yet.
+- Both lists may only get shorter; the checks refuse a new entry that is not needed.
+- **HTML comparison.** All examples are compared across the seven adapters. It found favourites that were always on in four
+  command palettes, and React components that the React Compiler would freeze. Both are fixed.
+- **Not run:** Playwright, visual and real-device checks. They need the owner's permission.
