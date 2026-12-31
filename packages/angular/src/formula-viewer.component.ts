@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core'
 import type { AfterViewChecked } from '@angular/core'
-import { cls, FormulaViewerController, formulaViewerView } from '@umstack/core'
+import { cls, FormulaViewerController } from '@umstack/core'
 import type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
 
@@ -46,7 +46,7 @@ export class UmFormulaViewer implements AfterViewChecked {
     labels: this.labels(),
     onCopy: formula => this.copy.emit(formula),
   }))
-  private readonly renderOnServer = connectView(this.rootEl, this.options, formulaViewerView, FormulaViewerController)
+  private readonly renderOnServer = connectView(this.rootEl, this.options, FormulaViewerController)
 
   ngAfterViewChecked(): void {
     this.renderOnServer()

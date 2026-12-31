@@ -2,8 +2,8 @@ import { highlightCode, normalizeCodeLanguage, parseLineRange } from './highligh
 import type { HighlightLine } from './highlight.js'
 import { h, lastResult } from './view.js'
 import type { View, ViewElement, ViewNode } from './view.js'
-import { copyButtonView, statusView, ViewController } from './view-controller.js'
-import type { ViewState } from './view-controller.js'
+import { copyButtonView, statusView, CopyViewController } from './copy-view-controller.js'
+import type { CopyViewState } from './copy-view-controller.js'
 
 export interface CodeBlockLabels {
   region: string
@@ -77,7 +77,7 @@ function codeLines(
   })
 }
 
-function createCodeBlockView(): (options: CodeBlockOptions, state?: ViewState) => View {
+function createCodeBlockView(): (options: CodeBlockOptions, state?: CopyViewState) => View {
   const linesOf = lastResult(codeLines)
   return (options, state = {}) => {
     const labels = codeBlockLabels(options.labels)
@@ -112,20 +112,15 @@ function createCodeBlockView(): (options: CodeBlockOptions, state?: ViewState) =
   }
 }
 
-/** The first content of a CodeBlock, for a server or the first render. */
-export function codeBlockView(options: CodeBlockOptions): View {
-  return createCodeBlockView()(options)
-}
+export class CodeBlockController extends CopyViewController<CodeBlockOptions> {
+  private readonly describe = createCodeBlockView()
 
-export class CodeBlockController extends ViewController<CodeBlockOptions> {
-  private readonly render = createCodeBlockView()
-
-  protected view(): View {
-    return this.render(this.readOptions(), { copyState: this.copyState, message: this.message })
+  view(): View {
+    return this.describe(this.readOptions(), { copyState: this.copyState, message: this.message })
   }
 
-  protected listen(signal: AbortSignal): void {
-    this.root.addEventListener('click', event => {
+  protected listen(root: HTMLElement, signal: AbortSignal): void {
+    root.addEventListener('click', event => {
       if (!(event.target as Element).closest('.code-block-copy')) return
       this.copy(
         this.readOptions().code ?? '',

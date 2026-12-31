@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import '@umstack/core/css/agenda-list'
-import { getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { getCurrentInstance } from 'vue'
 import { AgendaListController } from '@umstack/core'
 import type { AgendaListMoveEvent, AgendaListOptions, ScheduleEvent } from '@umstack/core'
 import type { AgendaListProps } from './agenda-list-types.js'
+import { useView, ViewRoot } from './use-view.js'
 
 const props = defineProps<AgendaListProps>()
 const emit = defineEmits<{
@@ -11,27 +12,15 @@ const emit = defineEmits<{
   eventMove: [move: AgendaListMoveEvent]
 }>()
 const instance = getCurrentInstance()
-const root = ref<HTMLElement>()
-let controller: AgendaListController | undefined
 
 const hasMoveListener = () => Boolean(instance?.vnode.props?.onEventMove)
-
-const options = (): AgendaListOptions => ({
-  ...props,
+const content = useView<AgendaListProps, AgendaListOptions>(props, {
   onSelectEvent(event) { emit('selectEvent', event) },
-  onEventMove: hasMoveListener() ? move => emit('eventMove', move) : undefined,
-})
-// The controller fills the element and takes over what the server sent, so Vue must not touch it again.
-const content = { innerHTML: AgendaListController.html(options()) }
-
-onMounted(() => {
-  controller = new AgendaListController(root.value!, options)
-  controller.connect()
-})
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
-onBeforeUnmount(() => controller?.disconnect())
+  // Read for each update, because a parent can add its listener later.
+  get onEventMove() { return hasMoveListener() ? (move: AgendaListMoveEvent) => emit('eventMove', move) : undefined },
+}, AgendaListController)
 </script>
 
 <template>
-  <section ref="root" class="agenda-list" :aria-label="label" v-bind="content"></section>
+  <ViewRoot :binding="content" class="agenda-list" :aria-label="label" />
 </template>

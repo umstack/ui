@@ -1,8 +1,9 @@
 import { Announcer } from './announcer.js'
 import { CollectionTypeahead } from './collection.js'
 import { inlineArrowStep } from './direction.js'
-import { h, viewHtml, ViewRenderer } from './view-node.js'
-import type { ViewNode } from './view-node.js'
+import { h, setViewAttribute, viewAttributes, viewChildren } from './view.js'
+import type { View, ViewContent, ViewElement } from './view.js'
+import { ViewController } from './view-controller.js'
 
 /** Lets the owner answer a move later. */
 export interface ScheduleMoveAnswer {
@@ -49,19 +50,17 @@ const dragThreshold = 5
 const answerTime = 150
 
 /**
- * What the five schedules share: focus, keyboard, pointer, menu, server HTML, and telling what became of a move.
+ * What the five schedules share: focus, keyboard, pointer, menu, and telling what became of a move.
  * A subclass describes its elements and decides what a step or a place under the pointer means.
  *
  * Elements that take focus are `stop`s. One stop is in the tab order, and the arrow keys go to the others.
  */
-export abstract class ScheduleController<Options extends ScheduleOptions, Target, Move> {
+export abstract class ScheduleController<Options extends ScheduleOptions, Target, Move> extends ViewController<Options> {
   protected options: Options
   protected drag: ScheduleDrag<Target> | undefined
   private pending: PendingMove<Move>[] = []
-  private readonly renderer = new ViewRenderer()
   private readonly typeahead = new CollectionTypeahead()
   private announcer: Announcer | undefined
-  private abort: AbortController | undefined
   private session: PointerSession | undefined
   private menuFor: { id: string; key: string } | undefined
   /** The menu that is in the top layer. */
@@ -70,7 +69,7 @@ export abstract class ScheduleController<Options extends ScheduleOptions, Target
   private pressedMenu: string | undefined
   private swallowClick = false
   private last: { key: string; id: string | undefined; part: string } | undefined
-  private stops = new Map<string, { id: string | undefined; nodes: ViewNode[] }>()
+  private stops = new Map<string, { id: string | undefined; nodes: ViewElement[] }>()
   /** Stop keys in the order of the arrow keys: lines of stops, along `lineAxis`. */
   protected lines: string[][] = []
   protected lineAxis: 'block' | 'inline' = 'block'
@@ -78,19 +77,20 @@ export abstract class ScheduleController<Options extends ScheduleOptions, Target
   protected linesPerRow = 0
 
   protected constructor(
-    protected readonly root: HTMLElement | undefined,
-    private readonly readOptions: () => Options,
+    root: HTMLElement | undefined,
+    readOptions: () => Options,
     /** Class of the root, which starts every other class. */
     private readonly block: string,
     /** Without a menu, an item is not picked up either. Its buttons call `commit` themselves. */
     private readonly features = { menu: true },
   ) {
+    super(root, readOptions)
     this.options = readOptions()
   }
 
-  /** Read controlled values and prepare the data for `view`. */
+  /** Read controlled values and prepare the data for `content`. */
   protected abstract prepare(): void
-  protected abstract view(): ViewNode[]
+  protected abstract content(): ViewContent
   protected abstract rootData(): Record<string, string | undefined>
   protected abstract itemTitle(id: string): string | undefined
   protected abstract isLocked(id: string): boolean
@@ -119,17 +119,10 @@ export abstract class ScheduleController<Options extends ScheduleOptions, Target
   /** A click that is not on the move or menu button. */
   protected abstract clicked(target: Element): void
 
-  /** The content for the server. The browser takes over the same elements. */
-  html(): string { return viewHtml(this.build()) }
-
-  connect(): void {
-    if (!this.root) return
-    this.disconnect()
+  protected listen(root: HTMLElement, signal: AbortSignal): void {
     this.announcer = new Announcer()
-    this.abort = new AbortController()
-    const { signal } = this.abort
     const listen = <K extends keyof HTMLElementEventMap>(type: K, listener: (event: HTMLElementEventMap[K]) => void, capture = false) =>
-      this.root!.addEventListener(type, listener, { signal, capture })
+      root.addEventListener(type, listener, { signal, capture })
     listen('click', event => {
       if (!this.swallowClick) return
       event.preventDefault()
@@ -150,17 +143,11 @@ export abstract class ScheduleController<Options extends ScheduleOptions, Target
       this.menuFor = undefined
       this.render()
     }, true)
-    this.connected(signal)
-    this.sync()
   }
 
-  /** Extra listeners of a subclass. */
-  protected connected(_signal: AbortSignal): void {}
-
-  disconnect(): void {
+  override disconnect(): void {
+    super.disconnect()
     this.endSession()
-    this.abort?.abort()
-    this.abort = undefined
     this.announcer?.dispose()
     this.announcer = undefined
     for (const { timer } of this.pending) clearTimeout(timer)
@@ -171,8 +158,8 @@ export abstract class ScheduleController<Options extends ScheduleOptions, Target
   }
 
   /** Call after the owner's options changed. */
-  sync(): void {
-    if (!this.abort) return
+  override sync(): void {
+    if (!this.connected) return
     this.options = this.readOptions()
     this.prepare()
     // The owner may remove or lock what is being moved at any time.
@@ -200,10 +187,10 @@ export abstract class ScheduleController<Options extends ScheduleOptions, Target
   }
 
   /** Marks the buttons of one stop. `key` is unique on the page, while an item over midnight has several stops. */
-  protected stop(key: string, id: string | undefined, nodes: ViewNode[]): void { this.stops.set(key, { id, nodes }) }
+  protected stop(key: string, id: string | undefined, nodes: ViewElement[]): void { this.stops.set(key, { id, nodes }) }
 
   /** The move and menu buttons of an item. */
-  protected controls(id: string, icon: string, labels: { handle: string; menu: string; instructions: string }, attributes: { handle: string; menu: string; className: string; prefix: string }): ViewNode[] {
+  protected controls(id: string, icon: string, labels: { handle: string; menu: string; instructions: string }, attributes: { handle: string; menu: string; className: string; prefix: string }): ViewElement[] {
     const locked = this.isLocked(id)
     // Not `disabled`, which would drop the focus of the button that has just moved the item.
     const waiting = this.isPending(id) ? 'true' : undefined
@@ -220,44 +207,39 @@ export abstract class ScheduleController<Options extends ScheduleOptions, Target
     ]
   }
 
-  private build(): ViewNode[] {
-    if (!this.abort) this.prepare()
+  view(): View {
+    if (!this.connected) this.prepare()
+    if (this.menuFor && !this.canMove(this.menuFor.id)) this.menuFor = undefined
     this.stops = new Map()
     this.lines = []
     this.linesPerRow = 0
-    const nodes = this.view()
+    const content = this.content()
     const active = this.tabStop
     for (const [key, stop] of this.stops) {
-      for (const node of stop.nodes) node.attrs.tabindex = key === active ? '0' : '-1'
+      // Known only now, when every stop is there. The nodes were made for this view alone.
+      for (const node of stop.nodes) (node.attributes as Record<string, string>).tabindex = key === active ? '0' : '-1'
     }
+    let menu: ViewElement | undefined
     if (this.features.menu && !this.options.readOnly) {
       const title = this.menuFor && this.itemTitle(this.menuFor.id)
-      nodes.push(h('div', { key: 'schedule-menu', class: `${this.menuClass} dropdown`, popover: 'auto', role: 'menu', 'aria-label': title && this.messages().menu(title) },
+      menu = h('div', { key: 'schedule-menu', class: `${this.menuClass} dropdown`, popover: 'auto', role: 'menu', 'aria-label': title && this.messages().menu(title) },
         this.menuFor && this.menuActions(this.menuFor.id).map(({ key, label }) =>
-          h('button', { key, type: 'button', class: 'dropdown-item', role: 'menuitem', tabindex: -1, 'data-action': key }, label))))
+          h('button', { key, type: 'button', class: 'dropdown-item', role: 'menuitem', tabindex: -1, 'data-action': key }, label)))
     }
-    return nodes
+    return {
+      attributes: viewAttributes({
+        ...this.rootData(),
+        'data-read-only': Boolean(this.options.readOnly),
+        'data-dragging': this.drag?.mode === 'pointer',
+      }),
+      children: viewChildren([content, menu]),
+    }
   }
 
-  protected render(): void {
-    const { root } = this
-    if (!root || !this.abort) return
-    if (this.menuFor && !this.canMove(this.menuFor.id)) this.menuFor = undefined
-    const focused = root.contains(document.activeElement)
-    const nodes = this.build()
-    for (const [name, value] of Object.entries({
-      ...this.rootData(),
-      'data-read-only': this.options.readOnly ? 'true' : undefined,
-      'data-dragging': this.drag?.mode === 'pointer' ? 'true' : undefined,
-    })) {
-      if (value === undefined) root.removeAttribute(name)
-      else if (root.getAttribute(name) !== value) root.setAttribute(name, value)
-    }
-    this.renderer.render(root, nodes)
-    this.paintMenu()
-    // A moved item can be a new element on another day, so the browser drops its focus.
-    if (focused && !root.contains(document.activeElement)) this.restoreFocus()
-  }
+  protected override updated(): void { this.paintMenu() }
+
+  /** A moved item can be a new element on another day, so the browser drops its focus. */
+  protected override fallbackFocus(): undefined { this.focusStop(this.tabStop, this.last?.part ?? 'open') }
 
   // ---- Focus -------------------------------------------------------------------------------------------------
 
@@ -289,8 +271,6 @@ export abstract class ScheduleController<Options extends ScheduleOptions, Target
     return true
   }
 
-  private restoreFocus(): void { this.focusStop(this.tabStop, this.last?.part ?? 'open') }
-
   private stopOf(target: EventTarget | null): string | undefined {
     return target instanceof Element ? target.closest<HTMLElement>('[data-schedule-stop]')?.dataset.scheduleStop : undefined
   }
@@ -307,7 +287,7 @@ export abstract class ScheduleController<Options extends ScheduleOptions, Target
     if (previous === key) return
     for (const [stop, tabindex] of [[previous, '-1'], [key, '0']] as const) {
       const node = stop === undefined ? undefined : this.stopNode(stop)
-      for (const button of node ? this.parts(node) : []) this.renderer.setAttribute(button, 'tabindex', tabindex)
+      for (const button of node ? this.parts(node) : []) setViewAttribute(button, 'tabindex', tabindex)
     }
   }
 

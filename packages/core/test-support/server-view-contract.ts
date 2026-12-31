@@ -6,6 +6,7 @@ import { flowDiagramSampleEdges, flowDiagramSampleNodes } from './flow-diagram-c
 import { orgChartSample } from './org-chart-contract.js'
 import { pivotSampleData } from './pivot-table-contract.js'
 import { seatMapSample } from './seat-map-contract.js'
+import { renderOnServer } from './server-render.js'
 
 /** Props for one page with all seven components. */
 export const serverPage = {
@@ -25,17 +26,9 @@ export interface ServerViewHarness {
   hydrate: (container: HTMLElement) => Promise<{ destroy: () => void | Promise<void> }>
 }
 
-/** Browser globals are missing on a server, so nothing may read them while it renders. */
-async function renderOnServer(render: ServerViewHarness['render']): Promise<HTMLElement> {
+async function serverContainer(render: ServerViewHarness['render']): Promise<HTMLElement> {
   const container = document.createElement('div')
-  let html: string
-  try {
-    for (const name of ['document', 'window', 'HTMLElement', 'Element', 'Node']) vi.stubGlobal(name, undefined)
-    html = await render()
-  } finally {
-    vi.unstubAllGlobals()
-  }
-  container.innerHTML = html
+  container.innerHTML = await renderOnServer(render)
   return container
 }
 
@@ -51,7 +44,7 @@ export function serverViewContract(adapter: string, { render, hydrate }: ServerV
     })
 
     it('sends the content of all seven components as safe markup', async () => {
-      const container = await renderOnServer(render)
+      const container = await serverContainer(render)
       const text = (selector: string) => container.querySelector(selector)?.textContent
       expect([...container.querySelectorAll('section')].map(section => section.getAttribute('aria-label')))
         .toEqual(['Team', 'Route', 'Plans', 'Students', 'Review', 'History', 'Hall'])
@@ -70,7 +63,7 @@ export function serverViewContract(adapter: string, { render, hydrate }: ServerV
 
     it('hydrates without replacing elements or losing text typed before the script arrived', async () => {
       const problems = [vi.spyOn(console, 'error').mockImplementation(() => {}), vi.spyOn(console, 'warn').mockImplementation(() => {})]
-      const container = await renderOnServer(render)
+      const container = await serverContainer(render)
       document.body.append(container)
       const selectors = ['[data-org-value="eng"]', '[data-flow-node="legal"]', 'tr[data-row-key="sso"]', '.pivot-table-wrapper', '[data-comment-root-input]', '[data-activity-group]', '[data-seat-id="a1"]']
       const before = selectors.map(selector => container.querySelector(selector))

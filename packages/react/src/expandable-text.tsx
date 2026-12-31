@@ -16,7 +16,7 @@ export function ExpandableText(props: ExpandableTextProps) {
     className, ref, ...rest
   } = props
   const id = useId()
-  const view = useView(props, ref, options => expandableTextView(options, id), ExpandableTextController)
+  const view = useView(props, ref, ExpandableTextController, options => expandableTextView(options, id))
 
   return <div {...rest} {...view} className={cls('expandable-text', className)} />
 }

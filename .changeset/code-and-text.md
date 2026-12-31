@@ -19,4 +19,4 @@ Add six components for code and text to all seven adapters. All of them treat th
 - `FormulaViewer` shows a part of LaTeX math as native MathML, and the source text of everything else.
 - `ExpandableText` shortens long text behind a "Show more" button. Find-in-page still finds all of it.
 
-`@umstack/core` also exports `parseMarkdown`, `sanitizeMarkdownUrl`, `highlightCode`, `parseLineRange`, `parseFormula`, `renderView`, and a `…View` function for each component. [Code and text viewers](https://github.com/andrew-shpak/umstack/blob/main/docs/components/code-and-text.md) lists the supported Markdown and LaTeX, and the limits.
+`@umstack/core` also exports `parseMarkdown`, `sanitizeMarkdownUrl`, `highlightCode`, `parseLineRange`, `parseFormula`, `renderView`, `firstView`, and a controller for each component. [Code and text viewers](https://github.com/andrew-shpak/umstack/blob/main/docs/components/code-and-text.md) lists the supported Markdown and LaTeX, and the limits.

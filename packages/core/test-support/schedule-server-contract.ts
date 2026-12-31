@@ -4,6 +4,7 @@ import type { EventCalendarOptions } from '../src/event-calendar.js'
 import type { GanttChartOptions } from '../src/gantt-chart.js'
 import type { ResourcePlannerOptions } from '../src/resource-planner.js'
 import type { TimetableOptions } from '../src/timetable.js'
+import { renderOnServer } from './server-render.js'
 
 export interface ScheduleServerProps {
   EventCalendar: EventCalendarOptions
@@ -46,6 +47,7 @@ export function scheduleServerContract(
   adapter: string,
   renderServer: (name: ScheduleName, props: ScheduleServerProps[ScheduleName]) => Promise<string>,
   hydrate?: (name: ScheduleName, props: ScheduleServerProps[ScheduleName], container: HTMLElement) => Promise<() => void | Promise<void>>,
+  hasDocument = false,
 ) {
   describe(`${adapter} schedules from the server`, () => {
     afterEach(() => {
@@ -57,7 +59,7 @@ export function scheduleServerContract(
       const page = pages[name]
       const zone = (timeZone: string) => page.server === page.browser ? {} : { timeZone }
       const container = document.createElement('div')
-      container.innerHTML = await renderServer(name, { ...page.props, ...zone('UTC') })
+      container.innerHTML = await renderOnServer(() => renderServer(name, { ...page.props, ...zone('UTC') }), hasDocument)
       document.body.append(container)
       const card = container.querySelector<HTMLElement>(page.card)!
       expect(card.textContent).toContain(lecture.title)

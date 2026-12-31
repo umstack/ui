@@ -1,8 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type Ref } from 'react'
+import type { HTMLAttributes, Ref } from 'react'
 import { cls, SeatMapController } from '@umstack/core'
 import type { SeatMapOptions } from '@umstack/core'
-import { useMergedRef } from './merge-refs.js'
-import { useServerView } from './server-view.js'
+import { useView } from './use-view.js'
 import '@umstack/core/css/seat-map'
 
 export type { SeatMapItem, SeatMapLabels, SeatMapMode, SeatMapOptions, SeatMapSelectionMode, SeatMapZone, SeatStatus } from '@umstack/core'
@@ -11,8 +10,6 @@ export interface SeatMapProps extends SeatMapOptions, Omit<HTMLAttributes<HTMLEl
   ref?: Ref<HTMLElement>
 }
 
-const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
-
 export function SeatMap(props: SeatMapProps) {
   const {
     items, zones, mode, label, stageLabel, selectionMode, selectedIds, defaultSelectedIds,
@@ -20,21 +17,7 @@ export function SeatMap(props: SeatMapProps) {
     labels, onSelectionChange, onItemAction,
     className, ref, ...rest
   } = props
-  const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
-  const controller = useRef<SeatMapController>(undefined)
-  const mergedRef = useMergedRef(root, ref)
+  const view = useView(props, ref, SeatMapController)
 
-  useIsomorphicLayoutEffect(() => {
-    latest.current = props
-    controller.current?.sync()
-  })
-  useIsomorphicLayoutEffect(() => {
-    const current = controller.current ??= new SeatMapController(root.current!, () => latest.current)
-    current.connect()
-    return () => current.disconnect()
-  }, [])
-
-  const server = useServerView(() => new SeatMapController(null, () => props))
-  return <section {...server} aria-label={label} {...rest} ref={mergedRef} className={cls('seat-map', className)} />
+  return <section aria-label={label} {...rest} {...view} className={cls('seat-map', className)} />
 }

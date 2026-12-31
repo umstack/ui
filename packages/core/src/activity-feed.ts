@@ -1,8 +1,8 @@
 import { safeLink } from './safe-link.js'
 import type { SemanticColor } from './types.js'
-import { view } from './element-view.js'
-import type { ViewContent, ViewElement } from './element-view.js'
-import { eventElement, ViewController } from './element-view-controller.js'
+import { h } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
+import { eventElement, ContentController } from './content-controller.js'
 
 export type ActivityGroupBy = 'none' | 'type' | 'actor' | 'target' | 'type-target' | 'type-actor'
 
@@ -196,7 +196,7 @@ export function groupActivityEvents(
 const ALL_TYPES = '__all__'
 
 /** Renders and manages an activity feed that joins similar events, inside the element of an adapter. */
-export class ActivityFeedController extends ViewController<ActivityFeedOptions> {
+export class ActivityFeedController extends ContentController<ActivityFeedOptions> {
   private ownFilter: string | null | undefined
   private lastFilter: string | null | undefined
   private ownExpanded: ReadonlySet<string> | undefined
@@ -249,7 +249,7 @@ export class ActivityFeedController extends ViewController<ActivityFeedOptions> 
   }
 
   protected override fallbackFocus(lost: HTMLElement): HTMLElement | null {
-    if (lost.dataset.activityFilter !== undefined) return this.find('data-activity-filter', ALL_TYPES)
+    if (lost.dataset.activityFilter !== undefined) return this.findBy('data-activity-filter', ALL_TYPES)
     const items = this.root!.querySelectorAll<HTMLElement>('.activity-feed-item')
     // After the last page, focus moves on to the first entry that was not there before.
     const item = lost.dataset.activityLoadMore === undefined ? items[0] : items[Math.min(this.countBeforeMore, items.length - 1)]
@@ -306,26 +306,26 @@ export class ActivityFeedController extends ViewController<ActivityFeedOptions> 
     // The chosen type stays in the list when its last event is gone, or the reader could not turn it off.
     if (filter !== null) types.add(filter)
     const chip = (value: string, text: string, pressed: boolean) =>
-      view('button', { key: value, type: 'button', class: 'activity-feed-filter', 'aria-pressed': pressed, 'data-activity-filter': value }, text)
+      h('button', { key: value, type: 'button', class: 'activity-feed-filter', 'aria-pressed': pressed, 'data-activity-filter': value }, text)
     const shown = groups.slice(0, this.shownCount)
     const remaining = groups.length - shown.length
     return [
-      options.filterable && types.size > 1 && view('div', { class: 'activity-feed-filters', role: 'group', 'aria-label': labels.filterLabel },
+      options.filterable && types.size > 1 && h('div', { class: 'activity-feed-filters', role: 'group', 'aria-label': labels.filterLabel },
         chip(ALL_TYPES, labels.allTypes, filter === null),
         [...types].map(type => chip(type, options.typeLabels?.[type] ?? type, filter === type))),
-      view('div', { class: 'activity-feed-body' },
+      h('div', { class: 'activity-feed-body' },
         shown.length
-          ? view('ol', { class: 'activity-feed-list', role: 'list', ...this.name(options.label, labels.feed) },
+          ? h('ol', { class: 'activity-feed-list', role: 'list', ...this.name(options.label, labels.feed) },
             shown.map(group => this.entry(group, labels)))
-          : view('p', { class: 'activity-feed-empty' }, labels.empty),
-        (remaining > 0 || options.hasMore) && view('button', {
+          : h('p', { class: 'activity-feed-empty' }, labels.empty),
+        (remaining > 0 || options.hasMore) && h('button', {
           type: 'button',
           class: 'activity-feed-more',
           // Not `disabled`, because that would drop focus while the next entries load.
           'aria-disabled': options.loadingMore ? 'true' : undefined,
           'data-activity-load-more': true,
         }, options.loadingMore ? labels.loadingMore : labels.showMore(remaining))),
-      view('p', { class: 'activity-feed-status', role: 'status', 'aria-live': 'polite' }, this.status),
+      this.statusView('activity-feed-status'),
     ]
   }
 
@@ -335,32 +335,32 @@ export class ActivityFeedController extends ViewController<ActivityFeedOptions> 
     const open = joined && this.isExpanded(group)
     const summary = labels.groupedSummary(group, group.type === undefined ? undefined : this.options.typeLabels?.[group.type] ?? group.type)
     const toggle = open ? labels.hideDetails(events.length) : labels.showDetails(events.length)
-    const time = (text: string, dateTime: string | undefined) => view(dateTime ? 'time' : 'span', { class: 'activity-feed-time', datetime: dateTime }, text)
+    const time = (text: string, dateTime: string | undefined) => h(dateTime ? 'time' : 'span', { class: 'activity-feed-time', datetime: dateTime }, text)
     const title = (event: ActivityEvent) => {
       const link = safeLink(event.href, ['mailto:'])
       return link
-        ? view('a', { class: 'activity-feed-link', href: link.href }, event.summary)
-        : view('span', { class: 'activity-feed-title' }, event.summary)
+        ? h('a', { class: 'activity-feed-link', href: link.href }, event.summary)
+        : h('span', { class: 'activity-feed-title' }, event.summary)
     }
-    const detail = (event: ActivityEvent) => event.detail && view('p', { class: 'activity-feed-detail' }, event.detail)
+    const detail = (event: ActivityEvent) => event.detail && h('p', { class: 'activity-feed-detail' }, event.detail)
 
-    return view('li', {
+    return h('li', {
       key: this.entryOf.get(events[0]!.id)!, class: 'activity-feed-item', 'data-group-key': group.key, 'data-color': group.color, 'data-grouped': joined,
     },
-    view('span', { class: 'activity-feed-marker', 'aria-hidden': 'true' }),
-    view('div', { class: 'activity-feed-content' }, joined
+    h('span', { class: 'activity-feed-marker', 'aria-hidden': 'true' }),
+    h('div', { class: 'activity-feed-content' }, joined
       ? [
-        view('div', { class: 'activity-feed-headline' },
-          view('span', { class: 'activity-feed-title' }, summary),
+        h('div', { class: 'activity-feed-headline' },
+          h('span', { class: 'activity-feed-title' }, summary),
           // The summary already says how many.
-          view('span', { class: 'activity-feed-count-badge', 'aria-hidden': 'true' }, String(events.length)),
+          h('span', { class: 'activity-feed-count-badge', 'aria-hidden': 'true' }, String(events.length)),
           time(group.latestTime, group.latestDateTime)),
-        view('button', {
+        h('button', {
           type: 'button', class: 'activity-feed-expand', 'aria-expanded': open, 'aria-label': `${toggle}: ${summary}`, 'data-activity-group': group.key,
         }, toggle),
-        open && view('ol', { class: 'activity-feed-sublist', role: 'list' }, events.map(event =>
-          view('li', { key: event.id, class: 'activity-feed-subitem' }, title(event), time(event.time, event.dateTime), detail(event)))),
+        open && h('ol', { class: 'activity-feed-sublist', role: 'list' }, events.map(event =>
+          h('li', { key: event.id, class: 'activity-feed-subitem' }, title(event), time(event.time, event.dateTime), detail(event)))),
       ]
-      : [view('div', { class: 'activity-feed-headline' }, title(events[0]!), time(events[0]!.time, events[0]!.dateTime)), detail(events[0]!)]))
+      : [h('div', { class: 'activity-feed-headline' }, title(events[0]!), time(events[0]!.time, events[0]!.dateTime)), detail(events[0]!)]))
   }
 }

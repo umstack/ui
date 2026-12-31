@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { FormulaViewerController, formulaViewerView } from '@umstack/core'
+import { FormulaViewerController } from '@umstack/core'
 import type { FormulaViewerOptions } from '@umstack/core'
 import type { FormulaViewerProps } from './code-and-text-types.js'
-import { useView, ViewContent } from './use-view.js'
+import { useView, ViewRoot } from './use-view.js'
 import '@umstack/core/css/formula-viewer'
 
 const props = withDefaults(defineProps<FormulaViewerProps>(), {
@@ -10,11 +10,11 @@ const props = withDefaults(defineProps<FormulaViewerProps>(), {
   showSourceToggle: undefined,
 })
 const emit = defineEmits<{ copy: [formula: string] }>()
-const { view, setRoot } = useView<FormulaViewerProps, FormulaViewerOptions>(props, {
+const view = useView<FormulaViewerProps, FormulaViewerOptions>(props, {
   onCopy(formula) { emit('copy', formula) },
-}, formulaViewerView, FormulaViewerController)
+}, FormulaViewerController)
 </script>
 
 <template>
-  <span :ref="setRoot" class="formula-viewer" v-bind="view.attributes"><ViewContent :nodes="view.children" /></span>
+  <ViewRoot :binding="view" tag="span" class="formula-viewer" />
 </template>

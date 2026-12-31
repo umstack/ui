@@ -4,8 +4,8 @@ import { parseMarkdown } from './markdown.js'
 import type { MarkdownBlock, MarkdownInline } from './markdown.js'
 import { h, lastResult } from './view.js'
 import type { View, ViewElement, ViewNode } from './view.js'
-import { copyButtonView, statusView, ViewController } from './view-controller.js'
-import type { ViewState } from './view-controller.js'
+import { copyButtonView, statusView, CopyViewController } from './copy-view-controller.js'
+import type { CopyViewState } from './copy-view-controller.js'
 
 export interface MarkdownViewerLabels {
   copyCode: string
@@ -145,7 +145,7 @@ function blockView(block: MarkdownBlock, options: RenderOptions): ViewElement {
   }
 }
 
-interface MarkdownState extends ViewState {
+interface MarkdownState extends CopyViewState {
   /** Position of the code block whose button was used last. */
   copiedCode?: number
 }
@@ -186,12 +186,7 @@ function withCopyState(element: ViewElement, position: { index: number }, button
     if (next !== child) changed = true
     return next
   })
-  return changed ? { ...element, children } : element
-}
-
-/** The first content of a MarkdownViewer, for a server or the first render. */
-export function markdownViewerView(options: MarkdownViewerOptions): View {
-  return createMarkdownView()(options)
+  return changed ? h(element.tag, element.attributes, children) : element
 }
 
 function decodeFragment(fragment: string): string {
@@ -202,16 +197,16 @@ function decodeFragment(fragment: string): string {
   }
 }
 
-export class MarkdownViewerController extends ViewController<MarkdownViewerOptions> {
-  private readonly render = createMarkdownView()
+export class MarkdownViewerController extends CopyViewController<MarkdownViewerOptions> {
+  private readonly describe = createMarkdownView()
   private copiedCode: number | undefined
 
-  protected view(): View {
-    return this.render(this.readOptions(), { copyState: this.copyState, message: this.message, copiedCode: this.copiedCode })
+  view(): View {
+    return this.describe(this.readOptions(), { copyState: this.copyState, message: this.message, copiedCode: this.copiedCode })
   }
 
-  protected listen(signal: AbortSignal): void {
-    this.root.addEventListener('click', event => {
+  protected listen(root: HTMLElement, signal: AbortSignal): void {
+    root.addEventListener('click', event => {
       const target = event.target as Element
       const button = target.closest<HTMLElement>(`.${COPY_BUTTON}`)
       if (button) this.copyCode(button)
@@ -221,7 +216,7 @@ export class MarkdownViewerController extends ViewController<MarkdownViewerOptio
   }
 
   private copyCode(button: HTMLElement): void {
-    this.copiedCode = [...this.root.querySelectorAll(`.${COPY_BUTTON}`)].indexOf(button)
+    this.copiedCode = [...this.root!.querySelectorAll(`.${COPY_BUTTON}`)].indexOf(button)
     this.copy(
       button.closest('.markdown-viewer-code')?.querySelector('pre')?.textContent ?? '',
       () => markdownViewerLabels(this.readOptions().labels),
@@ -231,7 +226,7 @@ export class MarkdownViewerController extends ViewController<MarkdownViewerOptio
   /** Headings have no `id`, because text that is not trusted must not choose ids of the page. Links to them work here. */
   private openHeading(event: MouseEvent, link: Element): void {
     const id = decodeFragment(link.getAttribute('href')!.slice(1))
-    const heading = [...this.root.querySelectorAll<HTMLElement>('[data-heading-id]')].find(item => item.dataset.headingId === id)
+    const heading = [...this.root!.querySelectorAll<HTMLElement>('[data-heading-id]')].find(item => item.dataset.headingId === id)
     if (!heading) return
     event.preventDefault()
     heading.tabIndex = -1

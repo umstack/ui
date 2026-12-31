@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { LogViewerController, logViewerView } from '@umstack/core'
+import { LogViewerController } from '@umstack/core'
 import type { LogLevel, LogViewerOptions } from '@umstack/core'
 import type { LogViewerProps } from './code-and-text-types.js'
-import { useView, ViewContent } from './use-view.js'
+import { useView, ViewRoot } from './use-view.js'
 import '@umstack/core/css/log-viewer'
 
 const props = withDefaults(defineProps<LogViewerProps>(), {
@@ -22,7 +22,7 @@ const emit = defineEmits<{
   followChange: [follow: boolean]
   copy: [text: string]
 }>()
-const { view, setRoot } = useView<LogViewerProps, LogViewerOptions>(props, {
+const view = useView<LogViewerProps, LogViewerOptions>(props, {
   onLevelsChange(levels) {
     emit('update:levels', levels)
     emit('levelsChange', levels)
@@ -36,9 +36,9 @@ const { view, setRoot } = useView<LogViewerProps, LogViewerOptions>(props, {
     emit('followChange', follow)
   },
   onCopy(text) { emit('copy', text) },
-}, logViewerView, LogViewerController)
+}, LogViewerController)
 </script>
 
 <template>
-  <section :ref="setRoot" class="log-viewer" :aria-label="label" v-bind="view.attributes"><ViewContent :nodes="view.children" /></section>
+  <ViewRoot :binding="view" class="log-viewer" :aria-label="label" />
 </template>

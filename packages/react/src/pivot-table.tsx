@@ -1,8 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type Ref } from 'react'
+import type { HTMLAttributes, Ref } from 'react'
 import { cls, PivotTableController } from '@umstack/core'
 import type { PivotTableOptions } from '@umstack/core'
-import { useMergedRef } from './merge-refs.js'
-import { useServerView } from './server-view.js'
+import { useView } from './use-view.js'
 import '@umstack/core/css/pivot-table'
 
 export type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotSort, PivotSortDirection, PivotTableLabels, PivotTableOptions } from '@umstack/core'
@@ -10,8 +9,6 @@ export type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotS
 export interface PivotTableProps extends PivotTableOptions, Omit<HTMLAttributes<HTMLElement>, keyof PivotTableOptions | 'children' | 'dangerouslySetInnerHTML'> {
   ref?: Ref<HTMLElement>
 }
-
-const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
 
 export function PivotTable(props: PivotTableProps) {
   const {
@@ -21,21 +18,7 @@ export function PivotTable(props: PivotTableProps) {
     onAggregatorChange, onSortChange, onExpandedChange, onCellSelect,
     className, ref, ...rest
   } = props
-  const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
-  const controller = useRef<PivotTableController>(undefined)
-  const mergedRef = useMergedRef(root, ref)
+  const view = useView(props, ref, PivotTableController)
 
-  useIsomorphicLayoutEffect(() => {
-    latest.current = props
-    controller.current?.sync()
-  })
-  useIsomorphicLayoutEffect(() => {
-    const current = controller.current ??= new PivotTableController(root.current!, () => latest.current)
-    current.connect()
-    return () => current.disconnect()
-  }, [])
-
-  const server = useServerView(() => new PivotTableController(null, () => props))
-  return <section {...server} aria-label={label} {...rest} ref={mergedRef} className={cls('pivot-table', className)} />
+  return <section aria-label={label} {...rest} {...view} className={cls('pivot-table', className)} />
 }

@@ -788,7 +788,6 @@ export type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions, AudioPlayerVie
 export { activeCaptionText, VideoPlayerController, videoPlayerLabels, videoPlayerView } from './video-player.js'
 export type { VideoCaptionTrack, VideoPlayerLabels, VideoPlayerOptions, VideoPlayerView } from './video-player.js'
 
-export type { ServerView } from './element-view-controller.js'
 export { OrgChartController, filterOrgChart, flattenVisibleOrgChart, indexOrgChart } from './org-chart.js'
 export type {
   OrgChartEntry,
@@ -891,12 +890,12 @@ export { formulaToSpokenText, parseFormula } from './formula.js'
 export type { FormulaParseOptions, FormulaParseResult, MathNode, MathVariant } from './formula.js'
 export { renderView } from './view.js'
 export type { View, ViewAttributes, ViewElement, ViewNode } from './view.js'
+export { firstView } from './view-controller.js'
 export {
   buildJsonTree,
   initialExpandedPaths,
   JsonViewerController,
   jsonViewerLabels,
-  jsonViewerView,
   resolveJsonInput,
   safeJsonStringify,
 } from './json-viewer.js'
@@ -907,15 +906,14 @@ export {
   filterLogEntries,
   LogViewerController,
   logViewerLabels,
-  logViewerView,
   parseLogLines,
 } from './log-viewer.js'
 export type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from './log-viewer.js'
-export { CodeBlockController, codeBlockLabels, codeBlockView } from './code-block.js'
+export { CodeBlockController, codeBlockLabels } from './code-block.js'
 export type { CodeBlockLabels, CodeBlockOptions } from './code-block.js'
-export { MarkdownViewerController, markdownViewerLabels, markdownViewerView } from './markdown-viewer.js'
+export { MarkdownViewerController, markdownViewerLabels } from './markdown-viewer.js'
 export type { MarkdownViewerLabels, MarkdownViewerOptions } from './markdown-viewer.js'
-export { FormulaViewerController, formulaViewerLabels, formulaViewerView } from './formula-viewer.js'
+export { FormulaViewerController, formulaViewerLabels } from './formula-viewer.js'
 export type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from './formula-viewer.js'
 export {
   estimateTextOverflow,

@@ -1,52 +1,64 @@
-import { createElement, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createElement, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties, ReactNode, Ref } from 'react'
+import { firstView } from '@umstack/core'
 import type { View, ViewAttributes, ViewNode } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
 
 const reactNames: Readonly<Record<string, string>> = {
-  class: 'className', tabindex: 'tabIndex', referrerpolicy: 'referrerPolicy', value: 'defaultValue', checked: 'defaultChecked',
+  autocomplete: 'autoComplete', checked: 'defaultChecked', class: 'className', colspan: 'colSpan', datetime: 'dateTime', novalidate: 'noValidate',
+  readonly: 'readOnly', referrerpolicy: 'referrerPolicy', rowspan: 'rowSpan', tabindex: 'tabIndex', value: 'defaultValue',
 }
 
-function reactProps(attributes: ViewAttributes): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(attributes).map(([name, value]) => {
-    if (name !== 'style') return [reactNames[name] ?? name, value]
-    return [name, Object.fromEntries((value as string).split(';').map(rule => rule.split(':').map(part => part.trim()))) as CSSProperties]
+function reactStyle(style: string): CSSProperties {
+  return Object.fromEntries(style.split(';').map(rule => {
+    const colon = rule.indexOf(':')
+    const name = rule.slice(0, colon)
+    return [name.startsWith('--') ? name : name.replace(/-./g, letters => letters[1]!.toUpperCase()), rule.slice(colon + 1)]
   }))
 }
 
+function reactProps(attributes: ViewAttributes, tag?: string): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(attributes).map(([name, value]) => [
+    // The value of an option belongs to the option itself.
+    tag === 'option' ? name : reactNames[name] ?? name,
+    name === 'style' ? reactStyle(value as string) : value,
+  ]))
+}
+
 function reactNodes(nodes: readonly ViewNode[]): ReactNode[] {
-  return nodes.map((node, index) => typeof node === 'string'
-    ? node
-    : createElement(node.tag, { ...reactProps(node.attributes), key: index }, node.children.length > 0 ? reactNodes(node.children) : undefined))
+  return nodes.map((node, key) => {
+    if (typeof node === 'string') return node
+    const props = { ...reactProps(node.attributes, node.tag), key }
+    // React has its own way to say what a field holds.
+    if (node.tag === 'textarea') return createElement('textarea', { ...props, defaultValue: node.value })
+    if (node.tag === 'option') return createElement('option', { ...props, selected: undefined }, reactNodes(node.children))
+    if (node.tag === 'select') return createElement('select', { ...props, defaultValue: node.value }, reactNodes(node.children))
+    return createElement(node.tag, props, node.children.length > 0 ? reactNodes(node.children) : undefined)
+  })
 }
 
 interface Controller {
+  view: () => View
   connect: () => void
   disconnect: () => void
   sync: () => void
 }
 
-const noStore = () => () => {}
-
 /**
- * Connects a core controller that owns the content of an element. React writes that content only on a server
- * and while it hydrates, always the same elements, so it never touches what the controller changes later.
+ * Connects a core controller that owns the content of an element. React writes that content only on a server. In a
+ * browser it knows no more than an empty text, so it neither compares what the server sent, which can be in another
+ * time zone, nor touches what the controller changes.
  */
 export function useView<Options extends object, Element extends HTMLElement>(
   options: Options,
   ref: Ref<Element> | undefined,
-  createView: (options: Options) => View,
-  Controller: new (root: HTMLElement, readOptions: () => Options) => Controller,
-): { ref: Ref<Element>; children: ReactNode } & Record<`data-${string}`, unknown> {
+  Controller: new (root: HTMLElement | undefined, readOptions: () => Options) => Controller,
+  createView: (options: Options) => View = first => firstView(Controller, first),
+): { ref: Ref<Element>; children: ReactNode; suppressHydrationWarning?: true } & Record<`data-${string}`, unknown> {
   const root = useRef<Element>(null)
   const latest = useRef(options)
   const controller = useRef<Controller>(undefined)
   const mergedRef = useMergedRef(root, ref)
-  const fromServer = useSyncExternalStore(noStore, () => false, () => true)
-  const [first] = useState(() => {
-    const view = fromServer ? createView(options) : undefined
-    return { ...(view && reactProps(view.attributes)), children: view && reactNodes(view.children) }
-  })
 
   useLayoutEffect(() => {
     latest.current = options
@@ -58,5 +70,9 @@ export function useView<Options extends object, Element extends HTMLElement>(
     return () => current.disconnect()
   }, [Controller])
 
-  return { ...first, ref: mergedRef }
+  if (typeof document === 'undefined') {
+    const { attributes, children } = createView(options)
+    return { ...reactProps(attributes), ref: mergedRef, children: reactNodes(children) }
+  }
+  return { ref: mergedRef, children: '', suppressHydrationWarning: true }
 }

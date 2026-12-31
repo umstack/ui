@@ -8,7 +8,7 @@ import {
   viewChild,
 } from '@angular/core'
 import type { AfterViewChecked } from '@angular/core'
-import { cls, MarkdownViewerController, markdownViewerView } from '@umstack/core'
+import { cls, MarkdownViewerController } from '@umstack/core'
 import type { MarkdownViewerLabels, MarkdownViewerOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
 
@@ -46,7 +46,7 @@ export class UmMarkdownViewer implements AfterViewChecked {
     maxLength: this.maxLength(),
     labels: this.labels(),
   }))
-  private readonly renderOnServer = connectView(this.rootEl, this.options, markdownViewerView, MarkdownViewerController)
+  private readonly renderOnServer = connectView(this.rootEl, this.options, MarkdownViewerController)
 
   ngAfterViewChecked(): void {
     this.renderOnServer()

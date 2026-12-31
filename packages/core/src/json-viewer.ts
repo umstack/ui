@@ -2,8 +2,8 @@ import { inlineArrowStep } from './direction.js'
 import { foldSearchText } from './search-text.js'
 import { h, lastResult } from './view.js'
 import type { View, ViewElement } from './view.js'
-import { copyButtonView, statusView, ViewController } from './view-controller.js'
-import type { ViewState } from './view-controller.js'
+import { copyButtonView, statusView, CopyViewController } from './copy-view-controller.js'
+import type { CopyViewState } from './copy-view-controller.js'
 
 export interface JsonViewerLabels {
   tree: string
@@ -316,7 +316,7 @@ function searchTree(root: JsonTreeNode, query: string): JsonSearch | undefined {
   return { matched, around }
 }
 
-interface JsonState extends ViewState {
+interface JsonState extends CopyViewState {
   query: string
   expanded: ReadonlySet<string>
   /** Entries that the reader closed during this search, although they have a match inside. */
@@ -348,20 +348,19 @@ function visibleNodes(root: JsonTreeNode, search: JsonSearch | undefined, isOpen
 function nodeView(node: JsonTreeNode, open: boolean, active: boolean, matched: boolean): ViewElement {
   // An empty key, or one with spaces at its ends, cannot be seen without quotes.
   const key = node.key !== undefined && /^$|^\s|\s$|[\0-\x1f]/.test(node.key) ? JSON.stringify(node.key) : node.key
-  const element = h(
+  return h(
     'div',
     {
-      class: 'json-viewer-node', role: 'treeitem', tabindex: active ? 0 : -1,
+      key: node.path, class: 'json-viewer-node', role: 'treeitem', tabindex: active ? 0 : -1,
       'aria-level': node.depth + 1, 'aria-setsize': node.setSize, 'aria-posinset': node.posInSet,
       'aria-expanded': node.expandable ? String(open) : undefined,
       'data-json-path': node.path, 'data-kind': node.kind, 'data-matched': matched ? 'true' : undefined,
-      style: `--json-depth: ${node.depth}`,
+      style: { '--json-depth': node.depth },
     },
     h('span', { class: node.expandable ? 'json-viewer-toggle' : 'json-viewer-leaf-spacer', 'aria-hidden': 'true' }, node.expandable && (open ? '▾' : '▸')),
     key !== undefined && [h('span', { class: 'json-viewer-key' }, key), h('span', { class: 'json-viewer-punct' }, ': ')],
     h('span', { class: `json-viewer-value json-viewer-value-${node.kind}` }, node.summary),
   )
-  return { ...element, key: node.path }
 }
 
 function createJsonView() {
@@ -406,7 +405,7 @@ function createJsonView() {
           'div', { class: 'json-viewer-toolbar', hidden: !searchable && !copyable && !hasGroups },
           h(
             'div', { class: 'json-viewer-search', hidden: !searchable },
-            h('input', { type: 'search', class: 'json-viewer-search-input', 'aria-label': labels.search, placeholder: labels.searchPlaceholder }),
+            h('input', { type: 'search', class: 'json-viewer-search-input', 'aria-label': labels.search, placeholder: labels.searchPlaceholder, value: state.query }),
             h('button', { type: 'button', class: 'json-viewer-clear', 'aria-label': labels.clearSearch, hidden: !state.query }, '×'),
           ),
           h('span', { class: 'json-viewer-matches' }, search && labels.matches(search.matched.size)),
@@ -443,18 +442,10 @@ function defaultExpanded(options: JsonViewerOptions, tree: JsonTree | undefined)
   return new Set(options.defaultExpandedPaths ?? (tree ? initialExpandedPaths(tree.root, options.defaultExpandDepth ?? 2) : []))
 }
 
-/** The first content of a JsonViewer, for a server or the first render. */
-export function jsonViewerView(options: JsonViewerOptions): View {
-  return createJsonView()(options, tree => ({
-    query: '', closedInSearch: new Set(), activePath: '$',
-    expanded: options.expandedPaths ? new Set(options.expandedPaths) : defaultExpanded(options, tree),
-  })).view
-}
-
 const TYPEAHEAD_DELAY = 500
 
-export class JsonViewerController extends ViewController<JsonViewerOptions> {
-  private readonly render = createJsonView()
+export class JsonViewerController extends CopyViewController<JsonViewerOptions> {
+  private readonly describe = createJsonView()
   private model: JsonModel | undefined
   /** Undefined until the reader opens or closes something, so that data which comes later still opens by default. */
   private localExpanded: ReadonlySet<string> | undefined
@@ -465,14 +456,13 @@ export class JsonViewerController extends ViewController<JsonViewerOptions> {
   private typed = ''
   private typedAt = 0
 
-  override connect(): void {
+  protected override adopt(): void {
     // Text that the reader typed before this code was ready.
-    if (!this.connected) this.query = this.input()?.value ?? this.query
-    super.connect()
+    this.query = this.input()?.value ?? this.query
   }
 
-  protected view(): View {
-    const { view, model } = this.render(this.readOptions(), tree => ({
+  view(): View {
+    const { view, model } = this.describe(this.readOptions(), tree => ({
       query: this.query, closedInSearch: this.closedInSearch, activePath: this.activePath, expanded: this.expanded(tree),
       copyState: this.copyState, message: this.message,
     }))
@@ -482,27 +472,22 @@ export class JsonViewerController extends ViewController<JsonViewerOptions> {
   }
 
   protected override updated(): void {
-    const input = this.input()!
-    if (input.value !== this.query) input.value = this.query
     if (this.announcedQuery === this.query) return
     this.announcedQuery = this.query
     const { search } = this.model!
     if (!search) return
     const labels = jsonViewerLabels(this.readOptions().labels)
     this.announce(search.matched.size > 0 ? labels.matches(search.matched.size) : labels.noMatches)
-    super.sync()
+    this.sync()
   }
 
-  override sync(): void {
-    if (!this.connected) return
-    const hadFocus = this.root.querySelector('.json-viewer-tree')?.contains(this.root.ownerDocument.activeElement) ?? false
-    super.sync()
-    // The focused entry can be inside one that closed.
-    if (hadFocus && !this.root.contains(this.root.ownerDocument.activeElement)) this.focusActive()
+  /** The focused entry can be inside one that closed. */
+  protected override fallbackFocus(lost: HTMLElement): HTMLElement | undefined {
+    return lost.matches('.json-viewer-node') ? this.activeNode() : undefined
   }
 
-  protected listen(signal: AbortSignal): void {
-    this.root.addEventListener('click', event => {
+  protected listen(root: HTMLElement, signal: AbortSignal): void {
+    root.addEventListener('click', event => {
       const target = event.target as Element
       const node = this.nodeAt(target)
       if (node) {
@@ -527,16 +512,16 @@ export class JsonViewerController extends ViewController<JsonViewerOptions> {
         this.setExpanded([])
       }
     }, { signal })
-    this.root.addEventListener('input', event => {
+    root.addEventListener('input', event => {
       if (event.target === this.input()) this.setQuery((event.target as HTMLInputElement).value)
     }, { signal })
-    this.root.addEventListener('focusin', event => {
+    root.addEventListener('focusin', event => {
       const node = this.nodeAt(event.target as Element)
       if (!node || node.path === this.activePath) return
       this.activePath = node.path
       this.sync()
     }, { signal })
-    this.root.addEventListener('keydown', event => this.onKeyDown(event), { signal })
+    root.addEventListener('keydown', event => this.onKeyDown(event), { signal })
   }
 
   private input(): HTMLInputElement | null {
@@ -589,9 +574,13 @@ export class JsonViewerController extends ViewController<JsonViewerOptions> {
     return path === undefined ? undefined : this.model?.visible.find(node => node.path === path)
   }
 
-  private focusActive(): void {
+  private activeNode(): HTMLElement | undefined {
     const index = this.model?.visible.findIndex(node => node.path === this.activePath) ?? -1
-    ;(this.find('json-viewer-tree')?.children[index] as HTMLElement | undefined)?.focus()
+    return this.find('json-viewer-tree')?.children[index] as HTMLElement | undefined
+  }
+
+  private focusActive(): void {
+    this.activeNode()?.focus()
   }
 
   private focusNode(node: JsonTreeNode | undefined): void {
@@ -608,7 +597,7 @@ export class JsonViewerController extends ViewController<JsonViewerOptions> {
     if (!node) return
     const { visible, isOpen, tree } = this.model
     const index = visible.indexOf(node)
-    const step = inlineArrowStep(event.key, this.root)
+    const step = inlineArrowStep(event.key, this.root!)
 
     if (event.key === 'ArrowDown') this.focusNode(visible[index + 1])
     else if (event.key === 'ArrowUp') this.focusNode(visible[index - 1])

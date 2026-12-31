@@ -1,10 +1,11 @@
 import { isPlatformServer } from '@angular/common'
 import { afterRenderEffect, DestroyRef, inject, PLATFORM_ID, untracked } from '@angular/core'
 import type { ElementRef, Signal } from '@angular/core'
-import { renderView } from '@umstack/core'
+import { firstView, renderView } from '@umstack/core'
 import type { View } from '@umstack/core'
 
 interface Controller {
+  view: () => View
   connect: () => void
   disconnect: () => void
   sync: () => void
@@ -17,8 +18,8 @@ interface Controller {
 export function connectView<Options>(
   root: Signal<ElementRef<HTMLElement>>,
   options: Signal<Options>,
-  createView: (options: Options) => View,
-  Controller: new (root: HTMLElement, readOptions: () => Options) => Controller,
+  Controller: new (root: HTMLElement | undefined, readOptions: () => Options) => Controller,
+  createView: (options: Options) => View = first => firstView(Controller, first),
 ): () => void {
   if (isPlatformServer(inject(PLATFORM_ID))) {
     return () => renderView(root().nativeElement, createView(options()))

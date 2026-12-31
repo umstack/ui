@@ -55,7 +55,6 @@ const components = {
 const node = (kind: CodeAndTextKind, props: object) => createElement(components[kind] as typeof JsonViewer, props)
 
 codeAndTextServerContract('Remix', {
-  changesIds: true,
   renderToString: (kind, props) => renderToString(node(kind, props)),
   async hydrate(container, kind, props) {
     const root = createRoot(container)

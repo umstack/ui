@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ActivityFeedController } from '@umstack/core'
 import type { ActivityFeedOptions } from '@umstack/core'
 import type { ActivityFeedProps } from './activity-feed-types.js'
-import { useServerView } from './server-view.js'
+import { useView, ViewRoot } from './use-view.js'
 import '@umstack/core/css/activity-feed'
 
 const props = withDefaults(defineProps<ActivityFeedProps>(), {
@@ -18,24 +17,13 @@ const emit = defineEmits<{
   expandedGroupsChange: [keys: string[]]
   loadMore: []
 }>()
-const root = ref<HTMLElement>()
-let controller: ActivityFeedController | undefined
-
-const options = (): ActivityFeedOptions => ({
-  ...props,
+const content = useView<ActivityFeedProps, ActivityFeedOptions>(props, {
   onFilterChange(filter) { emit('update:filter', filter); emit('filterChange', filter) },
   onExpandedGroupsChange(keys) { emit('update:expandedGroups', keys); emit('expandedGroupsChange', keys) },
   onLoadMore() { emit('loadMore') },
-})
-const server = useServerView(() => new ActivityFeedController(null, options))
-onMounted(() => {
-  controller = new ActivityFeedController(root.value!, options)
-  controller.connect()
-})
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
-onBeforeUnmount(() => controller?.disconnect())
+}, ActivityFeedController)
 </script>
 
 <template>
-  <section ref="root" class="activity-feed" v-bind="server?.attributes" :aria-label="label" v-html="server?.html"></section>
+  <ViewRoot :binding="content" class="activity-feed" :aria-label="label" />
 </template>

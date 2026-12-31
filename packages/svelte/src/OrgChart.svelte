@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte'
   import { OrgChartController } from '@umstack/core'
   import type { OrgChartOptions } from '@umstack/core'
   import type { OrgChartProps } from './org-chart.js'
+  import { useView } from './use-view.svelte.js'
+  import ViewContent from './ViewContent.svelte'
   import '@umstack/core/css/org-chart'
 
   let {
@@ -12,22 +13,12 @@
   }: OrgChartProps = $props()
 
   let root: HTMLElement
-  let controller: OrgChartController | undefined
   const options: OrgChartOptions = $derived({
     items, label, orientation, selectionMode, selectedKeys, defaultSelectedKeys,
     expandedKeys, defaultExpandedKeys, searchable, hideToolbar, disabled, labels,
     onSelectionChange, onExpandedChange, onAction,
   })
-
-  // The first content, for server rendering. It stays the same, so later updates leave the elements to the controller.
-  const server = untrack(() => new OrgChartController(null, () => options).server())
-
-  onMount(() => {
-    controller = new OrgChartController(root, () => options)
-    controller.connect()
-    return () => controller?.disconnect()
-  })
-  $effect(() => { options; untrack(() => controller?.sync()) })
+  const view = useView(() => root, () => options, OrgChartController)
 </script>
 
-<section {...server.attributes} aria-label={label} {...rest} bind:this={root} class={['org-chart', className]}>{@html server.html}</section>
+<section aria-label={label} {...rest} {...view.attributes} bind:this={root} class={['org-chart', className]}><ViewContent nodes={view.children} /></section>

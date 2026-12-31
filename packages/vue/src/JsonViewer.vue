@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { JsonViewerController, jsonViewerView } from '@umstack/core'
+import { JsonViewerController } from '@umstack/core'
 import type { JsonViewerOptions } from '@umstack/core'
 import type { JsonViewerProps } from './code-and-text-types.js'
-import { useView, ViewContent } from './use-view.js'
+import { useView, ViewRoot } from './use-view.js'
 import '@umstack/core/css/json-viewer'
 
 const props = withDefaults(defineProps<JsonViewerProps>(), {
@@ -15,15 +15,15 @@ const emit = defineEmits<{
   expandedPathsChange: [paths: string[]]
   copy: [json: string]
 }>()
-const { view, setRoot } = useView<JsonViewerProps, JsonViewerOptions>(props, {
+const view = useView<JsonViewerProps, JsonViewerOptions>(props, {
   onExpandedPathsChange(paths) {
     emit('update:expandedPaths', paths)
     emit('expandedPathsChange', paths)
   },
   onCopy(json) { emit('copy', json) },
-}, jsonViewerView, JsonViewerController)
+}, JsonViewerController)
 </script>
 
 <template>
-  <section :ref="setRoot" class="json-viewer" :aria-label="label" v-bind="view.attributes"><ViewContent :nodes="view.children" /></section>
+  <ViewRoot :binding="view" class="json-viewer" :aria-label="label" />
 </template>

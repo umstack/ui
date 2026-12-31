@@ -3,9 +3,9 @@ import { CollectionTypeahead } from './collection.js'
 import { inlineArrowStep } from './direction.js'
 import { safeLink } from './safe-link.js'
 import { foldSearchText } from './search-text.js'
-import { view } from './element-view.js'
-import type { ViewContent, ViewElement } from './element-view.js'
-import { eventElement, isPlainKey, ViewController } from './element-view-controller.js'
+import { h } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
+import { eventElement, isPlainKey, ContentController } from './content-controller.js'
 
 export type OrgChartOrientation = 'vertical' | 'horizontal'
 export type OrgChartSelectionMode = 'none' | 'single' | 'multiple'
@@ -224,7 +224,7 @@ interface OrgChartSearch {
 }
 
 /** Renders and manages an interactive organization chart inside the element of an adapter. */
-export class OrgChartController extends ViewController<OrgChartOptions> {
+export class OrgChartController extends ContentController<OrgChartOptions> {
   private index: OrgChartIndex = { entries: new Map(), roots: [], allKeys: [], branchKeys: [] }
   private items: readonly OrgChartNode[] | undefined
   private ownExpanded: ReadonlySet<string> | undefined
@@ -300,7 +300,7 @@ export class OrgChartController extends ViewController<OrgChartOptions> {
   }
 
   protected override fallbackFocus(): HTMLElement | null {
-    return this.active === undefined ? null : this.find('data-org-value', this.active)
+    return this.active === undefined ? null : this.findBy('data-org-value', this.active)
   }
 
   private input(event: Event) {
@@ -362,7 +362,7 @@ export class OrgChartController extends ViewController<OrgChartOptions> {
     if (key === undefined) return
     this.active = key
     this.render()
-    this.find('data-org-value', key)?.focus()
+    this.findBy('data-org-value', key)?.focus()
   }
 
   private click(event: MouseEvent) {
@@ -444,8 +444,8 @@ export class OrgChartController extends ViewController<OrgChartOptions> {
       const source = safeLink(node.avatar, ['data:', 'blob:'])?.href
       const image = source && !this.brokenImages.has(source) ? source : undefined
       const meta = [node.department, node.subtitle].filter(Boolean).join(' · ')
-      return view('li', { key, class: 'org-chart-branch', role: 'none', 'data-expanded': isOpen },
-        view('div', {
+      return h('li', { key, class: 'org-chart-branch', role: 'none', 'data-expanded': isOpen },
+        h('div', {
           class: 'org-chart-node',
           role: 'treeitem',
           // Without a name of its own, the person would be read together with the button inside.
@@ -462,15 +462,15 @@ export class OrgChartController extends ViewController<OrgChartOptions> {
           'data-disabled': Boolean(disabled || node.disabled),
           'data-matched': Boolean(search?.matched.has(key)),
         },
-        view('div', { class: 'org-chart-card-header' },
-          view('span', { class: 'org-chart-avatar', 'aria-hidden': 'true' },
-            image ? view('img', { src: image, alt: '' }) : shortInitials(node.label, node.initials)),
-          view('div', { class: 'org-chart-info' },
-            view('span', { class: 'org-chart-name' }, node.label),
-            node.title && view('span', { class: 'org-chart-title' }, node.title),
-            meta && view('span', { class: 'org-chart-meta' }, meta))),
-        node.badge && view('span', { class: 'org-chart-badge' }, node.badge),
-        count > 0 && view('button', {
+        h('div', { class: 'org-chart-card-header' },
+          h('span', { class: 'org-chart-avatar', 'aria-hidden': 'true' },
+            image ? h('img', { src: image, alt: '' }) : shortInitials(node.label, node.initials)),
+          h('div', { class: 'org-chart-info' },
+            h('span', { class: 'org-chart-name' }, node.label),
+            node.title && h('span', { class: 'org-chart-title' }, node.title),
+            meta && h('span', { class: 'org-chart-meta' }, meta))),
+        node.badge && h('span', { class: 'org-chart-badge' }, node.badge),
+        count > 0 && h('button', {
           type: 'button',
           class: 'org-chart-toggle',
           tabindex: -1,
@@ -478,31 +478,31 @@ export class OrgChartController extends ViewController<OrgChartOptions> {
           'aria-label': isOpen ? labels.collapse(node.label, count) : labels.expand(node.label, count),
           'data-org-toggle': key,
         }, `${isOpen ? '−' : '+'} ${labels.directReports(count)}`)),
-        children.length > 0 && view('ul', { class: 'org-chart-children', role: 'group' },
+        children.length > 0 && h('ul', { class: 'org-chart-children', role: 'group' },
           children.map((child, order) => branch(child, order + 1, children.length, matches))))
     }
 
     const roots = shownChildren(index.roots, search, false)
     const hasBranches = index.branchKeys.length > 0
     const action = (name: string, text: string) =>
-      view('button', { type: 'button', class: 'org-chart-action', disabled: Boolean(disabled), 'data-org-action': name, key: name }, text)
+      h('button', { type: 'button', class: 'org-chart-action', disabled: Boolean(disabled), 'data-org-action': name, key: name }, text)
     return [
-      !options.hideToolbar && (options.searchable || hasBranches) && view('div', { class: 'org-chart-toolbar' },
-        options.searchable && view('div', { class: 'org-chart-search' },
-          view('input', {
+      !options.hideToolbar && (options.searchable || hasBranches) && h('div', { class: 'org-chart-toolbar' },
+        options.searchable && h('div', { class: 'org-chart-search' },
+          h('input', {
             type: 'search', class: 'org-chart-search-input', placeholder: labels.searchPlaceholder, 'aria-label': labels.searchLabel,
             disabled: Boolean(disabled), value: this.query,
           }),
-          this.query && view('button', {
+          this.query && h('button', {
             type: 'button', class: 'org-chart-clear', 'aria-label': labels.clearSearch, disabled: Boolean(disabled), 'data-org-action': 'clear',
           }, '×')),
-        hasBranches && view('div', { class: 'org-chart-actions' }, action('expand-all', labels.expandAll), action('collapse-all', labels.collapseAll))),
-      view('div', { class: 'org-chart-stage', 'data-orientation': options.orientation ?? 'vertical' },
+        hasBranches && h('div', { class: 'org-chart-actions' }, action('expand-all', labels.expandAll), action('collapse-all', labels.collapseAll))),
+      h('div', { class: 'org-chart-stage', 'data-orientation': options.orientation ?? 'vertical' },
         roots.length
-          ? view('ul', { class: 'org-chart-tree', role: 'tree', ...this.name(options.label, labels.chart), 'aria-multiselectable': mode === 'multiple' ? 'true' : undefined },
+          ? h('ul', { class: 'org-chart-tree', role: 'tree', ...this.name(options.label, labels.chart), 'aria-multiselectable': mode === 'multiple' ? 'true' : undefined },
             roots.map((key, order) => branch(key, order + 1, roots.length, false)))
-          : view('p', { class: 'org-chart-empty' }, search ? labels.searchResults(0) : labels.empty)),
-      view('p', { class: 'org-chart-status', role: 'status', 'aria-live': 'polite' }, this.status),
+          : h('p', { class: 'org-chart-empty' }, search ? labels.searchResults(0) : labels.empty)),
+      this.statusView('org-chart-status'),
     ]
   }
 }

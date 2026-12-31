@@ -1,9 +1,9 @@
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/gantt-chart'
-import { ref, unsafeHTML } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, GanttChartController } from '@umstack/core'
 import type { GanttChartOptions } from '@umstack/core'
+import { useView } from './use-view.js'
 
 export { updateGanttTask } from '@umstack/core'
 export type {
@@ -23,19 +23,11 @@ export interface GanttChartProps extends GanttChartOptions {
 }
 
 export function GanttChart(handle: Handle<GanttChartProps>) {
-  // Only the server writes the content. In the browser the controller takes over the same
-  // elements, but a second `innerHTML` would replace them.
-  const html = typeof document === 'undefined' ? unsafeHTML(GanttChartController.html(handle.props)) : undefined
-  let controller: GanttChartController | undefined
-  const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    const current = controller = new GanttChartController(node, () => handle.props)
-    current.connect()
-    signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
-  })
+  const render = useView(handle, GanttChartController)
 
   return () => {
     const { id, label, 'aria-label': ariaLabel, class: className, mix } = handle.props
-    handle.queueTask(() => controller?.sync())
-    return <section id={id} class={cls('gantt-chart', className)} aria-label={ariaLabel ?? label} mix={[bind, mix]} innerHTML={html} />
+    const { attributes, content, bind } = render()
+    return <section id={id} class={cls('gantt-chart', className)} aria-label={ariaLabel ?? label} {...attributes} mix={[bind, mix]}>{content}</section>
   }
 }

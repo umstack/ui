@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte'
   import { FlowDiagramController } from '@umstack/core'
   import type { FlowDiagramOptions } from '@umstack/core'
   import type { FlowDiagramProps } from './flow-diagram.js'
+  import { useView } from './use-view.svelte.js'
+  import ViewContent from './ViewContent.svelte'
   import '@umstack/core/css/flow-diagram'
 
   let {
@@ -11,21 +12,11 @@
   }: FlowDiagramProps = $props()
 
   let root: HTMLElement
-  let controller: FlowDiagramController | undefined
   const options: FlowDiagramOptions = $derived({
     nodes, edges, label, orientation, selectedNodeId, defaultSelectedNodeId,
     showSummary, showDetails, disabled, labels, onSelect, onNodeAction,
   })
-
-  // The first content, for server rendering. It stays the same, so later updates leave the elements to the controller.
-  const server = untrack(() => new FlowDiagramController(null, () => options).server())
-
-  onMount(() => {
-    controller = new FlowDiagramController(root, () => options)
-    controller.connect()
-    return () => controller?.disconnect()
-  })
-  $effect(() => { options; untrack(() => controller?.sync()) })
+  const view = useView(() => root, () => options, FlowDiagramController)
 </script>
 
-<section {...server.attributes} aria-label={label} {...rest} bind:this={root} class={['flow-diagram', className]}>{@html server.html}</section>
+<section aria-label={label} {...rest} {...view.attributes} bind:this={root} class={['flow-diagram', className]}><ViewContent nodes={view.children} /></section>

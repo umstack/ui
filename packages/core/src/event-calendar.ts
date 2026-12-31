@@ -21,8 +21,8 @@ import {
 import type { DayTimeSegment, NormalizedScheduleEvent, ScheduleEvent, ScheduleTimes, TimeAxis } from './event-layout.js'
 import { elementAt, ScheduleController } from './schedule-controller.js'
 import type { ScheduleMenuAction, ScheduleMoveAnswer } from './schedule-controller.js'
-import { h } from './view-node.js'
-import type { ViewNode } from './view-node.js'
+import { h } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
 
 export type EventCalendarView = 'month' | 'week' | 'day'
 
@@ -148,8 +148,6 @@ const shortestEvent = 35
 const stopKey = (id: string, day: string) => `${id}@${day}`
 
 export class EventCalendarController extends ScheduleController<EventCalendarOptions, ScheduleTimes, CalendarMove> {
-  /** The content for server HTML. */
-  static html(options: EventCalendarOptions): string { return new EventCalendarController(undefined, () => options).html() }
 
   private internalView: EventCalendarView
   private internalDate: string
@@ -314,7 +312,7 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
 
   protected rootData() { return { 'data-view': this.internalView } }
 
-  protected view(): ViewNode[] {
+  protected content(): ViewContent {
     const { labels, internalView: view, internalDate: anchor, options } = this
     const locale = dateLocale(options.locale)
     const content = view === 'month' ? this.monthView(locale) : this.timeView(locale)
@@ -348,10 +346,10 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
   private eventNode(
     { event, allDay }: Pick<NormalizedScheduleEvent, 'event' | 'allDay'>,
     day: string,
-    attrs: { class: string; style?: string; [name: string]: string | undefined },
+    attrs: { class: string; style?: Record<string, string>; [name: string]: string | Record<string, string> | undefined },
     time: string,
     notes: string[],
-  ): ViewNode {
+  ): ViewElement {
     const { labels, options } = this
     const key = stopKey(event.id, day)
     const lifted = this.drag?.id === event.id ? this.drag : undefined
@@ -375,7 +373,7 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
     }, open, buttons.length > 0 && h('div', { class: 'event-calendar-event-controls' }, buttons))
   }
 
-  private dayButton(day: string, attrs: Record<string, string>, ...children: (ViewNode | string | false)[]): ViewNode {
+  private dayButton(day: string, attrs: Record<string, string>, ...children: (ViewElement | string | false)[]): ViewElement {
     const key = `day:${day}`
     const button = h('button', {
       ...attrs, type: 'button', 'data-open-day': day, 'data-schedule-stop': key, 'data-schedule-part': 'open',
@@ -397,7 +395,7 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
     return segment.startMinute === segment.endMinute ? segment.startLabel : `${segment.startLabel}–${segment.endLabel}`
   }
 
-  private monthView(locale: string): ViewNode {
+  private monthView(locale: string): ViewElement {
     const { labels, options, today, internalDate: anchor } = this
     const { timeZone, showWeekNumbers } = options
     const weeks = buildMonthGrid(anchor, { locale, firstDayOfWeek: options.firstDayOfWeek, today })
@@ -438,7 +436,7 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
               return this.eventNode(item, day.date, { class: 'event-calendar-month-event' }, segment ? this.times(segment) : '', notes)
             })
             const hidden = items.length - visible.length
-            let more: ViewNode | undefined
+            let more: ViewElement | undefined
             if (hidden > 0) {
               const key = `more:${day.date}`
               line.push(key)
@@ -455,7 +453,7 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
       }))
   }
 
-  private timeView(locale: string): ViewNode {
+  private timeView(locale: string): ViewElement {
     const { labels, options, today, normalized, internalDate: anchor } = this
     const { timeZone } = options
     const days = this.internalView === 'week' ? buildWeekDays(anchor, { locale, firstDayOfWeek: options.firstDayOfWeek }) : [parseCalendarDateSafe(anchor)?.toString() ?? today]
@@ -480,7 +478,7 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
       const until = span.span > 1 ? ` – ${formatDayHeading(span.endDay, locale, { weekday: 'long', month: 'long' })}` : ''
       return this.eventNode({ event: span.event, allDay: true }, span.startDay, {
         class: 'event-calendar-allday-event',
-        style: `grid-column: ${span.startColumn + 1} / span ${span.span}; grid-row: ${span.track + 1};`,
+        style: { 'grid-column': `${span.startColumn + 1} / span ${span.span}`, 'grid-row': String(span.track + 1) },
         'data-continues-before': span.continuesBefore ? 'true' : undefined,
         'data-continues-after': span.continuesAfter ? 'true' : undefined,
       }, `${labels.allDay}${until}`, notes)
@@ -492,14 +490,15 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
         const start = axis.position(day, segment.startMinute)
         return { start, size: Math.max(0, axis.position(day, segment.visualEndMinute, true) - start) }
       }
-      const style = ({ start, size }: { start: number; size: number }, inline = '') =>
-        `inset-block-start: ${percent(start / axis.rows.length)}; block-size: max(1.75rem, ${percent(size / axis.rows.length)});${inline}`
+      const style = ({ start, size }: { start: number; size: number }) => ({
+        'inset-block-start': percent(start / axis.rows.length), 'block-size': `max(1.75rem, ${percent(size / axis.rows.length)})`,
+      })
       const cards = timed[at]!.map(segment => {
         lines[at]!.push(stopKey(segment.id, day))
         const notes = [segment.continuesBefore && labels.continuesBefore, segment.continuesAfter && labels.continuesAfter].filter(note => typeof note === 'string')
         return this.eventNode({ event: segment.event, allDay: false }, day, {
           class: 'event-calendar-timed-event',
-          style: style(place(segment), ` inset-inline-start: ${percent(segment.lane / segment.laneCount)}; inline-size: ${percent(segment.laneSpan / segment.laneCount)};`),
+          style: { ...style(place(segment)), 'inset-inline-start': percent(segment.lane / segment.laneCount), 'inline-size': percent(segment.laneSpan / segment.laneCount) },
           'data-lane': String(segment.lane),
           'data-lanes': String(segment.laneCount),
           'data-continues-before': segment.continuesBefore ? 'true' : undefined,
@@ -515,13 +514,13 @@ export class EventCalendarController extends ScheduleController<EventCalendarOpt
     })
     this.lines = lines
 
-    return h('div', { key: 'time', class: 'event-calendar-timegrid', style: `--cal-days: ${days.length};` },
+    return h('div', { key: 'time', class: 'event-calendar-timegrid', style: { '--cal-days': days.length } },
       head,
       h('div', { key: 'all-day', class: 'event-calendar-allday-row' },
         h('div', { class: 'event-calendar-allday-label' }, labels.allDay),
         h('div', { class: 'event-calendar-allday-tracks', role: bars.length > 0 ? 'list' : undefined, 'aria-label': bars.length > 0 ? labels.allDay : undefined },
           bars,
-          previewBar && h('div', { key: 'preview', class: 'event-calendar-preview', 'aria-hidden': 'true', style: `grid-column: ${previewBar.startColumn + 1} / span ${previewBar.span}; grid-row: ${allDay.trackCount + 1};` }, preview!.event.title))),
+          previewBar && h('div', { key: 'preview', class: 'event-calendar-preview', 'aria-hidden': 'true', style: { 'grid-column': `${previewBar.startColumn + 1} / span ${previewBar.span}`, 'grid-row': allDay.trackCount + 1 } }, preview!.event.title))),
       visible.length === 0 && h('p', { key: 'empty', class: 'event-calendar-empty' }, labels.noEvents),
       h('div', { key: 'body', class: 'event-calendar-time-body' },
         h('div', { class: 'event-calendar-time-gutter' }, axis.rows.map(row =>

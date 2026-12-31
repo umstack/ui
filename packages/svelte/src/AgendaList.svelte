@@ -1,9 +1,10 @@
 <script lang="ts">
   import '@umstack/core/css/agenda-list'
-  import { onMount, untrack } from 'svelte'
   import { AgendaListController } from '@umstack/core'
   import type { AgendaListOptions } from '@umstack/core'
   import type { AgendaListProps } from './agenda-list.js'
+  import { useView } from './use-view.svelte.js'
+  import ViewContent from './ViewContent.svelte'
 
   let {
     events, startDate, endDate, showEmptyDays, today, locale, timeZone,
@@ -12,26 +13,11 @@
   }: AgendaListProps = $props()
 
   let root: HTMLElement
-  let controller: AgendaListController | undefined
   const options: AgendaListOptions = $derived({
     events, startDate, endDate, showEmptyDays, today, locale, timeZone,
     headingLevel, label, readOnly, onSelectEvent, onEventMove, labels,
   })
-
-  // The controller fills the element and takes over what the server sent, so it is written only once.
-  const html = untrack(() => AgendaListController.html(options))
-
-  onMount(() => {
-    controller = new AgendaListController(root, () => options)
-    controller.connect()
-    return () => controller?.disconnect()
-  })
-  $effect(() => {
-    options
-    untrack(() => controller?.sync())
-  })
+  const view = useView(() => root, () => options, AgendaListController)
 </script>
 
-<!-- The reader can be in another time zone than the server. -->
-<!-- svelte-ignore hydration_html_changed -->
-<section aria-label={ariaLabel ?? label} {...rest} bind:this={root} class={['agenda-list', className]}>{@html html}</section>
+<section aria-label={ariaLabel ?? label} {...rest} {...view.attributes} bind:this={root} class={['agenda-list', className]}><ViewContent nodes={view.children} /></section>

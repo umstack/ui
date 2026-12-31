@@ -1,6 +1,6 @@
-import { view } from './element-view.js'
-import type { ViewContent, ViewElement } from './element-view.js'
-import { eventElement, ViewController } from './element-view-controller.js'
+import { h } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
+import { eventElement, ContentController } from './content-controller.js'
 
 export type ComparisonCellStatus = 'included' | 'excluded' | 'partial' | 'neutral'
 
@@ -175,7 +175,7 @@ export function buildComparisonModel(
 }
 
 /** Renders and manages a side-by-side comparison inside the element of an adapter. */
-export class ComparisonTableController extends ViewController<ComparisonTableOptions> {
+export class ComparisonTableController extends ContentController<ComparisonTableOptions> {
   private ownDifferencesOnly: boolean | undefined
   private readonly collapsedGroups = new Set<string>()
 
@@ -191,7 +191,7 @@ export class ComparisonTableController extends ViewController<ComparisonTableOpt
   }
 
   protected override fallbackFocus(): HTMLElement | null {
-    return this.find('data-comparison-diff-toggle') ?? this.root!.querySelector<HTMLElement>('.comparison-table-wrapper')
+    return this.findBy('data-comparison-diff-toggle') ?? this.root!.querySelector<HTMLElement>('.comparison-table-wrapper')
   }
 
   private toggleDifferences() {
@@ -235,21 +235,21 @@ export class ComparisonTableController extends ViewController<ComparisonTableOpt
     const name = this.name(options.label, labels.table)
     const empty = !columns.length || !model.totalRows ? labels.empty : model.visibleRows ? undefined : labels.noDifferences
     return [
-      !options.hideToolbar && columns.length > 0 && view('div', { class: 'comparison-table-toolbar' },
-        view('p', { class: 'comparison-table-summary' }, labels.summary(model.visibleRows, model.totalRows)),
-        columns.length > 1 && view('button', {
+      !options.hideToolbar && columns.length > 0 && h('div', { class: 'comparison-table-toolbar' },
+        h('p', { class: 'comparison-table-summary' }, labels.summary(model.visibleRows, model.totalRows)),
+        columns.length > 1 && h('button', {
           type: 'button', class: 'comparison-table-diff-toggle', 'aria-pressed': differencesOnly, 'data-comparison-diff-toggle': true,
         }, labels.differencesOnly)),
       // Focusable, so a keyboard can scroll a table without controls.
-      view('div', { class: 'comparison-table-wrapper', ...(empty === undefined && { role: 'group', tabindex: 0, ...name }) },
+      h('div', { class: 'comparison-table-wrapper', ...(empty === undefined && { role: 'group', tabindex: 0, ...name }) },
         empty === undefined
-          ? view('table', { class: 'comparison-table-grid', ...name },
-            view('thead', { class: 'comparison-table-head' }, view('tr', {},
-              view('th', { scope: 'col', class: 'comparison-table-th comparison-table-feature-col', key: 'feature' }, labels.featureColumn),
+          ? h('table', { class: 'comparison-table-grid', ...name },
+            h('thead', { class: 'comparison-table-head' }, h('tr', {},
+              h('th', { scope: 'col', class: 'comparison-table-th comparison-table-feature-col', key: 'feature' }, labels.featureColumn),
               columns.map(column => this.columnHeader(column)))),
             model.groups.map(group => this.group(group, columns, labels)))
-          : view('p', { class: 'comparison-table-empty' }, empty)),
-      view('p', { class: 'comparison-table-status', role: 'status', 'aria-live': 'polite' }, this.status),
+          : h('p', { class: 'comparison-table-empty' }, empty)),
+      this.statusView('comparison-table-status'),
     ]
   }
 
@@ -259,7 +259,7 @@ export class ComparisonTableController extends ViewController<ComparisonTableOpt
   }
 
   private columnHeader(column: ComparisonColumn): ViewElement {
-    return view('th', {
+    return h('th', {
       key: `column-${column.key}`,
       scope: 'col',
       // Without a short form, every cell would be announced with the price, the text, and the button.
@@ -267,13 +267,13 @@ export class ComparisonTableController extends ViewController<ComparisonTableOpt
       class: 'comparison-table-th',
       'data-column-key': column.key,
       'data-highlighted': this.highlighted(column),
-    }, view('div', { class: 'comparison-table-col-header' },
-      view('div', { class: 'comparison-table-col-title-row' },
-        view('span', { class: 'comparison-table-col-title' }, column.label),
-        column.badge && view('span', { class: 'comparison-table-badge' }, column.badge)),
-      column.price && view('span', { class: 'comparison-table-price' }, column.price),
-      column.subtitle && view('span', { class: 'comparison-table-subtitle' }, column.subtitle),
-      column.actionLabel && view('button', {
+    }, h('div', { class: 'comparison-table-col-header' },
+      h('div', { class: 'comparison-table-col-title-row' },
+        h('span', { class: 'comparison-table-col-title' }, column.label),
+        column.badge && h('span', { class: 'comparison-table-badge' }, column.badge)),
+      column.price && h('span', { class: 'comparison-table-price' }, column.price),
+      column.subtitle && h('span', { class: 'comparison-table-subtitle' }, column.subtitle),
+      column.actionLabel && h('button', {
         type: 'button', class: 'comparison-table-cta', disabled: Boolean(column.disabled), 'data-comparison-action': column.key,
       }, column.actionLabel)))
   }
@@ -281,31 +281,31 @@ export class ComparisonTableController extends ViewController<ComparisonTableOpt
   private group({ name, rows }: ComparisonGroupView, columns: readonly ComparisonColumn[], labels: ComparisonTableLabels): ViewElement {
     const { collapsibleGroups } = this.options
     const open = name === undefined || !collapsibleGroups || !this.collapsedGroups.has(name)
-    return view('tbody', { class: 'comparison-table-body', key: name === undefined ? 'rows' : `group-${name}` },
-      name !== undefined && view('tr', { class: 'comparison-table-group-row' },
-        view('th', { scope: 'rowgroup', colspan: columns.length + 1, class: 'comparison-table-group-cell' },
+    return h('tbody', { class: 'comparison-table-body', key: name === undefined ? 'rows' : `group-${name}` },
+      name !== undefined && h('tr', { class: 'comparison-table-group-row' },
+        h('th', { scope: 'rowgroup', colspan: columns.length + 1, class: 'comparison-table-group-cell' },
           collapsibleGroups
-            ? view('button', {
+            ? h('button', {
               type: 'button', class: 'comparison-table-group-toggle', 'aria-expanded': open, 'aria-label': labels.toggleGroup(name, open), 'data-comparison-group': name,
             }, `${open ? '−' : '+'} ${name}`)
             : name)),
       open && rows.map(({ row, cells, differs }) =>
-        view('tr', { key: `row-${row.key}`, class: 'comparison-table-row', 'data-row-key': row.key, 'data-differs': differs },
-          view('th', { scope: 'row', class: 'comparison-table-feature-cell' },
-            view('span', { class: 'comparison-table-feature-name' }, row.label),
-            row.description && view('span', { class: 'comparison-table-feature-desc' }, row.description)),
+        h('tr', { key: `row-${row.key}`, class: 'comparison-table-row', 'data-row-key': row.key, 'data-differs': differs },
+          h('th', { scope: 'row', class: 'comparison-table-feature-cell' },
+            h('span', { class: 'comparison-table-feature-name' }, row.label),
+            row.description && h('span', { class: 'comparison-table-feature-desc' }, row.description)),
           cells.map((cell, index) => this.cell(cell, columns[index]!, labels)))))
   }
 
   private cell(cell: NormalizedComparisonCell, column: ComparisonColumn, labels: ComparisonTableLabels): ViewElement {
     const missing = cell.text === NO_VALUE
     const status = statusName(cell.status, labels)
-    return view('td', { key: column.key, class: 'comparison-table-cell', 'data-status': cell.status, 'data-highlighted': this.highlighted(column) },
-      view('span', { class: 'comparison-table-value' },
-        cell.symbol && view('span', { class: 'comparison-table-symbol', 'aria-hidden': 'true' }, cell.symbol),
-        view('span', { class: 'comparison-table-text', 'aria-hidden': missing ? 'true' : undefined }, cell.text),
+    return h('td', { key: column.key, class: 'comparison-table-cell', 'data-status': cell.status, 'data-highlighted': this.highlighted(column) },
+      h('span', { class: 'comparison-table-value' },
+        cell.symbol && h('span', { class: 'comparison-table-symbol', 'aria-hidden': 'true' }, cell.symbol),
+        h('span', { class: 'comparison-table-text', 'aria-hidden': missing ? 'true' : undefined }, cell.text),
         // The symbol is not read, so a cell with its own text also says what the symbol means.
-        (missing || status && status !== cell.text) && view('span', { class: 'comparison-table-sr' }, missing ? labels.notSpecified : `(${status})`)),
-      cell.note && view('span', { class: 'comparison-table-note' }, cell.note))
+        (missing || status && status !== cell.text) && h('span', { class: 'comparison-table-sr' }, missing ? labels.notSpecified : `(${status})`)),
+      cell.note && h('span', { class: 'comparison-table-note' }, cell.note))
   }
 }

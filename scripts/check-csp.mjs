@@ -22,17 +22,17 @@ const html = 'parses a string as HTML, which Trusted Types blocks; build DOM nod
 const code = 'runs a string as code, which script-src blocks'
 const styleElement = 'adds a <style> element, which style-src blocks without a nonce; use a package stylesheet or adoptedStyleSheets'
 
-/**
- * Never allowed in library code. The one exception is `server.html`, the content that `ViewController.server()` in
- * @umstack/core makes from a description of elements: `viewToHtml()` escapes every text and attribute in it.
- */
+/** Never allowed in library code. Describe content with `view.ts` in @umstack/core instead: every adapter makes nodes from it. */
 const unsafeRules = [
   [/\b(?:inner|outer)HTML\]?\s*\+?=(?!=)/g, html],
   [/\bdangerouslySetInnerHTML\s*=/g, html],
+  // React and Vue take it from an object, and the renderer of Angular as a name.
+  [/(?<=[{,]\s*)['"]?(?:innerHTML|dangerouslySetInnerHTML)['"]?\s*:/g, html],
+  [/\bsetProperty\s*\([^;\n]*?['"](?:inner|outer)HTML['"]/g, html],
   [/\b(?:insertAdjacentHTML|createContextualFragment|setHTMLUnsafe|parseHTMLUnsafe|parseFromString)\s*\(/g, html],
   [/\bdocument\.write(?:ln)?\s*\(/g, html],
-  [/(?:^|[\s<])v-html\b(?!="server\?\.html")/g, html],
-  [/\{@html\b(?! server\.html\})/g, html],
+  [/(?:^|[\s<])v-html\b/g, html],
+  [/\{@html\b/g, html],
   [/\bsrcdoc\]?\s*=(?!=)|\bsetAttribute\s*\(\s*['"]srcdoc['"]/gi, html],
   [/(?<![.\w$])eval\s*\(/g, code],
   [/\bnew\s+Function\s*\(/g, code],

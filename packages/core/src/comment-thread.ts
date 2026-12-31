@@ -1,8 +1,8 @@
 import { shortInitials } from './avatar.js'
 import { safeLink } from './safe-link.js'
-import { view } from './element-view.js'
-import type { ViewContent, ViewElement } from './element-view.js'
-import { eventElement, isPlainKey, ViewController } from './element-view-controller.js'
+import { h } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
+import { eventElement, isPlainKey, ContentController } from './content-controller.js'
 
 export interface CommentItem {
   id: string
@@ -163,7 +163,7 @@ function linkedText(text: string): ViewContent {
     const address = match.slice(0, length)
     const link = length > maxLinkLength ? undefined : safeLink(address)
     if (!link) continue
-    parts.push(text.slice(end, index), view('a', { class: 'comment-thread-link', href: link.href, rel: 'nofollow ugc noopener noreferrer' }, address))
+    parts.push(text.slice(end, index), h('a', { class: 'comment-thread-link', href: link.href, rel: 'nofollow ugc noopener noreferrer' }, address))
     end = index + address.length
   }
   return [parts, text.slice(end)]
@@ -179,7 +179,7 @@ interface Draft {
 }
 
 /** Renders and manages a discussion with answers and a resolved state inside the element of an adapter. */
-export class CommentThreadController extends ViewController<CommentThreadOptions> {
+export class CommentThreadController extends ContentController<CommentThreadOptions> {
   private ownResolved: boolean | undefined
   private showResolvedBody = false
   private readonly collapsed = new Set<string>()
@@ -224,7 +224,7 @@ export class CommentThreadController extends ViewController<CommentThreadOptions
   }
 
   protected override fallbackFocus(lost: HTMLElement): HTMLElement | null {
-    if (this.bodyHidden) return this.find('data-comment-toggle-resolved')
+    if (this.bodyHidden) return this.findBy('data-comment-toggle-resolved')
     const id = lost.closest<HTMLElement>('[data-comment-id]')?.dataset.commentId
       ?? lost.closest<HTMLElement>('[data-comment-reply-form]')?.dataset.commentReplyForm
       ?? Object.entries(lost.dataset).find(([name]) => name.startsWith('comment'))?.[1]
@@ -232,15 +232,15 @@ export class CommentThreadController extends ViewController<CommentThreadOptions
     if (index >= 0) {
       // The comment itself, then the one that took its place, then the one before it.
       const near = [...this.shownBefore.slice(index), ...this.shownBefore.slice(0, index).reverse()].find(key => this.shown.includes(key))
-      const button = near === id ? this.find('data-comment-reply', near) : null
+      const button = near === id ? this.findBy('data-comment-reply', near) : null
       if (button) return button
-      const card = near === undefined ? null : this.find('data-comment-id', near)
+      const card = near === undefined ? null : this.findBy('data-comment-id', near)
       if (card) {
         card.tabIndex = -1
         return card
       }
     }
-    return this.find('data-comment-root-input') ?? this.root!.querySelector<HTMLElement>('.comment-thread-header button')
+    return this.findBy('data-comment-root-input') ?? this.root!.querySelector<HTMLElement>('.comment-thread-header button')
   }
 
   private click(event: MouseEvent) {
@@ -271,7 +271,7 @@ export class CommentThreadController extends ViewController<CommentThreadOptions
     if (reply !== undefined) {
       this.replyingTo = this.replyingTo === reply ? undefined : reply
       this.render()
-      if (this.replyingTo !== undefined) this.find('data-comment-reply-input')?.focus()
+      if (this.replyingTo !== undefined) this.findBy('data-comment-reply-input')?.focus()
       return
     }
     if (eventElement(event, 'data-comment-cancel-reply') && this.replyingTo !== undefined) {
@@ -334,7 +334,7 @@ export class CommentThreadController extends ViewController<CommentThreadOptions
     event.preventDefault()
     const draft = this.drafts.get(key)
     if (!this.interactive || draft?.posting) return
-    const field = this.find(key === ROOT ? 'data-comment-root-input' : 'data-comment-reply-input')
+    const field = this.findBy(key === ROOT ? 'data-comment-root-input' : 'data-comment-reply-input')
     const body = draft?.text.trim()
     if (!draft || !body) {
       this.drafts.set(key, { text: draft?.text ?? '', error: this.labels.emptyError })
@@ -395,7 +395,7 @@ export class CommentThreadController extends ViewController<CommentThreadOptions
 
   protected content(): ViewContent {
     const { options, labels, resolved, interactive, bodyHidden } = this
-    const badge = () => view('span', { class: 'comment-thread-resolved-badge' }, view('span', { 'aria-hidden': 'true' }, '✓ '), labels.resolvedBadge)
+    const badge = () => h('span', { class: 'comment-thread-resolved-badge' }, h('span', { 'aria-hidden': 'true' }, '✓ '), labels.resolvedBadge)
     const comments = options.comments ?? []
     const seen = new Set<string>()
 
@@ -404,29 +404,29 @@ export class CommentThreadController extends ViewController<CommentThreadOptions
         if (!item?.id || seen.has(item.id)) return undefined
         seen.add(item.id)
         this.shown.push(item.id)
-        return view('li', { key: item.id, class: 'comment-thread-item', 'data-depth': Math.min(depth, 4) },
+        return h('li', { key: item.id, class: 'comment-thread-item', 'data-depth': Math.min(depth, 4) },
           this.card(item, labels, interactive && !item.disabled, badge),
           !this.collapsed.has(item.id) && item.replies?.length ? list(item.replies, depth + 1) : undefined)
       }).filter(row => row !== undefined)
-      return rows.length ? view('ol', { class: depth ? 'comment-thread-replies' : 'comment-thread-list', role: 'list' }, rows) : undefined
+      return rows.length ? h('ol', { class: depth ? 'comment-thread-replies' : 'comment-thread-list', role: 'list' }, rows) : undefined
     }
 
     return [
-      view('div', { class: 'comment-thread-header' },
-        view('div', { class: 'comment-thread-header-meta' },
-          view('span', { class: 'comment-thread-count' }, labels.threadCount(countComments(comments).total)),
+      h('div', { class: 'comment-thread-header' },
+        h('div', { class: 'comment-thread-header-meta' },
+          h('span', { class: 'comment-thread-count' }, labels.threadCount(countComments(comments).total)),
           resolved && badge()),
-        view('div', { class: 'comment-thread-header-actions' },
-          resolved && (options.collapseWhenResolved ?? true) && view('button', {
+        h('div', { class: 'comment-thread-header-actions' },
+          resolved && (options.collapseWhenResolved ?? true) && h('button', {
             key: 'show', type: 'button', class: 'comment-thread-btn', 'aria-expanded': this.showResolvedBody, 'data-comment-toggle-resolved': true,
           }, this.showResolvedBody ? labels.hideResolved : labels.showResolved),
-          interactive && view('button', { key: 'resolve', type: 'button', class: 'comment-thread-btn', 'data-comment-resolve-thread': true },
+          interactive && h('button', { key: 'resolve', type: 'button', class: 'comment-thread-btn', 'data-comment-resolve-thread': true },
             resolved ? labels.reopenThread : labels.resolveThread))),
-      view('div', { class: 'comment-thread-body', hidden: bodyHidden }, !bodyHidden && [
-        list(comments, 0) ?? view('p', { class: 'comment-thread-empty' }, labels.empty),
+      h('div', { class: 'comment-thread-body', hidden: bodyHidden }, !bodyHidden && [
+        list(comments, 0) ?? h('p', { class: 'comment-thread-empty' }, labels.empty),
         interactive && (options.allowNewComment ?? true) && this.form(ROOT, labels, labels.newCommentLabel),
       ]),
-      view('p', { class: 'comment-thread-status', role: 'status', 'aria-live': 'polite' }, this.status),
+      this.statusView('comment-thread-status'),
     ]
   }
 
@@ -437,7 +437,7 @@ export class CommentThreadController extends ViewController<CommentThreadOptions
     const replies = item.replies?.length ?? 0
     // Many comments have the same buttons, so each name also says whose comment it is.
     const action = (key: string, text: string, attributes: Record<string, string | boolean>) =>
-      view('button', { key, type: 'button', class: 'comment-thread-action', 'aria-label': `${text}: ${item.author}`, ...attributes }, text)
+      h('button', { key, type: 'button', class: 'comment-thread-action', 'aria-label': `${text}: ${item.author}`, ...attributes }, text)
     const actions = [
       interactive && action('reply', labels.reply, { 'aria-expanded': replying, 'data-comment-reply': item.id }),
       interactive && options.allowCommentResolve && action('resolve', item.resolved ? labels.reopenComment : labels.resolveComment, { 'data-comment-resolve-item': item.id }),
@@ -445,16 +445,16 @@ export class CommentThreadController extends ViewController<CommentThreadOptions
         && action('delete', labels.deleteComment, { class: 'comment-thread-action comment-thread-delete', 'data-comment-delete': item.id }),
       replies > 0 && action('replies', open ? labels.hideReplies(replies) : labels.repliesCount(replies), { 'aria-expanded': open, 'data-comment-toggle-replies': item.id }),
     ].filter(Boolean)
-    return view('article', { class: 'comment-thread-card', 'aria-label': item.author, 'data-comment-id': item.id, 'data-resolved': Boolean(item.resolved) },
-      view('div', { class: 'comment-thread-meta' },
-        view('span', { class: 'comment-thread-avatar', 'aria-hidden': 'true' }, shortInitials(item.author, item.initials)),
-        view('span', { class: 'comment-thread-author' }, item.author),
-        item.authorRole && view('span', { class: 'comment-thread-role' }, item.authorRole),
-        item.time && view(item.dateTime ? 'time' : 'span', { class: 'comment-thread-time', datetime: item.dateTime }, item.time),
-        item.edited && view('span', { class: 'comment-thread-edited' }, `(${labels.edited})`),
+    return h('article', { class: 'comment-thread-card', 'aria-label': item.author, 'data-comment-id': item.id, 'data-resolved': Boolean(item.resolved) },
+      h('div', { class: 'comment-thread-meta' },
+        h('span', { class: 'comment-thread-avatar', 'aria-hidden': 'true' }, shortInitials(item.author, item.initials)),
+        h('span', { class: 'comment-thread-author' }, item.author),
+        item.authorRole && h('span', { class: 'comment-thread-role' }, item.authorRole),
+        item.time && h(item.dateTime ? 'time' : 'span', { class: 'comment-thread-time', datetime: item.dateTime }, item.time),
+        item.edited && h('span', { class: 'comment-thread-edited' }, `(${labels.edited})`),
         item.resolved && badge()),
-      view('p', { class: 'comment-thread-text' }, linkedText(item.body)),
-      actions.length > 0 && view('div', { class: 'comment-thread-actions' }, actions),
+      h('p', { class: 'comment-thread-text' }, linkedText(item.body)),
+      actions.length > 0 && h('div', { class: 'comment-thread-actions' }, actions),
       replying && this.form(item.id, labels, labels.replyInputLabel(item.author)))
   }
 
@@ -462,14 +462,14 @@ export class CommentThreadController extends ViewController<CommentThreadOptions
     const isRoot = key === ROOT
     const { text = '', error, posting = false } = this.drafts.get(key) ?? {}
     const errorId = this.idPrefix && `${this.idPrefix}-${isRoot ? 'root' : 'reply'}-error`
-    return view('form', {
+    return h('form', {
       key: `form-${key}`,
       class: isRoot ? 'comment-thread-form comment-thread-root-form' : 'comment-thread-form',
       novalidate: true,
       'data-comment-root-form': isRoot,
       'data-comment-reply-form': isRoot ? undefined : key,
     },
-    view('textarea', {
+    h('textarea', {
       class: 'comment-thread-input',
       rows: 2,
       value: text,
@@ -481,12 +481,12 @@ export class CommentThreadController extends ViewController<CommentThreadOptions
       'data-comment-root-input': isRoot,
       'data-comment-reply-input': !isRoot,
     }),
-    view('p', { class: 'comment-thread-error', id: errorId, role: 'alert' }, error),
-    view('div', { class: 'comment-thread-form-actions' },
+    h('p', { class: 'comment-thread-error', id: errorId, role: 'alert' }, error),
+    h('div', { class: 'comment-thread-form-actions' },
       // Not `disabled`, because that would drop focus while the comment is being saved.
-      view('button', { type: 'submit', class: 'comment-thread-submit', 'aria-disabled': posting ? 'true' : undefined },
+      h('button', { type: 'submit', class: 'comment-thread-submit', 'aria-disabled': posting ? 'true' : undefined },
         posting ? labels.posting : isRoot ? labels.submitComment : labels.submitReply),
-      !isRoot && view('button', {
+      !isRoot && h('button', {
         type: 'button', class: 'comment-thread-btn', 'aria-disabled': posting ? 'true' : undefined, 'data-comment-cancel-reply': true,
       }, labels.cancel)))
   }

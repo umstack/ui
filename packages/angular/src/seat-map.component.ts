@@ -1,12 +1,17 @@
 import '@umstack/core/css/seat-map'
 import {
-  afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
-  inject, input, output, untracked, viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  output,
+  viewChild,
 } from '@angular/core'
-import type { AfterViewInit } from '@angular/core'
+import type { AfterViewChecked } from '@angular/core'
 import { cls, SeatMapController } from '@umstack/core'
 import type { SeatMapItem, SeatMapLabels, SeatMapMode, SeatMapOptions, SeatMapSelectionMode, SeatMapZone } from '@umstack/core'
-import { injectServerView } from './server-view.js'
+import { connectView } from './connect-view.js'
 
 export type { SeatMapItem, SeatMapLabels, SeatMapMode, SeatMapOptions, SeatMapSelectionMode, SeatMapZone, SeatStatus } from '@umstack/core'
 
@@ -17,7 +22,7 @@ export type { SeatMapItem, SeatMapLabels, SeatMapMode, SeatMapOptions, SeatMapSe
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('seat-map', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmSeatMap implements AfterViewInit {
+export class UmSeatMap implements AfterViewChecked {
   readonly items = input<readonly SeatMapItem[]>([])
   readonly zones = input<readonly SeatMapZone[] | undefined>(undefined)
   readonly mode = input<SeatMapMode | undefined>(undefined)
@@ -63,21 +68,9 @@ export class UmSeatMap implements AfterViewInit {
     onSelectionChange: (ids, items) => this.selectionChange.emit({ ids, items }),
     onItemAction: item => this.itemAction.emit(item),
   }))
-  private controller: SeatMapController | undefined
-  private readonly renderOnServer = injectServerView()
+  private readonly renderOnServer = connectView(this.rootEl, this.options, SeatMapController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) { this.controller.sync(); return }
-        this.controller = new SeatMapController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
-
-  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new SeatMapController(null, this.options)) }
 }

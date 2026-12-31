@@ -1,12 +1,17 @@
 import '@umstack/core/css/org-chart'
 import {
-  afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
-  inject, input, output, untracked, viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  output,
+  viewChild,
 } from '@angular/core'
-import type { AfterViewInit } from '@angular/core'
+import type { AfterViewChecked } from '@angular/core'
 import { cls, OrgChartController } from '@umstack/core'
 import type { OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation, OrgChartSelectionMode } from '@umstack/core'
-import { injectServerView } from './server-view.js'
+import { connectView } from './connect-view.js'
 
 export type { OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation, OrgChartSelectionMode }
 
@@ -17,7 +22,7 @@ export type { OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('org-chart', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmOrgChart implements AfterViewInit {
+export class UmOrgChart implements AfterViewChecked {
   readonly items = input<readonly OrgChartNode[]>([])
   readonly label = input<string | undefined>(undefined)
   readonly orientation = input<OrgChartOrientation | undefined>(undefined)
@@ -55,21 +60,9 @@ export class UmOrgChart implements AfterViewInit {
     onExpandedChange: keys => this.expandedChange.emit(keys),
     onAction: node => this.action.emit(node),
   }))
-  private controller: OrgChartController | undefined
-  private readonly renderOnServer = injectServerView()
+  private readonly renderOnServer = connectView(this.rootEl, this.options, OrgChartController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) { this.controller.sync(); return }
-        this.controller = new OrgChartController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
-
-  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new OrgChartController(null, this.options)) }
 }

@@ -1,12 +1,17 @@
 import '@umstack/core/css/comparison-table'
 import {
-  afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
-  inject, input, output, untracked, viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  output,
+  viewChild,
 } from '@angular/core'
-import type { AfterViewInit } from '@angular/core'
+import type { AfterViewChecked } from '@angular/core'
 import { cls, ComparisonTableController } from '@umstack/core'
 import type { ComparisonColumn, ComparisonRow, ComparisonTableLabels, ComparisonTableOptions } from '@umstack/core'
-import { injectServerView } from './server-view.js'
+import { connectView } from './connect-view.js'
 
 export type { ComparisonCellObject, ComparisonCellStatus, ComparisonCellValue, ComparisonColumn, ComparisonRow, ComparisonTableLabels, ComparisonTableOptions } from '@umstack/core'
 
@@ -17,7 +22,7 @@ export type { ComparisonCellObject, ComparisonCellStatus, ComparisonCellValue, C
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('comparison-table', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmComparisonTable implements AfterViewInit {
+export class UmComparisonTable implements AfterViewChecked {
   readonly columns = input<readonly ComparisonColumn[]>([])
   readonly rows = input<readonly ComparisonRow[]>([])
   readonly label = input<string | undefined>(undefined)
@@ -49,21 +54,9 @@ export class UmComparisonTable implements AfterViewInit {
     onDifferencesOnlyChange: value => this.differencesOnlyChange.emit(value),
     onColumnAction: (columnKey, column) => this.columnAction.emit({ columnKey, column }),
   }))
-  private controller: ComparisonTableController | undefined
-  private readonly renderOnServer = injectServerView()
+  private readonly renderOnServer = connectView(this.rootEl, this.options, ComparisonTableController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) { this.controller.sync(); return }
-        this.controller = new ComparisonTableController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
-
-  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new ComparisonTableController(null, this.options)) }
 }

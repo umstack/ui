@@ -6,6 +6,8 @@ JsonViewer, LogViewer, CodeBlock, MarkdownViewer, FormulaViewer, and ExpandableT
 
 Core describes the content of each component as plain data (`packages/core/src/view.ts`). An adapter prints this data on a server. In the browser, one controller per component takes the markup over and changes only what differs.
 
+**Later on the same day:** the diagrams, tables, and schedules moved to `view.ts` too. See [one view module](2026-12-25-umstack-250-ideas.md#one-view-module-instead-of-three-done).
+
 ## Reasoning and boundaries
 
 - **Content from core, not from seven templates.** The content is large and the same everywhere. The first version built it in the browser only, so server HTML was empty, and it rebuilt everything on each update, which lost focus, selection, and scroll position. Plain data gives one source for the server and the browser.

@@ -1,9 +1,9 @@
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/timetable'
-import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
+import type { HTMLAttributes, Ref } from 'react'
 import { cls, TimetableController } from '@umstack/core'
 import type { TimetableOptions } from '@umstack/core'
-import { useMergedRef } from './merge-refs.js'
+import { useView } from './use-view.js'
 
 export { moveTimetableEntry } from '@umstack/core'
 export type {
@@ -22,8 +22,6 @@ export interface TimetableProps
   ref?: Ref<HTMLElement>
 }
 
-const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
-
 export function Timetable(props: TimetableProps) {
   const {
     days, periods, entries, room, defaultRoom, onRoomChange, hideRoomFilter,
@@ -31,32 +29,7 @@ export function Timetable(props: TimetableProps) {
     label, readOnly, onSelectEntry, onEntryMove, labels,
     className, 'aria-label': ariaLabel, ref, ...rest
   } = props
-  const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
-  const controller = useRef<TimetableController>(undefined)
-  // The controller fills the element and takes over what the server sent, so React must not touch it again.
-  const [html] = useState(() => ({ __html: TimetableController.html(props) }))
-  const mergedRef = useMergedRef(root, ref)
+  const view = useView(props, ref, TimetableController)
 
-  useIsomorphicLayoutEffect(() => {
-    latest.current = props
-    controller.current?.sync()
-  })
-  useIsomorphicLayoutEffect(() => {
-    const current = controller.current ??= new TimetableController(root.current!, () => latest.current)
-    current.connect()
-    return () => current.disconnect()
-  }, [])
-
-  return (
-    <section
-      aria-label={ariaLabel ?? label}
-      {...rest}
-      ref={mergedRef}
-      className={cls('timetable', className)}
-      // The reader can be in another time zone than the server.
-      suppressHydrationWarning
-      dangerouslySetInnerHTML={html}
-    />
-  )
+  return <section aria-label={ariaLabel ?? label} {...rest} {...view} className={cls('timetable', className)} />
 }

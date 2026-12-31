@@ -1,5 +1,5 @@
 import type { HTMLAttributes, Ref } from 'react'
-import { cls, CodeBlockController, codeBlockView } from '@umstack/core'
+import { cls, CodeBlockController } from '@umstack/core'
 import type { CodeBlockOptions } from '@umstack/core'
 import { useView } from './use-view.js'
 import '@umstack/core/css/code-block'
@@ -15,7 +15,7 @@ export function CodeBlock(props: CodeBlockProps) {
     code, language, title, label, showLineNumbers, startLine, markedLines, wrapLines, hideCopyButton, onCopy, labels,
     className, ref, ...rest
   } = props
-  const view = useView(props, ref, codeBlockView, CodeBlockController)
+  const view = useView(props, ref, CodeBlockController)
 
   return <section aria-label={label} {...rest} {...view} className={cls('code-block', className)} />
 }

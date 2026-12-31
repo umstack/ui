@@ -6,8 +6,8 @@ import { addDaysIso, diffDaysIso, parseCalendarDateSafe, todayIsoDate } from './
 import { ScheduleController } from './schedule-controller.js'
 import type { ScheduleMenuAction, ScheduleMoveAnswer } from './schedule-controller.js'
 import type { SemanticColor } from './types.js'
-import { h } from './view-node.js'
-import type { ViewNode } from './view-node.js'
+import { h } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
 
 export type GanttScale = 'day' | 'week' | 'month'
 
@@ -204,8 +204,6 @@ function tasksInCycles(links: readonly GanttLink[]): Map<string, number> {
 }
 
 export class GanttChartController extends ScheduleController<GanttChartOptions, Dates, GanttChange> {
-  /** The content for server HTML. */
-  static html(options: GanttChartOptions): string { return new GanttChartController(undefined, () => options).html() }
 
   private internalScale: GanttScale
   private tasks: NormalizedTask[] = []
@@ -393,7 +391,7 @@ export class GanttChartController extends ScheduleController<GanttChartOptions, 
 
   private get today() { return this.options.today ?? todayIsoDate() }
 
-  protected view(): ViewNode[] {
+  protected content(): ViewContent {
     const { labels, options, internalScale: scale, today } = this
     const locale = dateLocale(options.locale)
     const todayDate = parseCalendarDateSafe(today)
@@ -451,8 +449,8 @@ export class GanttChartController extends ScheduleController<GanttChartOptions, 
           conflict && labels.dependencyConflict,
         ].filter(note => typeof note === 'string'),
         conflict: conflict || cycles.has(task.id),
-        style: `inset-inline-start: ${percent(start)}%; inline-size: ${percent(days)}%;`,
-        marker: showToday && h('div', { key: 'today', class: 'gantt-today-line', 'aria-hidden': 'true', style: `inset-inline-start: ${percent(todayAt + 0.5)}%;` }),
+        style: { 'inset-inline-start': `${percent(start)}%`, 'inline-size': `${percent(days)}%` },
+        marker: showToday && h('div', { key: 'today', class: 'gantt-today-line', 'aria-hidden': 'true', style: { 'inset-inline-start': `${percent(todayAt + 0.5)}%` } }),
       })
     })
 
@@ -471,18 +469,18 @@ export class GanttChartController extends ScheduleController<GanttChartOptions, 
     return [
       toolbar,
       h('div', { key: 'chart', class: 'gantt-scroll' },
-        h('div', { class: 'gantt-grid', 'data-ticks': unit, style: `--gantt-days: ${totalDays};` },
+        h('div', { class: 'gantt-grid', 'data-ticks': unit, style: { '--gantt-days': totalDays } },
           h('div', { class: 'gantt-header', 'aria-hidden': 'true' },
             h('div', { class: 'gantt-col-task' }, labels.taskColumn),
             h('div', { class: 'gantt-timeline-head' }, ticks.map(tick =>
-              h('div', { key: tick.key, class: 'gantt-tick', 'data-today': tick.today ? 'true' : undefined, style: `flex: ${tick.days} 1 0;` }, tick.label)))),
+              h('div', { key: tick.key, class: 'gantt-tick', 'data-today': tick.today ? 'true' : undefined, style: { flex: `${tick.days} 1 0` } }, tick.label)))),
           h('div', { class: 'gantt-body' },
             h('div', { class: 'gantt-rows', role: 'list', 'aria-label': options.label }, rows),
             paths.length > 0 && h('svg', { key: 'links', class: 'gantt-links', 'aria-hidden': 'true', viewBox: `0 0 100 ${rows.length}`, preserveAspectRatio: 'none' }, paths)))),
     ]
   }
 
-  private rowNode(item: NormalizedTask, look: { notes: string[]; conflict: boolean; style: string; marker: ViewNode | false }): ViewNode {
+  private rowNode(item: NormalizedTask, look: { notes: string[]; conflict: boolean; style: Record<string, string>; marker: ViewElement | false }): ViewElement {
     const { labels, options } = this
     const { task } = item
     const progress = task.progress === undefined || task.milestone ? undefined : Math.max(0, Math.min(100, Math.round(task.progress)))
@@ -509,7 +507,7 @@ export class GanttChartController extends ScheduleController<GanttChartOptions, 
           key: 'bar', class: `gantt-bar${task.milestone ? ' gantt-milestone' : ''}`, style: look.style, 'data-task-id': task.id, 'data-color': task.color ?? 'primary',
           'data-lifted': lifted, 'data-conflict': conflict, 'data-open-end': item.openEnd ? 'true' : undefined, 'data-locked': options.readOnly || task.locked ? 'true' : undefined, 'aria-hidden': 'true',
         },
-          Boolean(progress) && h('div', { key: 'progress', class: 'gantt-bar-progress', style: `inline-size: ${progress}%;` }),
+          Boolean(progress) && h('div', { key: 'progress', class: 'gantt-bar-progress', style: { 'inline-size': `${progress}%` } }),
           h('span', { key: 'label', class: 'gantt-bar-label' }, task.milestone ? '◆' : task.title),
           !options.readOnly && !task.locked && !task.milestone && h('span', { key: 'resize', class: 'gantt-resize-handle', 'data-gantt-resize': task.id }))))
   }

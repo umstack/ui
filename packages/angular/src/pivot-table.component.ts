@@ -1,12 +1,17 @@
 import '@umstack/core/css/pivot-table'
 import {
-  afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
-  inject, input, output, untracked, viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  output,
+  viewChild,
 } from '@angular/core'
-import type { AfterViewInit } from '@angular/core'
+import type { AfterViewChecked } from '@angular/core'
 import { cls, PivotTableController } from '@umstack/core'
 import type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotSort, PivotTableLabels, PivotTableOptions } from '@umstack/core'
-import { injectServerView } from './server-view.js'
+import { connectView } from './connect-view.js'
 
 export type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotSort, PivotSortDirection, PivotTableLabels, PivotTableOptions } from '@umstack/core'
 
@@ -17,7 +22,7 @@ export type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotS
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('pivot-table', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmPivotTable implements AfterViewInit {
+export class UmPivotTable implements AfterViewChecked {
   readonly data = input<readonly Record<string, unknown>[]>([])
   readonly rows = input<readonly string[]>([])
   readonly columns = input<readonly string[] | undefined>(undefined)
@@ -78,21 +83,9 @@ export class UmPivotTable implements AfterViewInit {
     onExpandedChange: keys => this.expandedChange.emit(keys),
     onCellSelect: cell => this.cellSelect.emit(cell),
   }))
-  private controller: PivotTableController | undefined
-  private readonly renderOnServer = injectServerView()
+  private readonly renderOnServer = connectView(this.rootEl, this.options, PivotTableController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) { this.controller.sync(); return }
-        this.controller = new PivotTableController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
-
-  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new PivotTableController(null, this.options)) }
 }
