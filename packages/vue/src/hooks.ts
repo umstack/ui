@@ -84,6 +84,7 @@ export type {
   VisualViewportOptions,
   VisualViewportState,
 }
+export * from './state-hooks.js'
 
 export interface UseDisclosureOptions {
   defaultOpen?: boolean

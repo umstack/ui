@@ -1,0 +1,52 @@
+@layer components {
+  .state-demo {
+    display: grid;
+    gap: 1.25rem;
+    inline-size: 100%;
+    max-inline-size: 36rem;
+  }
+
+  .state-demo section,
+  .state-demo form {
+    display: grid;
+    gap: 0.625rem;
+  }
+
+  .state-demo h4,
+  .state-demo p {
+    margin: 0;
+  }
+
+  .state-demo label:not(.state-demo__row) {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .state-demo__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .state-demo__card {
+    padding: 0.75rem;
+    border: 1px solid var(--um-divider);
+    border-radius: 0.5rem;
+    background: var(--um-content1);
+  }
+
+  .state-demo__scroll {
+    block-size: 7.5rem;
+    overflow: auto;
+  }
+
+  .state-demo__finish {
+    margin-block: 10rem 4rem;
+  }
+
+  .state-demo img {
+    max-block-size: 6rem;
+    max-inline-size: 100%;
+  }
+}

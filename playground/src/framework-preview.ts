@@ -1,9 +1,12 @@
 import { t } from './i18n'
 
-export type Framework = 'React' | 'Vue' | 'Svelte' | 'Solid' | 'Angular'
+export type Framework = 'React' | 'Vue' | 'Svelte' | 'Solid' | 'Angular' | 'Remix'
 type Cleanup = () => void
 type Mount<Kind> = (container: HTMLElement, kind: Kind) => Cleanup | Promise<Cleanup>
-export type FrameworkLoaders<Kind> = Record<Framework, () => Promise<Mount<Kind>>>
+/** Most demos show Remix in the main preview, so its loader is optional. */
+export type FrameworkLoaders<Kind> =
+  & Record<Exclude<Framework, 'Remix'>, () => Promise<Mount<Kind>>>
+  & Partial<Record<'Remix', () => Promise<Mount<Kind>>>>
 
 export interface FrameworkSelectorMessages {
   readonly loading: (framework: Framework) => string
@@ -85,7 +88,7 @@ export function withFrameworkSelector<Kind>(
       target.append(host)
 
       try {
-        const mount = await loaders[framework]()
+        const mount = await loaders[framework]!()
         if (current !== generation) return
         // Keep the host connected and visible so adapter mount callbacks can measure layout.
         host.hidden = false
