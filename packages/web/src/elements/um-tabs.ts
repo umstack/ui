@@ -1,5 +1,6 @@
 import { inlineArrowStep } from '@umstack/core'
 import '@umstack/core/css/tabs'
+import { setAttr, setData } from './dom.js'
 
 let nextTabsId = 0
 
@@ -112,8 +113,14 @@ export class UmTabs extends HTMLElement {
     return node.closest('.tabs') === this._el
   }
 
+  /** Own elements that match, without those of tabs nested in a panel. */
+  private _ownAll(selector: string) {
+    const found = Array.from(this._el!.querySelectorAll<HTMLElement>(selector))
+    return this._el!.querySelector('.tabs') ? found.filter(node => this._owns(node)) : found
+  }
+
   private _tabs() {
-    return Array.from(this._el!.querySelectorAll<HTMLElement>('.tab')).filter(tab => this._owns(tab))
+    return this._ownAll('.tab')
   }
 
   private _isDisabled(tab: HTMLElement) {
@@ -156,40 +163,31 @@ export class UmTabs extends HTMLElement {
     for (const tab of tabs) {
       const active = tab === selected
       const encodedKey = encodeURIComponent(tab.dataset.key ?? '')
-      tab.id = `${this._id}-tab-${encodedKey}`
-      tab.setAttribute('aria-controls', `${this._id}-panel-${encodedKey}`)
-      if (active) {
-        tab.setAttribute('aria-selected', 'true')
-        tab.dataset.selected = 'true'
-      } else {
-        tab.setAttribute('aria-selected', 'false')
-        delete tab.dataset.selected
-      }
-      tab.tabIndex = tab === focusTarget ? 0 : -1
+      setAttr(tab, 'id', `${this._id}-tab-${encodedKey}`)
+      setAttr(tab, 'aria-controls', `${this._id}-panel-${encodedKey}`)
+      setAttr(tab, 'aria-selected', String(active))
+      setData(tab, 'selected', active ? 'true' : null)
+      setAttr(tab, 'tabindex', tab === focusTarget ? '0' : '-1')
     }
 
-    const panels = Array.from(this._el!.querySelectorAll<HTMLElement>('.tab-panel'))
-      .filter(panel => this._owns(panel))
-    for (const panel of panels) {
+    for (const panel of this._ownAll('.tab-panel')) {
       const hide = !selected || panel.dataset.key !== key
-      panel.hidden = hide
-      if (hide) panel.dataset.hidden = 'true'
-      else delete panel.dataset.hidden
+      if (panel.hidden !== hide) panel.hidden = hide
+      setData(panel, 'hidden', hide ? 'true' : null)
       // Authors may mark inactive <um-tab-panel> hosts as hidden; the host mirrors selection.
       panel.closest('um-tab-panel')?.toggleAttribute('hidden', hide)
       const encodedKey = encodeURIComponent(panel.dataset.key ?? '')
-      panel.id = `${this._id}-panel-${encodedKey}`
-      panel.setAttribute('aria-labelledby', `${this._id}-tab-${encodedKey}`)
+      setAttr(panel, 'id', `${this._id}-panel-${encodedKey}`)
+      setAttr(panel, 'aria-labelledby', `${this._id}-tab-${encodedKey}`)
     }
 
-    this._updateCursor()
+    this._updateCursor(selected)
     if (recoverFocus) focusTarget?.focus()
   }
 
-  private _updateCursor() {
+  private _updateCursor(selectedTab = this._tabs().find(tab => tab.dataset.selected === 'true')) {
     if (!this._el) return
     const variant = this.getAttribute('variant')
-    const selectedTab = this._tabs().find(tab => tab.dataset.selected === 'true')
     const tablist = selectedTab?.closest<HTMLElement>('[role="tablist"]')
       ?? this._el.querySelector<HTMLElement>('[role="tablist"]')
     if (!tablist || !this._owns(tablist)) return

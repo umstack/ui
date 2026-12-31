@@ -5,6 +5,7 @@ import '@umstack/core/css/command-palette'
 import { CommandPaletteController, CommandPaletteState } from '@umstack/core'
 import type { CommandItem, CommandPaletteEntry, CommandPaletteOptions } from '@umstack/core'
 import { createXIcon } from '../icons.js'
+import { setAttr } from './dom.js'
 
 export type CommandIconRenderer = (item: CommandItem) => Node | string | undefined
 
@@ -44,6 +45,24 @@ function setOptional(node: Element, name: string, value: string | undefined) {
   else node.setAttribute(name, value)
 }
 
+interface CommandRow {
+  node: HTMLElement
+  /** The item as it was drawn, because the owner may change it in place. */
+  item: CommandItem
+  drawn: Map<string, unknown>
+  active: boolean | undefined
+}
+
+const drawnValue = (value: unknown) => typeof value === 'object' && value !== null ? JSON.stringify(value) : value
+
+/** Whether the row still shows the item. Comparing the values is much cheaper than writing every item as JSON. */
+function isDrawn({ item: shown, drawn }: CommandRow, item: CommandItem): boolean {
+  const entries = Object.entries(item)
+  return entries.length === drawn.size && entries.every(([name, value]) =>
+    // Not shown, so a look inside the same list would be wasted.
+    name === 'keywords' && value === shown.keywords || drawnValue(value) === drawn.get(name))
+}
+
 export class UmCommandPalette extends HTMLElement {
   static observedAttributes = ['open', 'items', 'hotkey', 'default-query', 'filter', 'locale', 'loading', 'keep-open', 'label', 'aria-label', 'placeholder', 'empty-content', 'loading-content', 'close-label', 'disable-animation']
 
@@ -55,7 +74,8 @@ export class UmCommandPalette extends HTMLElement {
   private customFilter: CommandPaletteOptions['filter']
   private resultsFormatter: CommandPaletteOptions['formatResults']
   private iconRenderer: CommandIconRenderer | undefined
-  private rows: { signature: string; node: HTMLElement; entry: CommandPaletteEntry }[] = []
+  private rows = new Map<string, CommandRow>()
+  private groups: { section: string; nodes: HTMLElement[] }[] = []
   private spinner!: HTMLElement
   private closeButton!: HTMLButtonElement
   private empty!: HTMLElement
@@ -72,7 +92,7 @@ export class UmCommandPalette extends HTMLElement {
   get formatResults() { return this.resultsFormatter }
   set formatResults(value: CommandPaletteOptions['formatResults']) { this.resultsFormatter = value; this.patch() }
   get renderIcon() { return this.iconRenderer }
-  set renderIcon(value: CommandIconRenderer | undefined) { this.iconRenderer = value; this.rows = []; this.patch() }
+  set renderIcon(value: CommandIconRenderer | undefined) { this.iconRenderer = value; this.rows.clear(); this.patch() }
 
   connectedCallback() {
     if (!this.controller) this.build()
@@ -171,25 +191,33 @@ export class UmCommandPalette extends HTMLElement {
     if (this.status.textContent !== status) this.status.textContent = status
 
     // Reuse the nodes of unchanged commands, so moving the highlight does not rebuild the list.
-    const previous = new Map(this.rows.map(row => [row.entry.id, row]))
-    this.rows = []
+    const previous = this.rows
+    this.rows = new Map()
     const groups = view.groups.map(({ section, entries }) => {
       const nodes = entries.map(entry => {
-        const signature = JSON.stringify([entry.item, entry.shortcutKeys])
         const existing = previous.get(entry.id)
-        const node = existing?.signature === signature ? existing.node : this.createRow(entry)
-        node.setAttribute('aria-selected', String(entry.active))
-        setOptional(node, 'data-active', entry.active ? 'true' : undefined)
-        this.rows.push({ signature, node, entry })
-        return node
+        const row: CommandRow = existing && isDrawn(existing, entry.item) ? existing : {
+          node: this.createRow(entry),
+          item: entry.item,
+          drawn: new Map(Object.entries(entry.item).map(([name, value]) => [name, drawnValue(value)])),
+          active: undefined,
+        }
+        if (row.active !== entry.active) {
+          row.active = entry.active
+          row.node.setAttribute('aria-selected', String(entry.active))
+          setAttr(row.node, 'data-active', entry.active ? 'true' : null)
+        }
+        this.rows.set(entry.id, row)
+        return row.node
       })
       return { section, nodes }
     })
-    const current = [...list.children]
-    const unchanged = current.length === groups.length && groups.every(({ section, nodes }, index) => {
-      const options = [...current[index]!.querySelectorAll('[role="option"]')]
-      return (current[index]!.getAttribute('aria-label') ?? '') === section
-        && options.length === nodes.length && options.every((option, position) => option === nodes[position])
+    const shown = this.groups
+    this.groups = groups
+    const unchanged = shown.length === groups.length && groups.every(({ section, nodes }, index) => {
+      const group = shown[index]!
+      return group.section === section && group.nodes.length === nodes.length && nodes.every((node, position) =>
+        node === group.nodes[position] && node.parentElement?.parentElement === list)
     })
     if (!unchanged) {
       list.replaceChildren(...groups.map(({ section, nodes }) => {

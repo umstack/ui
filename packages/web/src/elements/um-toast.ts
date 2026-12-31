@@ -207,6 +207,8 @@ interface ToasterEntry {
   unbind: (() => void) | undefined
   duration: number | undefined
   timerRevision: number | undefined
+  /** The queue replaces an item to change it. */
+  item: ToastQueueItem<UmToastContent> | undefined
 }
 
 function setToastContent(container: HTMLElement, value: UmToastContent | undefined): boolean {
@@ -385,11 +387,14 @@ export class UmToaster extends HTMLElement {
       unbind: undefined,
       duration: undefined,
       timerRevision: undefined,
+      item: undefined,
     }
     return entry
   }
 
   private _patchEntry(entry: ToasterEntry, item: ToastQueueItem<UmToastContent>) {
+    if (entry.item === item && entry.unbind) return
+    entry.item = item
     const { el, body, title, description } = entry
 
     if (item.color) el.dataset.color = item.color
@@ -496,18 +501,16 @@ export class UmToaster extends HTMLElement {
       }
     }
 
-    for (let index = 0; index < visible.length; index++) {
-      const item = visible[index]!
+    let current = wrapper.firstElementChild
+    for (const item of visible) {
       let entry = this._entries.get(item.id)
       if (!entry) {
         entry = this._createEntry(item)
         this._entries.set(item.id, entry)
       }
       this._patchEntry(entry, item)
-      const currentAtIndex = wrapper.children[index]
-      if (currentAtIndex !== entry.el) {
-        wrapper.insertBefore(entry.el, currentAtIndex ?? null)
-      }
+      if (entry.el === current) current = current.nextElementSibling
+      else wrapper.insertBefore(entry.el, current)
     }
 
     this._visibleIds = visible.map((item) => item.id)

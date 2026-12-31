@@ -1,6 +1,7 @@
 import '@umstack/core/css/accordion'
 import { CollectionState } from '@umstack/core'
 import { readStringArrayAttribute } from './attributes.js'
+import { setAttr, setData } from './dom.js'
 
 let nextItemId = 0
 let nextAccordionId = 0
@@ -83,8 +84,8 @@ export class UmAccordion extends HTMLElement {
   }
 
   private _items() {
-    return Array.from(this._el?.querySelectorAll<HTMLDetailsElement>('.accordion-item') ?? [])
-      .filter(item => this._owns(item))
+    const items = Array.from(this._el?.querySelectorAll<HTMLDetailsElement>('.accordion-item') ?? [])
+    return this._el?.querySelector('.accordion') ? items.filter(item => this._owns(item)) : items
   }
 
   private _queueSync() {
@@ -137,10 +138,10 @@ export class UmAccordion extends HTMLElement {
       }
       if (item.open !== open) item.open = open
       const trigger = item.querySelector<HTMLElement>(':scope > .accordion-trigger')!
-      trigger.setAttribute('aria-expanded', String(open))
-      trigger.tabIndex = disabled ? -1 : 0
-      if (disabled) { if (item.dataset.disabled !== 'true') item.dataset.disabled = 'true'; trigger.setAttribute('aria-disabled', 'true') }
-      else { delete item.dataset.disabled; trigger.removeAttribute('aria-disabled') }
+      setAttr(trigger, 'aria-expanded', String(open))
+      setAttr(trigger, 'tabindex', disabled ? '-1' : '0')
+      setData(item, 'disabled', disabled ? 'true' : null)
+      setAttr(trigger, 'aria-disabled', disabled ? 'true' : null)
     }
   }
 

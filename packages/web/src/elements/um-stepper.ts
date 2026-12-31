@@ -1,5 +1,6 @@
 import { inlineArrowStep } from '@umstack/core'
 import '@umstack/core/css/stepper'
+import { setAttr } from './dom.js'
 
 let nextStepperItemId = 0
 
@@ -67,10 +68,12 @@ export class UmStepper extends HTMLElement {
       const activeIndex = entries.findIndex(item => item.value === this.activeStep)
       let focusable: UmStepperItem | undefined = enabled.find(item => item.value === this.activeStep) ?? enabled[0]
       if (this.hasAttribute('disabled')) focusable = undefined
+      const disabled = this.hasAttribute('disabled')
+      const error = this.hasAttribute('error')
       entries.forEach((item, index) => item.syncState(index, index === activeIndex,
         item.hasAttribute('completed') || index < activeIndex,
-        this.hasAttribute('disabled') || item.hasAttribute('disabled'),
-        item.hasAttribute('error') || this.hasAttribute('error') && index === activeIndex,
+        disabled || item.hasAttribute('disabled'),
+        item.hasAttribute('error') || error && index === activeIndex,
         item === focusable))
       this.nav.setAttribute('aria-label', this.getAttribute('label') ?? 'Progress')
       this.nav.dataset.orientation = this.getAttribute('orientation') ?? 'horizontal'
@@ -127,39 +130,58 @@ export class UmStepperItem extends HTMLElement {
   private readonly errorMessage = document.createElement('span')
   private readonly text = { title: document.createTextNode(''), description: document.createTextNode(''), 'error-message': document.createTextNode('') }
   private observer: MutationObserver | undefined
+  /** What the last `syncState` saw. */
+  private synced: { owner: Element | null; parent: Node | null; previous: Element | null; inputs: string; state: string } | undefined
   get value(): string { return this.getAttribute('value') ?? '' }
   set value(value: string) { this.setAttribute('value', value) }
 
   connectedCallback() {
     if (!this.item) this.build()
     this.observer?.disconnect()
-    this.observer = new MutationObserver(() => { this.patch(); this.owner()?.refresh() })
+    this.observer = new MutationObserver(() => this.refreshOwner())
     this.observer.observe(this, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['slot'] })
-    this.patch()
-    this.owner()?.refresh()
+    this.refreshOwner()
   }
   disconnectedCallback() { this.observer?.disconnect() }
-  attributeChangedCallback() { if (this.isConnected && this.item) { this.patch(); this.owner()?.refresh() } }
-  private owner() {
+  attributeChangedCallback() { if (this.isConnected && this.item) this.refreshOwner() }
+
+  /** The other steps depend on what this one is and where it stands, so a repeated notice needs no work on them. */
+  private refreshOwner() {
+    this.patch()
     const owner = this.closest('um-stepper')
-    return owner instanceof UmStepper ? owner : undefined
+    if (!(owner instanceof UmStepper)) return
+    const { synced } = this
+    if (synced?.owner === owner && synced.parent === this.parentNode && synced.previous === this.previousElementSibling
+      && synced.inputs === this.inputs()) return
+    owner.refresh()
+  }
+
+  /** Everything of this step that `UmStepper` and `syncState` read. */
+  private inputs() {
+    const flags = ['value', 'aria-label', 'disabled', 'error', 'completed'].map(name => this.getAttribute(name))
+    return JSON.stringify([...flags, this.titleContent.textContent, this.icon.childNodes.length > 0, this.description.hidden, this.hasContent(this.errorMessage)])
   }
 
   syncState(index: number, current: boolean, completed: boolean, disabled: boolean, error: boolean, focusable: boolean) {
     if (!this.item) this.build()
     this.patch()
     completed &&= !error
-    this.item!.dataset.value = this.value
-    this.item!.dataset.current = String(current)
-    this.item!.dataset.completed = String(completed)
-    this.item!.dataset.disabled = String(disabled)
-    this.item!.dataset.error = String(error)
+    const inputs = this.inputs()
+    const state = `${index} ${current} ${completed} ${disabled} ${error} ${focusable}`
+    const unchanged = this.synced?.inputs === inputs && this.synced.state === state
+    this.synced = { owner: this.closest('um-stepper'), parent: this.parentNode, previous: this.previousElementSibling, inputs, state }
+    if (unchanged) return
+    const item = this.item!
+    setAttr(item, 'data-value', this.value)
+    setAttr(item, 'data-current', String(current))
+    setAttr(item, 'data-completed', String(completed))
+    setAttr(item, 'data-disabled', String(disabled))
+    setAttr(item, 'data-error', String(error))
     this.button.disabled = disabled
-    this.button.setAttribute('aria-disabled', String(disabled))
-    if (current) this.button.setAttribute('aria-current', 'step')
-    else this.button.removeAttribute('aria-current')
+    setAttr(this.button, 'aria-disabled', String(disabled))
+    setAttr(this.button, 'aria-current', current ? 'step' : null)
     this.button.tabIndex = focusable ? 0 : -1
-    this.button.setAttribute('aria-label', this.getAttribute('aria-label') ?? `Step ${index + 1}: ${this.titleContent.textContent?.trim() ?? ''}`)
+    setAttr(this.button, 'aria-label', this.getAttribute('aria-label') ?? `Step ${index + 1}: ${this.titleContent.textContent?.trim() ?? ''}`)
     if (this.number.textContent !== String(index + 1)) this.number.textContent = String(index + 1)
     if (this.caption.textContent !== `Step ${index + 1}`) this.caption.textContent = `Step ${index + 1}`
     const hasIcon = this.icon.childNodes.length > 0
@@ -170,8 +192,7 @@ export class UmStepperItem extends HTMLElement {
     this.pulse.hidden = !current || error
     this.errorMessage.hidden = !error || !this.hasContent(this.errorMessage)
     const describedBy = [this.description.hidden ? '' : this.description.id, this.errorMessage.hidden ? '' : this.errorMessage.id].filter(Boolean).join(' ')
-    if (describedBy) this.button.setAttribute('aria-describedby', describedBy)
-    else this.button.removeAttribute('aria-describedby')
+    setAttr(this.button, 'aria-describedby', describedBy || null)
   }
 
   private build() {
@@ -222,6 +243,24 @@ export class UmStepperItem extends HTMLElement {
   private hasContent(node: HTMLElement) { return Boolean(node.textContent?.trim()) || node.children.length > 0 }
 
   private patch() {
+    if (this.adoptsNothing()) {
+      for (const name of ['title', 'description', 'error-message'] as const) {
+        const content = this.getAttribute(name) ?? ''
+        if (this.text[name].data !== content) this.text[name].data = content
+      }
+    } else this.adopt()
+    this.description.hidden = !this.hasContent(this.description)
+    setAttr(this.button, 'aria-controls', this.getAttribute('panel-id') || null)
+  }
+
+  /** The usual step has only attributes, so there is no slotted node to look for. */
+  private adoptsNothing() {
+    const only = (parent: Node, child: Node) => parent.firstChild === child && parent.lastChild === child
+    return only(this, this.item!) && only(this.titleContent, this.text.title) && only(this.description, this.text.description)
+      && only(this.errorMessage, this.text['error-message']) && !this.icon.firstChild
+  }
+
+  private adopt() {
     const slots = { title: this.titleContent, description: this.description, 'error-message': this.errorMessage, icon: this.icon }
     const internal = new Set<Node>([this.item!, ...Object.values(this.text)])
     const nodes = [...this.childNodes, ...Object.values(slots).flatMap(slot => [...slot.childNodes])]
@@ -236,9 +275,5 @@ export class UmStepperItem extends HTMLElement {
       const content = hasSlot ? '' : this.getAttribute(name) ?? ''
       if (this.text[name].data !== content) this.text[name].data = content
     }
-    this.description.hidden = !this.hasContent(this.description)
-    const panel = this.getAttribute('panel-id')
-    if (panel) this.button.setAttribute('aria-controls', panel)
-    else this.button.removeAttribute('aria-controls')
   }
 }
