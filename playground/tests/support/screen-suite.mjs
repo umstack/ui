@@ -375,6 +375,8 @@ const behaviour = {
     await page.focuses('h4', 'Your cart')
     assert.equal(count('Laptop backpack').value, '3')
     await page.click('Remove Laptop backpack')
+    // The focus moves after the page is drawn. Typing before that would lose it again.
+    await page.focuses('button', 'Undo')
     await page.type('How many: Squared notebook', '2')
     await page.shows('To pay UAH 360.00')
     assert.equal(document.activeElement, count('Squared notebook'))
