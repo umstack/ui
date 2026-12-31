@@ -210,6 +210,13 @@ import { UmReactionBar } from './elements/um-reaction-bar.js'
 import { UmResultPage, UmErrorPage } from './elements/um-result-page.js'
 import { UmSettingsList } from './elements/um-settings-list.js'
 import { UmWatermark } from './elements/um-watermark.js'
+import { UmHistogram } from './elements/um-histogram.js'
+import { UmScatterChart } from './elements/um-scatter-chart.js'
+import { UmGauge } from './elements/um-gauge.js'
+import { UmFunnelChart } from './elements/um-funnel-chart.js'
+import { UmTreemap } from './elements/um-treemap.js'
+import { UmLiveChart } from './elements/um-live-chart.js'
+import { UmInteractiveChart } from './elements/um-interactive-chart.js'
 import { UmNaturalDateInput } from './elements/um-natural-date-input.js'
 import { UmAppFrame } from './elements/um-app-frame.js'
 import { UmBottomNav } from './elements/um-bottom-nav.js'
@@ -295,6 +302,13 @@ customElements.define('um-result-page', UmResultPage)
 customElements.define('um-error-page', UmErrorPage)
 customElements.define('um-settings-list', UmSettingsList)
 customElements.define('um-watermark', UmWatermark)
+customElements.define('um-histogram', UmHistogram)
+customElements.define('um-scatter-chart', UmScatterChart)
+customElements.define('um-gauge', UmGauge)
+customElements.define('um-funnel-chart', UmFunnelChart)
+customElements.define('um-treemap', UmTreemap)
+customElements.define('um-live-chart', UmLiveChart)
+customElements.define('um-interactive-chart', UmInteractiveChart)
 customElements.define('um-natural-date-input', UmNaturalDateInput)
 customElements.define('um-app-frame', UmAppFrame)
 customElements.define('um-bottom-nav', UmBottomNav)

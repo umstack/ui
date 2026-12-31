@@ -339,6 +339,22 @@ export interface ChartView {
   indexAt: (x: number, y: number) => number | null | undefined
   /** Point that a key leads to in a two-dimensional drawing. `undefined` leaves the key to the range input. */
   move?: (index: number, key: string, toEdge: boolean) => number | undefined
+  /** Where a chart over categories draws its values. A zoomed chart needs it to keep the same value axis. */
+  plot?: ChartPlotArea
+}
+
+export interface ChartPlotArea {
+  left: number
+  top: number
+  right: number
+  bottom: number
+  /** Whether a category takes a band, as under columns, and not a single position, as on a line. */
+  band: boolean
+  /** Lowest and highest plotted value of each axis, without target lines and ranges. */
+  min: number
+  max: number
+  secondaryMin?: number
+  secondaryMax?: number
 }
 
 const defaultLabels: ChartLabels = {
@@ -775,7 +791,7 @@ export interface ChartIdentity { color: string; shape: number }
  * Assigned colors win, and the others keep the slot of their position if it is free. Past the palette a series
  * turns neutral. Shapes stay unique for sixteen series, also when a color is assigned twice.
  */
-export function chartIdentities(colors: (ChartColor | undefined)[]): ChartIdentity[] {
+export function chartIdentities(colors: readonly (ChartColor | undefined)[]): ChartIdentity[] {
   const slots: (number | undefined)[] = colors.map(color => (Number.isInteger(color) && color! >= 1 && color! <= 8 ? color : undefined))
   const taken = new Set(slots)
   slots.forEach((slot, index) => {
@@ -800,8 +816,8 @@ export class ChartTextures {
   constructor(private readonly id: string) {}
 
   /** A filled area plus its texture. */
-  fill(kind: 'bar' | 'slice' | 'area' | 'comparison-bar', key: string, { color, shape }: ChartIdentity, d: string): ChartMark[] {
-    const mark: ChartMark = { key, kind, color, d }
+  fill<Kind extends string>(kind: Kind, key: string, { color, shape }: ChartIdentity, d: string): (Omit<ChartMark, 'kind'> & { kind: Kind | 'texture' })[] {
+    const mark = { key, kind, color, d }
     if (shape === 0) return [mark]
     const id = `${this.id}-texture-${shape}`
     if (!this.used.has(shape)) this.used.set(shape, { id, ...textures[shape]! })
@@ -809,7 +825,7 @@ export class ChartTextures {
   }
 
   /** The matching key symbol. */
-  swatch(kind: 'bar' | 'slice' | 'area' | 'comparison-bar', key: string, style: ChartIdentity): ChartMark[] {
+  swatch<Kind extends string>(kind: Kind, key: string, style: ChartIdentity) {
     return this.fill(kind, key, style, 'M4 1H12A3 3 0 0 1 15 4V12A3 3 0 0 1 12 15H4A3 3 0 0 1 1 12V4A3 3 0 0 1 4 1Z')
   }
 
@@ -1545,6 +1561,7 @@ function cartesianView(
     legend,
     empty: hasValues ? undefined : labels.empty,
     table,
+    plot: hasValues ? { left, top, right, bottom, band, min, max } : undefined,
     count: hasValues ? count : 0,
     lastIndex: hasValues ? count - 1 : 0,
     point: requested => {
@@ -1970,6 +1987,10 @@ export function comboChartView(options: ComboChartOptions, id: string, measuredW
     legend,
     empty: hasValues ? undefined : labels.empty,
     table,
+    plot: hasValues ? {
+      left, top, right, bottom, band,
+      min: primaryExt.min, max: primaryExt.max, secondaryMin: secondaryExt.min, secondaryMax: secondaryExt.max,
+    } : undefined,
     count: hasValues ? count : 0,
     lastIndex: hasValues ? count - 1 : 0,
     point: requested => {

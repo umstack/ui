@@ -584,6 +584,34 @@
     "./repeat-rule": {
       "types": "./dist/elements/um-repeat-rule.d.ts",
       "import": "./dist/elements/um-repeat-rule.js"
+    },
+    "./histogram": {
+      "types": "./dist/elements/um-histogram.d.ts",
+      "import": "./dist/elements/um-histogram.js"
+    },
+    "./scatter-chart": {
+      "types": "./dist/elements/um-scatter-chart.d.ts",
+      "import": "./dist/elements/um-scatter-chart.js"
+    },
+    "./gauge": {
+      "types": "./dist/elements/um-gauge.d.ts",
+      "import": "./dist/elements/um-gauge.js"
+    },
+    "./funnel-chart": {
+      "types": "./dist/elements/um-funnel-chart.d.ts",
+      "import": "./dist/elements/um-funnel-chart.js"
+    },
+    "./treemap": {
+      "types": "./dist/elements/um-treemap.d.ts",
+      "import": "./dist/elements/um-treemap.js"
+    },
+    "./live-chart": {
+      "types": "./dist/elements/um-live-chart.d.ts",
+      "import": "./dist/elements/um-live-chart.js"
+    },
+    "./interactive-chart": {
+      "types": "./dist/elements/um-interactive-chart.d.ts",
+      "import": "./dist/elements/um-interactive-chart.js"
     }
   },
   "sideEffects": [

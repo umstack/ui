@@ -126,6 +126,13 @@ import { Checkbox } from '@umstack/solid/checkbox'
 import { Pagination } from '@umstack/solid/pagination'
 import { CommandPalette } from '@umstack/solid/command-palette'
 import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/solid/chart'
+import { Histogram } from '@umstack/solid/histogram'
+import { ScatterChart } from '@umstack/solid/scatter-chart'
+import { Gauge } from '@umstack/solid/gauge'
+import { FunnelChart } from '@umstack/solid/funnel-chart'
+import { Treemap } from '@umstack/solid/treemap'
+import { LiveChart } from '@umstack/solid/live-chart'
+import { InteractiveChart } from '@umstack/solid/interactive-chart'
 import { FeatureHint, ProductTour } from '@umstack/solid/product-tour'
 import {
   useAnnouncer,
@@ -184,6 +191,13 @@ import {
   overflowTopics,
   snapCourseCards,
   roomLoad,
+  examScoresData,
+  studyScatterData,
+  serverLoadGaugeData,
+  admissionsFunnelData,
+  budgetTreemapData,
+  apiLatencyLiveData,
+  yearlyApplications,
   type CatalogKind,
   exportHint,
   tourSteps,
@@ -1827,6 +1841,13 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'sparkline'}><Sparkline {...applications} dataTable /></Match>
       <Match when={props.kind === 'heatmap'}><Heatmap {...roomLoad} /></Match>
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
+      <Match when={props.kind === 'histogram'}><Histogram {...examScoresData} /></Match>
+      <Match when={props.kind === 'scatter-chart'}><ScatterChart {...studyScatterData} /></Match>
+      <Match when={props.kind === 'gauge'}><Gauge {...serverLoadGaugeData} /></Match>
+      <Match when={props.kind === 'funnel-chart'}><FunnelChart {...admissionsFunnelData} /></Match>
+      <Match when={props.kind === 'treemap'}><Treemap {...budgetTreemapData} /></Match>
+      <Match when={props.kind === 'live-chart'}><LiveChart {...apiLatencyLiveData} /></Match>
+      <Match when={props.kind === 'interactive-chart'}><InteractiveChart {...yearlyApplications} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
       <Match when={props.kind === 'relative-time'}><SolidRelativeTimeDemo /></Match>

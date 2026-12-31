@@ -6,13 +6,18 @@ import type {
   ComboChartOptions,
   CommandItem,
   DonutChartItem,
+  FunnelStage,
+  GaugeZone,
+  InteractiveChartOptions,
   LineChartOptions,
+  ScatterSeries,
   OverflowListItem,
   SelectOption,
   SemanticColor,
   SmallMultiplesOptions,
   TourStep,
   TreeItem,
+  TreemapItem,
 } from '@umstack/core'
 
 /** Components that every framework mounts from its `*-catalog-examples` module. */
@@ -24,6 +29,7 @@ export type CatalogKind =
   | 'product-tour' | 'feature-hint'
   | 'sparkline' | 'heatmap' | 'calendar-heatmap' | 'chat-message' | 'diff-viewer' | 'file-viewer' | 'natural-date-input'
   | 'app-frame' | 'bottom-nav' | 'tab-bar' | 'table-of-contents' | 'page-header' | 'account-switcher' | 'navigation-progress' | 'mega-menu' | 'help-panel' | 'breadcrumb'
+  | 'histogram' | 'scatter-chart' | 'gauge' | 'funnel-chart' | 'treemap' | 'live-chart' | 'interactive-chart'
   | 'icons'
   | 'overflow-list' | 'container-visibility' | 'sticky-section' | 'masonry' | 'split-tabs' | 'snap-row' | 'auto-hide-header' | 'text' | 'heading' | 'visually-hidden'
   | 'relative-time' | 'countdown' | 'count-up' | 'meter' | 'status-dot' | 'reaction-bar' | 'result-page' | 'error-page' | 'settings-list' | 'watermark'
@@ -203,6 +209,166 @@ export const libraryVisits: { label: string; description: string; year: number; 
     const closed = date.getUTCDay() === 0 || (day >= '2026-07-01' && day <= '2026-08-24')
     return { date: day, value: closed ? 0 : 20 + ((index * 37) % 61) + (date.getUTCDay() === 6 ? 0 : 60) }
   }),
+}
+
+export const examScoresData = {
+  label: 'Exam score distribution',
+  description: 'Final exam scores across 36 students (0–100 points).',
+  values: [48, 52, 55, 58, 61, 63, 64, 66, 68, 69, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 94, 95, 97, 98],
+  bins: 6,
+  min: 40,
+  max: 100,
+  zoomable: true,
+  exportable: true,
+}
+
+export const studyScatterData: {
+  label: string
+  description: string
+  xLabel: string
+  yLabel: string
+  zoomable: boolean
+  exportable: boolean
+  series: ScatterSeries[]
+} = {
+  label: 'Study hours vs exam score',
+  description: 'Bubble size shows lab attendance count; each programme uses its own marker shape.',
+  xLabel: 'Weekly hours',
+  yLabel: 'Exam score',
+  zoomable: true,
+  exportable: true,
+  series: [
+    {
+      name: 'Computer science',
+      points: [
+        { x: 4, y: 64, size: 8, label: 'CS-21' },
+        { x: 7, y: 76, size: 14, label: 'CS-22' },
+        { x: 10, y: 86, size: 18, label: 'CS-23' },
+        { x: 13, y: 94, size: 22, label: 'CS-24' },
+      ],
+    },
+    {
+      name: 'Applied mathematics',
+      points: [
+        { x: 5, y: 71, size: 10, label: 'AM-21' },
+        { x: 8, y: 82, size: 16, label: 'AM-22' },
+        { x: 11, y: 89, size: 19, label: 'AM-23' },
+        { x: 14, y: 96, size: 24, label: 'AM-24' },
+      ],
+    },
+  ],
+}
+
+export const serverLoadGaugeData: {
+  label: string
+  description: string
+  value: number
+  min: number
+  max: number
+  unit: string
+  target: number
+  targetLabel: string
+  exportable: boolean
+  zones: GaugeZone[]
+} = {
+  label: 'Cluster load',
+  description: 'Threshold zones combine texture patterns with text labels.',
+  value: 74,
+  min: 0,
+  max: 100,
+  unit: '%',
+  target: 80,
+  targetLabel: 'Autoscale trigger',
+  exportable: true,
+  zones: [
+    { from: 0, to: 60, label: 'Normal', color: 2 },
+    { from: 60, to: 85, label: 'Elevated', color: 4 },
+    { from: 85, to: 100, label: 'Critical', color: 5 },
+  ],
+}
+
+export const admissionsFunnelData: {
+  label: string
+  description: string
+  exportable: boolean
+  stages: FunnelStage[]
+} = {
+  label: 'Admissions funnel',
+  description: 'Autumn intake conversion across four process steps.',
+  exportable: true,
+  stages: [
+    { label: 'Course page visits', value: 4200 },
+    { label: 'Started application', value: 1680 },
+    { label: 'Documents verified', value: 924 },
+    { label: 'Enrolled students', value: 630 },
+  ],
+}
+
+export const budgetTreemapData: {
+  label: string
+  description: string
+  zoomable: boolean
+  exportable: boolean
+  items: TreemapItem[]
+} = {
+  label: 'Faculty budget allocation',
+  description: 'Thousands of hryvnias grouped by department with distinct textures.',
+  zoomable: true,
+  exportable: true,
+  items: [
+    {
+      label: 'Engineering',
+      children: [
+        { label: 'Compute cluster', value: 420 },
+        { label: 'Robotics lab', value: 210 },
+        { label: 'Workstations', value: 150 },
+      ],
+    },
+    {
+      label: 'Research',
+      children: [
+        { label: 'Digital library', value: 260 },
+        { label: 'Field grants', value: 185 },
+        { label: 'Conferences', value: 95 },
+      ],
+    },
+    {
+      label: 'Student services',
+      children: [
+        { label: 'Scholarships', value: 310 },
+        { label: 'Mentoring', value: 110 },
+      ],
+    },
+  ],
+}
+
+export const apiLatencyLiveData = {
+  label: 'API latency stream',
+  description: 'Stabilized Y-axis and fixed gutter prevent jumping between incoming samples.',
+  categories: ['10:00:00', '10:00:05', '10:00:10', '10:00:15', '10:00:20', '10:00:25', '10:00:30', '10:00:35'],
+  series: [
+    { name: 'p50 (ms)', values: [38, 41, 39, 43, 40, 42, 41, 44] },
+    { name: 'p95 (ms)', values: [88, 92, 85, 96, 91, 94, 89, 95] },
+  ],
+  windowSize: 12,
+  zoomable: true,
+  exportable: true,
+}
+
+export const yearlyApplications: InteractiveChartOptions = {
+  type: 'bar',
+  label: 'Applications by month',
+  description: 'Two intakes over a year and a half',
+  categories: [
+    'Jan 2025', 'Feb 2025', 'Mar 2025', 'Apr 2025', 'May 2025', 'Jun 2025', 'Jul 2025', 'Aug 2025', 'Sep 2025',
+    'Oct 2025', 'Nov 2025', 'Dec 2025', 'Jan 2026', 'Feb 2026', 'Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026',
+  ],
+  series: [
+    { name: 'Bachelor', values: [120, 135, 160, 210, 280, 420, 610, 540, 320, 180, 150, 110, 130, 148, 172, 230, 310, 455] },
+    { name: 'Master', values: [80, 92, 88, 120, 150, 190, 260, 310, 210, 120, 95, 70, 86, 97, 101, 133, 162, 204] },
+  ],
+  zoomable: true,
+  exportable: true,
 }
 
 export const enrollmentChange: LineChartOptions = {

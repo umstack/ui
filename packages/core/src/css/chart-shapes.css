@@ -1,0 +1,233 @@
+@import './chart.css';
+
+@layer components {
+  .chart-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .chart-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-small);
+    background: var(--um-content1);
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-tiny);
+    line-height: 1.25;
+    cursor: pointer;
+
+    &:hover:not([aria-disabled="true"]) {
+      background: var(--um-default-100);
+    }
+
+    /* Not `disabled`: the button that was just pressed would lose the focus. */
+    &[aria-disabled="true"] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .chart-badge {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0.125rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--um-radius-full);
+    background: var(--um-default-100);
+    color: var(--um-default-600);
+    font-size: var(--um-font-size-tiny);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart-live-status {
+    margin: 0;
+
+    &:not([data-failed]) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    /* A download that does not start leaves no other trace on the screen. */
+    &[data-failed] { color: var(--um-danger); }
+  }
+
+  .chart-meter-native {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .chart[data-type="gauge"] {
+    & .chart-plot {
+      align-self: center;
+      max-inline-size: 100%;
+    }
+    & .chart-image {
+      inline-size: auto;
+      max-inline-size: 100%;
+      block-size: auto;
+    }
+    & .chart-legend {
+      justify-content: center;
+    }
+  }
+
+  /* One finger still scrolls the page (`pan-y` in chart.css). Dragging must not select the labels. */
+  .chart[data-zoomable] .chart-image {
+    user-select: none;
+  }
+
+  .chart-mark {
+    &[data-kind="track"] {
+      fill: var(--um-default-200);
+    }
+    &[data-kind="arc"] {
+      fill: var(--chart-color, var(--um-chart-1));
+    }
+    &[data-kind="needle"] {
+      fill: var(--um-foreground);
+      stroke: var(--chart-surface, var(--um-content1));
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+      paint-order: stroke;
+    }
+    .chart[data-type="gauge"] &[data-kind="target"] {
+      stroke: var(--um-foreground);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-dasharray: none;
+    }
+    &:is([data-kind="stage"], [data-kind="tile"]) {
+      fill: var(--chart-color, var(--um-chart-1));
+      stroke: var(--chart-surface, var(--um-content1));
+      stroke-width: 1;
+    }
+  }
+
+  .chart-shape-label {
+    fill: var(--um-foreground);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+
+    &[data-role="title"] {
+      fill: var(--um-default-600);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    &[data-role="tile"] {
+      fill: var(--chart-surface, var(--um-content1));
+      stroke: var(--um-foreground);
+      stroke-width: 3;
+      stroke-linejoin: round;
+      paint-order: stroke;
+      font-weight: 600;
+    }
+    &[data-role="tile-sub"] {
+      fill: var(--chart-surface, var(--um-content1));
+      stroke: var(--um-foreground);
+      stroke-width: 2.5;
+      stroke-linejoin: round;
+      paint-order: stroke;
+      font-size: 11px;
+    }
+    &[data-role="stage"] {
+      fill: var(--um-foreground);
+      font-weight: 500;
+    }
+    &[data-role="gauge-value"] {
+      fill: var(--um-foreground);
+      font-size: 20px;
+      font-weight: 700;
+    }
+    &[data-role="gauge-sub"] {
+      fill: var(--um-default-600);
+      font-size: 11px;
+    }
+  }
+
+  .chart[data-type="histogram"] .chart-highlight {
+    fill: var(--um-default-100);
+  }
+  .chart[data-type="scatter"] .chart-highlight,
+  .chart[data-type="live"] .chart-highlight {
+    fill: none;
+    stroke: var(--um-default-400);
+    stroke-width: 1;
+  }
+  .chart[data-type="gauge"] .chart-highlight {
+    fill: var(--um-foreground);
+  }
+
+  @media (pointer: coarse) {
+    .chart-action {
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .chart-action {
+      border-color: ButtonBorder;
+      background: ButtonFace;
+      color: ButtonText;
+    }
+    .chart-action[aria-disabled="true"] {
+      border-color: GrayText;
+      color: GrayText;
+      opacity: 1;
+    }
+    .chart-live-status[data-failed] {
+      color: CanvasText;
+    }
+    .chart-mark {
+      &[data-kind="track"] {
+        fill: Canvas;
+        stroke: GrayText;
+        stroke-width: 1;
+      }
+      &:is([data-kind="arc"], [data-kind="stage"], [data-kind="tile"]) {
+        fill: CanvasText;
+        stroke: Canvas;
+      }
+      &[data-kind="needle"] {
+        fill: Highlight;
+        stroke: Canvas;
+      }
+    }
+    .chart-shape-label {
+      fill: CanvasText;
+      &[data-role="tile"],
+      &[data-role="tile-sub"] {
+        fill: Canvas;
+        stroke: CanvasText;
+      }
+    }
+    .chart[data-type="histogram"] .chart-highlight {
+      fill: none;
+      stroke: Highlight;
+      stroke-width: 2;
+    }
+    .chart[data-type="scatter"] .chart-highlight,
+    .chart[data-type="live"] .chart-highlight {
+      stroke: Highlight;
+    }
+    .chart[data-type="gauge"] .chart-highlight {
+      fill: Highlight;
+    }
+  }
+}

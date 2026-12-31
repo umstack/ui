@@ -584,6 +584,34 @@
     "./repeat-rule": {
       "types": "./dist/repeat-rule.component.d.ts",
       "import": "./dist/repeat-rule.js"
+    },
+    "./histogram": {
+      "types": "./dist/histogram.component.d.ts",
+      "import": "./dist/histogram.js"
+    },
+    "./scatter-chart": {
+      "types": "./dist/scatter-chart.component.d.ts",
+      "import": "./dist/scatter-chart.js"
+    },
+    "./gauge": {
+      "types": "./dist/gauge.component.d.ts",
+      "import": "./dist/gauge.js"
+    },
+    "./funnel-chart": {
+      "types": "./dist/funnel-chart.component.d.ts",
+      "import": "./dist/funnel-chart.js"
+    },
+    "./treemap": {
+      "types": "./dist/treemap.component.d.ts",
+      "import": "./dist/treemap.js"
+    },
+    "./live-chart": {
+      "types": "./dist/live-chart.component.d.ts",
+      "import": "./dist/live-chart.js"
+    },
+    "./interactive-chart": {
+      "types": "./dist/interactive-chart.component.d.ts",
+      "import": "./dist/interactive-chart.js"
     }
   },
   "files": [

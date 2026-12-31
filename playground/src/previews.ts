@@ -156,6 +156,7 @@ const loadSchedules = memoizeModule(() => import('./schedules-previews'))
 const loadDateFields = memoizeModule(() => import('./date-fields-previews'))
 const loadSmallDisplay = memoizeModule(() => import('./small-display-previews'))
 const loadAppNavigation = memoizeModule(() => import('./app-navigation-previews'))
+const loadChartsShapes = memoizeModule(() => import('./charts-shapes-previews'))
 const loadReadyScreens = memoizeModule(() => import('./ready-screens-previews'))
 const loadInteractionHooks = memoizeModule(() => import('./interaction-hooks-previews'))
 
@@ -390,6 +391,15 @@ const previewLoaders: Record<string, PreviewLoader> = {
   'navigation-progress': lazyCatalog(loadAppNavigation, (m) => m.navigationProgressPreview, 'navigation-progress'),
   'mega-menu': lazyCatalog(loadAppNavigation, (m) => m.megaMenuPreview, 'mega-menu'),
   'help-panel': lazyCatalog(loadAppNavigation, (m) => m.helpPanelPreview, 'help-panel'),
+  histogram: lazyCatalog(loadChartsShapes, (m) => m.histogramPreview, 'histogram'),
+  'scatter-chart': lazyCatalog(loadChartsShapes, (m) => m.scatterChartPreview, 'scatter-chart'),
+  gauge: lazyCatalog(loadChartsShapes, (m) => m.gaugePreview, 'gauge'),
+  'funnel-chart': lazyCatalog(loadChartsShapes, (m) => m.funnelChartPreview, 'funnel-chart'),
+  treemap: lazyCatalog(loadChartsShapes, (m) => m.treemapPreview, 'treemap'),
+  'live-chart': lazyCatalog(loadChartsShapes, (m) => m.liveChartPreview, 'live-chart'),
+  'interactive-chart': lazyCatalog(loadChartsShapes, (m) => m.interactiveChartPreview, 'interactive-chart'),
+  'chart-zoom': () => loadChartsShapes().then((m) => m.chartZoomPreview),
+  'chart-export': () => loadChartsShapes().then((m) => m.chartExportPreview),
   ...Object.fromEntries(SCREEN_NAMES.map((name): [string, PreviewLoader] => [
     `screen-${name}`,
     () => loadReadyScreens().then((m) => m.readyScreenPreviews[`screen-${name}`]!),

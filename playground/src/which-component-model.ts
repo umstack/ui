@@ -401,6 +401,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('relative-time', 'People ask how long ago or how soon.', 'Людина питає, як давно або як скоро.'),
             choice('countdown', 'There is a deadline, and every minute matters.', 'Є кінцевий термін, і важлива кожна хвилина.'),
             choice('count-up', 'One result should catch the eye, for example on a home page.', 'Один підсумок має привернути увагу, наприклад на головній сторінці.'),
+            choice('gauge', 'The number has good and bad zones, such as server load.', 'Число має добрі й погані зони, наприклад навантаження сервера.'),
           ],
         },
       },
@@ -412,6 +413,8 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('line-chart', 'People follow growth or decline.', 'Люди стежать за зростанням чи спадом.'),
             choice('calendar-heatmap', 'There is a value for every day of several months.', 'Є значення за кожен день протягом кількох місяців.'),
+            choice('live-chart', 'New values arrive while people watch.', 'Нові значення надходять, поки люди дивляться.'),
+            choice('interactive-chart', 'People zoom into a long period or save the data.', 'Люди збільшують довгий період або зберігають дані.'),
           ],
         },
       },
@@ -423,7 +426,20 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('bar-chart', 'People compare sizes.', 'Люди порівнюють величини.'),
             choice('donut-chart', 'Two to six parts make one whole.', 'Від двох до шести частин складають ціле.'),
+            choice('treemap', 'Many parts in groups make one whole.', 'Багато частин у групах складають ціле.'),
             choice('heatmap', 'There are two directions, such as days and hours.', 'Є два напрямки, наприклад дні й години.'),
+          ],
+        },
+      },
+      {
+        id: 'pattern',
+        label: text('A pattern in many values', 'Закономірність у багатьох значеннях'),
+        hint: text('Exam scores, study time and grades, steps of an admission', 'Бали за іспит, час навчання й оцінки, кроки вступу'),
+        next: {
+          choices: [
+            choice('histogram', 'You want to see how single values are spread.', 'Треба побачити, як розподілені окремі значення.'),
+            choice('scatter-chart', 'You look for a link between two numbers.', 'Ви шукаєте зв’язок між двома числами.'),
+            choice('funnel-chart', 'Fewer people reach each next step.', 'До кожного наступного кроку доходить менше людей.'),
           ],
         },
       },

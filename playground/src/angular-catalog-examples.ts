@@ -27,6 +27,13 @@ import { UmTab, UmTabList, UmTabPanel, UmTabs } from '@umstack/angular/tabs'
 import { UmCalendar } from '@umstack/angular/calendar'
 import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
 import { UmAreaChart, UmBarChart, UmCalendarHeatmap, UmComboChart, UmDonutChart, UmHeatmap, UmLineChart, UmSmallMultiples, UmSparkline } from '@umstack/angular/chart'
+import { UmHistogram } from '@umstack/angular/histogram'
+import { UmScatterChart } from '@umstack/angular/scatter-chart'
+import { UmGauge } from '@umstack/angular/gauge'
+import { UmFunnelChart } from '@umstack/angular/funnel-chart'
+import { UmTreemap } from '@umstack/angular/treemap'
+import { UmLiveChart } from '@umstack/angular/live-chart'
+import { UmInteractiveChart } from '@umstack/angular/interactive-chart'
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
 import { UmFileViewer } from '@umstack/angular/file-viewer'
 import { UmRelativeTime } from '@umstack/angular/relative-time'
@@ -189,6 +196,13 @@ import {
   overflowTopics,
   snapCourseCards,
   roomLoad,
+  examScoresData,
+  studyScatterData,
+  serverLoadGaugeData,
+  admissionsFunnelData,
+  budgetTreemapData,
+  apiLatencyLiveData,
+  yearlyApplications,
 } from './catalog-example-data'
 import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
@@ -2585,6 +2599,13 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   sparkline: UmSparkline,
   heatmap: UmHeatmap,
   'calendar-heatmap': UmCalendarHeatmap,
+  histogram: UmHistogram,
+  'scatter-chart': UmScatterChart,
+  gauge: UmGauge,
+  'funnel-chart': UmFunnelChart,
+  treemap: UmTreemap,
+  'live-chart': UmLiveChart,
+  'interactive-chart': UmInteractiveChart,
   'chat-message': ChatMessageHost,
   'file-viewer': FileViewerHost,
   'relative-time': RelativeTimeHost,
@@ -2649,6 +2670,13 @@ const chartInputs: Partial<Record<CatalogKind, object>> = {
   sparkline: { ...applications, dataTable: true },
   heatmap: roomLoad,
   'calendar-heatmap': libraryVisits,
+  histogram: examScoresData,
+  'scatter-chart': studyScatterData,
+  gauge: serverLoadGaugeData,
+  'funnel-chart': admissionsFunnelData,
+  treemap: budgetTreemapData,
+  'live-chart': apiLatencyLiveData,
+  'interactive-chart': yearlyApplications,
 }
 
 export async function mount(container: HTMLElement, kind: CatalogKind): Promise<() => void> {

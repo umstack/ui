@@ -2088,6 +2088,19 @@
         block-size: 1.25rem;
       }
     }
+    /* chart-shapes.css */
+    &.chart-toolbar {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.chart-action {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(0.5rem * var(--um-density-space-x));
+    }
+    &.chart-badge {
+      padding-block: 0.125rem;
+      padding-inline: calc(0.5rem * var(--um-density-space-x));
+    }
     /* natural-date-input.css */
     &.natural-date-input {
       gap: calc(0.375rem * var(--um-density-scale));

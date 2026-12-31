@@ -380,6 +380,7 @@ export type {
   ChartNumberFormats,
   ChartOptions,
   ChartPattern,
+  ChartPlotArea,
   ChartPoint,
   ChartSeries,
   ChartSummary,
@@ -408,6 +409,77 @@ export { sparklineView } from './sparkline.js'
 export type { SparklineOptions, SparklineView } from './sparkline.js'
 export { ChartController, initialChartState } from './chart-controller.js'
 export type { ChartState } from './chart-controller.js'
+export {
+  ChartZoomController,
+  clampZoomViewport,
+  initialZoomViewport,
+  isZoomed,
+  isInViewport,
+  panZoomViewport,
+  resetZoomViewport,
+  revealInViewport,
+  viewBoxForZoom,
+  zoomAround,
+  zoomByStep,
+  zoomPercent,
+  zoomVisibleDomain,
+  zoomVisibleYDomain,
+} from './chart-zoom.js'
+export type { ChartZoomAxis, ChartZoomControllerOptions, ChartZoomOptions, ChartZoomViewport } from './chart-zoom.js'
+export {
+  chartTableToCsv,
+  downloadChartCsv,
+  downloadChartPng,
+  downloadChartSvg,
+  sanitizeExportFilename,
+  serializeChartSvg,
+  svgToPngBlob,
+  triggerBlobDownload,
+} from './chart-export.js'
+export type { ChartCsvData, ChartCsvOptions, ChartCsvValue, ChartPngExportOptions, ChartSvgExportOptions } from './chart-export.js'
+export {
+  ChartShapeController,
+  chartToolbar,
+  defaultShapeLabels,
+  initialChartShapeState,
+  isPointShown,
+  resolveShapeLabels,
+} from './chart-shapes-base.js'
+export type {
+  ChartControlLabels,
+  ChartExportFormat,
+  ChartExportOptions,
+  ChartShapeControllerCallbacks,
+  ChartShapeKey,
+  ChartShapeLabels,
+  ChartShapeMark,
+  ChartShapeMeter,
+  ChartShapeOptions,
+  ChartShapePoint,
+  ChartShapeState,
+  ChartShapeSummary,
+  ChartShapeText,
+  ChartShapeToolbar,
+  ChartShapeType,
+  ChartShapeView,
+  ChartToolbarAction,
+  ChartZoomableOptions,
+  ZoomableChartOptions,
+} from './chart-shapes-base.js'
+export { computeHistogramBins, histogramView } from './histogram.js'
+export type { HistogramBin, HistogramBinRule, HistogramOptions } from './histogram.js'
+export { scatterChartView } from './scatter-chart.js'
+export type { ScatterChartOptions, ScatterPoint, ScatterSeries } from './scatter-chart.js'
+export { gaugeView } from './gauge.js'
+export type { GaugeOptions, GaugeZone } from './gauge.js'
+export { funnelChartView } from './funnel-chart.js'
+export type { FunnelChartOptions, FunnelStage } from './funnel-chart.js'
+export { squarifyTreemap, treemapView } from './treemap.js'
+export type { TreemapItem, TreemapLeaf, TreemapOptions, TreemapRect } from './treemap.js'
+export { interactiveChartView } from './interactive-chart.js'
+export type { InteractiveChartLabels, InteractiveChartOptions, InteractiveChartType } from './interactive-chart.js'
+export { LiveChartBuffer, liveChartView, stabilizeLiveDomain } from './live-chart.js'
+export type { LiveBufferSnapshot, LiveChartMemory, LiveChartOptions, LiveDomainOptions } from './live-chart.js'
 
 export {
   ProductTourController,

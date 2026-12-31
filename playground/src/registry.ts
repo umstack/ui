@@ -87,6 +87,17 @@ const heatmapProps: PropEntry[] = [
   { name: 'max', type: 'number', description: 'Upper bound of the scale.' },
 ]
 
+const chartExportProps: PropEntry[] = [
+  { name: 'exportable', type: 'boolean', default: 'false', description: 'Show Save SVG, Save PNG, and Export CSV buttons in the chart toolbar.' },
+  { name: 'export-filename', type: 'string', description: 'Base filename for exported SVG, PNG, and CSV files. Framework adapters: exportFilename.' },
+  { name: 'um-export', type: 'CustomEvent<{ format: ChartExportFormat; filename: string }>', description: 'A file was saved. Framework adapters: onExport(format, filename); Vue: @export; Angular: (chartExport).' },
+  ...chartProps.map(prop => (prop.name === 'labels' ? { ...prop, type: 'Partial<ChartShapeLabels>' } : prop)),
+]
+const chartShapeSharedProps: PropEntry[] = [
+  { name: 'zoomable', type: 'boolean', default: 'false', description: 'Zoom with Ctrl or ⌘ and the wheel, a two-finger pinch, the keys + − 0, or buttons, and move with a drag or Shift+Arrows. The plain wheel and one finger scroll the page.' },
+  ...chartExportProps,
+]
+
 /** Every ready screen takes the same three. */
 const screenProps: PropEntry[] = [
   { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Language of the texts, dates, and numbers.' },
@@ -1629,6 +1640,175 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 
 // <um-calendar-heatmap label="Library visits" year="2026" first-day-of-week="mon"
 //   items='[{"date":"2026-01-12","value":84},{"date":"2026-01-13","value":0}]'></um-calendar-heatmap>`,
+  },
+  {
+    name: 'Histogram',
+    slug: 'histogram',
+    category: 'Data Display',
+    description: 'Frequency or density distribution of continuous numeric observations grouped into automatic or custom bins, with a full data table.',
+    status: 'beta',
+    props: [
+      { name: 'values', type: '(number | null)[]', description: 'Raw numeric observations. Non-finite values are counted as missing. Web accepts a JSON attribute or a property.' },
+      { name: 'bins', type: "number | 'auto' | 'sturges' | 'fd' | 'scott'", default: "'auto'", description: 'Explicit bin count or automatic binning rule (Freedman-Diaconis, Sturges, or Scott).' },
+      { name: 'bin-edges', type: 'number[]', description: 'Explicit sorted bin boundaries overriding bins, min, and max. Framework adapters: binEdges.' },
+      { name: 'density', type: 'boolean', default: 'false', description: 'Plot probability density instead of raw frequency counts.' },
+      { name: 'color', type: '1 | 2 | 3 | 4 | 5 | 6 | 7 | 8', default: '1', description: 'Palette slot used to paint the histogram bars.' },
+      { name: 'height', type: 'number', default: '280', description: 'Height in pixels. The width follows the container.' },
+      ...chartShapeSharedProps,
+    ],
+    example: `import '@umstack/web'
+
+// <um-histogram label="Exam scores" values="[52,61,67,72,78,84,91]" bins="5" zoomable exportable></um-histogram>`,
+  },
+  {
+    name: 'ScatterChart',
+    slug: 'scatter-chart',
+    category: 'Data Display',
+    description: 'Two-dimensional numeric scatter plot with distinct marker shapes per series, optional bubble size, zoom and pan, and a data table.',
+    status: 'beta',
+    props: [
+      { name: 'series', type: 'ScatterSeries[]', description: 'Named groups of { x, y, size?, label? } points. Each series receives a distinct marker shape and color.' },
+      { name: 'x-label / y-label', type: 'string', description: 'Visible axis titles and data table column headers. Framework adapters: xLabel / yLabel.' },
+      { name: 'x-min / x-max / y-min / y-max', type: 'number', description: 'Explicit numeric axis bounds; data outside them widens the scale. Framework adapters: xMin / xMax / yMin / yMax.' },
+      { name: 'formatX / formatY', type: '(value: number) => string', description: 'Custom formatters for horizontal and vertical values and axis ticks. Properties only in Web.' },
+      { name: 'height', type: 'number', default: '300', description: 'Height in pixels. The width follows the container.' },
+      ...chartShapeSharedProps,
+    ],
+    example: `import '@umstack/web'
+
+// <um-scatter-chart label="Study hours vs score" x-label="Hours" y-label="Score" zoomable exportable
+//   series='[{"name":"Day","points":[{"x":4,"y":68},{"x":9,"y":88}]}]'></um-scatter-chart>`,
+  },
+  {
+    name: 'Gauge',
+    slug: 'gauge',
+    category: 'Data Display',
+    description: 'Arc gauge for a value in a range with textured threshold zones, optional target marker, native meter semantics, and a data table.',
+    status: 'beta',
+    props: [
+      { name: 'value', type: 'number | null', description: 'Current value displayed by the needle and active arc.' },
+      { name: 'min / max', type: 'number', default: '0 / 100', description: 'Lower and upper bounds of the gauge scale.' },
+      { name: 'unit', type: 'string', description: 'Unit suffix displayed beside the formatted value (such as %, ms, or km/h).' },
+      { name: 'target / target-label', type: 'number / string', description: 'Optional target marker across the arc and its accessible label. Framework adapters: target / targetLabel.' },
+      { name: 'zones', type: 'GaugeZone[]', description: 'Named threshold bands { from, to, label, color? } painted with distinct textures and listed in the legend.' },
+      { name: 'size', type: 'number', default: '240', description: 'Gauge diameter in pixels.' },
+      ...chartExportProps,
+    ],
+    example: `import '@umstack/web'
+
+// <um-gauge label="Cluster load" value="74" min="0" max="100" unit="%" target="80" exportable></um-gauge>`,
+  },
+  {
+    name: 'FunnelChart',
+    slug: 'funnel-chart',
+    category: 'Data Display',
+    description: 'Process conversion funnel with tapering textured stages, step-by-step and overall conversion rates, keyboard exploration, and a data table.',
+    status: 'beta',
+    props: [
+      { name: 'stages', type: 'FunnelStage[]', description: 'Ordered process steps as { label, value, color? }. Each stage gets a distinct texture and conversion metrics.' },
+      { name: 'show-percentages', type: 'boolean', default: 'true', description: 'Show overall share percentages beside each stage value. Framework adapters: showPercentages.' },
+      { name: 'height', type: 'number', description: 'Height in pixels. Defaults to a height proportional to the number of stages.' },
+      ...chartExportProps,
+    ],
+    example: `import '@umstack/web'
+
+// <um-funnel-chart label="Admissions funnel" exportable
+//   stages='[{"label":"Visitors","value":4200},{"label":"Applied","value":1680},{"label":"Enrolled","value":630}]'></um-funnel-chart>`,
+  },
+  {
+    name: 'Treemap',
+    slug: 'treemap',
+    category: 'Data Display',
+    description: 'Squarified proportional treemap with group textures, in-tile labels, 2D spatial keyboard navigation, zoomable viewBox, and a data table.',
+    status: 'beta',
+    props: [
+      { name: 'items', type: 'TreemapItem[]', description: 'Flat or one-level grouped items { label, value?, group?, color?, children? }. Zero or missing items remain in the data table.' },
+      { name: 'height', type: 'number', default: '320', description: 'Height in pixels. The width follows the container.' },
+      ...chartShapeSharedProps,
+    ],
+    example: `import '@umstack/web'
+
+// <um-treemap label="Faculty budget" zoomable exportable
+//   items='[{"label":"Engineering","children":[{"label":"Cluster","value":420},{"label":"Labs","value":210}]}]'></um-treemap>`,
+  },
+  {
+    name: 'LiveChart',
+    slug: 'live-chart',
+    category: 'Data Display',
+    description: 'Streaming line chart that keeps the Y-axis domain and label gutter stable without jumping, with pause/resume controls and a data table.',
+    status: 'beta',
+    props: [
+      { name: 'categories / series', type: 'string[] / ChartSeries[]', description: 'Rolling window labels and multi-series values rendered with distinct marker shapes.' },
+      { name: 'window-size', type: 'number', description: 'Fixed horizontal slot count so incoming samples do not stretch the X axis. Framework adapters: windowSize.' },
+      { name: 'y-min / y-max', type: 'number', description: 'Optional lower and upper bounds for the stabilized Y axis. Framework adapters: yMin / yMax.' },
+      { name: 'domain-padding / shrink-rate', type: 'number', default: '0.15 / 0.08', description: 'Expansion headroom and gentle shrink damping that eliminate Y-axis jitter. Framework adapters: domainPadding / shrinkRate.' },
+      { name: 'paused / onPausedChange', type: 'boolean / (paused: boolean) => void', description: 'Pause live updates to inspect values steadily. Leave paused out to let the chart keep the state. Web dispatches um-paused-change.' },
+      { name: 'gutter-width', type: 'number', default: '56', description: 'Minimum Y-axis label gutter in pixels so tick digit changes never shift the plot. Framework adapters: gutterWidth.' },
+      ...chartShapeSharedProps,
+    ],
+    example: `import { LiveChartBuffer } from '@umstack/core'
+import '@umstack/web'
+
+const buffer = new LiveChartBuffer([{ name: 'p50 (ms)' }, { name: 'p95 (ms)' }], { windowSize: 12 })
+buffer.push('10:00', [41, 92])
+// Pass the time as the last argument when samples can arrive late or twice:
+buffer.push('10:05', [43, 90], Date.parse('2026-09-01T10:05:00Z'))
+// <um-live-chart label="API latency" window-size="12" zoomable exportable></um-live-chart>`,
+  },
+  {
+    name: 'InteractiveChart',
+    slug: 'interactive-chart',
+    category: 'Data Display',
+    description: 'Line, bar, area, combo, or donut chart that zooms and moves along its categories and saves its data as a picture or CSV.',
+    status: 'beta',
+    props: [
+      { name: 'type', type: "'line' | 'bar' | 'area' | 'combo' | 'donut'", default: "'line'", description: 'Kind of chart. A donut can be exported, but it does not zoom.' },
+      { name: 'categories / series', type: 'string[] / ComboChartSeries[]', description: 'The same data as in LineChart, BarChart, AreaChart, and ComboChart. Web accepts JSON attributes or properties.' },
+      { name: 'items', type: 'DonutChartItem[]', description: 'Slices of a donut. Web accepts a JSON attribute or a property.' },
+      { name: 'layout / stacked', type: "'grouped' | 'stacked' | 'percent' / boolean", description: 'Layout of a bar chart, and stacking of an area chart.' },
+      ...chartShapeSharedProps.map(prop => (prop.name === 'labels' ? { ...prop, type: 'Partial<InteractiveChartLabels>' } : prop)),
+    ],
+    example: `import '@umstack/web'
+
+// Takes every option of LineChart, BarChart, AreaChart, ComboChart, and DonutChart.
+// Use those components when a page needs no zoom or export: they load less code.
+// <um-interactive-chart type="bar" label="Applications" zoomable exportable
+//   categories='["September","October","November"]'
+//   series='[{"name":"Applications","values":[420,510,480]}]'></um-interactive-chart>`,
+  },
+  {
+    name: 'Chart Zoom',
+    slug: 'chart-zoom',
+    category: 'Data Display',
+    description: 'Shared zoom and pan helpers for any chart: Ctrl or ⌘ and the wheel, touch pinch, drag, keyboard (+, -, 0, Shift+Arrows), and buttons.',
+    status: 'beta',
+    props: [
+      { name: 'ChartZoomController', type: 'class', description: 'Adds zoom with Ctrl or ⌘ and the wheel, drag, two-finger pinch, and keys to any plot element. Call dispose() to remove it.' },
+      { name: 'zoomAround / panZoomViewport / zoomByStep', type: 'functions', description: 'Pure normalized viewport transforms that keep the cursor anchor stationary and clamp bounds cleanly.' },
+      { name: 'zoomVisibleDomain / viewBoxForZoom', type: 'functions', description: 'Map a normalized zoom viewport to visible numeric axis bounds or an SVG viewBox rectangle.' },
+    ],
+    example: `import { ChartZoomController } from '@umstack/core'
+
+const controller = new ChartZoomController(plotElement, viewport => {
+  console.log(viewport.scaleX, viewport.x)
+}, { axis: 'both', maxScale: 16 })`,
+  },
+  {
+    name: 'Chart Export',
+    slug: 'chart-export',
+    category: 'Data Display',
+    description: 'Shared helpers to save any chart as a standalone styled SVG, retina PNG image, or RFC 4180 CSV file.',
+    status: 'beta',
+    props: [
+      { name: 'chartTableToCsv / downloadChartCsv', type: 'functions', description: 'Turn raw rows or a ChartTable into RFC 4180 CSV. The locale sets the decimal and list separators, a UTF-8 BOM keeps Ukrainian text readable, and formulas are neutralized.' },
+      { name: 'serializeChartSvg / downloadChartSvg', type: 'functions', description: 'Clone a chart SVG with computed CSS theme colors inlined so it renders cleanly outside the page.' },
+      { name: 'svgToPngBlob / downloadChartPng', type: 'functions', description: 'Rasterize a serialized chart SVG onto an offscreen retina canvas and download a PNG image.' },
+    ],
+    example: `import { downloadChartCsv, downloadChartPng, downloadChartSvg } from '@umstack/core'
+
+downloadChartCsv({ columns: ['Group', 'Score'], rows: [['CS-21', 86.5]] }, 'scores.csv', { locale: 'uk' })
+downloadChartSvg(svgElement, 'scores.svg')
+await downloadChartPng(svgElement, 'scores.png', { scale: 2 })`,
   },
   {
     name: 'FileViewer',

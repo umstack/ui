@@ -1,0 +1,5 @@
+@import './chart-shapes.css';
+
+@layer components {
+  um-scatter-chart { display: block; }
+}

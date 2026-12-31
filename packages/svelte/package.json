@@ -717,6 +717,41 @@
       "types": "./dist/repeat-rule.d.ts",
       "svelte": "./dist/repeat-rule.js",
       "import": "./dist/repeat-rule.js"
+    },
+    "./histogram": {
+      "types": "./dist/histogram.d.ts",
+      "svelte": "./dist/histogram.js",
+      "import": "./dist/histogram.js"
+    },
+    "./scatter-chart": {
+      "types": "./dist/scatter-chart.d.ts",
+      "svelte": "./dist/scatter-chart.js",
+      "import": "./dist/scatter-chart.js"
+    },
+    "./gauge": {
+      "types": "./dist/gauge.d.ts",
+      "svelte": "./dist/gauge.js",
+      "import": "./dist/gauge.js"
+    },
+    "./funnel-chart": {
+      "types": "./dist/funnel-chart.d.ts",
+      "svelte": "./dist/funnel-chart.js",
+      "import": "./dist/funnel-chart.js"
+    },
+    "./treemap": {
+      "types": "./dist/treemap.d.ts",
+      "svelte": "./dist/treemap.js",
+      "import": "./dist/treemap.js"
+    },
+    "./live-chart": {
+      "types": "./dist/live-chart.d.ts",
+      "svelte": "./dist/live-chart.js",
+      "import": "./dist/live-chart.js"
+    },
+    "./interactive-chart": {
+      "types": "./dist/interactive-chart.d.ts",
+      "svelte": "./dist/interactive-chart.js",
+      "import": "./dist/interactive-chart.js"
     }
   },
   "files": [

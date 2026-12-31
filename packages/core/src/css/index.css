@@ -90,6 +90,14 @@
 @import './result-page.css';
 @import './settings-list.css';
 @import './watermark.css';
+@import './chart-shapes.css';
+@import './histogram.css';
+@import './scatter-chart.css';
+@import './gauge.css';
+@import './funnel-chart.css';
+@import './treemap.css';
+@import './live-chart.css';
+@import './interactive-chart.css';
 @import './natural-date-input.css';
 @import './search-highlight.css';
 @import './view-transition.css';

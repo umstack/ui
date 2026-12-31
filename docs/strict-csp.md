@@ -29,6 +29,8 @@ It does not block `element.style.color = …`, `element.style.setProperty(…)`,
 | Svelte | Works. Allow the `svelte-trusted-html` policy, which Svelte uses for its templates. | Style attributes in the HTML are blocked. |
 | Angular | **Does not work yet.** Angular writes the fixed `display: contents` of our host elements with `setAttribute`, so the layout changes. | Style attributes in the HTML are blocked. |
 
+The Save PNG button of a chart also needs `blob:` in `img-src`. Without it the chart says that saving failed; SVG and CSV still work.
+
 If a server-rendered style attribute is blocked, the component misses these values until its framework sets them again:
 
 - the anchor of a popup, tooltip or date picker;
