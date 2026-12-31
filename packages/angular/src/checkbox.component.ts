@@ -19,6 +19,10 @@ import { mergeAriaIds } from '@umstack/core'
 import type { Radius, SemanticColor, Size } from '@umstack/core'
 import { CHECKBOX_GROUP_BINDING } from './checkbox-group-context.js'
 
+function write(input: HTMLInputElement, name: 'defaultChecked' | 'checked' | 'indeterminate' | 'disabled' | 'required', value: boolean): void {
+  if (input[name] !== value) input[name] = value
+}
+
 @Component({
   selector: 'um-checkbox',
   standalone: true,
@@ -179,12 +183,14 @@ export class UmCheckbox {
     if (!input) return
     const snap = this.group?.snapshot
     const itemValue = this.value() ?? 'on'
-    input.defaultChecked = snap ? snap.defaultValue.includes(itemValue) : this.initialChecked
-    input.checked = this.resolvedChecked()
-    input.indeterminate = this.indeterminate()
-    input.disabled = this.resolvedDisabled()
-    input.required = this.resolvedRequired()
-    input.setCustomValidity(this.resolvedReadOnly() ? '' : (snap?.nativeError ?? ''))
+    // Every box of a group is checked after each change, and most of them already show the right state.
+    write(input, 'defaultChecked', snap ? snap.defaultValue.includes(itemValue) : this.initialChecked)
+    write(input, 'checked', this.resolvedChecked())
+    write(input, 'indeterminate', this.indeterminate())
+    write(input, 'disabled', this.resolvedDisabled())
+    write(input, 'required', this.resolvedRequired())
+    const message = this.resolvedReadOnly() ? '' : (snap?.nativeError ?? '')
+    if (message || input.validity.customError) input.setCustomValidity(message)
   }
 
   protected onClick(event: Event): void {

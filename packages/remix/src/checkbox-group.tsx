@@ -20,12 +20,42 @@ export interface CheckboxGroupProps extends CheckboxGroupOptions {
   onValueChange?: (value: string[]) => void
 }
 
-class CheckboxGroupContext extends EventTarget {
+class CheckboxGroupContext {
   state = new CheckboxGroupState()
   props: CheckboxGroupProps = {}
   helperId: string | undefined
+  selected: ReadonlySet<string> = new Set()
+  defaultSelected: ReadonlySet<string> = new Set()
+  /** What every checkbox shows of the group. The same object while nothing in it changed. */
+  look: ReturnType<CheckboxGroupContext['readLook']> | undefined
+  /** Called after every render of the group. */
+  readonly checkboxes = new Set<() => void>()
   select: (value: string, checked: boolean) => void = () => {}
   reportInvalid: () => void = () => {}
+
+  readSelection() {
+    this.selected = new Set(this.state.value)
+    this.defaultSelected = new Set(this.state.defaultValue)
+  }
+
+  refresh() {
+    this.readSelection()
+    const { look } = this
+    const next = this.readLook()
+    if (!look || (Object.keys(next) as (keyof typeof next)[]).some(name => next[name] !== look[name])) this.look = next
+  }
+
+  private readLook() {
+    const { required, validationBehavior, name, disabled, readOnly, color, size, radius, lineThrough, disableAnimation } = this.props
+    return {
+      name, disabled, readOnly, color, size, radius, lineThrough, disableAnimation,
+      required: required && !this.selected.size && validationBehavior === 'native',
+      ariaRequired: required && validationBehavior === 'aria' || undefined,
+      invalid: this.state.invalid || undefined,
+      nativeError: this.state.nativeError,
+      helperId: this.helperId,
+    }
+  }
 }
 
 export function CheckboxGroup(handle: Handle<CheckboxGroupProps & { setup?: CheckboxGroupProps }, CheckboxGroupContext>) {
@@ -38,6 +68,7 @@ export function CheckboxGroup(handle: Handle<CheckboxGroupProps & { setup?: Chec
   context.select = (value, checked) => {
     const next = context.state.select(value, checked)
     if (!next) return
+    context.readSelection()
     context.props.onValueChange?.(next)
     handle.update()
   }
@@ -51,8 +82,9 @@ export function CheckboxGroup(handle: Handle<CheckboxGroupProps & { setup?: Chec
     const { state } = context
     const helper = state.invalid ? state.error : current.description
     context.helperId = helper ? `${handle.id}-helper` : undefined
+    context.refresh()
     // Notify after reconciliation so removed children cannot schedule stale renders.
-    handle.queueTask(() => context.dispatchEvent(new Event('change')))
+    handle.queueTask(() => { for (const refresh of context.checkboxes) refresh() })
 
     return <fieldset class={cls('checkbox-group', current.class)} disabled={current.disabled}
       aria-label={current['aria-label']} aria-describedby={context.helperId} aria-invalid={state.invalid || undefined}

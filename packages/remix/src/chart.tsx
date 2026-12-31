@@ -5,7 +5,6 @@ import type {
   BarChartOptions,
   CalendarHeatmapOptions,
   ChartMark,
-  ChartOptions,
   ChartTable,
   ChartView,
   DonutChartOptions,
@@ -31,27 +30,27 @@ export interface SparklineProps extends SparklineOptions {
 
 /** Lines over ordered categories. */
 export function LineChart(handle: Handle<LineChartProps>) {
-  return chart(handle, lineChartView)
+  return () => <ChartFrame draw={(id, width) => lineChartView(handle.props, id, width)} figure={handle.props} />
 }
 
 /** Grouped columns that compare series per category. */
 export function BarChart(handle: Handle<BarChartProps>) {
-  return chart(handle, barChartView)
+  return () => <ChartFrame draw={(id, width) => barChartView(handle.props, id, width)} figure={handle.props} />
 }
 
 /** Shares of a total. */
 export function DonutChart(handle: Handle<DonutChartProps>) {
-  return chart(handle, donutChartView)
+  return () => <ChartFrame draw={id => donutChartView(handle.props, id)} figure={handle.props} />
 }
 
 /** Rows by columns colored by value, such as weekdays by hours. */
 export function Heatmap(handle: Handle<HeatmapProps>) {
-  return chart(handle, heatmapView)
+  return () => <ChartFrame draw={(id, width) => heatmapView(handle.props, id, width)} figure={handle.props} />
 }
 
 /** Days of a year or another period colored by value. */
 export function CalendarHeatmap(handle: Handle<CalendarHeatmapProps>) {
-  return chart(handle, calendarHeatmapView)
+  return () => <ChartFrame draw={(id, width) => calendarHeatmapView(handle.props, id, width)} figure={handle.props} />
 }
 
 /** Word-sized trend for a table cell or card. */
@@ -70,12 +69,18 @@ export function Sparkline(handle: Handle<SparklineProps>) {
   }
 }
 
-function chart<Props extends ChartOptions & FigureProps>(
-  handle: Handle<Props>,
-  create: (options: Props, id: string, width?: number) => ChartView,
-) {
+interface ChartFrameProps {
+  /** New whenever the owner renders, because the owner may have changed its data in place. */
+  draw: (id: string, width?: number) => ChartView
+  figure: FigureProps
+}
+
+/** Exploring values updates this component alone, and then the drawing stays. */
+function ChartFrame(handle: Handle<ChartFrameProps>) {
   let state = initialChartState
-  let view = create(handle.props, handle.id)
+  let { draw } = handle.props
+  let view = draw(handle.id)
+  let { width } = state
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
     const controller = new ChartController(node, () => view, next => {
       state = next
@@ -85,17 +90,21 @@ function chart<Props extends ChartOptions & FigureProps>(
   })
 
   return () => {
-    const props = handle.props
-    view = create(props, handle.id, state.width)
+    const { figure } = handle.props
+    if (draw !== handle.props.draw || width !== state.width) {
+      draw = handle.props.draw
+      width = state.width
+      view = draw(handle.id, width)
+    }
     const point = view.point(state.index)
     const active = state.active && view.count > 0
     return (
       <figure
-        class={cls('chart', props.class)}
+        class={cls('chart', figure.class)}
         data-type={view.type}
         aria-labelledby={view.titleId}
         aria-describedby={view.description ? view.descriptionId : undefined}
-        mix={[bind, props.mix]}
+        mix={[bind, figure.mix]}
       >
         <figcaption class="chart-caption" data-hidden={view.hideLabel ? '' : undefined}>
           <span class="chart-title" id={view.titleId}>{view.label}</span>

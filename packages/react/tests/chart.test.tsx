@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { chartContract, expectUniqueIds, quarterlyBars, quarterlySales } from '../../core/test-support/chart-contract.js'
 import type { ChartTestProps } from '../../core/test-support/chart-contract.js'
 import { BarChart, DonutChart, LineChart } from '../src/chart.js'
+import type { BarChartProps } from '../src/chart.js'
 
 const Example = (props: ChartTestProps) => {
   if (props.kind === 'line') { const { kind, ...options } = props; return <LineChart {...options} /> }
@@ -70,4 +71,38 @@ it('starts closed again after Activity hid an open readout', async () => {
   await show('visible')
   expect(container.querySelector('.chart-tooltip')).toBeNull()
   await act(async () => root.unmount())
+})
+
+/** React gives an element new props only when it renders it, and a chart that is not drawn again keeps its marks. */
+const propsOf = (node: Element) => Reflect.get(node, Object.keys(node).find(key => key.startsWith('__reactProps$'))!) as unknown
+
+it('draws again only when a parent that renders may bring other data, also when it was changed in place', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  const categories = ['A', 'B']
+  const series = [{ name: 'Shop', values: [1, 2] }]
+  const draw = (props: Partial<BarChartProps> = {}) => act(async () => {
+    root.render(<BarChart label="Sales" categories={categories} series={series} {...props} />)
+  })
+  const cells = () => [...container.querySelectorAll('td')].map(cell => cell.textContent)
+  await draw()
+  expect(cells()).toEqual(['1', '2'])
+  series[0]!.values[1] = 7
+  await draw()
+  expect(cells()).toEqual(['1', '7'])
+  const mark = container.querySelector('.chart-mark')!
+  const drawn = propsOf(mark)
+  // Equal data in new arrays, as an owner writes it inside its own render.
+  await draw({ categories: ['A', 'B'], series: [{ name: 'Shop', values: [1, 7] }] })
+  expect(propsOf(mark)).toBe(drawn)
+  // The same function can answer differently, so it is asked again.
+  let unit = 'pcs'
+  const formatValue = (value: number) => `${value} ${unit}`
+  await draw({ formatValue })
+  unit = 'kg'
+  await draw({ formatValue })
+  expect(cells()).toEqual(['1 kg', '7 kg'])
+  await act(async () => { root.unmount() })
 })

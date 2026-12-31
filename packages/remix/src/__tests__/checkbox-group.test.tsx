@@ -1,5 +1,5 @@
 import { createRoot } from '@remix-run/component'
-import type { RemixNode } from '@remix-run/component'
+import type { Handle, RemixNode } from '@remix-run/component'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Checkbox } from '../checkbox.js'
 import { CheckboxGroup } from '../checkbox-group.js'
@@ -167,4 +167,22 @@ describe('Checkbox', () => {
     expect(change).toHaveBeenCalledExactlyOnceWith(false)
     expect(inputs[0]!.checked).toBe(true)
   })
+})
+
+it('renders each box once per change instead of twice, and corrects what a reset did to a controlled one', async () => {
+  const rendered: string[] = []
+  const Name = (handle: Handle<{ of: string }>) => () => { rendered.push(handle.props.of); return <b>{handle.props.of}</b> }
+  const box = (value: string) => <Checkbox value={value}><Name of={value} /></Checkbox>
+  const { inputs } = mount(<CheckboxGroup defaultValue={['a']}>{box('a')}{box('b')}{box('c')}</CheckboxGroup>)
+  expect(rendered).toEqual(['a', 'b', 'c'])
+  rendered.length = 0
+  inputs[1]!.click()
+  root.flush()
+  expect(rendered).toEqual(['a', 'b', 'c'])
+  root.dispose()
+
+  const { form, inputs: controlled } = mount(view({ value: ['a', 'b'] }))
+  form.reset()
+  await flushReset()
+  expect(controlled.map(input => input.checked)).toEqual([true, true, false])
 })

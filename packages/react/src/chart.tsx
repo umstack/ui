@@ -83,7 +83,8 @@ function ChartFrame<Options extends ChartOptions>({ options, create, rest }: {
   const root = useRef<HTMLElement>(null)
   const [state, setState] = useState(initialChartState)
   // Exploring values re-renders this component alone, so `options` and the view keep their identity.
-  const view = useMemo(() => create(options, id, state.width), [create, options, id, state.width])
+  const drawn = useSameOptions(options)
+  const view = useMemo(() => create(drawn, id, state.width), [create, drawn, id, state.width])
   const current = useRef(view)
   useLayoutEffect(() => { current.current = view }, [view])
   useLayoutEffect(() => {
@@ -177,6 +178,40 @@ function ChartFrame<Options extends ChartOptions>({ options, create, rest }: {
       {view.table && <DataTable label={view.tableLabel} table={view.table} />}
     </figure>
   )
+}
+
+/** How deep chart data goes: options, series, one series, its values. Anything an owner keeps below that is not followed. */
+const dataDepth = 4
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype
+}
+
+/** Copies the arrays and plain objects in chart data, because the owner may change them in place. */
+function copyData(value: unknown, depth = dataDepth): unknown {
+  if (!depth) return value
+  if (Array.isArray(value)) return value.map(item => copyData(item, depth - 1))
+  return isRecord(value) ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, copyData(item, depth - 1)])) : value
+}
+
+/** An object that `copyData` did not follow counts as changed, and so does a function, which can answer differently each time. */
+function sameData(now: unknown, before: unknown, depth = dataDepth): boolean {
+  if (typeof now === 'function') return false
+  if (typeof now !== 'object' || now === null) return Object.is(now, before)
+  if (!depth) return false
+  if (Array.isArray(now)) return Array.isArray(before) && now.length === before.length && now.every((item, index) => sameData(item, before[index], depth - 1))
+  if (!isRecord(now) || !isRecord(before)) return false
+  const keys = Object.keys(now)
+  return keys.length === Object.keys(before).length && keys.every(key => Object.hasOwn(before, key) && sameData(now[key], before[key], depth - 1))
+}
+
+/** The options of an earlier render while the data is equal, so that a parent that renders again does not draw the chart again. */
+function useSameOptions<Options extends object>(options: Options): Options {
+  const kept = useRef<{ options: Options; latest: Options; data: unknown }>(undefined)
+  if (kept.current?.latest === options) return kept.current.options
+  const same = kept.current && sameData(options, kept.current.data)
+  kept.current = same ? { ...kept.current!, latest: options } : { options, latest: options, data: copyData(options) }
+  return kept.current.options
 }
 
 /** The controller reads the native event; React only needs to know the value is controlled. */
