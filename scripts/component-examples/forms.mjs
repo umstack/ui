@@ -118,6 +118,47 @@ export const examples = [
     markup: '<SignaturePad label="Parent signature" name="signature" description="Draw or type your name." required></SignaturePad>',
   },
   {
+    components: ['image-cropper'],
+    notes: 'Give the field a visible label and a form name. The form receives the cropped picture as a file, drawn at its real pixels, without the hidden data of the original. Set aspectRatio for a fixed shape and maxDimension to limit the size. A picture from another site needs CORS headers there, or the field says that it cannot be changed. Use cropImageToFile to upload without a form. See the [media fields contract](../media-fields.md) for stored pictures and limits.',
+    markup: '<ImageCropper label="Profile photo" name="avatar" aspectRatio={1} maxDimension={1024} required></ImageCropper>',
+    variants: {
+      web: '<ImageCropper label="Profile photo" name="avatar" aspect-ratio="1" max-dimension="1024" required></ImageCropper>',
+    },
+  },
+  {
+    components: ['camera-capture'],
+    notes: 'The camera is asked for only after a press and stops after the photo, on close, reset, disable, a hidden page and unmount. Upload always works. The form receives a file. A chosen photo is sent unchanged, with hidden data such as the place where it was taken; set maxDimension to redraw it smaller and without that data. See the [media fields contract](../media-fields.md).',
+    markup: '<CameraCapture label="Student ID photo" name="photo" maxDimension={2000} required></CameraCapture>',
+    variants: {
+      web: '<CameraCapture label="Student ID photo" name="photo" max-dimension="2000" required></CameraCapture>',
+    },
+  },
+  {
+    components: ['voice-recorder'],
+    notes: 'The microphone is asked for only after a press and stops with the recording, on reset, disable, leaving the page and unmount. The form receives a file. Its type depends on the browser: usually WebM in Chrome and Firefox and MP4 in Safari, so the server must accept both. Set maxDuration in seconds; there is no limit without it. See the [media fields contract](../media-fields.md).',
+    markup: '<VoiceRecorder label="Voice note" name="voice" maxDuration={120} required></VoiceRecorder>',
+    variants: {
+      web: '<VoiceRecorder label="Voice note" name="voice" max-duration="120" required></VoiceRecorder>',
+    },
+  },
+  {
+    components: ['barcode-scanner'],
+    notes: 'Typing and pasting always work. Scanning does not: Safari, Firefox, and Chrome on Windows and Linux have no decoder, and there the field shows no scan buttons and says so. Pass your own decoder in detect to scan everywhere, on the Web element as the detect property; see the [media fields contract](../media-fields.md) for the read-codes module of this example and the browser table. A scanned value is untrusted text. The field never opens it, and your application must check it before use.',
+    markup: '<BarcodeScanner label="Parcel barcode" name="code" detect={readCodes} required></BarcodeScanner>',
+    variants: {
+      web: '<BarcodeScanner label="Parcel barcode" name="code" required></BarcodeScanner>',
+    },
+    variantSetup: {
+      ...Object.fromEntries(['remix', 'react', 'vue', 'svelte', 'solid'].map(id => [id, { imports: ["import { readCodes } from './read-codes'"] }])),
+      angular: { imports: ["import { readCodes } from './read-codes'"], body: 'readonly readCodes = readCodes' },
+    },
+  },
+  {
+    components: ['image-annotator'],
+    notes: 'Give the field a visible label and a form name. The form receives the picture together with its marks as one file, or nothing while there are no marks. Everything works from the keyboard: add a shape or a note, then move it with the arrow keys and resize it with Shift. Keep the value from onValueChange when marks must stay editable later. A picture from another site needs CORS headers there. See the [media fields contract](../media-fields.md).',
+    markup: '<ImageAnnotator label="Inspection photo" name="markup" src="/photos/parcel.jpg" required></ImageAnnotator>',
+  },
+  {
     components: ['transfer-list'],
     notes: 'Give the field a visible label, and give every item a unique value. The form submits one field for each chosen value, in order. Use MultiAutocomplete for a few choices and TransferList when people compare two long lists or set an order. Pass translated labels when the page is not in English. See the [transfer list contract](../transfer-list.md).',
     markup: `<TransferList label="Course students" name="students" defaultValue={['anna']} reorderable required

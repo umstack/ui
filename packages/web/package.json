@@ -660,6 +660,26 @@
     "./slug-field": {
       "types": "./dist/elements/um-slug-field.d.ts",
       "import": "./dist/elements/um-slug-field.js"
+    },
+    "./image-cropper": {
+      "types": "./dist/elements/um-image-cropper.d.ts",
+      "import": "./dist/elements/um-image-cropper.js"
+    },
+    "./camera-capture": {
+      "types": "./dist/elements/um-camera-capture.d.ts",
+      "import": "./dist/elements/um-camera-capture.js"
+    },
+    "./voice-recorder": {
+      "types": "./dist/elements/um-voice-recorder.d.ts",
+      "import": "./dist/elements/um-voice-recorder.js"
+    },
+    "./barcode-scanner": {
+      "types": "./dist/elements/um-barcode-scanner.d.ts",
+      "import": "./dist/elements/um-barcode-scanner.js"
+    },
+    "./image-annotator": {
+      "types": "./dist/elements/um-image-annotator.d.ts",
+      "import": "./dist/elements/um-image-annotator.js"
     }
   },
   "sideEffects": [

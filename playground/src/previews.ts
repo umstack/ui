@@ -158,6 +158,7 @@ const loadSmallDisplay = memoizeModule(() => import('./small-display-previews'))
 const loadAppNavigation = memoizeModule(() => import('./app-navigation-previews'))
 const loadChartsShapes = memoizeModule(() => import('./charts-shapes-previews'))
 const loadFormBasics = memoizeModule(() => import('./form-basics-previews'))
+const loadMediaFields = memoizeModule(() => import('./media-fields-previews'))
 const loadReadyScreens = memoizeModule(() => import('./ready-screens-previews'))
 const loadInteractionHooks = memoizeModule(() => import('./interaction-hooks-previews'))
 
@@ -413,6 +414,11 @@ const previewLoaders: Record<string, PreviewLoader> = {
   'address-field': lazyCatalog(loadFormBasics, (m) => m.addressFieldPreview, 'address-field'),
   'consent-field': lazyCatalog(loadFormBasics, (m) => m.consentFieldPreview, 'consent-field'),
   'slug-field': lazyCatalog(loadFormBasics, (m) => m.slugFieldPreview, 'slug-field'),
+  'image-cropper': lazyCatalog(loadMediaFields, (m) => m.imageCropperPreview, 'image-cropper'),
+  'camera-capture': lazyCatalog(loadMediaFields, (m) => m.cameraCapturePreview, 'camera-capture'),
+  'voice-recorder': lazyCatalog(loadMediaFields, (m) => m.voiceRecorderPreview, 'voice-recorder'),
+  'barcode-scanner': lazyCatalog(loadMediaFields, (m) => m.barcodeScannerPreview, 'barcode-scanner'),
+  'image-annotator': lazyCatalog(loadMediaFields, (m) => m.imageAnnotatorPreview, 'image-annotator'),
   ...Object.fromEntries(SCREEN_NAMES.map((name): [string, PreviewLoader] => [
     `screen-${name}`,
     () => loadReadyScreens().then((m) => m.readyScreenPreviews[`screen-${name}`]!),

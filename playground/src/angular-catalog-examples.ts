@@ -52,6 +52,12 @@ import {
   sampleSettingsItems,
 } from './small-display-example-data'
 import { angularFormBasicsHosts } from './angular-form-basics'
+import { UmImageCropper } from '@umstack/angular/image-cropper'
+import { UmCameraCapture } from '@umstack/angular/camera-capture'
+import { UmVoiceRecorder } from '@umstack/angular/voice-recorder'
+import { UmBarcodeScanner } from '@umstack/angular/barcode-scanner'
+import { UmImageAnnotator } from '@umstack/angular/image-annotator'
+import { mediaFieldsTexts, sampleAnnotations, samplePhotoUrl } from './media-fields-texts'
 import { UmQrCode } from '@umstack/angular/qr-code'
 import { UmImageGallery } from '@umstack/angular/image-gallery'
 import { UmImageCompare } from '@umstack/angular/image-compare'
@@ -1942,6 +1948,89 @@ Component({
   `,
 })(HooksHost)
 
+class ImageCropperHost {
+  readonly texts = mediaFieldsTexts()
+  readonly src = samplePhotoUrl
+  readonly submitted = signal('')
+  onSubmit(event: Event) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget as HTMLFormElement)
+    this.submitted.set(this.texts.imageCropper.describe(data.get('avatar')))
+  }
+  onReset() { this.submitted.set('') }
+}
+Component({
+  standalone: true,
+  imports: [UmImageCropper],
+  template: `<div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem"><form style="display:grid;gap:0.75rem" (submit)="onSubmit($event)" (reset)="onReset()"><um-image-cropper name="avatar" [label]="texts.imageCropper.label + ' (Angular)'" [description]="texts.imageCropper.description" [src]="src" [aspectRatio]="1" [labels]="texts.imageCropper.labels" [required]="true" /><div style="display:flex;gap:0.5rem"><button type="submit">{{ texts.submit }}</button><button type="reset">{{ texts.reset }}</button></div></form><output aria-live="polite">{{ submitted() || texts.notSubmitted }}</output></div>`,
+})(ImageCropperHost)
+
+class CameraCaptureHost {
+  readonly texts = mediaFieldsTexts()
+  readonly submitted = signal('')
+  onSubmit(event: Event) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget as HTMLFormElement)
+    this.submitted.set(this.texts.cameraCapture.describe(data.get('photo')))
+  }
+  onReset() { this.submitted.set('') }
+}
+Component({
+  standalone: true,
+  imports: [UmCameraCapture],
+  template: `<div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem"><form style="display:grid;gap:0.75rem" (submit)="onSubmit($event)" (reset)="onReset()"><um-camera-capture name="photo" [label]="texts.cameraCapture.label + ' (Angular)'" [description]="texts.cameraCapture.description" [labels]="texts.cameraCapture.labels" [required]="true" /><div style="display:flex;gap:0.5rem"><button type="submit">{{ texts.submit }}</button><button type="reset">{{ texts.reset }}</button></div></form><output aria-live="polite">{{ submitted() || texts.notSubmitted }}</output></div>`,
+})(CameraCaptureHost)
+
+class VoiceRecorderHost {
+  readonly texts = mediaFieldsTexts()
+  readonly submitted = signal('')
+  onSubmit(event: Event) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget as HTMLFormElement)
+    this.submitted.set(this.texts.voiceRecorder.describe(data.get('voice')))
+  }
+  onReset() { this.submitted.set('') }
+}
+Component({
+  standalone: true,
+  imports: [UmVoiceRecorder],
+  template: `<div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem"><form style="display:grid;gap:0.75rem" (submit)="onSubmit($event)" (reset)="onReset()"><um-voice-recorder name="voice" [label]="texts.voiceRecorder.label + ' (Angular)'" [description]="texts.voiceRecorder.description" [maxDuration]="120" [labels]="texts.voiceRecorder.labels" [required]="true" /><div style="display:flex;gap:0.5rem"><button type="submit">{{ texts.submit }}</button><button type="reset">{{ texts.reset }}</button></div></form><output aria-live="polite">{{ submitted() || texts.notSubmitted }}</output></div>`,
+})(VoiceRecorderHost)
+
+class BarcodeScannerHost {
+  readonly texts = mediaFieldsTexts()
+  readonly submitted = signal('')
+  onSubmit(event: Event) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget as HTMLFormElement)
+    this.submitted.set(this.texts.barcodeScanner.describe(data.get('code')))
+  }
+  onReset() { this.submitted.set('') }
+}
+Component({
+  standalone: true,
+  imports: [UmBarcodeScanner],
+  template: `<div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem"><form style="display:grid;gap:0.75rem" (submit)="onSubmit($event)" (reset)="onReset()"><um-barcode-scanner name="code" [label]="texts.barcodeScanner.label + ' (Angular)'" [description]="texts.barcodeScanner.description" [placeholder]="texts.barcodeScanner.placeholder" defaultValue="UA-2026-0042" [labels]="texts.barcodeScanner.labels" [required]="true" /><div style="display:flex;gap:0.5rem"><button type="submit">{{ texts.submit }}</button><button type="reset">{{ texts.reset }}</button></div></form><output aria-live="polite">{{ submitted() || texts.notSubmitted }}</output></div>`,
+})(BarcodeScannerHost)
+
+class ImageAnnotatorHost {
+  readonly texts = mediaFieldsTexts()
+  readonly src = samplePhotoUrl
+  readonly defaultValue = sampleAnnotations
+  readonly submitted = signal('')
+  onSubmit(event: Event) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget as HTMLFormElement)
+    this.submitted.set(this.texts.imageAnnotator.describe(data.get('markup')))
+  }
+  onReset() { this.submitted.set('') }
+}
+Component({
+  standalone: true,
+  imports: [UmImageAnnotator],
+  template: `<div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem"><form style="display:grid;gap:0.75rem" (submit)="onSubmit($event)" (reset)="onReset()"><um-image-annotator name="markup" [label]="texts.imageAnnotator.label + ' (Angular)'" [description]="texts.imageAnnotator.description" [src]="src" [defaultValue]="defaultValue" [labels]="texts.imageAnnotator.labels" [required]="true" /><div style="display:flex;gap:0.5rem"><button type="submit">{{ texts.submit }}</button><button type="reset">{{ texts.reset }}</button></div></form><output aria-live="polite">{{ submitted() || texts.notSubmitted }}</output></div>`,
+})(ImageAnnotatorHost)
+
 class LineChartHost {
   readonly enrollment = enrollment
   readonly change = enrollmentChange
@@ -2619,6 +2708,11 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'error-page': ErrorPageHost,
   'settings-list': SettingsListHost,
   watermark: WatermarkHost,
+  'image-cropper': ImageCropperHost,
+  'camera-capture': CameraCaptureHost,
+  'voice-recorder': VoiceRecorderHost,
+  'barcode-scanner': BarcodeScannerHost,
+  'image-annotator': ImageAnnotatorHost,
   'natural-date-input': NaturalDateInputHost,
   ...angularAppNavigationHosts,
   ...angularFormBasicsHosts,

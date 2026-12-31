@@ -746,6 +746,115 @@ export type {
 export { buildWatermarkTile, escapeSvgText, normalizeWatermarkLines, observeWatermarkProtection } from './watermark.js'
 export type { WatermarkOptions, WatermarkTile } from './watermark.js'
 export {
+  attachMediaStream,
+  classifyMediaError,
+  createMediaDeviceSession,
+  MediaDeviceSession,
+  requestMediaStream,
+  stopMediaStream,
+} from './media-device.js'
+export type {
+  MediaDeviceError,
+  MediaDeviceErrorReason,
+  MediaDeviceProvider,
+  MediaStreamRequestResult,
+  RequestMediaStreamOptions,
+} from './media-device.js'
+export { redrawPicture } from './media-canvas.js'
+export type { MediaExportOptions, MediaExportResult, PictureSize } from './media-canvas.js'
+export type { MediaFileSource } from './media-file.js'
+export {
+  clampCrop,
+  connectImageCropper,
+  cropImageToFile,
+  cropPixels,
+  ImageCropperState,
+  normalizeImageCrop,
+  syncImageCropper,
+} from './image-cropper.js'
+export type {
+  ImageCropperBinding,
+  ImageCropperLabels,
+  ImageCropperOptions,
+  ImageCropperVariant,
+  ImageCropperView,
+  ImageCropValue,
+  ImageRotation,
+} from './image-cropper.js'
+export {
+  CameraCaptureState,
+  captureVideoFrame,
+  connectCameraCapture,
+  describeCameraError,
+  syncCameraCapture,
+} from './camera-capture.js'
+export type {
+  CameraCaptureBinding,
+  CameraCaptureLabels,
+  CameraCaptureOptions,
+  CameraCapturePhase,
+  CameraCaptureVariant,
+  CameraCaptureView,
+  CameraFacingMode,
+} from './camera-capture.js'
+export {
+  connectVoiceRecorder,
+  createBrowserVoiceRecorder,
+  describeMicrophoneError,
+  formatRecordingDuration,
+  syncVoiceRecorder,
+  VoiceRecorderState,
+} from './voice-recorder.js'
+export type {
+  VoiceRecorderBinding,
+  VoiceRecorderEngine,
+  VoiceRecorderFactory,
+  VoiceRecorderLabels,
+  VoiceRecorderOptions,
+  VoiceRecorderPhase,
+  VoiceRecorderVariant,
+  VoiceRecorderView,
+} from './voice-recorder.js'
+export {
+  BarcodeScannerState,
+  connectBarcodeScanner,
+  createBrowserBarcodeDetector,
+  describeScannerError,
+  syncBarcodeScanner,
+} from './barcode-scanner.js'
+export type {
+  BarcodeDetectorFn,
+  BarcodeFormat,
+  BarcodeScannerBinding,
+  BarcodeScannerLabels,
+  BarcodeScannerOptions,
+  BarcodeScannerVariant,
+  BarcodeScannerView,
+  BarcodeScanResult,
+} from './barcode-scanner.js'
+export {
+  annotationsToFile,
+  arrowHeadPoints,
+  connectImageAnnotator,
+  defaultAnnotatorColors,
+  ImageAnnotatorState,
+  normalizeImageAnnotations,
+  syncImageAnnotator,
+} from './image-annotator.js'
+export type {
+  AnnotationColorSwatch,
+  AnnotationTextLine,
+  AnnotationTool,
+  ImageAnnotationDocument,
+  ImageAnnotationItem,
+  ImageAnnotationViewItem,
+  ImageAnnotatorBinding,
+  ImageAnnotatorLabels,
+  ImageAnnotatorOptions,
+  ImageAnnotatorVariant,
+  ImageAnnotatorView,
+} from './image-annotator.js'
+export {
   alternateSearchText,
   alternateSearchWords,
   convertKeyboardLayout,

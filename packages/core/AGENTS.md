@@ -73,6 +73,10 @@ the Web Components and framework adapters.
   progress tracking, and disposable controllers.
   `TabBarController` listens on the root element: adapters render `buildTabBarView()` and call `sync()`
   after every render. `src/panel-focus.ts` moves focus into and out of the disclosure panels.
+- `src/media-device.ts`, `src/media-file.ts`, and `src/media-canvas.ts`: camera and
+  microphone sessions, files in forms with their object URLs, and drawing pictures.
+  ImageCropper, CameraCapture, VoiceRecorder, BarcodeScanner, and ImageAnnotator (one
+  file each) build on them. See `docs/components/media-fields.md`.
 - `src/tab-stops.ts` and `src/editable.ts`: what Tab can reach in a container, and whether an event
   comes from a text field. Dialogs, focus traps, roving focus, hotkeys, and paste share them.
 - `src/roving-focus.ts`, `src/focus-trap.ts`, `src/scroll-lock.ts`, `src/drag.ts`, `src/swipe.ts`,

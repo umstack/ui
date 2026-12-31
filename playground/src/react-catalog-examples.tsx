@@ -57,6 +57,12 @@ import {
   ReactTableOfContentsDemo,
 } from './react-app-navigation-examples'
 import { ReactFormBasicsDemo } from './react-form-basics'
+import { ImageCropper } from '@umstack/react/image-cropper'
+import { CameraCapture } from '@umstack/react/camera-capture'
+import { VoiceRecorder } from '@umstack/react/voice-recorder'
+import { BarcodeScanner } from '@umstack/react/barcode-scanner'
+import { ImageAnnotator } from '@umstack/react/image-annotator'
+import { mediaFieldsTexts, sampleAnnotations, samplePhotoUrl } from './media-fields-texts'
 import { QrCode } from '@umstack/react/qr-code'
 import { ImageGallery } from '@umstack/react/image-gallery'
 import { ImageCompare } from '@umstack/react/image-compare'
@@ -1371,6 +1377,50 @@ function HooksDemo() {
   )
 }
 
+function MediaFieldDemo({ kind }: { kind: 'image-cropper' | 'camera-capture' | 'voice-recorder' | 'barcode-scanner' | 'image-annotator' }) {
+  const texts = mediaFieldsTexts()
+  const [submitted, setSubmitted] = useState('')
+  const [code, setCode] = useState('UA-2026-0042')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '36rem' }}>
+      <form
+        style={{ display: 'grid', gap: '0.75rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          const data = new FormData(event.currentTarget)
+          if (kind === 'image-cropper') setSubmitted(texts.imageCropper.describe(data.get('avatar')))
+          else if (kind === 'camera-capture') setSubmitted(texts.cameraCapture.describe(data.get('photo')))
+          else if (kind === 'voice-recorder') setSubmitted(texts.voiceRecorder.describe(data.get('voice')))
+          else if (kind === 'barcode-scanner') setSubmitted(texts.barcodeScanner.describe(data.get('code')))
+          else setSubmitted(texts.imageAnnotator.describe(data.get('markup')))
+        }}
+        onReset={() => { setSubmitted(''); setCode('UA-2026-0042') }}
+      >
+        {kind === 'image-cropper' && (
+          <ImageCropper name="avatar" label={`${texts.imageCropper.label} (React)`} description={texts.imageCropper.description} src={samplePhotoUrl} aspectRatio={1} labels={texts.imageCropper.labels} required />
+        )}
+        {kind === 'camera-capture' && (
+          <CameraCapture name="photo" label={`${texts.cameraCapture.label} (React)`} description={texts.cameraCapture.description} labels={texts.cameraCapture.labels} required />
+        )}
+        {kind === 'voice-recorder' && (
+          <VoiceRecorder name="voice" label={`${texts.voiceRecorder.label} (React)`} description={texts.voiceRecorder.description} maxDuration={120} labels={texts.voiceRecorder.labels} required />
+        )}
+        {kind === 'barcode-scanner' && (
+          <BarcodeScanner name="code" label={`${texts.barcodeScanner.label} (React)`} description={texts.barcodeScanner.description} placeholder={texts.barcodeScanner.placeholder} value={code} onValueChange={setCode} labels={texts.barcodeScanner.labels} required />
+        )}
+        {kind === 'image-annotator' && (
+          <ImageAnnotator name="markup" label={`${texts.imageAnnotator.label} (React)`} description={texts.imageAnnotator.description} src={samplePhotoUrl} defaultValue={sampleAnnotations} labels={texts.imageAnnotator.labels} required />
+        )}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <button type="submit">{texts.submit}</button>
+          <button type="reset">{texts.reset}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{submitted || texts.notSubmitted}</output>
+    </div>
+  )
+}
+
 function InteractionHooksDemo() {
   const t = interactionHooksCopy()
   const [lastEvent, setLastEvent] = useState(t.ready)
@@ -1920,6 +1970,11 @@ function Example({ kind }: { kind: CatalogKind }) {
           </div>
         </Watermark>
       )
+    case 'image-cropper': return <MediaFieldDemo kind="image-cropper" />
+    case 'camera-capture': return <MediaFieldDemo kind="camera-capture" />
+    case 'voice-recorder': return <MediaFieldDemo kind="voice-recorder" />
+    case 'barcode-scanner': return <MediaFieldDemo kind="barcode-scanner" />
+    case 'image-annotator': return <MediaFieldDemo kind="image-annotator" />
     case 'natural-date-input': return <NaturalDateInputDemo />
     case 'app-frame': return <ReactAppFrameDemo />
     case 'bottom-nav': return <ReactBottomNavDemo />

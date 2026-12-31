@@ -307,6 +307,52 @@ export const goodBadExamples: Readonly<Record<string, GoodBadExample>> = {
 <canvas width="300" height="120"></canvas>`,
   ),
 
+  'image-cropper': pair(
+    'Set the shape that the page needs', 'Задайте форму, яка потрібна сторінці',
+    'People see at once which part of the photo will be in the round avatar.', 'Людина одразу бачить, яка частина фото потрапить у круглий аватар.',
+    `<um-image-cropper name="avatar" label="Profile photo" aspect-ratio="1" max-dimension="512"></um-image-cropper>`,
+    'Cut the picture later without asking', 'Обрізати зображення потім, не питаючи',
+    'The server keeps the middle of the photo, and a face at the side disappears.', 'Сервер залишає середину фото, і обличчя збоку зникає.',
+    `<um-upload name="avatar" label="Photo, we will crop it"></um-upload>`,
+  ),
+
+  'camera-capture': pair(
+    'Say what must be visible, and make the photo smaller', 'Скажіть, що має бути видно, і зменште фото',
+    'The description prevents a second try. With max-dimension the upload is quick, and the place where the photo was taken is not sent.', 'Опис рятує від повторної спроби. З max-dimension фото надсилається швидко й без даних про місце зйомки.',
+    `<um-camera-capture name="idPhoto" label="Student card photo" description="All four corners must be visible." max-dimension="2000" required></um-camera-capture>`,
+    'Send people to the camera only', 'Залишити людині тільки камеру',
+    'The capture attribute hides the photo library on phones, so a photo that already exists cannot be used.', 'Атрибут capture ховає на телефоні галерею, тож готове фото додати не вдасться.',
+    `<label>Card <input type="file" accept="image/*" capture="environment" name="idPhoto"></label>`,
+  ),
+
+  'voice-recorder': pair(
+    'Say how long the note may be', 'Скажіть, якою довгою може бути нотатка',
+    'People plan what to say, and the recording stops by itself at the limit.', 'Людина планує, що сказати, а запис сам зупиняється на межі.',
+    `<um-voice-recorder name="feedback" label="Voice feedback" description="Up to 2 minutes." max-duration="120"></um-voice-recorder>`,
+    'Accept only one sound format', 'Приймати лише один формат звуку',
+    'Browsers record different formats. Many cannot record WAV, and a ready M4A file from a phone is refused.', 'Браузери записують у різних форматах. Багато з них не вміють WAV, а готовий файл M4A з телефона буде відхилено.',
+    `<um-voice-recorder name="feedback" label="Voice feedback" accept="audio/wav" mime-type="audio/wav"></um-voice-recorder>`,
+  ),
+
+  'barcode-scanner': pair(
+    'Tell people that they can type the code', 'Скажіть, що код можна ввести вручну',
+    'Many browsers cannot scan, and a printed code may be damaged. Typing always works.', 'Багато браузерів не вміють сканувати, а надрукований код буває пошкоджений. Ввести вручну можна завжди.',
+    `<um-barcode-scanner name="inventory" label="Inventory number" description="Scan the label or type the number under it." required></um-barcode-scanner>`,
+    'Promise a scanner in every browser', 'Обіцяти сканер у кожному браузері',
+    'Without your own decoder there is no scan button in Safari and Firefox, so the instruction leads nowhere.', 'Без власного декодера в Safari та Firefox немає кнопки сканування, тож інструкція нікуди не веде.',
+    `<um-barcode-scanner name="inventory" label="Press Scan and point the camera at the label"></um-barcode-scanner>`,
+  ),
+
+  'image-annotator': pair(
+    'Describe the picture and the task', 'Опишіть зображення й завдання',
+    'The text alternative and the notes let people work without seeing the picture or using a mouse.', 'Текстовий опис і нотатки дають змогу працювати, не бачачи зображення й без миші.',
+    `<um-image-annotator name="damage" label="Mark the damage" src="/photo-demo.svg" alt="Front door of room 204" description="Draw on the photo or add a note."></um-image-annotator>`,
+    'Ask for the place in words only', 'Просити описати місце лише словами',
+    '“The scratch on the left” is unclear when nobody can see which picture and which side is meant.', '«Подряпина зліва» нічого не пояснює, якщо не видно, про яке зображення і який бік ідеться.',
+    `<img src="/photo-demo.svg" alt="">
+<um-textarea name="damage" label="Where is the damage?"></um-textarea>`,
+  ),
+
   'transfer-list': pair(
     'Use it when people compare chosen and remaining items', 'Використовуйте, коли важливо бачити й обране, і решту',
     'Both lists are visible, and buttons move items without dragging.', 'Видно обидва списки, а кнопки переміщують пункти без перетягування.',

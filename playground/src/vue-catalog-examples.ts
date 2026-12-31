@@ -47,6 +47,12 @@ import {
 import { VueAppNavigationDemo, type VueAppNavKind } from './vue-app-navigation-examples'
 import { VueFormBasicsDemo } from './vue-form-basics'
 import type { FormBasicsSlug } from './remix-form-basics'
+import { ImageCropper } from '@umstack/vue/image-cropper'
+import { CameraCapture } from '@umstack/vue/camera-capture'
+import { VoiceRecorder } from '@umstack/vue/voice-recorder'
+import { BarcodeScanner } from '@umstack/vue/barcode-scanner'
+import { ImageAnnotator } from '@umstack/vue/image-annotator'
+import { mediaFieldsTexts, sampleAnnotations, samplePhotoUrl } from './media-fields-texts'
 import { QrCode } from '@umstack/vue/qr-code'
 import { ImageGallery } from '@umstack/vue/image-gallery'
 import { ImageCompare } from '@umstack/vue/image-compare'
@@ -1911,6 +1917,41 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         || kind === 'address-field' || kind === 'consent-field' || kind === 'slug-field'
       ) {
         return h(VueFormBasicsDemo, { kind: kind as FormBasicsSlug })
+      }
+
+      if (kind === 'image-cropper' || kind === 'camera-capture' || kind === 'voice-recorder' || kind === 'barcode-scanner' || kind === 'image-annotator') {
+        const texts = mediaFieldsTexts()
+        const field = kind === 'image-cropper'
+          ? h(ImageCropper, { name: 'avatar', label: `${texts.imageCropper.label} (Vue)`, description: texts.imageCropper.description, src: samplePhotoUrl, aspectRatio: 1, labels: texts.imageCropper.labels, required: true })
+          : kind === 'camera-capture'
+            ? h(CameraCapture, { name: 'photo', label: `${texts.cameraCapture.label} (Vue)`, description: texts.cameraCapture.description, labels: texts.cameraCapture.labels, required: true })
+            : kind === 'voice-recorder'
+              ? h(VoiceRecorder, { name: 'voice', label: `${texts.voiceRecorder.label} (Vue)`, description: texts.voiceRecorder.description, maxDuration: 120, labels: texts.voiceRecorder.labels, required: true })
+              : kind === 'barcode-scanner'
+                ? h(BarcodeScanner, { name: 'code', label: `${texts.barcodeScanner.label} (Vue)`, description: texts.barcodeScanner.description, placeholder: texts.barcodeScanner.placeholder, defaultValue: 'UA-2026-0042', labels: texts.barcodeScanner.labels, required: true })
+                : h(ImageAnnotator, { name: 'markup', label: `${texts.imageAnnotator.label} (Vue)`, description: texts.imageAnnotator.description, src: samplePhotoUrl, defaultValue: sampleAnnotations, labels: texts.imageAnnotator.labels, required: true })
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem' }, [
+          h('form', {
+            style: 'display:grid;gap:0.75rem',
+            onSubmit: (event: SubmitEvent) => {
+              event.preventDefault()
+              const data = new FormData(event.currentTarget as HTMLFormElement)
+              if (kind === 'image-cropper') result.value = texts.imageCropper.describe(data.get('avatar'))
+              else if (kind === 'camera-capture') result.value = texts.cameraCapture.describe(data.get('photo'))
+              else if (kind === 'voice-recorder') result.value = texts.voiceRecorder.describe(data.get('voice'))
+              else if (kind === 'barcode-scanner') result.value = texts.barcodeScanner.describe(data.get('code'))
+              else result.value = texts.imageAnnotator.describe(data.get('markup'))
+            },
+            onReset: () => { result.value = '' },
+          }, [
+            field,
+            h('div', { style: 'display:flex;flex-wrap:wrap;gap:0.5rem' }, [
+              h('button', { type: 'submit' }, texts.submit),
+              h('button', { type: 'reset' }, texts.reset),
+            ]),
+          ]),
+          h('output', { 'aria-live': 'polite' }, result.value || texts.notSubmitted),
+        ])
       }
 
       if (kind === 'overflow-list') {

@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { formatSignature } from '@umstack/core'
+import { browserFormData, installMediaFakes, namedPicture } from '../../../core/test-support/media-fakes.js'
 import registerSource from '../register.ts?raw'
 import '../register.js'
 import { FIELDS_WITHOUT_ERROR_TEXT, FIELDS_WITHOUT_REQUIRED, NOT_FORM_FIELDS } from './html-form-exceptions.js'
@@ -12,6 +13,14 @@ afterEach(() => {
   document.body.replaceChildren()
   vi.useRealTimers()
 })
+
+/** Object addresses, a picture and a canvas, which jsdom does not have. */
+function fakeMedia() {
+  const fakes = installMediaFakes()
+  onTestFinished(() => fakes.restore())
+  fakes.publish('/photo.png', namedPicture(4, 2))
+  fakes.loadPictures()
+}
 
 interface FieldScenario {
   tag: string
@@ -32,7 +41,7 @@ interface FieldScenario {
 type ValueElement = HTMLElement & { value: unknown, selectedKeys: Iterable<string> }
 
 function readFormData(form: HTMLFormElement, submitter?: HTMLElement | null): Record<string, string | string[]> {
-  const data = submitter ? new FormData(form, submitter) : new FormData(form)
+  const data = browserFormData(form, submitter)
   const grouped = new Map<string, string[]>()
   for (const [key, raw] of data.entries()) {
     const value = typeof raw === 'string' ? raw : raw.name
@@ -618,6 +627,77 @@ const fieldScenarios: FieldScenario[] = [
     disabledMarkup: '<um-consent-field name="consent" version="v1" text="Я погоджуюся" disabled></um-consent-field>',
   },
   {
+    tag: 'um-barcode-scanner',
+    markup: '<um-barcode-scanner name="code" label="Інвентарний номер" default-value="UA-0042"></um-barcode-scanner>',
+    expectedInitial: { code: 'UA-0042' },
+    edit(field) {
+      setNativeValue(field.querySelector<HTMLInputElement>('.barcode-scanner-input')!, 'UA-0043')
+    },
+    expectedAfterEdit: { code: 'UA-0043' },
+    requiredEmptyMarkup: '<um-barcode-scanner name="code" label="Інвентарний номер" required></um-barcode-scanner>',
+    errorMarkup: '<um-barcode-scanner name="code" label="Інвентарний номер" error-message="Такого номера немає"></um-barcode-scanner>',
+    expectedErrorText: 'Такого номера немає',
+    disabledMarkup: '<um-barcode-scanner name="code" default-value="UA-0042" disabled></um-barcode-scanner>',
+  },
+  // A stored file is not sent again, so these four send nothing until the person changes something.
+  {
+    tag: 'um-camera-capture',
+    markup: '<um-camera-capture name="photo" label="Фото" src="/photo.png"></um-camera-capture>',
+    expectedInitial: {},
+    edit(field) {
+      fakeMedia();
+      (field as ValueElement).value = new File(['new'], 'new.jpg', { type: 'image/jpeg' })
+    },
+    expectedAfterEdit: { photo: 'new.jpg' },
+    requiredEmptyMarkup: '<um-camera-capture name="photo" label="Фото" required></um-camera-capture>',
+    errorMarkup: '<um-camera-capture name="photo" label="Фото" error-message="Фото нечітке"></um-camera-capture>',
+    expectedErrorText: 'Фото нечітке',
+    disabledMarkup: '<um-camera-capture name="photo" src="/photo.png" disabled></um-camera-capture>',
+  },
+  {
+    tag: 'um-voice-recorder',
+    markup: '<um-voice-recorder name="note" label="Голосова нотатка" src="/note.webm"></um-voice-recorder>',
+    expectedInitial: {},
+    edit(field) {
+      fakeMedia();
+      (field as ValueElement).value = new File(['new'], 'new.webm', { type: 'audio/webm' })
+    },
+    expectedAfterEdit: { note: 'new.webm' },
+    requiredEmptyMarkup: '<um-voice-recorder name="note" label="Голосова нотатка" required></um-voice-recorder>',
+    errorMarkup: '<um-voice-recorder name="note" label="Голосова нотатка" error-message="Запис порожній"></um-voice-recorder>',
+    expectedErrorText: 'Запис порожній',
+    disabledMarkup: '<um-voice-recorder name="note" src="/note.webm" disabled></um-voice-recorder>',
+  },
+  {
+    tag: 'um-image-cropper',
+    markup: '<um-image-cropper name="avatar" label="Аватар" src="/photo.png"></um-image-cropper>',
+    expectedInitial: {},
+    edit(field) {
+      fakeMedia()
+      field.querySelector<HTMLButtonElement>('[data-action="rotate-right"]')!.click()
+    },
+    expectedAfterEdit: { avatar: 'picture.png' },
+    requiredEmptyMarkup: '<um-image-cropper name="avatar" label="Аватар" required></um-image-cropper>',
+    errorMarkup: '<um-image-cropper name="avatar" label="Аватар" error-message="Замале зображення"></um-image-cropper>',
+    expectedErrorText: 'Замале зображення',
+    disabledMarkup: '<um-image-cropper name="avatar" src="/photo.png" disabled></um-image-cropper>',
+  },
+  {
+    tag: 'um-image-annotator',
+    markup: '<um-image-annotator name="defects" label="Дефекти" src="/photo.png" alt="Двері"></um-image-annotator>',
+    expectedInitial: {},
+    edit(field) {
+      fakeMedia()
+      setNativeValue(field.querySelector<HTMLInputElement>('.image-annotator-note-input')!, 'Тріщина')
+      field.querySelector<HTMLButtonElement>('[data-action="add-note"]')!.click()
+    },
+    expectedAfterEdit: { defects: 'picture.png' },
+    requiredEmptyMarkup: '<um-image-annotator name="defects" label="Дефекти" required></um-image-annotator>',
+    errorMarkup: '<um-image-annotator name="defects" label="Дефекти" error-message="Позначте дефект"></um-image-annotator>',
+    expectedErrorText: 'Позначте дефект',
+    disabledMarkup: '<um-image-annotator name="defects" src="/photo.png" alt="Двері" disabled></um-image-annotator>',
+  },
+  {
     tag: 'um-upload',
     markup: '<um-upload name="attachment" label="Файл"></um-upload>',
     expectedInitial: { attachment: '' },
@@ -700,7 +780,7 @@ describe('plain HTML <form> participation for um-* fields', () => {
     })
 
     it('sends nothing while it is disabled', () => {
-      expect([...new FormData(mountForm(scenario.disabledMarkup))]).toEqual([])
+      expect([...browserFormData(mountForm(scenario.disabledMarkup))]).toEqual([])
     })
   })
 

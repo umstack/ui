@@ -217,6 +217,11 @@ import { UmFunnelChart } from './elements/um-funnel-chart.js'
 import { UmTreemap } from './elements/um-treemap.js'
 import { UmLiveChart } from './elements/um-live-chart.js'
 import { UmInteractiveChart } from './elements/um-interactive-chart.js'
+import { UmImageCropper } from './elements/um-image-cropper.js'
+import { UmCameraCapture } from './elements/um-camera-capture.js'
+import { UmVoiceRecorder } from './elements/um-voice-recorder.js'
+import { UmBarcodeScanner } from './elements/um-barcode-scanner.js'
+import { UmImageAnnotator } from './elements/um-image-annotator.js'
 import { UmNaturalDateInput } from './elements/um-natural-date-input.js'
 import { UmAppFrame } from './elements/um-app-frame.js'
 import { UmBottomNav } from './elements/um-bottom-nav.js'
@@ -321,6 +326,11 @@ customElements.define('um-funnel-chart', UmFunnelChart)
 customElements.define('um-treemap', UmTreemap)
 customElements.define('um-live-chart', UmLiveChart)
 customElements.define('um-interactive-chart', UmInteractiveChart)
+customElements.define('um-image-cropper', UmImageCropper)
+customElements.define('um-camera-capture', UmCameraCapture)
+customElements.define('um-voice-recorder', UmVoiceRecorder)
+customElements.define('um-barcode-scanner', UmBarcodeScanner)
+customElements.define('um-image-annotator', UmImageAnnotator)
 customElements.define('um-natural-date-input', UmNaturalDateInput)
 customElements.define('um-app-frame', UmAppFrame)
 customElements.define('um-bottom-nav', UmBottomNav)

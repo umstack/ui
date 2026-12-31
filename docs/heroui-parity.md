@@ -95,6 +95,11 @@ Names present only in Umstack relative to that local reference:
 - `app-frame`, `bottom-nav`, `tab-bar`, `table-of-contents`, `page-header`, `account-switcher`, `navigation-progress`, `mega-menu`, `help-panel` (exported by all seven adapters; [decision](decisions/2026-12-25-app-navigation.md))
 - `progress-circle`
 - `signature-pad`
+- `image-cropper` (exported by all seven adapters)
+- `camera-capture` (exported by all seven adapters)
+- `voice-recorder` (exported by all seven adapters)
+- `barcode-scanner` (exported by all seven adapters)
+- `image-annotator` (exported by all seven adapters)
 - `textarea`
 - `toggle-button`
 - `transfer-list`

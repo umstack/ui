@@ -245,7 +245,12 @@
     "./css/ukrainian-name-field": "./dist/ukrainian-name-field.css",
     "./css/address-field": "./dist/address-field.css",
     "./css/consent-field": "./dist/consent-field.css",
-    "./css/slug-field": "./dist/slug-field.css"
+    "./css/slug-field": "./dist/slug-field.css",
+    "./css/image-cropper": "./dist/image-cropper.css",
+    "./css/camera-capture": "./dist/camera-capture.css",
+    "./css/voice-recorder": "./dist/voice-recorder.css",
+    "./css/barcode-scanner": "./dist/barcode-scanner.css",
+    "./css/image-annotator": "./dist/image-annotator.css"
   },
   "sideEffects": [
     "*.css"

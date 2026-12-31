@@ -660,6 +660,26 @@
     "./interactive-chart": {
       "types": "./dist/interactive-chart.component.d.ts",
       "import": "./dist/interactive-chart.js"
+    },
+    "./image-cropper": {
+      "types": "./dist/image-cropper.component.d.ts",
+      "import": "./dist/image-cropper.js"
+    },
+    "./camera-capture": {
+      "types": "./dist/camera-capture.component.d.ts",
+      "import": "./dist/camera-capture.js"
+    },
+    "./voice-recorder": {
+      "types": "./dist/voice-recorder.component.d.ts",
+      "import": "./dist/voice-recorder.js"
+    },
+    "./barcode-scanner": {
+      "types": "./dist/barcode-scanner.component.d.ts",
+      "import": "./dist/barcode-scanner.js"
+    },
+    "./image-annotator": {
+      "types": "./dist/image-annotator.component.d.ts",
+      "import": "./dist/image-annotator.js"
     }
   },
   "files": [

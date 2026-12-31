@@ -2,9 +2,9 @@
 @layer components {
   :is(
     .accordion, .alert, .alert-dialog, .autocomplete-wrapper, .avatar, .avatar-group,
-    .badge, .banner, .breadcrumbs, .btn, .btn-group, .calendar, .card, .carousel, .chart, .chat-message, .chat-message-list, .checkbox,
+    .badge, .banner, .barcode-scanner, .breadcrumbs, .btn, .btn-group, .calendar, .camera-capture, .card, .carousel, .chart, .chat-message, .chat-message-list, .checkbox,
     .checkbox-group, .chip, .code, .color-picker, .copy-button, .date-input, .date-picker,
-    .date-picker-wrapper, .diff-viewer, .drawer, .dropdown, .empty-state, .file-viewer, .floating-action, .form, .img,
+    .date-picker-wrapper, .diff-viewer, .drawer, .dropdown, .empty-state, .file-viewer, .floating-action, .form, .image-annotator, .image-cropper, .img,
     .input-otp, .input-wrapper, .kanban, .kbd, .link, .listbox, .menu, .modal, .navbar,
     .nav-link, .number-input-wrapper, .pagination, .phone-field, .popover, .product-tour, .progress,
     .progress-circle, .radio, .radio-group, .scroll-shadow, .search-input,
@@ -17,8 +17,8 @@
     .qr-code, .image-gallery, .image-compare, .audio-player, .video-player, .org-chart, .flow-diagram, .comparison-table,
     .pivot-table, .comment-thread, .activity-feed, .seat-map, .json-viewer, .log-viewer, .code-block, .markdown-viewer,
     .formula-viewer, .expandable-text, .app-frame, .bottom-nav, .page-header, .tab-bar, .toc, .navigation-progress,
-    .account-switcher, .mega-menu, .help-panel,
-    .event-calendar, .timetable, .agenda-list, .gantt-chart, .resource-planner
+    .account-switcher, .mega-menu, .help-panel, .event-calendar, .timetable, .agenda-list, .gantt-chart, .resource-planner,
+    .voice-recorder,
   ) {
     &:focus-visible,
     & :focus-visible {

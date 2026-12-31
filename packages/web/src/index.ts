@@ -296,6 +296,16 @@ export type {
   TreemapItem,
   TreemapOptions,
 } from '@umstack/core'
+export { UmImageCropper } from './elements/um-image-cropper.js'
+export type { ImageCropperLabels, ImageCropperVariant, ImageCropValue, ImageRotation } from './elements/um-image-cropper.js'
+export { UmCameraCapture } from './elements/um-camera-capture.js'
+export type { CameraCaptureLabels, CameraCapturePhase, CameraCaptureVariant, CameraFacingMode } from './elements/um-camera-capture.js'
+export { UmVoiceRecorder } from './elements/um-voice-recorder.js'
+export type { VoiceRecorderEngine, VoiceRecorderFactory, VoiceRecorderLabels, VoiceRecorderPhase, VoiceRecorderVariant } from './elements/um-voice-recorder.js'
+export { UmBarcodeScanner } from './elements/um-barcode-scanner.js'
+export type { BarcodeDetectorFn, BarcodeFormat, BarcodeScannerLabels, BarcodeScannerVariant, BarcodeScanResult } from './elements/um-barcode-scanner.js'
+export { UmImageAnnotator } from './elements/um-image-annotator.js'
+export type { AnnotationColorSwatch, AnnotationTool, ImageAnnotationDocument, ImageAnnotationItem, ImageAnnotatorLabels, ImageAnnotatorVariant } from './elements/um-image-annotator.js'
 export { UmNaturalDateInput } from './elements/um-natural-date-input.js'
 export type { NaturalDateInputLabels } from './elements/um-natural-date-input.js'
 export { UmOverflowList } from './elements/um-overflow-list.js'

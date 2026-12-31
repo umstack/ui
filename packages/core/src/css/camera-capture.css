@@ -1,0 +1,179 @@
+@layer components {
+  um-camera-capture { display: block; }
+
+  .camera-capture {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 36rem;
+    overflow-wrap: anywhere;
+
+    &[data-disabled="true"] {
+      opacity: var(--um-opacity-disabled);
+      pointer-events: none;
+    }
+
+    & [hidden] { display: none; }
+    & p { margin: 0; }
+  }
+
+  .camera-capture-label {
+    font-size: var(--um-font-size-small);
+    font-weight: 500;
+    color: var(--um-foreground-600);
+  }
+  .camera-capture[data-required="true"] .camera-capture-label::after {
+    content: " *";
+    color: var(--um-danger);
+  }
+  .camera-capture[data-invalid="true"] .camera-capture-label { color: var(--um-danger-700); }
+
+  .camera-capture-stage {
+    position: relative;
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 13rem;
+    aspect-ratio: 4 / 3;
+    border: var(--um-border-width-medium) solid transparent;
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+    transition: border-color var(--um-motion-normal), background-color var(--um-motion-normal);
+  }
+
+  .camera-capture:is([data-variant="bordered"], [data-variant="faded"]) .camera-capture-stage {
+    border-color: var(--um-default-200);
+    &:hover { border-color: var(--um-default-400); }
+  }
+  .camera-capture[data-variant="bordered"] .camera-capture-stage { background-color: transparent; }
+  .camera-capture[data-radius="none"] .camera-capture-stage { border-radius: 0; }
+  .camera-capture[data-radius="sm"] .camera-capture-stage { border-radius: var(--um-radius-small); }
+  .camera-capture[data-radius="lg"] .camera-capture-stage { border-radius: var(--um-radius-large); }
+  .camera-capture[data-invalid="true"] .camera-capture-stage { border-color: var(--um-danger); }
+
+  .camera-capture-video,
+  .camera-capture-preview {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    /* The person must see everything that is saved, not only the middle of it. */
+    object-fit: contain;
+  }
+  /* People expect a mirror when they look at themselves. The saved photo is not mirrored. */
+  .camera-capture-video[data-facing="user"] { scale: -1 1; }
+
+  /* The native file input is invisible, so its focus ring goes around the picture it belongs to. */
+  .camera-capture:has(.camera-capture-file:focus-visible) .camera-capture-stage {
+    outline: 2px solid var(--um-focus, Highlight);
+    outline-offset: 2px;
+  }
+
+  .camera-capture-empty {
+    padding: 1.5rem;
+    text-align: center;
+    font-size: var(--um-font-size-small);
+    color: var(--um-foreground-600);
+  }
+
+  .camera-capture-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .camera-capture-button {
+    appearance: none;
+    box-sizing: border-box;
+    min-block-size: 2rem;
+    min-inline-size: 2rem;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    cursor: pointer;
+    transition: background-color var(--um-motion-normal);
+
+    &:hover:not(:disabled, [aria-disabled="true"]) { background-color: var(--um-default-200); }
+    &:is([data-action="open"], [data-action="snap"]) {
+      background-color: var(--um-primary);
+      color: var(--um-primary-foreground);
+      &:hover:not(:disabled, [aria-disabled="true"]) { opacity: var(--um-opacity-hover); }
+    }
+    &:is(:disabled, [aria-disabled="true"]) {
+      opacity: var(--um-opacity-disabled);
+      cursor: default;
+    }
+  }
+
+  .camera-capture-file {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .camera-capture-device-error {
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-warning-50);
+    color: var(--um-warning-700);
+    font-size: var(--um-font-size-tiny);
+  }
+
+  .camera-capture-description {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+  .camera-capture-error {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-700);
+  }
+  /* Visible, because everyone must be able to see that the camera is on. */
+  .camera-capture-status {
+    min-block-size: 1.25rem;
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+  .camera-capture[data-phase="live"] .camera-capture-status::before {
+    content: "";
+    display: inline-block;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    margin-inline-end: 0.375rem;
+    border-radius: var(--um-radius-full);
+    background-color: var(--um-danger);
+  }
+
+  @media (pointer: coarse) {
+    .camera-capture-button {
+      min-block-size: 2.75rem;
+      min-inline-size: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .camera-capture-stage,
+    .camera-capture-button {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .camera-capture-stage { border-color: CanvasText; }
+    .camera-capture-button { border: 1px solid ButtonText; }
+    .camera-capture-button[aria-disabled="true"] { color: GrayText; opacity: 1; }
+    .camera-capture-status::before { forced-color-adjust: none; }
+  }
+}

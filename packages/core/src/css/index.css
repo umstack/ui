@@ -98,6 +98,11 @@
 @import './treemap.css';
 @import './live-chart.css';
 @import './interactive-chart.css';
+@import './image-cropper.css';
+@import './camera-capture.css';
+@import './voice-recorder.css';
+@import './barcode-scanner.css';
+@import './image-annotator.css';
 @import './natural-date-input.css';
 @import './search-highlight.css';
 @import './view-transition.css';

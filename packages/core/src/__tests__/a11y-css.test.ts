@@ -20,3 +20,10 @@ it('separates every component in the focus list with a comma', () => {
   // Without the comma two names become "one inside the other", and both lose their outline.
   expect(list.match(/\.[\w-]+\s+\.[\w-]+/g)).toBeNull()
 })
+
+it('lists every component root on its own, so a missing comma cannot drop two of them from the focus ring', () => {
+  const css = readFileSync(new URL('../css/a11y.css', import.meta.url), 'utf8')
+  const list = css.slice(css.indexOf(':is(') + 4, css.indexOf(') {'))
+  const joined = list.split(',').map(name => name.trim()).filter(name => !/^\.[\w-]+$/.test(name))
+  expect(joined).toEqual([])
+})
