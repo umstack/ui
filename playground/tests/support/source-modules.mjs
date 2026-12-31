@@ -22,8 +22,13 @@ registerHooks({
     if (/^@umstack\/core\/css(\/|$)/.test(specifier) || specifier.endsWith('.css')) {
       return { url: 'data:text/javascript,', shortCircuit: true }
     }
-    if (/^\.{1,2}\//.test(specifier) && context.parentURL?.includes('/playground/src/') && !/\.\w+$/.test(specifier)) {
-      return nextResolve(`${specifier}.ts`, context)
+    if (/^\.{1,2}\//.test(specifier) && (context.parentURL?.includes('/playground/src/') || context.parentURL?.includes('/packages/mcp/src/'))) {
+      if (specifier.endsWith('.js')) {
+        return nextResolve(`${specifier.slice(0, -3)}.ts`, context)
+      }
+      if (!/\.\w+$/.test(specifier)) {
+        return nextResolve(`${specifier}.ts`, context)
+      }
     }
     return nextResolve(specifier, context)
   },

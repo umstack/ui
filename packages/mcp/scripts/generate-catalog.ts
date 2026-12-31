@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { registry } from '../../../playground/src/registry.ts'
 import { componentSlug, readComponentExports, resolveComponentModule } from '../../../scripts/component-exports.ts'
 import { frameworkIds } from '../src/catalog-types.ts'
-import type { Catalog, ComponentInfo, FrameworkInfo, SourceFile } from '../src/catalog-types.ts'
+import type { Catalog, ComponentInfo, FrameworkInfo, PropsManifest, SourceFile } from '../src/catalog-types.ts'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const out = resolve(root, 'packages/mcp/dist')
@@ -105,7 +105,8 @@ guides.push({ slug: 'shared-types', title: 'Shared public types', content: await
 guides.push({ slug: 'theme', title: 'Theme tokens and light/dark selectors', content: await read(resolve(root, 'packages/core/src/css/theme.css')) })
 
 const manifest = JSON.parse(await read(resolve(root, 'packages/mcp/package.json')))
-const catalog: Catalog = { version: manifest.version, frameworks, components: [...components.values()].sort((a, b) => a.slug.localeCompare(b.slug)), guides }
+const propsManifest: PropsManifest = JSON.parse(await read(resolve(root, 'docs/props-manifest.json')))
+const catalog: Catalog = { version: manifest.version, frameworks, components: [...components.values()].sort((a, b) => a.slug.localeCompare(b.slug)), guides, propsManifest }
 await mkdir(out, { recursive: true })
 await writeFile(resolve(out, 'catalog.json'), `${JSON.stringify(catalog)}\n`)
 const skillsDir = resolve(root, 'skills')

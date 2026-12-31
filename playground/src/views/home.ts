@@ -6,7 +6,7 @@ import { el, clear, statusBadge } from '../ui'
 import './home.css'
 
 const pageLinks: readonly DocsPageRoute[] = [
-  'getting-started', 'which-component', 'frameworks-compare', 'migration', 'changelog', 'real-apps', 'guides', 'developer-tools', 'theme-builder',
+  'getting-started', 'which-component', 'frameworks-compare', 'migration', 'changelog', 'real-apps', 'guides', 'developer-tools', 'agent-tools', 'props-manifest', 'theme-builder',
 ]
 
 export interface HomeOptions {

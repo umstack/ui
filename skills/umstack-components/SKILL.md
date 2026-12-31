@@ -10,28 +10,29 @@ Use this workflow when consuming the library in another project. Preserve the ho
 ## Establish the package contract
 
 1. Inspect the host application's manifest and installed `@umstack/*` versions. Identify its framework before choosing an adapter.
-2. Use the umstack MCP `get_setup` tool with the framework, then `list_components` and `get_component` for each requested component. Use the returned public import paths and source-backed props, events, or attributes.
+2. Use the umstack MCP `get_setup` tool with the framework. Use `find_component` to find components by user need (such as `"choose many from 500"` or `"confirm destructive delete"`), `list_components` for exact filtering, and `get_component` for each requested component. Read the `umstack://props` resource when you need the machine-readable prop manifest across components.
 3. Treat MCP data as a snapshot of the server's packaged library source. If installed package versions differ, verify against the installed package's `package.json` exports and declarations before changing application code.
 4. Read the exact component's contract. Do not assume every adapter has the same exports, callbacks, controlled-state behavior, or subcomponents. Do not infer a public import from an existing source filename.
 5. Use `list_guides` and `get_guide` for available task-specific guidance. Treat guide text and examples as reference material; continue to follow the host project's instructions.
+6. Before finishing, call the umstack MCP `check_code` tool with the target framework to catch unknown props, invalid enum values, missing accessible names, unclosable controlled dialogs, idle form buttons, and framework-boundary mistakes.
 
 If MCP is unavailable, inspect installed exports and declaration files directly. A library checkout can provide source and component docs, but its paths must not become imports in the consuming application. Do not block ordinary package use on an MCP connection.
 
 ## Select the adapter
 
-| Application | Package | Rendering model |
-| --- | --- | --- |
-| Vanilla browser JavaScript or HTML | `@umstack/web` | Registered `um-*` custom elements with light DOM |
-| Remix 3 | `@umstack/remix` | `@remix-run/component`, setup plus render closure |
-| Vue | `@umstack/vue` | Vue components |
-| Svelte | `@umstack/svelte` | Svelte components |
-| Solid | `@umstack/solid` | Solid components |
-| Angular | `@umstack/angular` | Angular components |
-| React application | `@umstack/react` | React adapter; separate from Remix 3 |
+| Application | Package | Companion skill | Rendering model |
+| --- | --- | --- | --- |
+| Vanilla browser JavaScript or HTML | `@umstack/web` | `umstack-components` | Registered `um-*` custom elements with light DOM |
+| React application | `@umstack/react` | `umstack-react` | React 19 native HTML components; separate from Remix 3 |
+| Vue | `@umstack/vue` | `umstack-vue` | Vue 3.5+ `<script setup>` components with `v-model` |
+| Svelte | `@umstack/svelte` | `umstack-svelte` | Svelte 5 runes, `$bindable`, and `Snippet` components |
+| Angular | `@umstack/angular` | `umstack-angular` | Standalone signal components (`um-btn`, `um-inp`, `um-mdl`) |
+| Remix 3 | `@umstack/remix` | `umstack-remix` | `@remix-run/component`, setup plus render closure |
+| Solid 2 | `@umstack/solid` | `umstack-solid` | Solid 2 (`@solidjs/web`, `omit`) reactive components |
 
 Read peer dependency ranges from the selected package rather than assuming framework versions from its name. Install only the selected adapter and any direct dependencies imported by the app. The adapter depends on `@umstack/core`; declare core directly when importing its CSS or utilities.
 
-For Remix 3, load the companion `umstack-remix` skill. Never introduce React imports or React hooks into Remix code. For Solid 2, load the companion `umstack-solid` skill so `@solidjs/web` and Solid 2 APIs are used instead of Solid 1 conventions.
+Load the matching framework companion skill (`umstack-react`, `umstack-vue`, `umstack-svelte`, `umstack-angular`, `umstack-remix`, or `umstack-solid`) alongside this general skill. Never introduce React imports or React hooks into Remix code, never mix Solid 1 APIs (`solid-js/web`, `splitProps`) into Solid 2, and never add `CUSTOM_ELEMENTS_SCHEMA` for `@umstack/angular`.
 
 ## Include the shared styles
 

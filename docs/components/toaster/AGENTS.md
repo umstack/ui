@@ -40,7 +40,7 @@ export function Example(handle: Handle) {
 
   return () => (
     <>
-      <Button mix={on('click', () => toast.add({ title: 'Saved' }))}>Save</Button>
+      <Button mix={on('click', () => { toast.add({ title: 'Saved' }) })}>Save</Button>
       <Toaster placement="top-right" label="Notifications" />
     </>
   )

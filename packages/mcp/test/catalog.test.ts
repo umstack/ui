@@ -71,7 +71,15 @@ test('wildcard barrels expose shared application components across all seven ada
 })
 
 test('distribution includes complete consumer skills and excludes contributor guides', async () => {
-  const expected = ['umstack-components', 'umstack-remix', 'umstack-solid']
+  const expected = [
+    'umstack-angular',
+    'umstack-components',
+    'umstack-react',
+    'umstack-remix',
+    'umstack-solid',
+    'umstack-svelte',
+    'umstack-vue',
+  ]
   const bundled = (await readdir(new URL('../dist/skills/', import.meta.url))).sort()
   assert.deepEqual(bundled, expected)
   for (const name of expected) {
@@ -83,4 +91,10 @@ test('distribution includes complete consumer skills and excludes contributor gu
     assert.ok(references.length > 0)
     for (const match of references) assert.ok((await readFile(new URL(match[1]!, skill), 'utf8')).length > 0)
   }
+})
+
+test('bundled catalog embeds the up-to-date machine-readable props manifest', async () => {
+  assert.ok(catalog.propsManifest)
+  const onDisk = JSON.parse(await readFile(new URL('docs/props-manifest.json', root), 'utf8'))
+  assert.deepEqual(catalog.propsManifest, onDisk)
 })

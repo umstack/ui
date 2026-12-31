@@ -37,7 +37,7 @@ test('the first load of the site leaves out the code and texts of the docs pages
     'app-showcase-model.ts', 'changelog-loader.ts', 'changelog-model.ts', 'good-bad-examples.ts', 'guide-loader.ts', 'guide-markdown.ts',
     'live-sandbox-model.ts', 'migration-model.ts', 'which-component-model.ts', 'compare-code.ts', 'compare-screen-data.ts',
     'views/app-showcase.ts', 'views/changelog.ts', 'views/frameworks-compare.ts', 'views/guide-page.ts', 'views/live-sandbox.ts',
-    'views/migration.ts', 'views/which-component.ts',
+    'views/migration.ts', 'views/which-component.ts', 'views/agent-tools.ts', 'views/props-manifest.ts',
   ]
   for (const file of lazy) readFileSync(new URL(`../src/${file}`, import.meta.url))
   assert.deepEqual(lazy.filter(file => seen.has(file)), [])

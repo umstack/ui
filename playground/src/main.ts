@@ -257,6 +257,8 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
         appTitle: t('app.title'),
         gettingStarted: docsPageTitle('getting-started'),
         themeBuilder: docsPageTitle('theme-builder'),
+        agentTools: docsPageTitle('agent-tools'),
+        propsManifest: docsPageTitle('props-manifest'),
         developerTools: docsPageTitle('developer-tools'),
         whichComponent: docsPageTitle('which-component'),
         realApps: docsPageTitle('real-apps'),
@@ -287,6 +289,12 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
     } else if (parsed.kind === 'theme-builder') {
       announcedTitle = docsPageTitle('theme-builder')
       disposeView = renderThemeBuilder(mainEl, parsed.theme)
+    } else if (parsed.kind === 'agent-tools') {
+      announcedTitle = docsPageTitle('agent-tools')
+      openLazy(async () => (await import('./views/agent-tools')).renderAgentTools)
+    } else if (parsed.kind === 'props-manifest') {
+      announcedTitle = docsPageTitle('props-manifest')
+      openLazy(async () => (await import('./views/props-manifest')).renderPropsManifest)
     } else if (parsed.kind === 'developer-tools') {
       announcedTitle = docsPageTitle('developer-tools')
       const toolSection = parsed.section

@@ -19,6 +19,9 @@ runs:
     - name: Verify component guides
       shell: bash
       run: pnpm docs:components --check
+    - name: Verify props list
+      shell: bash
+      run: pnpm props:manifest --check
     - name: Build packages and verify exports
       shell: bash
       run: pnpm build
@@ -31,6 +34,9 @@ runs:
     - name: Verify published types
       shell: bash
       run: pnpm check:published-types
+    - name: Compile code samples
+      shell: bash
+      run: pnpm check:samples
     - name: Test packages
       shell: bash
       run: pnpm test

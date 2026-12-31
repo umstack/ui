@@ -1,3 +1,4 @@
+import { docsPageTitle } from '../docs-pages'
 import { clear, el } from '../ui'
 import { frameworkSupport } from '../framework-support'
 import { developerToolsLabel } from './developer-tools'
@@ -147,6 +148,10 @@ document.documentElement.dataset.theme = 'dark'
       el('h3', null, t.mcp), paragraph(t.mcpBody), code('pnpm --filter @umstack/mcp build'),
       code(JSON.stringify({ mcpServers: { umstack: { command: 'node', args: ['/absolute/path/to/umstack/packages/mcp/dist/index.js'] } } }, null, 2)),
       paragraph(t.tools),
+      el('div', { className: 'home__links' },
+        el('a', { href: '#agent-tools', className: 'getting-started-link' }, docsPageTitle('agent-tools')),
+        el('a', { href: '#props-manifest', className: 'getting-started-link' }, docsPageTitle('props-manifest')),
+      ),
       details(t.skills, paragraph(t.skillsBody), paragraph(t.skillSource),
         el('h3', null, 'Codex'), code('mkdir -p .agents/skills\ncp -R /absolute/path/to/umstack/skills/umstack-components .agents/skills/\ncp -R /absolute/path/to/umstack/skills/umstack-remix .agents/skills/'),
         el('h3', null, 'Claude Code'), code('mkdir -p .claude/skills\ncp -R /absolute/path/to/umstack/skills/umstack-components .claude/skills/\ncp -R /absolute/path/to/umstack/skills/umstack-remix .claude/skills/'), paragraph(t.skillsPacked))),

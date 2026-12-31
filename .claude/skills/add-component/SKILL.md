@@ -29,6 +29,7 @@ Follow [AGENTS.md](../../../AGENTS.md) and each target package's `AGENTS.md`. Pr
 
 3. **Update playground, examples, and documentation**
    - Add metadata and API table in `playground/src/registry.ts` and a live preview with cleanup in `playground/src/previews.ts` (or category `*-previews.ts`).
+   - Add the Ukrainian description to `playground/src/catalog-uk.ts`, and the situations people describe in their own words (English and Ukrainian) to `packages/mcp/src/component-needs.json`, so that `find_component` finds it. Then run `pnpm props:manifest`.
    - Add canonical examples in `scripts/component-examples/` (`display.mjs`, `forms.mjs`, `navigation.mjs`, or `overlays.mjs`) and regenerate guides:
      ```sh
      pnpm docs:components

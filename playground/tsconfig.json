@@ -4,7 +4,7 @@
     "resolveJsonModule": true,
     "experimentalDecorators": true,
     "outDir": "./dist",
-    "rootDir": "./src",
+    "rootDir": "..",
     "paths": {
       "@umstack/core": ["../packages/core/dist/index.d.ts"]
     }

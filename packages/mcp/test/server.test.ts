@@ -50,15 +50,21 @@ function textContent(result: { content?: unknown }) {
 test('all tools are discoverable, read-only, and require an explicit framework for source', async () => {
   await withClient(async client => {
     const { tools } = await client.listTools()
-    assert.deepEqual(tools.map(tool => tool.name).sort(), ['get_component', 'get_guide', 'get_setup', 'list_components', 'list_guides'])
+    assert.deepEqual(tools.map(tool => tool.name).sort(), [
+      'check_code', 'find_component', 'get_component', 'get_guide', 'get_setup', 'list_components', 'list_guides',
+    ])
     for (const tool of tools) {
       assert.equal(tool.annotations?.readOnlyHint, true)
       assert.equal(tool.annotations?.destructiveHint, false)
       assert.equal(tool.annotations?.openWorldHint, false)
+      assert.equal(tool.inputSchema.additionalProperties, false)
     }
     const component = tools.find(tool => tool.name === 'get_component')!
     assert.deepEqual(component.inputSchema.required, ['slug', 'framework'])
-    assert.equal(component.inputSchema.additionalProperties, false)
+    const checker = tools.find(tool => tool.name === 'check_code')!
+    assert.deepEqual(checker.inputSchema.required, ['code', 'framework'])
+    const finder = tools.find(tool => tool.name === 'find_component')!
+    assert.deepEqual(finder.inputSchema.required, ['need'])
   })
 })
 
@@ -257,6 +263,21 @@ test('built stdio executable serves the bundled catalog from an unrelated workin
     assert.equal(JSON.parse(textContent(setup)).packageName, '@umstack/web')
     const guides = await client.callTool({ name: 'list_guides', arguments: {} })
     assert.ok(JSON.parse(textContent(guides)).length > 0)
+    const foundByNeed = await client.callTool({ name: 'find_component', arguments: { need: 'choose many from 500', framework: 'react' } })
+    const matches = JSON.parse(textContent(foundByNeed)).matches
+    assert.equal(matches[0]?.slug, 'multi-autocomplete')
+    const checked = await client.callTool({
+      name: 'check_code',
+      arguments: { code: '<Button variant="primary" iconOnly><svg /></Button>', framework: 'react' },
+    })
+    const checkData = JSON.parse(textContent(checked))
+    assert.equal(checkData.ok, false)
+    assert.ok(checkData.issues.some((i: { rule: string }) => i.rule === 'invalid-prop-value'))
+    assert.ok(checkData.issues.some((i: { rule: string }) => i.rule === 'button-accessible-name'))
+    const propsRes = await client.readResource({ uri: 'umstack://props' })
+    const propsText = propsRes.contents[0]!
+    assert.ok('text' in propsText)
+    assert.equal(JSON.parse(propsText.text).schemaVersion, 1)
   } finally {
     await client.close()
     await rm(cwd, { recursive: true, force: true })

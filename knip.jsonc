@@ -6,7 +6,9 @@
     ".": {
       "ignore": [
         // Standalone framework examples keep their own dependencies outside the workspace.
-        "examples/**"
+        "examples/**",
+        // Sample good and bad screens read as files by evals/agent-screens/score.mjs and scripts/check-samples.mjs.
+        "evals/agent-screens/fixtures/**"
       ],
       "entry": [
         ".claude/hooks/*.mjs",

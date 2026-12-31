@@ -20,7 +20,7 @@ Read `docs/components/<slug>/AGENTS.md` before working on a public component. Th
 | `packages/cli/` | [Component-copying CLI and consumer codemods](packages/cli/AGENTS.md) |
 | `packages/mcp/` | [Read-only MCP server and component catalog](packages/mcp/AGENTS.md) |
 | `packages/oxlint-plugin/` | [Oxlint rules for applications using the React, Remix and Solid adapters](packages/oxlint-plugin/AGENTS.md) |
-| `skills/` | [Distributable consumer skills](skills/AGENTS.md) (`umstack-components`, `umstack-remix`, `umstack-solid`) |
+| `skills/` | [Distributable consumer skills](skills/AGENTS.md) (`umstack-components`, `umstack-react`, `umstack-vue`, `umstack-svelte`, `umstack-angular`, `umstack-remix`, `umstack-solid`) |
 | `playground/` | [Live examples and API reference](playground/AGENTS.md) |
 | `packages/core/src/css/` | [Shared CSS layers and `--um-*` tokens](packages/core/src/css/AGENTS.md) |
 | `packages/core/test-support/` | [Shared cross-adapter Vitest contract suites](packages/core/test-support/AGENTS.md) |
@@ -67,7 +67,9 @@ pnpm test                     # Runs test scripts across all workspace packages
 pnpm lint                     # Oxlint: mistakes and import boundaries, no style rules (.oxlintrc.json)
 pnpm check:unused             # knip: unused files, exports and dependencies (knip.jsonc)
 pnpm check:published-types    # After a build: packs every package and checks that its types resolve for users
+pnpm check:samples            # After a build: compiles the code samples of guides, skills and evals with each framework's compiler
 pnpm docs:components --check  # Verifies generated component guides (when examples/guides change)
+pnpm props:manifest --check   # Verifies docs/props-manifest.json against adapter types
 pnpm tokens:figma --check     # Verifies docs/figma/ against the --um-* CSS (when theme tokens change)
 pnpm tokens:native --check    # Verifies docs/native/ (Swift, Kotlin) against the --um-* CSS
 pnpm css:scales --check       # Verifies density.css and text-size.css (when a component stylesheet changes)
@@ -79,6 +81,8 @@ pnpm peers check              # Verifies peer ranges (when manifests/dependencie
 Every workspace package (`core`, `icons`, `web`, all six framework adapters, `cli`, `mcp`, `oxlint-plugin`, and `playground`) defines a `test` script, and `node --test scripts/tests/*.test.mjs` covers workspace scripts. For targeted work, build `@umstack/core` first when consumers need its generated exports (`pnpm --filter @umstack/core build`), and build `@umstack/angular` before running its tests (`dist/` is tested). In a shared checkout, avoid running concurrent `pnpm build` or `@umstack/core` builds while another session is building or migrating, as overlapping writes to `packages/core/dist/` break sibling runs. In a detached worktree whose `node_modules` is symlinked to another checkout, do not run `pnpm`; invoke `node_modules/.bin/<tool>` directly.
 
 CI fails when a component outgrows its recorded bundle size, starts loading another component or stylesheet, or has no recorded size yet (every new export). If that is intended, run `pnpm size:update` (rebuilds, then records) and commit `scripts/bench/bundle-sizes.json`; resolve merge conflicts in that file the same way.
+
+`docs/props-manifest.json` is generated from the component types by `pnpm props:manifest`; never edit it or merge it by hand. Run that command after changing any public prop, event or slot, and after combining branches: on a merge conflict take either side, run it, and commit the result. `pnpm props:manifest --check` and `scripts/tests` fail when the file is out of date, and the command stops with the name of any component whose types it cannot read.
 
 The playground development command is `pnpm dev` (port 3000). Run local E2E or browser automation only when explicitly requested; the existing command is `pnpm test:e2e`. `pnpm test:visual` compares component screenshots in a container and is also run only on request; see [visual tests](docs/visual-tests.md). A build, typecheck, or jsdom test does not establish browser layout or native top-layer behavior. See [verification notes](docs/verification.md); dated checkpoints describe past runs, not current proof.
 

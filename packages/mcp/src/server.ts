@@ -3,9 +3,15 @@ import type { SdkLogger } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { frameworkIds } from './catalog-types.js'
 import type { Catalog, ComponentInfo } from './catalog-types.js'
+import { checkCode } from './code-checker.js'
+import { findComponent } from './component-finder.js'
 
-export type { Catalog } from './catalog-types.js'
+export type { Catalog, ComponentPropsEntry, FrameworkId, FrameworkPropsInfo, PropInfo, PropsManifest } from './catalog-types.js'
 export type { SdkLogger } from '@modelcontextprotocol/server'
+export { checkCode } from './code-checker.js'
+export type { CodeCheckResult, CodeIssue, IssueSeverity } from './code-checker.js'
+export { findComponent } from './component-finder.js'
+export type { ComponentMatch, FindComponentOptions, FinderInput } from './component-finder.js'
 
 export interface CreateServerOptions {
   /** Sink for MCP SDK diagnostics. Defaults to `stderrLogger` so stdio `stdout` framing stays clean. */
@@ -62,6 +68,7 @@ export function createServer(catalog: Catalog, options: CreateServerOptions = {}
     slug, title, content,
   })), guide => [guide.slug, guide.title, guide.content])
   const components = new Map(componentEntries.map(entry => [entry.component.slug, entry]))
+  const propsBySlug = new Map((catalog.propsManifest?.components ?? []).map(entry => [entry.slug, entry]))
   const frameworks = new Map(catalog.frameworks.map(framework => [framework.id, framework]))
   const guides = new Map(catalog.guides.map(guide => [guide.slug, guide]))
   const summary = {
@@ -74,7 +81,7 @@ export function createServer(catalog: Catalog, options: CreateServerOptions = {}
   const server = new McpServer(
     { name: '@umstack/mcp', version: catalog.version },
     {
-      instructions: 'Use list_components to find actual framework availability, then get_component with an explicit framework. Sources are implementation context, not standalone files; use the published package imports. Read get_setup and relevant guides before integrating. This server only reads its bundled catalog.',
+      instructions: 'Use find_component for need-based discovery (for example "choose many from 500") or list_components for exact filtering, then get_component with an explicit framework. Call check_code before finishing to validate props, enum values, accessibility, and framework rules against the bundled props manifest (umstack://props). Sources are implementation context, not standalone files; use the published package imports. Read get_setup and relevant guides before integrating. This server only reads its bundled catalog.',
       logger: options.logger ?? stderrLogger,
     },
   )
@@ -98,7 +105,7 @@ export function createServer(catalog: Catalog, options: CreateServerOptions = {}
   })
 
   server.registerTool('get_component', {
-    description: 'Read one component and its exact implementation source for an explicitly chosen framework. Availability does not imply feature parity across frameworks.',
+    description: 'Read one component, its extracted props metadata, and its exact implementation source for an explicitly chosen framework. Availability does not imply feature parity across frameworks.',
     inputSchema: z.object({ slug: slugSchema, framework: frameworkSchema }).strict(),
     annotations: readOnlyAnnotations,
   }, ({ slug, framework }) => {
@@ -106,8 +113,45 @@ export function createServer(catalog: Catalog, options: CreateServerOptions = {}
     if (!entry) return failure(`Unknown component: ${slug}. Use list_components to find an exact slug.`)
     const implementation = entry.component.implementations[framework]
     if (!implementation) return failure(`Component ${slug} is not available for ${framework}. Available frameworks: ${entry.summary.frameworks.join(', ') || 'none'}.`)
-    return result({ ...entry.summary, framework, implementation })
+    const propsInfo = propsBySlug.get(slug)?.frameworks[framework]
+    return result({
+      ...entry.summary,
+      framework,
+      ...(propsInfo ? {
+        ...(propsInfo.tagName ? { tagName: propsInfo.tagName } : {}),
+        props: propsInfo.props,
+        ...(propsInfo.events ? { events: propsInfo.events } : {}),
+        ...(propsInfo.slots ? { slots: propsInfo.slots } : {}),
+      } : {}),
+      implementation,
+    })
   })
+
+  server.registerTool('find_component', {
+    description: 'Find and rank umstack components by a natural-language UI need (English or Ukrainian), such as "choose many from 500" or "confirm destructive delete". Reads the catalog and machine-readable props manifest.',
+    inputSchema: z.object({
+      need: z.string().min(1).max(300),
+      framework: frameworkSchema.optional(),
+      limit: z.number().int().min(1).max(20).optional(),
+    }).strict(),
+    annotations: readOnlyAnnotations,
+  }, ({ need, framework, limit }) => {
+    const matches = findComponent({ need, framework, limit }, {
+      components: catalog.components,
+      propsManifest: catalog.propsManifest,
+      guides: catalog.guides,
+    })
+    return result({ need: need.trim(), framework: framework ?? null, matches })
+  })
+
+  server.registerTool('check_code', {
+    description: 'Check a piece of application code against umstack component rules, accessibility requirements, framework contracts, and the machine-readable props manifest.',
+    inputSchema: z.object({
+      code: z.string().min(1).max(50_000),
+      framework: frameworkSchema,
+    }).strict(),
+    annotations: readOnlyAnnotations,
+  }, ({ code, framework }) => result(checkCode(code, framework, catalog.propsManifest)))
 
   server.registerTool('get_setup', {
     description: 'Read installation, peer dependencies, public exports, and setup guidance for one umstack framework package.',
@@ -140,6 +184,14 @@ export function createServer(catalog: Catalog, options: CreateServerOptions = {}
     description: 'Compact umstack catalog: components, actual framework availability, and guide titles. Contains no implementation source.',
     mimeType: 'application/json',
   }, uri => ({ contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(summary, null, 2) }] }))
+
+  if (catalog.propsManifest) {
+    const propsManifest = catalog.propsManifest
+    server.registerResource('props', 'umstack://props', {
+      description: 'Machine-readable list of all component props, union values, defaults, events, slots, and tags across all seven frameworks, extracted from TypeScript sources.',
+      mimeType: 'application/json',
+    }, uri => ({ contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(propsManifest) }] }))
+  }
 
   for (const framework of catalog.frameworks) {
     server.registerResource(`setup-${framework.id}`, `umstack://setup/${framework.id}`, {

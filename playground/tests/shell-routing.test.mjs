@@ -18,6 +18,10 @@ test('parses home, getting-started, component, and unknown hashes safely', () =>
   assert.deepEqual(routing.parseRoute('#/', hasComponent), { kind: 'home' })
   assert.deepEqual(routing.parseRoute('#getting-started', hasComponent), { kind: 'getting-started' })
   assert.deepEqual(routing.parseRoute('#Getting-Started', hasComponent), { kind: 'getting-started' })
+  assert.deepEqual(routing.parseRoute('#agent-tools', hasComponent), { kind: 'agent-tools' })
+  assert.deepEqual(routing.parseRoute('#Agent-Tools', hasComponent), { kind: 'agent-tools' })
+  assert.deepEqual(routing.parseRoute('#props-manifest', hasComponent), { kind: 'props-manifest' })
+  assert.deepEqual(routing.parseRoute('#/Props-Manifest/', hasComponent), { kind: 'props-manifest' })
   assert.deepEqual(routing.parseRoute('#developer-tools', hasComponent), { kind: 'developer-tools' })
   assert.deepEqual(routing.parseRoute('#developer-tools/codemods', hasComponent), { kind: 'developer-tools', section: 'codemods' })
   assert.deepEqual(routing.parseRoute('#button', hasComponent), { kind: 'component', slug: 'button' })
@@ -53,6 +57,8 @@ test('formats consistent document titles for every route kind', () => {
     appTitle: 'umstack — Component playground',
     gettingStarted: 'Getting started',
     themeBuilder: 'Theme builder',
+    agentTools: 'Agent tools',
+    propsManifest: 'Props manifest',
     developerTools: 'Developer tools',
     notFound: 'Component not found',
     componentName: 'Button',
@@ -66,6 +72,14 @@ test('formats consistent document titles for every route kind', () => {
   assert.equal(
     routing.formatDocumentTitle({ kind: 'theme-builder' }, labels),
     'Theme builder — umstack — Component playground',
+  )
+  assert.equal(
+    routing.formatDocumentTitle({ kind: 'agent-tools' }, labels),
+    'Agent tools — umstack — Component playground',
+  )
+  assert.equal(
+    routing.formatDocumentTitle({ kind: 'props-manifest' }, labels),
+    'Props manifest — umstack — Component playground',
   )
   assert.equal(
     routing.formatDocumentTitle({ kind: 'developer-tools', section: 'doctor' }, labels),

@@ -42,7 +42,7 @@ export function ResultsToolbar() {
       >
         Active only
       </Checkbox>
-      <button type="button" onClick={filters.toggle} aria-expanded={filters.isOpen()}>
+      <button type="button" onClick={filters.toggle} aria-expanded={filters.isOpen() ? 'true' : 'false'}>
         {filters.isOpen() ? 'Hide filters' : 'Show filters'}
       </button>
       <output aria-live="polite">Query: {debouncedQuery()}</output>

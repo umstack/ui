@@ -36,6 +36,22 @@ export const BUILTIN_DOCS_PAGES = [
     keywords: ['doctor', 'init', 'lint', 'oxlint', 'codemod', 'snippets', 'figma', 'інструменти', 'перевірка', 'помилки'],
   },
   {
+    route: 'agent-tools',
+    titleEn: 'Agent tools',
+    titleUk: 'Інструменти для агентів',
+    summaryEn: 'Find a component by need, check code against the component rules, and see the skills and evaluation screens.',
+    summaryUk: 'Знайдіть компонент за потребою, перевірте код за правилами компонентів, перегляньте навички й екрани для оцінювання.',
+    keywords: ['agent', 'mcp', 'find_component', 'check_code', 'skills', 'eval', 'агент', 'перевірка', 'навички'],
+  },
+  {
+    route: 'props-manifest',
+    titleEn: 'Props manifest',
+    titleUk: 'Список властивостей',
+    summaryEn: 'Every prop, value, event and slot of all seven frameworks, read from the types, as a page and as JSON.',
+    summaryUk: 'Усі властивості, значення, події та слоти семи фреймворків, прочитані з типів: на сторінці та у JSON.',
+    keywords: ['props', 'manifest', 'json', 'types', 'schema', 'властивості', 'типи'],
+  },
+  {
     route: 'which-component',
     titleEn: 'Which component do I need?',
     titleUk: 'Який компонент мені потрібен?',
