@@ -14,7 +14,7 @@ export const uiLocale: PlaygroundUiBundle<'zero' | 'one' | 'two' | 'few' | 'many
     'settings.language': 'اللغة',
     'settings.theme': 'المظهر',
     'locale.loading': 'جارٍ تحميل اللغة…',
-    'locale.loadError': 'تعذّر تحميل اللغة {language}.',
+    'locale.loadError': 'تعذّر تحميل اللغة {language}. تحقّق من الاتصال وحاول مرة أخرى.',
     'locale.retry': 'إعادة المحاولة',
     'theme.system': 'النظام',
     'theme.light': 'فاتح',

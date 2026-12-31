@@ -76,8 +76,10 @@ export const enMessages: LocalizedMessages = {
   'chart.change': 'Change',
   'chart.primaryAxis': 'Primary axis',
   'chart.secondaryAxis': 'Secondary axis',
+  'chart.secondaryAxisName': 'secondary axis',
   'chart.compareTitle': '{current} vs {previous}',
   'chart.valuesRange': ', values from {min} to {max}',
+  'chart.axisRange': ', {name} from {min} to {max}',
   'chart.withoutData': ', {count} without data',
   'chart.summarySparkline': 'Trend of {points}{gaps}',
   'chart.summarySparklineRange': 'Trend of {points} from {min} to {max}, first {first}, last {last}{gaps}',
@@ -87,7 +89,9 @@ export const enMessages: LocalizedMessages = {
   'chart.summaryDonut': 'Donut chart with {items}',
   'chart.summaryDonutTotal': 'Donut chart with {items}, total {total}',
   'chart.summaryLine': 'Line chart with {series} and {categories}{values}',
+  'chart.summaryArea': 'Area chart with {series} and {categories}{values}',
   'chart.summaryBar': 'Bar chart with {series} and {categories}{values}',
+  'chart.summaryCombo': 'Combo chart with {series} and {categories}{values}',
   'chart.unitValue': { one: '{count} value', other: '{count} values' },
   'chart.unitRow': { one: '{count} row', other: '{count} rows' },
   'chart.unitColumn': { one: '{count} column', other: '{count} columns' },
@@ -152,7 +156,7 @@ export const enMessages: LocalizedMessages = {
   'copyButton.copying': 'Copying…',
   'copyButton.copied': 'Copied',
   'copyButton.error': 'Not copied. Try again',
-  'copyButton.clipboardUnavailable': 'Clipboard access is unavailable',
+  'copyButton.clipboardUnavailable': 'Copying is not available here. Select the text and copy it yourself.',
 
   // Date, DateInput & DatePicker
   'date.required': 'Please select a date.',
@@ -202,7 +206,7 @@ export const enMessages: LocalizedMessages = {
   'diffViewer.previousPart': 'Previous part',
   'diffViewer.nextPart': 'Next part',
   'diffViewer.part': 'Part {part} of {parts}',
-  'diffViewer.tooLong': 'These texts are too long to compare here. The limit is {limit} characters for each text.',
+  'diffViewer.tooLong': 'These texts are too long to compare here. Use texts of up to {limit} characters each.',
 
   // FileViewer
   'fileViewer.viewer': 'File viewer',
@@ -217,7 +221,7 @@ export const enMessages: LocalizedMessages = {
   'fileViewer.download': 'Download',
   'fileViewer.retry': 'Try again',
   'fileViewer.loading': 'Loading…',
-  'fileViewer.error': 'This file could not be loaded.',
+  'fileViewer.error': 'This file could not be loaded. Check your connection and try again.',
   'fileViewer.unsupported': 'This type of file cannot be shown here. Download it to open it in another app.',
   'fileViewer.noPdfViewer': 'This browser cannot show PDF files here. Download the file to open it.',
   'fileViewer.empty': 'There is no file to show.',
@@ -309,7 +313,7 @@ export const enMessages: LocalizedMessages = {
   'naturalDate.invalid': 'Could not understand this date. Try "tomorrow", "15 Jan", or "2026-01-15".',
   'naturalDate.beforeMin': 'Date must be on or after {min}.',
   'naturalDate.afterMax': 'Date must be on or before {max}.',
-  'naturalDate.unavailable': 'This date is unavailable.',
+  'naturalDate.unavailable': 'This date is unavailable. Choose another date.',
   'naturalDate.unaccepted': 'Press Enter or Accept to confirm the interpreted date.',
 
   // NumberInput
@@ -334,9 +338,9 @@ export const enMessages: LocalizedMessages = {
   'phoneField.required': 'Enter a phone number.',
   'phoneField.countryRequired': 'Choose a country.',
   'phoneField.unknownCountry': 'Start with a country code, such as +380.',
-  'phoneField.unavailable': 'Numbers from this country are not accepted.',
-  'phoneField.tooShort': 'This number is too short.',
-  'phoneField.tooLong': 'This number is too long.',
+  'phoneField.unavailable': 'Numbers from this country are not accepted. Choose another country.',
+  'phoneField.tooShort': 'This number is too short. Add the missing digits.',
+  'phoneField.tooLong': 'This number is too long. Remove the extra digits.',
 
   // ProductTour & FeatureHint
   'productTour.progress': 'Step {current} of {total}',
@@ -776,7 +780,7 @@ export const enMessages: LocalizedMessages = {
   'markdownViewer.copyFailed': 'Not copied. Try again',
   'markdownViewer.newTab': 'opens in a new tab',
   'markdownViewer.tableRegion': 'Table',
-  'markdownViewer.tooLong': 'This document exceeds the {limit} character limit.',
+  'markdownViewer.tooLong': 'This document is too long to show. Shorten it to {limit} characters.',
   'markdownViewer.taskCompleted': 'Completed',
   'markdownViewer.taskIncomplete': 'Not completed',
 
@@ -874,8 +878,8 @@ export const enMessages: LocalizedMessages = {
   'repeatRule.untilBeforeStart': 'End date must be on or after the start date.',
   'repeatRule.untilOutOfRange': 'End date is outside the allowed range.',
   'repeatRule.untilRequired': 'Enter an end date.',
-  'repeatRule.countInvalid': 'Occurrences must be a whole number from 1 to 9999.',
-  'repeatRule.intervalInvalid': 'The interval must be a whole number from 1 to 999.',
+  'repeatRule.countInvalid': 'Enter the number of occurrences as a whole number from 1 to 9999.',
+  'repeatRule.intervalInvalid': 'Enter the interval as a whole number from 1 to 999.',
   'repeatRule.weekdaysRequired': 'Select at least one weekday.',
   'repeatRule.everyDays': { one: 'Every day', other: 'Every {count} days' },
   'repeatRule.everyWeeks': { one: 'Every week', other: 'Every {count} weeks' },

@@ -409,6 +409,6 @@ describe('core controllers connected to i18n', () => {
     expect(tl.view.chosen.title).toBe('Вибрані')
 
     const file = new File(['x'], 'doc.pdf')
-    expect(uploadRejectionMessage([{ file, reason: 'size' }], ukCtx)).toBe('doc.pdf: файл завеликий.')
+    expect(uploadRejectionMessage([{ file, reason: 'size' }], ukCtx)).toBe('doc.pdf: файл завеликий. Виберіть менший.')
   })
 })

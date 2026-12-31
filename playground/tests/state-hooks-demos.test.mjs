@@ -20,7 +20,7 @@ afterEach(() => {
 })
 
 async function open(mount, locale) {
-  setLocale(locale)
+  await setLocale(locale)
   const host = document.body.appendChild(document.createElement('div'))
   const close = await mount(host)
   await new Promise(resolve => setTimeout(resolve, 20))

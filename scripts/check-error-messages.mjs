@@ -65,6 +65,9 @@ function* sourceFiles(directory) {
   }
 }
 
+/** `checkErrorMessage` knows English and Ukrainian. Other translations follow the English text. */
+const otherLanguage = /\/(?:ui-)?locales\/(?!en\.|uk\.)[\w-]+\.ts$/
+
 /** The rules themselves, and texts about components that only describe an error. */
 const skipped = new Set([
   'packages/core/src/error-message.ts',
@@ -80,7 +83,7 @@ export function scanErrorMessages(root = repoRoot) {
   for (const directory of [...packages, playground]) {
     for (const path of sourceFiles(join(root, directory))) {
       const file = relative(root, path).replaceAll('\\', '/')
-      if (skipped.has(file)) continue
+      if (skipped.has(file) || otherLanguage.test(file)) continue
       for (const message of extractErrorMessagesFromSource(file, readFileSync(path, 'utf8'))) {
         checked.push(message)
         const { ok, issues } = checkErrorMessage(message.text)

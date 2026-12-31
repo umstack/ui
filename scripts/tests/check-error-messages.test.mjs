@@ -23,8 +23,8 @@ test('every built-in error text in core, the adapters and the examples says how 
   const { ok, checked, findings, unusedExceptions } = scanErrorMessages()
   assert.deepEqual({ findings, unusedExceptions }, { findings: [], unusedExceptions: [] })
   assert.equal(ok, true)
-  // Each place must really be read: a moved folder would otherwise pass with nothing checked.
-  for (const place of ['core', 'web', 'react', 'vue', 'svelte', 'solid', 'angular', 'remix'].map(name => `packages/${name}/src/`)) {
+  // Core and its language packs hold the error texts of every adapter. A moved folder would otherwise pass with nothing checked.
+  for (const place of ['packages/core/src/', 'packages/core/src/locales/en.ts', 'packages/core/src/locales/uk.ts']) {
     assert.ok(checked.some(message => message.file.startsWith(place)), `No error text was found in ${place}`)
   }
   assert.ok(checked.some(message => message.file.startsWith('playground/') && /[а-яіїєґ]/i.test(message.text)), 'No Ukrainian text was found')

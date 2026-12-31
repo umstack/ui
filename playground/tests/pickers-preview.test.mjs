@@ -40,9 +40,9 @@ const pages = {
 }
 
 for (const [name, [en, uk]] of Object.entries(pages)) {
-  test(`${name} opens in every language of the playground`, () => {
+  test(`${name} opens in every language of the playground`, async () => {
     for (const [locale, label] of [['en', en], ['uk', uk], ['pseudo', en]]) {
-      setLocale(locale)
+      await setLocale(locale)
       open(name)
       assert.equal(main.querySelector('um-form [label]').getAttribute('label'), label)
       dispose()
@@ -50,8 +50,8 @@ for (const [name, [en, uk]] of Object.entries(pages)) {
   })
 }
 
-test('the Ukrainian pages show no built-in English text', () => {
-  setLocale('uk')
+test('the Ukrainian pages show no built-in English text', async () => {
+  await setLocale('uk')
   for (const name of Object.keys(pages)) {
     open(name)
     for (const node of main.querySelectorAll('[dir="rtl"]')) node.remove()
@@ -66,8 +66,8 @@ test('the Ukrainian pages show no built-in English text', () => {
   }
 })
 
-test('the course filter lists the matching courses in the language of the page', () => {
-  setLocale('uk')
+test('the course filter lists the matching courses in the language of the page', async () => {
+  await setLocale('uk')
   open('filterBuilderPreview')
   assert.equal(main.querySelector('[data-summary]').textContent, 'Статус = Відкритий І Кредити ≥ 3 → Лінійна алгебра, Органічна хімія')
 })

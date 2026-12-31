@@ -13,7 +13,7 @@ export const uiLocale: PlaygroundUiBundle<'one' | 'other'> = {
     'settings.language': 'Language',
     'settings.theme': 'Theme',
     'locale.loading': 'Loading language…',
-    'locale.loadError': 'Could not load {language}.',
+    'locale.loadError': 'Could not load {language}. Check your connection and try again.',
     'locale.retry': 'Retry',
     'theme.system': 'System',
     'theme.light': 'Light',

@@ -52,7 +52,7 @@ export class CopyController {
     this._setState('pending')
     try {
       if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
-        const message = this.options.i18n?.()?.t('copyButton.clipboardUnavailable', 'Clipboard access is unavailable') ?? 'Clipboard access is unavailable'
+        const message = this.options.i18n?.()?.t('copyButton.clipboardUnavailable', 'Copying is not available here. Select the text and copy it yourself.') ?? 'Copying is not available here. Select the text and copy it yourself.'
         throw new Error(message)
       }
       const result = navigator.clipboard.writeText(attempt.text)

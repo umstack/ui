@@ -10,11 +10,11 @@ const { setLocale } = await import('../src/i18n.ts')
 const main = document.querySelector('main')
 let dispose
 
-afterEach(() => {
+afterEach(async () => {
   dispose?.()
   dispose = undefined
   main.replaceChildren()
-  setLocale('en')
+  await setLocale('en')
 })
 
 test('agent tools page runs live component finder and code rule checker', () => {
@@ -53,8 +53,8 @@ test('agent tools page runs live component finder and code rule checker', () => 
   assert.ok(remixRules.includes('remix-setup-prop'))
 })
 
-test('agent tools page lists all seven consumer skills, ten eval tasks, and supports Ukrainian', () => {
-  setLocale('uk')
+test('agent tools page lists all seven consumer skills, ten eval tasks, and supports Ukrainian', async () => {
+  await setLocale('uk')
   dispose = renderAgentTools(main)
 
   assert.equal(main.querySelector('h1').textContent, 'Інструменти для агентів')

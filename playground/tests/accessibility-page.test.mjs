@@ -54,8 +54,8 @@ const { keyboardTablesToWrite } = await import('./support/keyboard-tables-to-wri
 
 const main = document.getElementById('main')
 
-afterEach(() => {
-  setLocale('en')
+afterEach(async () => {
+  await setLocale('en')
   main.replaceChildren()
   window.localStorage.clear()
 })
@@ -148,7 +148,7 @@ test('accessibility status reflects recorded human test runs accurately when pre
   assert.match(rows.get('one-switch-phone')?.detail ?? '', /Focus skipped/)
 })
 
-test('component page renders keyboard table, accessibility status, TOC links, and Ukrainian localization', () => {
+test('component page renders keyboard table, accessibility status, TOC links, and Ukrainian localization', async () => {
   const tabs = registry.find(entry => entry.slug === 'tabs')
   assert.ok(tabs)
   renderComponentPage(main, tabs)
@@ -171,7 +171,7 @@ test('component page renders keyboard table, accessibility status, TOC links, an
   assert.ok(tocHrefs.includes('#tabs/section-accessibility'))
 
   // Switch to Ukrainian and confirm both sections localize cleanly.
-  setLocale('uk')
+  await setLocale('uk')
   main.replaceChildren()
   renderComponentPage(main, tabs)
   assert.match(main.querySelector('#section-keyboard h2')?.textContent ?? '', /Клавіатура/)

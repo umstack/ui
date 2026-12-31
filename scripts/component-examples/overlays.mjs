@@ -389,7 +389,7 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
       remix: `<UnsavedChangesBar dirty={dirty} placement="inline" onSave={() => { dirty = false; handle.update() }} onDiscard={() => { dirty = false; handle.update() }} />`,
       vue: `<UnsavedChangesBar :dirty="dirty" placement="inline" :onSave="clear" :onDiscard="clear" />`,
       svelte: `<UnsavedChangesBar {dirty} placement="inline" onSave={() => { dirty = false }} onDiscard={() => { dirty = false }} />`,
-      solid: `<UnsavedChangesBar dirty={dirty()} placement="inline" onSave={() => setDirty(false)} onDiscard={() => setDirty(false)} />`,
+      solid: `<UnsavedChangesBar dirty={dirty()} placement="inline" onSave={() => { setDirty(false) }} onDiscard={() => { setDirty(false) }} />`,
       angular: `<UnsavedChangesBar [dirty]="dirty" placement="inline" (save)="dirty = false" (discard)="dirty = false" />`,
     },
     variantSetup: {
@@ -441,7 +441,7 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
       remix: `<SessionWarning open={open} remainingSeconds={60} onExtend={() => { open = false; handle.update() }} />`,
       vue: `<SessionWarning :open="open" :remainingSeconds="60" :onExtend="extend" />`,
       svelte: `<SessionWarning {open} remainingSeconds={60} onExtend={() => { open = false }} />`,
-      solid: `<SessionWarning open={open()} remainingSeconds={60} onExtend={() => setOpen(false)} />`,
+      solid: `<SessionWarning open={open()} remainingSeconds={60} onExtend={() => { setOpen(false) }} />`,
       angular: `<SessionWarning [open]="open" [remainingSeconds]="60" (extend)="open = false" />`,
     },
     variantSetup: {

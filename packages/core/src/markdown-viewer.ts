@@ -49,7 +49,7 @@ export const markdownViewerLabels = /* @__PURE__ */ labelTable<MarkdownViewerLab
   copyFailed: t('markdownViewer.copyFailed', 'Not copied. Try again'),
   newTab: t('markdownViewer.newTab', 'opens in a new tab'),
   tableRegion: t('markdownViewer.tableRegion', 'Table'),
-  tooLong: limit => t('markdownViewer.tooLong', 'This document exceeds the {limit} character limit.', { limit: getNumberFormatter(locale).format(limit) }),
+  tooLong: limit => t('markdownViewer.tooLong', 'This document is too long to show. Shorten it to {limit} characters.', { limit: getNumberFormatter(locale).format(limit) }),
   taskCompleted: t('markdownViewer.taskCompleted', 'Completed'),
   taskIncomplete: t('markdownViewer.taskIncomplete', 'Not completed'),
 }))

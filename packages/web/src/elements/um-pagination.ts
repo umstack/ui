@@ -72,7 +72,9 @@ export class UmPagination extends HTMLElement {
     const page = this.page
     const focused = nav.contains(document.activeElement) ? document.activeElement as HTMLElement : undefined
     nav.setAttribute('aria-label', this.getAttribute('label') || i18n.t('pagination.label', 'Pagination'))
-    nav.dataset.size = this.getAttribute('size') || 'md'
+    const size = this.getAttribute('size')
+    if (size) nav.dataset.size = size
+    else delete nav.dataset.size
     for (const name of ['color', 'radius']) {
       const value = this.getAttribute(name)
       if (value === null) delete nav.dataset[name]

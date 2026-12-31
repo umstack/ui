@@ -109,7 +109,7 @@ export function Example() {
 
   return (
     <>
-      <UnsavedChangesBar dirty={dirty()} placement="inline" onSave={() => setDirty(false)} onDiscard={() => setDirty(false)} />
+      <UnsavedChangesBar dirty={dirty()} placement="inline" onSave={() => { setDirty(false) }} onDiscard={() => { setDirty(false) }} />
     </>
   )
 }

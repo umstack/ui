@@ -73,8 +73,10 @@ export interface LocalizedMessages {
   readonly 'chart.change': string
   readonly 'chart.primaryAxis': string
   readonly 'chart.secondaryAxis': string
+  readonly 'chart.secondaryAxisName': string
   readonly 'chart.compareTitle': string
   readonly 'chart.valuesRange': string
+  readonly 'chart.axisRange': string
   readonly 'chart.withoutData': string
   readonly 'chart.summarySparkline': string
   readonly 'chart.summarySparklineRange': string
@@ -84,7 +86,9 @@ export interface LocalizedMessages {
   readonly 'chart.summaryDonut': string
   readonly 'chart.summaryDonutTotal': string
   readonly 'chart.summaryLine': string
+  readonly 'chart.summaryArea': string
   readonly 'chart.summaryBar': string
+  readonly 'chart.summaryCombo': string
   readonly 'chart.unitValue': PluralMessage
   readonly 'chart.unitRow': PluralMessage
   readonly 'chart.unitColumn': PluralMessage

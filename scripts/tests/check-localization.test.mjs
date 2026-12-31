@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   checkLocalePacks,
+  checkLocalization,
   checkMessageUse,
   findHardcodedTexts,
   parseLocalePack,
@@ -93,4 +94,16 @@ test('flags a fallback that differs from the English pack, an unknown key and an
 test('keeps reading a file after a string that looks like the start of a comment', () => {
   const source = "accept.endsWith('/*')\nconst closeLabel = props.closeLabel ?? 'Close'\n/* a real comment: ?? 'Ignored' */"
   assert.deepEqual(findHardcodedTexts('a.ts', source).map(({ line, text }) => ({ line, text })), [{ line: 2, text: 'Close' }])
+})
+
+test('compares a text that comes from a label table with the English pack', () => {
+  const english = new Map([['sample.close', { kind: 'string', value: 'Close' }]])
+  const source = text => `const defaultLabels = {\n  close: '${text}',\n}\nconst label = i18n.t('sample.close', defaultLabels.close)\n`
+  assert.deepEqual(checkMessageUse(english, [{ path: 'a.ts', source: source('Close') }]), [])
+  assert.match(checkMessageUse(english, [{ path: 'a.ts', source: source('Shut') }])[0], /"sample\.close" differs/)
+})
+
+test('the repository passes, and only listed files still wait for language keys', async () => {
+  const { failures } = await checkLocalization(new URL('../../', import.meta.url))
+  assert.deepEqual(failures, [])
 })

@@ -100,7 +100,7 @@ describe('CopyController', () => {
     expect(() => controller.copy()).not.toThrow()
     expect(controller.state).toBe('error')
     expect(onCopyError).toHaveBeenCalledExactlyOnceWith(expect.any(Error), 'room')
-    expect(onCopyError.mock.calls[0]![0]).toHaveProperty('message', 'Clipboard access is unavailable')
+    expect(onCopyError.mock.calls[0]![0]).toHaveProperty('message', 'Copying is not available here. Select the text and copy it yourself.')
   })
 
   it('silently synchronizes changed text and cancels its old feedback timer', async () => {

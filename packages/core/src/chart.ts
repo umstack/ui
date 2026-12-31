@@ -874,7 +874,7 @@ export const resolveLabels = (options: ChartOptions): ChartLabels => {
         secondaryAxis: i18n.t('chart.secondaryAxis', defaultLabels.secondaryAxis),
         compareTitle: (current, previous) => i18n.t('chart.compareTitle', '{current} vs {previous}', { current, previous }),
         range: defaultLabels.range,
-        summary: ({ type, series, points, min, max, total, missing, first, last }) => {
+        summary: ({ type, series, points, min, max, secondaryMin, secondaryMax, primaryAxisLabel, secondaryAxisLabel, total, missing, first, last }) => {
           const values = min === undefined ? '' : i18n.t('chart.valuesRange', ', values from {min} to {max}', { min, max: max ?? '' })
           const gaps = (countText: string) => (missing ? i18n.t('chart.withoutData', ', {count} without data', { count: countText }) : '')
           if (type === 'sparkline') {
@@ -908,9 +908,18 @@ export const resolveLabels = (options: ChartOptions): ChartLabels => {
           }
           const seriesText = i18n.t('chart.unitSeries', { one: '{count} series', other: '{count} series' }, { count: series })
           const categoriesText = i18n.t('chart.unitCategory', { one: '{count} category', other: '{count} categories' }, { count: points })
+          const text = { series: seriesText, categories: categoriesText, values }
+          if (type === 'combo') {
+            const axis = (name: string, low: string, high: string | undefined) => i18n.t('chart.axisRange', ', {name} from {min} to {max}', { name, min: low, max: high ?? '' })
+            const primary = min !== undefined && primaryAxisLabel ? axis(primaryAxisLabel, min, max) : values
+            const secondary = secondaryMin === undefined ? ''
+              : axis(secondaryAxisLabel ?? i18n.t('chart.secondaryAxisName', 'secondary axis'), secondaryMin, secondaryMax)
+            return i18n.t('chart.summaryCombo', 'Combo chart with {series} and {categories}{values}', { ...text, values: primary + secondary })
+          }
+          if (type === 'area') return i18n.t('chart.summaryArea', 'Area chart with {series} and {categories}{values}', text)
           return type === 'line'
-            ? i18n.t('chart.summaryLine', 'Line chart with {series} and {categories}{values}', { series: seriesText, categories: categoriesText, values })
-            : i18n.t('chart.summaryBar', 'Bar chart with {series} and {categories}{values}', { series: seriesText, categories: categoriesText, values })
+            ? i18n.t('chart.summaryLine', 'Line chart with {series} and {categories}{values}', text)
+            : i18n.t('chart.summaryBar', 'Bar chart with {series} and {categories}{values}', text)
         },
       }
   for (const [key, value] of Object.entries(options.labels ?? {})) {

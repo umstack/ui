@@ -38,6 +38,8 @@ function isElementDefault(element: Element, name: string, value: string): boolea
     case 'aria-required': return value === 'false' || element.hasAttribute('required')
     case 'rows': return value === '2'
     case 'placeholder': return value === ''
+    // Svelte writes an empty `dir` when there is no direction. It is not a valid value, so browsers ignore it.
+    case 'dir': return value === ''
     case 'tabindex': return value === '0' && element.matches(TAB_STOPS)
     // Vue writes this value as an attribute too, which HTML does not define.
     case 'value': return element.localName === 'select' || element.localName === 'textarea'

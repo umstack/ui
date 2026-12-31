@@ -352,6 +352,13 @@ export function checkMessageUse(english, files) {
         : unescapeJsString(fallback.slice(1, -1))
       if (actual !== expected) failures.push(`${at}: the English text of "${key}" differs from packages/core/src/locales/en.ts`)
     }
+    // `t('key', defaultLabels.close)`: the text is in a table of the same file.
+    for (const match of code.matchAll(/\bt\(\s*['"]([a-z]\w*\.\w+)['"]\s*,\s*\w*[lL]abels\w*\.(\w+)\s*[,)]/g)) {
+      const entry = english.get(match[1])
+      const text = new RegExp(String.raw`^\s*${match[2]}:\s*(${STRING_LITERAL}),?$`, 'm').exec(code)
+      if (entry?.kind !== 'string' || !text || unescapeJsString(text[1].slice(1, -1)) === entry.value) continue
+      failures.push(`${path}:${lineAt(code, match.index)}: the English text of "${match[1]}" differs from packages/core/src/locales/en.ts`)
+    }
   }
   for (const key of english.keys()) {
     if (!used.has(key) && ![...prefixes].some(prefix => key.startsWith(prefix))) {
@@ -375,10 +382,18 @@ export async function loadExceptions(root) {
   return raw.exceptions
 }
 
+/** Files that still wait for language keys. The list can only become shorter. */
+export async function loadBacklog(root) {
+  const { files } = JSON.parse(await readFile(new URL('scripts/localization-to-write.json', root), 'utf8').catch(() => '{"files":[]}'))
+  return new Set(files)
+}
+
 export async function checkLocalization(root) {
   const packResult = await checkLocalePacks(root)
   const exceptions = await loadExceptions(root)
   const usedExceptions = new Set()
+  const backlog = await loadBacklog(root)
+  const waiting = new Set()
 
   const listed = await Promise.all(COMPONENT_PACKAGES.map(async name => {
     const directory = new URL(`packages/${name}/src/`, root)
@@ -407,13 +422,17 @@ export async function checkLocalization(root) {
         usedExceptions.add(exception)
         continue
       }
-      componentFailures.push(`${path}:${finding.line}: ${finding.message}`)
+      if (backlog.has(path)) waiting.add(path)
+      else componentFailures.push(`${path}:${finding.line}: ${finding.message}`)
     }
   }))
 
   componentFailures.push(...checkMessageUse(packResult.english, sources))
   for (const { file, text } of exceptions.filter(item => !usedExceptions.has(item))) {
     componentFailures.push(`scripts/localization-exceptions.json: the exception for "${text}" in ${file} is not needed any more`)
+  }
+  for (const path of backlog) {
+    if (!waiting.has(path)) componentFailures.push(`scripts/localization-to-write.json: ${path} has no built-in English any more. Remove its line.`)
   }
   componentFailures.sort()
 
@@ -422,6 +441,7 @@ export async function checkLocalization(root) {
     keysChecked: packResult.keysChecked,
     filesChecked: files.length,
     exceptionsUsed: usedExceptions.size,
+    waiting: waiting.size,
     failures: [...packResult.failures, ...componentFailures],
   }
 }
@@ -439,7 +459,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else {
     console.log(
       `Localization check passed: ${result.localesChecked} locales (${result.keysChecked} keys each), `
-      + `${result.filesChecked} component files checked (${result.exceptionsUsed} documented exceptions).`,
+      + `${result.filesChecked} component files checked (${result.exceptionsUsed} documented exceptions, ${result.waiting} files wait for language keys).`,
     )
   }
 }

@@ -64,6 +64,8 @@ export async function compileExamples(framework, examples) {
     }))
     await writeFile(join(directory, 'package.json'), '{ "private": true, "type": "module" }')
     await writeFile(join(directory, 'src/env.d.ts'), "declare module '*.css'\ndeclare module '@umstack/core/css'\ndeclare module '@umstack/core/css/*'\n")
+    // The application's own decoder from docs/components/media-fields.md, which the scanner examples import.
+    await writeFile(join(directory, 'src/read-codes.ts'), "import type { BarcodeDetectorFn } from '@umstack/core'\nexport const readCodes: BarcodeDetectorFn = async () => []\n")
     await writeFile(join(directory, 'tsconfig.json'), JSON.stringify({
       compilerOptions: { ...options, ...compiler.options },
       ...compiler.top,

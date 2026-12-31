@@ -84,8 +84,10 @@ export const arMessages: LocalizedMessages = {
   'chart.change': 'التغيير',
   'chart.primaryAxis': 'المحور الرئيسي',
   'chart.secondaryAxis': 'المحور الثانوي',
+  'chart.secondaryAxisName': 'المحور الثانوي',
   'chart.compareTitle': '{current} مقابل {previous}',
   'chart.valuesRange': '، القيم من {min} إلى {max}',
+  'chart.axisRange': '، {name} من {min} إلى {max}',
   'chart.withoutData': '، {count} بلا بيانات',
   'chart.summarySparkline': 'اتجاه {points}{gaps}',
   'chart.summarySparklineRange': 'اتجاه {points} من {min} إلى {max}، الأول {first}، الأخير {last}{gaps}',
@@ -95,7 +97,9 @@ export const arMessages: LocalizedMessages = {
   'chart.summaryDonut': 'مخطط دائري مجوف يتضمن {items}',
   'chart.summaryDonutTotal': 'مخطط دائري مجوف يتضمن {items}، الإجمالي {total}',
   'chart.summaryLine': 'مخطط خطي يتضمن {series} و{categories}{values}',
+  'chart.summaryArea': 'مخطط مساحي يتضمن {series} و{categories}{values}',
   'chart.summaryBar': 'مخطط شريطي يتضمن {series} و{categories}{values}',
+  'chart.summaryCombo': 'مخطط مركّب يتضمن {series} و{categories}{values}',
   'chart.unitValue': {
     zero: '{count} قيمة',
     one: 'قيمة واحدة ({count})',
@@ -237,7 +241,7 @@ export const arMessages: LocalizedMessages = {
   'copyButton.copying': 'جارٍ النسخ…',
   'copyButton.copied': 'تم النسخ',
   'copyButton.error': 'لم يُنسخ. حاول مرة أخرى',
-  'copyButton.clipboardUnavailable': 'الوصول إلى الحافظة غير متاح',
+  'copyButton.clipboardUnavailable': 'النسخ غير متاح هنا. حدّد النص وانسخه بنفسك.',
 
   // Date, DateInput & DatePicker
   'date.required': 'يرجى اختيار تاريخ.',
@@ -322,7 +326,7 @@ export const arMessages: LocalizedMessages = {
   'diffViewer.previousPart': 'الجزء السابق',
   'diffViewer.nextPart': 'الجزء التالي',
   'diffViewer.part': 'الجزء {part} من {parts}',
-  'diffViewer.tooLong': 'هذان النصان طويلان جداً للمقارنة هنا. الحد الأقصى هو {limit} حرف لكل نص.',
+  'diffViewer.tooLong': 'هذان النصان أطول من أن يُقارنا هنا. استخدم نصوصًا لا يتجاوز كل منها {limit} حرفًا.',
 
   // FileViewer
   'fileViewer.viewer': 'عارض الملفات',
@@ -337,7 +341,7 @@ export const arMessages: LocalizedMessages = {
   'fileViewer.download': 'تنزيل',
   'fileViewer.retry': 'إعادة المحاولة',
   'fileViewer.loading': 'جارٍ التحميل…',
-  'fileViewer.error': 'تعذر تحميل هذا الملف.',
+  'fileViewer.error': 'تعذّر تحميل هذا الملف. تحقّق من الاتصال وحاول مرة أخرى.',
   'fileViewer.unsupported': 'لا يمكن عرض هذا النوع من الملفات هنا. قم بتنزيله لفتحه في تطبيق آخر.',
   'fileViewer.noPdfViewer': 'لا يمكن لهذا المتصفح عرض ملفات PDF هنا. قم بتنزيل الملف لفتحه.',
   'fileViewer.empty': 'لا يوجد ملف لعرضه.',
@@ -436,7 +440,7 @@ export const arMessages: LocalizedMessages = {
   'naturalDate.invalid': 'تعذر فهم هذا التاريخ. جرّب «غداً» أو «15 يناير» أو «2026-01-15».',
   'naturalDate.beforeMin': 'يجب أن يكون التاريخ في {min} أو بعده.',
   'naturalDate.afterMax': 'يجب أن يكون التاريخ في {max} أو قبله.',
-  'naturalDate.unavailable': 'هذا التاريخ غير متاح.',
+  'naturalDate.unavailable': 'هذا التاريخ غير متاح. اختر تاريخًا آخر.',
   'naturalDate.unaccepted': 'اضغط على الإدخال أو «قبول» لتأكيد التاريخ المُفسَّر.',
 
   // NumberInput
@@ -468,9 +472,9 @@ export const arMessages: LocalizedMessages = {
   'phoneField.required': 'أدخل رقم هاتف.',
   'phoneField.countryRequired': 'اختر دولة.',
   'phoneField.unknownCountry': 'ابدأ برمز الدولة، مثل +380.',
-  'phoneField.unavailable': 'الأرقام من هذه الدولة غير مقبولة.',
-  'phoneField.tooShort': 'هذا الرقم قصير جداً.',
-  'phoneField.tooLong': 'هذا الرقم طويل جداً.',
+  'phoneField.unavailable': 'الأرقام من هذه الدولة غير مقبولة. اختر دولة أخرى.',
+  'phoneField.tooShort': 'هذا الرقم قصير جدًا. أضف الأرقام الناقصة.',
+  'phoneField.tooLong': 'هذا الرقم طويل جدًا. احذف الأرقام الزائدة.',
 
   // ProductTour & FeatureHint
   'productTour.progress': 'الخطوة {current} من {total}',
@@ -943,7 +947,7 @@ export const arMessages: LocalizedMessages = {
   'markdownViewer.copyFailed': 'لم يُنسخ. حاول مرة أخرى',
   'markdownViewer.newTab': 'يُفتح في علامة تبويب جديدة',
   'markdownViewer.tableRegion': 'جدول',
-  'markdownViewer.tooLong': 'يتجاوز هذا المستند حد الأحرف: {limit}.',
+  'markdownViewer.tooLong': 'هذا المستند أطول من أن يُعرض. اختصره إلى {limit} حرفًا.',
   'markdownViewer.taskCompleted': 'مكتمل',
   'markdownViewer.taskIncomplete': 'غير مكتمل',
 

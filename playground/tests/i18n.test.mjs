@@ -65,7 +65,7 @@ const sameAsEnglish = {
   uk: ['preview.rtl'],
   pl: ['status.beta', 'preview.tablet', 'preview.rtl', 'page.import'],
   de: ['theme.system', 'status.beta', 'preview.tablet', 'preview.rtl', 'page.import'],
-  fr: ['status.stable', 'preview.mobile', 'preview.direction', 'preview.rtl', 'page.type', 'page.description', 'page.import', 'docs.guides.title'],
+  fr: ['status.stable', 'preview.mobile', 'preview.direction', 'preview.rtl', 'page.type', 'page.description', 'page.import', 'page.keyboardAction', 'docs.guides.title'],
   es: ['status.beta', 'preview.rtl'],
   ar: ['preview.rtl'],
 }

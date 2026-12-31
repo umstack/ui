@@ -33,6 +33,7 @@ win.matchMedia = (query) => {
 }
 
 const { setLocale } = await import('../src/i18n.ts')
+await setLocale('en')
 const { getTheme, setTheme, subscribeTheme } = await import('../src/theme.ts')
 const {
   applyPreviewTheme,
@@ -44,13 +45,13 @@ const {
 const host = document.getElementById('host')
 const disposers = []
 
-afterEach(() => {
+afterEach(async () => {
   while (disposers.length > 0) disposers.pop()?.()
   host.replaceChildren()
   document.documentElement.removeAttribute('dir')
   setOsDark(false)
   setTheme('system')
-  setLocale('en')
+  await setLocale('en')
   window.localStorage.clear()
 })
 
@@ -107,11 +108,11 @@ test('topbar quick theme toggle renders accessible SVG icons, flips theme, and s
   assert.equal(document.documentElement.dataset.theme, 'dark')
 })
 
-test('topbar quick theme toggle localizes in English and Ukrainian and unsubscribes on dispose', () => {
+test('topbar quick theme toggle localizes in English and Ukrainian and unsubscribes on dispose', async () => {
   const toggle = createThemeToggleButton()
   host.append(toggle.element)
 
-  setLocale('uk')
+  await setLocale('uk')
   toggle.sync()
   assert.equal(toggle.element.getAttribute('aria-label'), 'Темна тема')
   assert.equal(toggle.element.getAttribute('title'), 'Увімкнути темну тему')
@@ -187,7 +188,7 @@ test('per-preview theme switch applies light, dark, and inherit overrides on the
   assert.equal(feedback.textContent, 'Preview theme set to inherit the page theme.')
 })
 
-test('per-preview theme switch supports keyboard navigation in LTR and RTL and localizes to Ukrainian', () => {
+test('per-preview theme switch supports keyboard navigation in LTR and RTL and localizes to Ukrainian', async () => {
   const changes = []
   const switcher = createPreviewThemeSwitch({
     value: 'inherit',
@@ -241,7 +242,7 @@ test('per-preview theme switch supports keyboard navigation in LTR and RTL and l
   assert.equal(document.activeElement, radios[0])
 
   // Ukrainian localization updates radiogroup label, option labels, and announcements.
-  setLocale('uk')
+  await setLocale('uk')
   switcher.syncLocale()
   assert.equal(switcher.element.getAttribute('aria-label'), 'Тема демо')
   assert.deepEqual(radios.map(radio => radio.textContent), ['Як сторінка', 'Світла', 'Темна'])

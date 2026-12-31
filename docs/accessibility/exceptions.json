@@ -91,7 +91,7 @@
       "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
     },
     {
-      "target": "packages/core/src/formula-viewer.ts:Invalid formula: X is not supported",
+      "target": "packages/core/src/formula-viewer.ts:Invalid formula: {command} is not supported",
       "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
     },
     {
@@ -141,6 +141,26 @@
     {
       "target": "playground/src/good-bad-examples.ts:Invalid JSON",
       "reason": "The bad half of a good and bad pair: it shows how not to write an error."
+    },
+    {
+      "target": "packages/core/src/locales/en.ts:Invalid formula",
+      "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
+    },
+    {
+      "target": "packages/core/src/locales/en.ts:Invalid formula: {command} is not supported",
+      "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
+    },
+    {
+      "target": "packages/core/src/locales/en.ts:Invalid JSON",
+      "reason": "Heading of a read-only view. The place of the mistake follows it, and the reader cannot correct the data."
+    },
+    {
+      "target": "packages/core/src/locales/en.ts:This rule cannot be edited here and is kept as it is:",
+      "reason": "Label before a rule that the editor keeps unchanged. Nothing is wrong, so there is nothing to correct."
+    },
+    {
+      "target": "packages/core/src/locales/uk.ts:Це правило не можна змінити тут, воно зберігається без змін:",
+      "reason": "Label before a rule that the editor keeps unchanged. Nothing is wrong, so there is nothing to correct."
     }
   ],
   "headingsAndRegions": []

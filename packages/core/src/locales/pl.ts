@@ -81,8 +81,10 @@ export const plMessages: SlavicLocalizedMessages = {
   'chart.change': 'Zmiana',
   'chart.primaryAxis': 'Oś główna',
   'chart.secondaryAxis': 'Oś dodatkowa',
+  'chart.secondaryAxisName': 'druga oś',
   'chart.compareTitle': '{current} vs {previous}',
   'chart.valuesRange': ', wartości od {min} do {max}',
+  'chart.axisRange': ', {name}: od {min} do {max}',
   'chart.withoutData': ', {count} bez danych',
   'chart.summarySparkline': 'Trend: {points}{gaps}',
   'chart.summarySparklineRange': 'Trend: {points} od {min} do {max}, pierwsza {first}, ostatnia {last}{gaps}',
@@ -92,7 +94,9 @@ export const plMessages: SlavicLocalizedMessages = {
   'chart.summaryDonut': 'Wykres pierścieniowy: {items}',
   'chart.summaryDonutTotal': 'Wykres pierścieniowy: {items}, razem {total}',
   'chart.summaryLine': 'Wykres liniowy: {series} i {categories}{values}',
+  'chart.summaryArea': 'Wykres warstwowy: {series} i {categories}{values}',
   'chart.summaryBar': 'Wykres słupkowy: {series} i {categories}{values}',
+  'chart.summaryCombo': 'Wykres kombinowany: {series} i {categories}{values}',
   'chart.unitValue': {
     one: '{count} wartość',
     few: '{count} wartości',
@@ -212,7 +216,7 @@ export const plMessages: SlavicLocalizedMessages = {
   'copyButton.copying': 'Kopiowanie…',
   'copyButton.copied': 'Skopiowano',
   'copyButton.error': 'Nie skopiowano. Spróbuj ponownie',
-  'copyButton.clipboardUnavailable': 'Dostęp do schowka jest niedostępny',
+  'copyButton.clipboardUnavailable': 'Kopiowanie jest tu niedostępne. Zaznacz tekst i skopiuj go samodzielnie.',
 
   // Date, DateInput & DatePicker
   'date.required': 'Wybierz datę.',
@@ -287,7 +291,7 @@ export const plMessages: SlavicLocalizedMessages = {
   'diffViewer.previousPart': 'Poprzednia część',
   'diffViewer.nextPart': 'Następna część',
   'diffViewer.part': 'Część {part} z {parts}',
-  'diffViewer.tooLong': 'Te teksty są za długie do porównania tutaj. Limit wynosi {limit} znaków dla każdego tekstu.',
+  'diffViewer.tooLong': 'Te teksty są za długie do porównania. Skróć każdy z nich do {limit} znaków.',
 
   // FileViewer
   'fileViewer.viewer': 'Przeglądarka plików',
@@ -302,7 +306,7 @@ export const plMessages: SlavicLocalizedMessages = {
   'fileViewer.download': 'Pobierz',
   'fileViewer.retry': 'Spróbuj ponownie',
   'fileViewer.loading': 'Ładowanie…',
-  'fileViewer.error': 'Nie udało się załadować tego pliku.',
+  'fileViewer.error': 'Nie udało się wczytać tego pliku. Sprawdź połączenie i spróbuj ponownie.',
   'fileViewer.unsupported': 'Ten typ pliku nie może zostać tutaj wyświetlony. Pobierz plik, aby otworzyć go w innej aplikacji.',
   'fileViewer.noPdfViewer': 'Ta przeglądarka nie może wyświetlić pliku PDF tutaj. Pobierz plik, aby go otworzyć.',
   'fileViewer.empty': 'Brak pliku do wyświetlenia.',
@@ -399,7 +403,7 @@ export const plMessages: SlavicLocalizedMessages = {
   'naturalDate.invalid': 'Nie rozpoznano daty. Spróbuj „jutro”, „15 stycznia” lub „2026-01-15”.',
   'naturalDate.beforeMin': 'Data nie może być wcześniejsza niż {min}.',
   'naturalDate.afterMax': 'Data nie może być późniejsza niż {max}.',
-  'naturalDate.unavailable': 'Ta data jest niedostępna.',
+  'naturalDate.unavailable': 'Ta data jest niedostępna. Wybierz inną datę.',
   'naturalDate.unaccepted': 'Naciśnij Enter lub Zatwierdź, aby potwierdzić rozpoznaną datę.',
 
   // NumberInput
@@ -429,9 +433,9 @@ export const plMessages: SlavicLocalizedMessages = {
   'phoneField.required': 'Wpisz numer telefonu.',
   'phoneField.countryRequired': 'Wybierz kraj.',
   'phoneField.unknownCountry': 'Zacznij od numeru kierunkowego kraju, np. +48.',
-  'phoneField.unavailable': 'Numery z tego kraju nie są akceptowane.',
-  'phoneField.tooShort': 'Ten numer jest za krótki.',
-  'phoneField.tooLong': 'Ten numer jest za długi.',
+  'phoneField.unavailable': 'Numery z tego kraju nie są akceptowane. Wybierz inny kraj.',
+  'phoneField.tooShort': 'Ten numer jest za krótki. Dodaj brakujące cyfry.',
+  'phoneField.tooLong': 'Ten numer jest za długi. Usuń zbędne cyfry.',
 
   // ProductTour & FeatureHint
   'productTour.progress': 'Krok {current} z {total}',
@@ -892,7 +896,7 @@ export const plMessages: SlavicLocalizedMessages = {
   'markdownViewer.copyFailed': 'Nie skopiowano. Spróbuj ponownie',
   'markdownViewer.newTab': 'otwiera się w nowej karcie',
   'markdownViewer.tableRegion': 'Tabela',
-  'markdownViewer.tooLong': 'Dokument jest za długi. Limit znaków: {limit}.',
+  'markdownViewer.tooLong': 'Ten dokument jest za długi, aby go pokazać. Skróć go do {limit} znaków.',
   'markdownViewer.taskCompleted': 'Ukończone',
   'markdownViewer.taskIncomplete': 'Nieukończone',
 

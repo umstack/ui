@@ -1003,6 +1003,22 @@
       ]
     }
   },
+  "locale": {
+    "angular": {
+      "reason": "The language belongs to the element that the application writes, um-locale or an element with the umLocale directive, so there is no extra wrapper inside it.",
+      "lines": [
+        "- <div data-um-locale dir=\"ltr\" lang=\"uk\">",
+        "- </div>"
+      ]
+    },
+    "web": {
+      "reason": "The language belongs to the element that the application writes, um-locale or an element with the umLocale directive, so there is no extra wrapper inside it.",
+      "lines": [
+        "- <div data-um-locale dir=\"ltr\" lang=\"uk\">",
+        "- </div>"
+      ]
+    }
+  },
   "menu": {
     "solid": {
       "reason": "The section is named with aria-label instead of a reference to its visible title. A screen reader reads the same name.",
@@ -1104,13 +1120,6 @@
     }
   },
   "number-input": {
-    "remix": {
-      "reason": "Uses a native number field, which formats by the language of the browser. Moving to the text field of the others would change what users can type.",
-      "lines": [
-        "- <input autocomplete=\"off\" class=\"number-input\" id=\"id-1\" inputmode=\"decimal\" max=\"30\" min=\"1\" name=\"credits\" required step=\"1\" type=\"text\">",
-        "+ <input autocomplete=\"off\" class=\"number-input\" id=\"id-1\" inputmode=\"decimal\" max=\"30\" min=\"1\" name=\"credits\" required step=\"1\" type=\"number\">"
-      ]
-    },
     "web": {
       "reason": "Leaves out the default values. The styles without them are the same.",
       "lines": [
@@ -1125,15 +1134,6 @@
       "lines": [
         "- <div aria-label=\"More items\" class=\"overflow-list-menu\" hidden id=\"id-1\" role=\"menu\">",
         "+ <div aria-label=\"More items\" class=\"overflow-list-menu\" hidden id=\"id-1\" role=\"menu\" tabindex=\"-1\">"
-      ]
-    }
-  },
-  "pagination": {
-    "web": {
-      "reason": "Writes the default size as an attribute. No style tells it from a missing one.",
-      "lines": [
-        "- <nav aria-label=\"Course results\" class=\"pagination\">",
-        "+ <nav aria-label=\"Course results\" class=\"pagination\" data-size>"
       ]
     }
   },

@@ -109,7 +109,7 @@ export function Example() {
 
   return (
     <>
-      <SessionWarning open={open()} remainingSeconds={60} onExtend={() => setOpen(false)} />
+      <SessionWarning open={open()} remainingSeconds={60} onExtend={() => { setOpen(false) }} />
     </>
   )
 }

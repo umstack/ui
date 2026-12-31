@@ -102,7 +102,26 @@ export function extractRemix(context, { path, exportName }) {
 }
 
 /** Vue: `defineProps`, `defineModel`, `defineEmits`, `defineSlots` and `<slot>` in the template. */
-export function extractVue(context, { path }) {
+/** A Vue component without a template: `defineComponent({ props })` next to an `<Name>Props` interface. */
+function extractVueDefinition(context, { path, exportName }) {
+  const { ts, checker } = context
+  const file = assertResolved(context, path)
+  const declaration = file.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === `${exportName}Props`)
+  if (!declaration) throw new Error(`Export an interface ${exportName}Props next to the component.`)
+  const info = readPropsType(context, checker.getTypeAtLocation(declaration), declaration)
+  const defaults = new Map()
+  const component = callsTo(ts, file, 'defineComponent').find(call => call.parent.name?.getText() === exportName)
+  const props = component?.arguments[0]?.properties.find(property => property.name?.getText() === 'props')?.initializer
+  for (const property of props?.properties ?? []) {
+    const value = property.initializer?.properties?.find(item => item.name?.getText() === 'default')?.initializer
+    const text = value && literalDefault(context, value)
+    if (text !== undefined && text !== 'undefined') defaults.set(property.name.getText(), text)
+  }
+  return merge({ ...info, props: withDefaults(info.props, defaults) }, { events: [], slots: ['default'] })
+}
+
+export function extractVue(context, { path, exportName }) {
+  if (path.endsWith('.ts')) return extractVueDefinition(context, { path, exportName })
   const { ts, checker, compilers } = context
   const file = assertResolved(context, path)
   const typeArgument = (call, macro) => {

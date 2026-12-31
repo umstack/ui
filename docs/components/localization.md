@@ -136,4 +136,4 @@ Components carry only their English texts. A language pack is in the bundle only
 
 ## Contributor notes
 
-`pnpm check:localization` finds English that is written into a component, missing texts, and missing plural forms. Exceptions with their reasons are in `scripts/localization-exceptions.json`.
+`pnpm check:localization` finds English that is written into a component, missing texts, and missing plural forms. Exceptions with their reasons are in `scripts/localization-exceptions.json`. Components that still have only English texts are listed in `scripts/localization-to-write.json`; until they have language keys, pass your own texts through their label props. That list may only get shorter.

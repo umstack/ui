@@ -118,7 +118,7 @@ export function diffViewerLabels(
     if (!locale) return { ...defaultLabels, ...labels }
     return {
       ...defaultLabels,
-      tooLong: limit => `These texts are too long to compare here. The limit is ${getNumberFormatter(locale).format(limit)} characters for each text.`,
+      tooLong: limit => `These texts are too long to compare here. Use texts of up to ${getNumberFormatter(locale).format(limit)} characters each.`,
       ...labels,
     }
   }
@@ -154,7 +154,7 @@ export function diffViewerLabels(
     previousPart: labels?.previousPart ?? i18n.t('diffViewer.previousPart', defaultLabels.previousPart),
     nextPart: labels?.nextPart ?? i18n.t('diffViewer.nextPart', defaultLabels.nextPart),
     part: labels?.part ?? ((part, parts) => i18n.t('diffViewer.part', 'Part {part} of {parts}', { part, parts })),
-    tooLong: labels?.tooLong ?? (limit => i18n.t('diffViewer.tooLong', 'These texts are too long to compare here. The limit is {limit} characters for each text.', {
+    tooLong: labels?.tooLong ?? (limit => i18n.t('diffViewer.tooLong', 'These texts are too long to compare here. Use texts of up to {limit} characters each.', {
       limit: getNumberFormatter(resolvedLocale).format(limit),
     })),
   }

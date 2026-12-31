@@ -7,7 +7,8 @@ installPage('<!doctype html><html lang="en"><body><main></main></body></html>', 
 
 const search = await import('../src/shell-search.ts')
 const { categories, registry } = await import('../src/registry.ts')
-const { catalogUk, categoryNamesUk } = await import('../src/catalog-uk.ts')
+const { uiLocale: { categories: categoryNamesUk } } = await import('../src/ui-locales/uk.ts')
+const { catalogUk } = await import('../src/catalog-uk.ts')
 const { createPreviewManager, hasPreview } = await import('../src/previews.ts')
 const { renderHome } = await import('../src/views/home.ts')
 

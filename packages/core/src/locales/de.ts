@@ -77,8 +77,10 @@ export const deMessages: LocalizedMessages = {
   'chart.change': 'Änderung',
   'chart.primaryAxis': 'Primärachse',
   'chart.secondaryAxis': 'Sekundärachse',
+  'chart.secondaryAxisName': 'zweite Achse',
   'chart.compareTitle': '{current} vs. {previous}',
   'chart.valuesRange': ', Werte von {min} bis {max}',
+  'chart.axisRange': ', {name} von {min} bis {max}',
   'chart.withoutData': ', {count} ohne Daten',
   'chart.summarySparkline': 'Verlauf von {points}{gaps}',
   'chart.summarySparklineRange': 'Verlauf von {points} von {min} bis {max}, erster {first}, letzter {last}{gaps}',
@@ -88,7 +90,9 @@ export const deMessages: LocalizedMessages = {
   'chart.summaryDonut': 'Ringdiagramm mit {items}',
   'chart.summaryDonutTotal': 'Ringdiagramm mit {items}, gesamt {total}',
   'chart.summaryLine': 'Liniendiagramm mit {series} und {categories}{values}',
+  'chart.summaryArea': 'Flächendiagramm mit {series} und {categories}{values}',
   'chart.summaryBar': 'Balkendiagramm mit {series} und {categories}{values}',
+  'chart.summaryCombo': 'Kombidiagramm mit {series} und {categories}{values}',
   'chart.unitValue': { one: '{count} Wert', other: '{count} Werte' },
   'chart.unitRow': { one: '{count} Zeile', other: '{count} Zeilen' },
   'chart.unitColumn': { one: '{count} Spalte', other: '{count} Spalten' },
@@ -153,7 +157,7 @@ export const deMessages: LocalizedMessages = {
   'copyButton.copying': 'Wird kopiert…',
   'copyButton.copied': 'Kopiert',
   'copyButton.error': 'Nicht kopiert. Versuchen Sie es erneut',
-  'copyButton.clipboardUnavailable': 'Zugriff auf die Zwischenablage ist nicht verfügbar',
+  'copyButton.clipboardUnavailable': 'Kopieren ist hier nicht verfügbar. Markieren Sie den Text und kopieren Sie ihn selbst.',
 
   // Date, DateInput & DatePicker
   'date.required': 'Bitte wählen Sie ein Datum aus.',
@@ -203,7 +207,7 @@ export const deMessages: LocalizedMessages = {
   'diffViewer.previousPart': 'Vorheriger Abschnitt',
   'diffViewer.nextPart': 'Nächster Abschnitt',
   'diffViewer.part': 'Abschnitt {part} von {parts}',
-  'diffViewer.tooLong': 'Diese Texte sind zu lang für den Vergleich hier. Das Limit liegt bei {limit} Zeichen pro Text.',
+  'diffViewer.tooLong': 'Diese Texte sind zu lang für den Vergleich. Kürzen Sie jeden Text auf höchstens {limit} Zeichen.',
 
   // FileViewer
   'fileViewer.viewer': 'Dateibetrachter',
@@ -218,7 +222,7 @@ export const deMessages: LocalizedMessages = {
   'fileViewer.download': 'Herunterladen',
   'fileViewer.retry': 'Erneut versuchen',
   'fileViewer.loading': 'Wird geladen…',
-  'fileViewer.error': 'Diese Datei konnte nicht geladen werden.',
+  'fileViewer.error': 'Diese Datei konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
   'fileViewer.unsupported': 'Dieser Dateityp kann hier nicht angezeigt werden. Laden Sie die Datei herunter, um sie in einer anderen App zu öffnen.',
   'fileViewer.noPdfViewer': 'Dieser Browser kann PDF-Dateien hier nicht anzeigen. Laden Sie die Datei herunter, um sie zu öffnen.',
   'fileViewer.empty': 'Keine Datei zum Anzeigen vorhanden.',
@@ -310,7 +314,7 @@ export const deMessages: LocalizedMessages = {
   'naturalDate.invalid': 'Datum nicht erkannt. Versuchen Sie „morgen“, „15. Januar“ oder „2026-01-15“.',
   'naturalDate.beforeMin': 'Das Datum muss am oder nach dem {min} liegen.',
   'naturalDate.afterMax': 'Das Datum muss am oder vor dem {max} liegen.',
-  'naturalDate.unavailable': 'Dieses Datum ist nicht verfügbar.',
+  'naturalDate.unavailable': 'Dieses Datum ist nicht verfügbar. Wählen Sie ein anderes Datum.',
   'naturalDate.unaccepted': 'Drücken Sie Enter oder Übernehmen, um das erkannte Datum zu bestätigen.',
 
   // NumberInput
@@ -335,9 +339,9 @@ export const deMessages: LocalizedMessages = {
   'phoneField.required': 'Geben Sie eine Telefonnummer ein.',
   'phoneField.countryRequired': 'Wählen Sie ein Land aus.',
   'phoneField.unknownCountry': 'Beginnen Sie mit einer Landesvorwahl, z. B. +49.',
-  'phoneField.unavailable': 'Nummern aus diesem Land werden nicht akzeptiert.',
-  'phoneField.tooShort': 'Diese Nummer ist zu kurz.',
-  'phoneField.tooLong': 'Diese Nummer ist zu lang.',
+  'phoneField.unavailable': 'Nummern aus diesem Land werden nicht akzeptiert. Wählen Sie ein anderes Land.',
+  'phoneField.tooShort': 'Diese Nummer ist zu kurz. Ergänzen Sie die fehlenden Ziffern.',
+  'phoneField.tooLong': 'Diese Nummer ist zu lang. Entfernen Sie die überzähligen Ziffern.',
 
   // ProductTour & FeatureHint
   'productTour.progress': 'Schritt {current} von {total}',
@@ -777,7 +781,7 @@ export const deMessages: LocalizedMessages = {
   'markdownViewer.copyFailed': 'Nicht kopiert. Versuchen Sie es erneut',
   'markdownViewer.newTab': 'öffnet in einem neuen Tab',
   'markdownViewer.tableRegion': 'Tabelle',
-  'markdownViewer.tooLong': 'Dieses Dokument überschreitet die Grenze von {limit} Zeichen.',
+  'markdownViewer.tooLong': 'Dieses Dokument ist zu lang für die Anzeige. Kürzen Sie es auf {limit} Zeichen.',
   'markdownViewer.taskCompleted': 'Erledigt',
   'markdownViewer.taskIncomplete': 'Nicht erledigt',
 

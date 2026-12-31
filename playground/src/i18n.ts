@@ -361,7 +361,7 @@ export function subscribeLocale(listener: () => void): () => void {
 
 const fallbackMessages: Partial<Record<MessageKey, string>> = {
   'locale.loading': 'Loading language…',
-  'locale.loadError': 'Could not load {language}.',
+  'locale.loadError': 'Could not load {language}. Check your connection and try again.',
   'locale.retry': 'Retry',
 }
 

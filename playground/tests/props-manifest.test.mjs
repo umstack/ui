@@ -10,11 +10,11 @@ const { setLocale } = await import('../src/i18n.ts')
 const main = document.querySelector('main')
 let dispose
 
-afterEach(() => {
+afterEach(async () => {
   dispose?.()
   dispose = undefined
   main.replaceChildren()
-  setLocale('en')
+  await setLocale('en')
 })
 
 test('props manifest page renders stats, filters components/props, and switches frameworks', () => {
@@ -60,8 +60,8 @@ test('choosing a component keeps keyboard focus on its button and names inherite
   assert.match(main.querySelector('.props-manifest__meta').textContent, /HTMLAttributes.*without children, onChange/)
 })
 
-test('props manifest page renders shared core union types and Ukrainian localization', () => {
-  setLocale('uk')
+test('props manifest page renders shared core union types and Ukrainian localization', async () => {
+  await setLocale('uk')
   dispose = renderPropsManifest(main)
 
   assert.equal(main.querySelector('h1').textContent, 'Список властивостей')

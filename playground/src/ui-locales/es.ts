@@ -14,7 +14,7 @@ export const uiLocale: PlaygroundUiBundle<'one' | 'other'> = {
     'settings.language': 'Idioma',
     'settings.theme': 'Tema',
     'locale.loading': 'Cargando idioma…',
-    'locale.loadError': 'No se pudo cargar el idioma {language}.',
+    'locale.loadError': 'No se pudo cargar el idioma {language}. Comprueba la conexión e inténtalo de nuevo.',
     'locale.retry': 'Reintentar',
     'theme.system': 'Sistema',
     'theme.light': 'Claro',

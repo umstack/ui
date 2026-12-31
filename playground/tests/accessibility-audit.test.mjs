@@ -69,11 +69,11 @@ const { setLocale } = await import('../src/i18n.ts')
 const main = document.getElementById('main')
 let disposeView
 
-afterEach(() => {
+afterEach(async () => {
   disposeView?.()
   disposeView = undefined
   main.replaceChildren()
-  setLocale('en')
+  await setLocale('en')
   window.localStorage.clear()
 })
 
@@ -141,7 +141,7 @@ test('auditLabelInName compares a field with its visible label and ignores the v
   }
 })
 
-test('playground shell views (home, getting-started, theme-builder, not-found) pass heading, landmark, and label-in-name checks', () => {
+test('playground shell views (home, getting-started, theme-builder, not-found) pass heading, landmark, and label-in-name checks', async () => {
   const screens = [
     ['home', () => renderHome(main, { onOpenSearch() {} })],
     ['getting-started', () => renderGettingStarted(main)],
@@ -150,7 +150,7 @@ test('playground shell views (home, getting-started, theme-builder, not-found) p
   ]
 
   for (const locale of ['en', 'uk']) for (const [name, mount] of screens) {
-    setLocale(locale)
+    await setLocale(locale)
     disposeView?.()
     disposeView = undefined
     main.replaceChildren()
