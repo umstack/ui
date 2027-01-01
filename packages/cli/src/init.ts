@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
+import { ADAPTERS, adaptersFor, isAdapter } from './adapters'
 import { cliCatalog } from './catalog'
 import { applyEdits } from './edits'
 import { EDITABLE_ENTRY, importPath, planEntry } from './entry'
@@ -11,9 +12,6 @@ import { findStyleImports } from './styles'
 import { buildThemeCss, parseAccent } from './theme'
 
 const USAGE = `Usage: library init [directory] [--write] [--adapter <name>] [--accent <hex>] [--entry <file>] [--theme-file <file>] [--allow-dirty]`
-const ADAPTERS = ['web', 'react', 'remix', 'vue', 'svelte', 'solid', 'angular']
-/** The adapter for a framework that the project already uses. Remix comes first, as its projects may also hold React. */
-const FRAMEWORKS = [['@remix-run/component', 'remix'], ['react', 'react'], ['vue', 'vue'], ['svelte', 'svelte'], ['solid-js', 'solid'], ['@angular/core', 'angular']] as const
 
 const SCRIPT_ENTRIES = [
   // Files that a framework gives a fixed role come before files that are only named by habit.
@@ -54,7 +52,7 @@ function parseOptions(args: string[]): InitOptions | { error: string } {
   const { values, positionals } = parsed
   if (positionals.length > 1) return { error: 'Pass one directory at a time.' }
   for (const [name, value] of Object.entries(values)) if (value === '') return { error: `Missing value for --${name}` }
-  if (values.adapter !== undefined && !ADAPTERS.includes(values.adapter)) {
+  if (values.adapter !== undefined && !isAdapter(values.adapter)) {
     return { error: `Unknown adapter: ${values.adapter}\nAvailable: ${ADAPTERS.join(', ')}` }
   }
   const accent = parseAccent(values.accent ?? '006fee')
@@ -70,12 +68,6 @@ function parseOptions(args: string[]): InitOptions | { error: string } {
     entry: values.entry,
     themeFile: values['theme-file'],
   }
-}
-
-function chooseAdapter(dependencies: Map<string, string>): string {
-  return ADAPTERS.find(id => dependencies.has(`@umstack/${id}`))
-    ?? FRAMEWORKS.find(([framework]) => dependencies.has(framework))?.[1]
-    ?? 'web'
 }
 
 function missingPackages(adapter: string, dependencies: Map<string, string>): string[] {
@@ -101,7 +93,7 @@ function plan(root: string, options: InitOptions): Plan | { error: string } {
   if (manifest.kind === 'missing') return { error: `There is no package.json in ${options.directory}. Run init in the folder of the application.` }
   if (manifest.kind === 'invalid') return { error: `package.json cannot be read: ${manifest.reason}` }
   const dependencies = dependenciesOf(manifest.value, 'peerDependencies', 'devDependencies', 'dependencies')
-  const adapter = options.adapter ?? chooseAdapter(dependencies)
+  const adapter = options.adapter ?? adaptersFor(dependencies)[0] ?? 'web'
 
   const hasSource = statSync(join(root, 'src'), { throwIfNoEntry: false })?.isDirectory() === true
   const themeTarget = resolve(root, options.themeFile ?? (hasSource ? 'src/styles/umstack-theme.css' : 'styles/umstack-theme.css'))

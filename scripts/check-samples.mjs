@@ -2,6 +2,7 @@ import { glob, readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { codeBlocks, compiledFrameworks, compileExamples } from './compile-samples.mjs'
+import { registry } from '../packages/cli/src/registry.ts'
 import { SAMPLE_SNIPPETS } from '../playground/src/views/agent-tools-samples.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -34,13 +35,20 @@ for (const file of await files('evals/agent-screens/fixtures/good/*')) {
   examples[task.framework]?.push({ name: file, code: await readFile(`${root}/${file}`, 'utf8') })
 }
 
+// The files that `library add` writes. Those for Web Components are TypeScript too.
+examples.web = []
+for (const { files: templates } of registry) {
+  for (const { framework, name, content } of templates) examples[framework].push({ name: `packages/cli/src/registry.ts (${framework} ${name})`, code: content })
+}
+
 const check = async framework => {
   const problems = await compileExamples(framework, examples[framework])
   return `${framework}: ${examples[framework].length} samples ${problems ? `do not compile\n${problems}\n` : 'compile'}`
 }
 // Three compilers at a time, so that a run does not take over the computer.
+const frameworks = Object.keys(examples)
 const results = []
-for (let i = 0; i < compiledFrameworks.length; i += 3) results.push(...await Promise.all(compiledFrameworks.slice(i, i + 3).map(check)))
+for (let i = 0; i < frameworks.length; i += 3) results.push(...await Promise.all(frameworks.slice(i, i + 3).map(check)))
 console.log(results.join('\n'))
 if (results.some(result => result.includes('do not compile'))) {
   console.error('Fix the examples above. They must compile against the built packages, so run `pnpm build` first.')

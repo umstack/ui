@@ -1,5 +1,6 @@
 import { existsSync, realpathSync, statSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
+import { ADAPTERS } from './adapters'
 import { cliCatalog } from './catalog'
 import { dependenciesOf, readJsonObject } from './files'
 import { findInstalled, findLockfile, installCommand, loadedPackages } from './installed'
@@ -9,9 +10,9 @@ import { overlap, printableRequest, satisfies } from './versions'
 
 const USAGE = 'Usage: library doctor [directory] [--json]'
 
-const ADAPTERS = ['web', 'remix', 'react', 'vue', 'svelte', 'solid', 'angular'].map(id => `@umstack/${id}`)
+const ADAPTER_PACKAGES = ADAPTERS.map(id => `@umstack/${id}`)
 /** Packages that run in the application and must share one version. Tools such as the CLI may differ. */
-const RUNTIME_PACKAGES = new Set(['@umstack/core', ...ADAPTERS])
+const RUNTIME_PACKAGES = new Set(['@umstack/core', ...ADAPTER_PACKAGES])
 
 type CheckLevel = 'pass' | 'warn' | 'error'
 
@@ -76,7 +77,7 @@ function readProject(root: string, manifest: Record<string, unknown>): Project {
     root,
     declared,
     packages,
-    adapters: ADAPTERS.filter(name => name in packages),
+    adapters: ADAPTER_PACKAGES.filter(name => name in packages),
     loaded,
     lockfile: findLockfile(root),
   }

@@ -17,6 +17,12 @@ export function uncommittedWork(root: string, path?: string): string | undefined
   return path === undefined ? 'The Git working tree has uncommitted changes.' : `${path} has uncommitted changes.`
 }
 
+/** The folder and every folder above it, closest first. */
+export function ancestors(directory: string): string[] {
+  const parent = dirname(directory)
+  return parent === directory ? [directory] : [directory, ...ancestors(parent)]
+}
+
 /** Whether the path is in the folder once links are followed. The file itself may not exist yet. */
 export function isInside(root: string, path: string): boolean {
   let existing = path

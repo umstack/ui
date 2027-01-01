@@ -615,7 +615,7 @@ console.log(JSON.stringify({ cssVerified: cssSpecs.length, runtimeVerified: runt
   assert.match(cliList.stdout, /counter/, 'Expected library CLI list to include counter template')
   assert.match(cliList.stdout, /toggle/, 'Expected library CLI list to include toggle template')
   const cliOutDir = join(consumerDir, 'cli-output')
-  runCommand(libraryBin, ['add', 'counter', '--output', cliOutDir], {
+  runCommand(libraryBin, ['add', 'counter', '--framework', 'react', '--output', cliOutDir], {
     cwd: consumerDir,
     env: consumerEnv,
     label: 'library CLI add counter',
