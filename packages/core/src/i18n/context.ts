@@ -113,8 +113,9 @@ function makeContext(
     fallback: LocalizedMessages[K],
     params?: MessageParams,
   ): string => {
-    const resolved = raw(key) ?? fallback
-    return formatMessage(resolved, params, locale)
+    const found = raw(key)
+    // The fallback is English, and so are its plural forms: "21 new messages" on a Ukrainian page without a pack.
+    return found === undefined ? formatMessage(fallback, params, 'en') : formatMessage(found, params, locale)
   }
 
   return Object.freeze({ locale, direction, hasProvider, locales, messages, t, raw })

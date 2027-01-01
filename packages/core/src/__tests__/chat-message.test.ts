@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChatMessageListController, chatMessageView } from '../chat-message.js'
 import { createI18nContext } from '../i18n/context.js'
+import { uk } from '../locales/uk.js'
 import type { ChatMessageListOptions } from '../chat-message.js'
 import { stubChatLayout } from './chat-message-layout.js'
 import type { ChatLayout } from './chat-message-layout.js'
@@ -141,6 +142,25 @@ describe('ChatMessageListController', () => {
     items.append(create('', { status: 'streaming' }))
     await Promise.resolve()
     expect(announced()).toEqual(['Olena пише'])
+  })
+
+  it('counts messages that arrive quickly in the language of its context, also after that changes', async () => {
+    await mount(1)
+    options = { ...options, i18n: createI18nContext({ locale: 'uk', locales: uk }) }
+    items.append(create('Перше'))
+    controller!.sync()
+    items.append(create('Друге'))
+    controller!.sync()
+    items.append(create('Третє'))
+    controller!.sync()
+    vi.advanceTimersByTime(1000)
+    expect(announced()).toEqual(['Olena: Перше', '2 нові повідомлення', 'Olena: Третє'])
+
+    items.append(create('Four'), create('Five'))
+    controller!.sync()
+    options = { ...options, i18n: createI18nContext({ locale: 'en' }) }
+    vi.advanceTimersByTime(1000)
+    expect(announced().slice(3)).toEqual(['2 new messages', 'Olena: Five'])
   })
 
   it('finds later what it could not read because the options failed once', async () => {
