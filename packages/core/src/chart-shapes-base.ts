@@ -5,6 +5,7 @@ import type { ChartCsvData } from './chart-export.js'
 import type { LiveChartMemory } from './live-chart.js'
 import { ChartZoomController, initialZoomViewport, isInViewport, isZoomed, revealInViewport, zoomPercent } from './chart-zoom.js'
 import type { ChartZoomAxis, ChartZoomOptions, ChartZoomViewport } from './chart-zoom.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { observeElementSize } from './element-size.js'
 import { observeInteractOutside } from './interact-outside.js'
 
@@ -104,7 +105,7 @@ export interface ChartZoomableOptions {
 export interface ZoomableChartOptions extends ChartShapeOptions, ChartZoomableOptions {}
 
 export interface ChartShapeMark extends Omit<ChartMark, 'kind'> {
-  kind: ChartMark['kind'] | 'track' | 'arc' | 'needle' | 'stage' | 'tile'
+  kind: ChartMark['kind'] | 'track' | 'arc' | 'needle' | 'stage' | 'tile' | 'node' | 'flow' | 'wick' | 'rise' | 'fall'
 }
 
 export interface ChartShapeText {
@@ -113,7 +114,7 @@ export interface ChartShapeText {
   y: number
   text: string
   anchor: 'start' | 'middle' | 'end'
-  role?: 'axis' | 'title' | 'tile' | 'tile-sub' | 'stage' | 'gauge-tick' | 'gauge-value' | 'gauge-sub'
+  role?: 'axis' | 'title' | 'tile' | 'tile-sub' | 'stage' | 'gauge-tick' | 'gauge-value' | 'gauge-sub' | 'node'
 }
 
 export interface ChartShapeKey {
@@ -146,7 +147,7 @@ export interface ChartShapeToolbar {
 }
 
 export interface ChartShapeView {
-  type: ChartShapeType | ChartSummary['type']
+  type: ChartShapeType | ChartSummary['type'] | 'radar' | 'sankey' | 'candlestick' | 'sunburst'
   label: string
   description?: string
   hideLabel: boolean
@@ -283,11 +284,26 @@ export function resolveShapeLabels(options: Pick<ChartShapeOptions, 'labels'>): 
   return labels
 }
 
-export function shapeFrame(
-  options: ZoomableChartOptions,
+/** The texts that every shape chart has. A chart with its own summary adds its own texts to them. */
+export type ChartShapeCommonLabels = Omit<ChartShapeLabels, 'summary'>
+
+/** Common texts and the texts of one chart in the language of the page, with the labels of the app on top. */
+export function ownShapeLabels<Own extends object>(
+  options: { labels?: Partial<ChartShapeCommonLabels & Own>; i18n?: I18nContextValue },
+  own: (labels?: Partial<Own>, i18n?: I18nContextValue) => Own,
+): ChartShapeCommonLabels & Own {
+  const labels = { ...resolveShapeLabels({ ...options, labels: undefined }), ...own(undefined, options.i18n) }
+  for (const [key, value] of Object.entries(options.labels ?? {})) {
+    if (value !== undefined) Object.assign(labels, { [key]: value })
+  }
+  return labels
+}
+
+export function shapeFrame<Summary extends { type: ChartShapeView['type'] }>(
+  options: Omit<ZoomableChartOptions, 'labels'>,
   id: string,
-  labels: ChartShapeLabels,
-  summary: ChartShapeSummary,
+  labels: ChartShapeCommonLabels & { summary: (summary: Summary) => string },
+  summary: Summary,
   /** Leave it out for a drawing that does not zoom. */
   zoomAxis?: ChartZoomAxis,
   live = false,

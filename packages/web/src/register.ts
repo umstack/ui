@@ -217,6 +217,10 @@ import { UmScatterChart } from './elements/um-scatter-chart.js'
 import { UmGauge } from './elements/um-gauge.js'
 import { UmFunnelChart } from './elements/um-funnel-chart.js'
 import { UmTreemap } from './elements/um-treemap.js'
+import { UmRadarChart } from './elements/um-radar-chart.js'
+import { UmSankeyChart } from './elements/um-sankey-chart.js'
+import { UmCandlestickChart } from './elements/um-candlestick-chart.js'
+import { UmSunburstChart } from './elements/um-sunburst-chart.js'
 import { UmLiveChart } from './elements/um-live-chart.js'
 import { UmInteractiveChart } from './elements/um-interactive-chart.js'
 import { UmImageCropper } from './elements/um-image-cropper.js'
@@ -355,6 +359,10 @@ customElements.define('um-scatter-chart', UmScatterChart)
 customElements.define('um-gauge', UmGauge)
 customElements.define('um-funnel-chart', UmFunnelChart)
 customElements.define('um-treemap', UmTreemap)
+customElements.define('um-radar-chart', UmRadarChart)
+customElements.define('um-sankey-chart', UmSankeyChart)
+customElements.define('um-candlestick-chart', UmCandlestickChart)
+customElements.define('um-sunburst-chart', UmSunburstChart)
 customElements.define('um-live-chart', UmLiveChart)
 customElements.define('um-interactive-chart', UmInteractiveChart)
 customElements.define('um-image-cropper', UmImageCropper)

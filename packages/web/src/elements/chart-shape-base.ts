@@ -13,6 +13,7 @@ import type {
 } from '@umstack/core'
 import { numberFrom } from './chart-attributes.js'
 import { setAttr } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export { colorFrom, parseArray as parseJsonArray, parseRecords as parseJsonRecords } from './chart-attributes.js'
 
@@ -77,6 +78,7 @@ export abstract class UmChartShapeBase<Labels extends object = ChartShapeLabels>
   private customFormat: ((value: number) => string) | undefined
   private customZoomOptions: ChartZoomOptions | undefined
   private queued = false
+  private stopI18n: (() => void) | undefined
 
   private readonly caption = html('figcaption', { class: 'chart-caption' })
   private readonly toolbar = html('div', { class: 'chart-toolbar', role: 'group' })
@@ -115,6 +117,8 @@ export abstract class UmChartShapeBase<Labels extends object = ChartShapeLabels>
       this.root = html('figure', { class: 'chart' }, this.caption, this.plot, this.statusRegion)
       this.append(this.root)
     }
+    if (this.stopI18n) this.stopI18n()
+    this.stopI18n = observeElementI18n(this, () => this.invalidate())
     this.draw()
     this.controller = new ChartShapeController(this.root, () => this.view!, {
       onStateChange: next => {
@@ -135,6 +139,8 @@ export abstract class UmChartShapeBase<Labels extends object = ChartShapeLabels>
   }
 
   disconnectedCallback() {
+    if (this.stopI18n) this.stopI18n()
+    this.stopI18n = undefined
     this.controller?.dispose()
     this.controller = undefined
     this.state = initialChartShapeState
@@ -152,11 +158,13 @@ export abstract class UmChartShapeBase<Labels extends object = ChartShapeLabels>
   }
 
   protected baseOptions() {
+    const i18n = getElementI18n(this)
     return {
       label: this.getAttribute('label') ?? '',
       description: this.getAttribute('description') ?? undefined,
       hideLabel: this.hasAttribute('hide-label'),
-      locale: this.getAttribute('locale') ?? undefined,
+      locale: this.getAttribute('locale') ?? i18n.locale,
+      i18n,
       zoomable: this.hasAttribute('zoomable'),
       exportable: this.hasAttribute('exportable'),
       exportFilename: this.getAttribute('export-filename') ?? undefined,

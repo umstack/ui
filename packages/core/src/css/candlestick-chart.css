@@ -1,0 +1,20 @@
+@import './chart-shapes.css';
+
+@layer components {
+  um-candlestick-chart { display: block; }
+
+  .chart[data-type="candlestick"] {
+    & .chart-mark[data-kind="wick"] { fill: none; stroke: var(--chart-color); stroke-width: 1.5; }
+    & .chart-mark[data-kind="rise"] { fill: var(--chart-surface); stroke: var(--chart-color); stroke-width: 1.5; }
+    & .chart-mark[data-kind="fall"] { fill: var(--chart-color); stroke: var(--chart-color); stroke-width: 0.5; }
+    & .chart-highlight { fill: var(--um-default-100); }
+  }
+
+  @media (forced-colors: active) {
+    .chart[data-type="candlestick"] {
+      & .chart-mark:is([data-kind="wick"], [data-kind="rise"], [data-kind="fall"]) { stroke: CanvasText; }
+      & .chart-mark[data-kind="fall"] { fill: CanvasText; }
+      & .chart-highlight { fill: none; stroke: Highlight; stroke-width: 2; }
+    }
+  }
+}

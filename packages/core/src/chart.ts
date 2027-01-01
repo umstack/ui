@@ -2336,9 +2336,9 @@ export function smallMultiplesView(options: SmallMultiplesOptions, id: string): 
 
 // ── Donut ──────────────────────────────────────────────────
 
-const TURN = Math.PI * 2
+export const TURN = Math.PI * 2
 
-function ringPath(center: number, outer: number, inner: number, start: number, end: number): string {
+export function ringPath(center: number, outer: number, inner: number, start: number, end: number): string {
   const at = (angle: number, radius: number) =>
     `${round(center + Math.sin(angle) * radius)} ${round(center - Math.cos(angle) * radius)}`
   const arc = (radius: number, angle: number, large: boolean, clockwise: boolean) =>

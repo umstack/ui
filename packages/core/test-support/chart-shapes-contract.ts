@@ -1,18 +1,33 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { I18nConfig } from '../src/i18n/context.js'
+import { de } from '../src/locales/de.js'
+import { uk } from '../src/locales/uk.js'
 import type { HistogramOptions } from '../src/histogram.js'
 import type { ScatterChartOptions } from '../src/scatter-chart.js'
 import type { GaugeOptions } from '../src/gauge.js'
 import type { FunnelChartOptions } from '../src/funnel-chart.js'
 import type { TreemapOptions } from '../src/treemap.js'
+import type { RadarChartOptions } from '../src/radar-chart.js'
+import type { SankeyChartOptions } from '../src/sankey-chart.js'
+import type { CandlestickChartOptions } from '../src/candlestick-chart.js'
+import type { SunburstChartOptions } from '../src/sunburst-chart.js'
 import type { LiveChartOptions } from '../src/live-chart.js'
 import type { InteractiveChartOptions } from '../src/interactive-chart.js'
 
-export type ChartShapeTestProps = { onExport?: (format: 'svg' | 'png' | 'csv', filename: string) => void } & (
+export type ChartShapeTestProps = {
+  onExport?: (format: 'svg' | 'png' | 'csv', filename: string) => void
+  /** Puts the chart inside the localization provider of the adapter. */
+  language?: I18nConfig
+} & (
   | ({ kind: 'histogram' } & HistogramOptions)
   | ({ kind: 'scatter-chart' } & ScatterChartOptions)
   | ({ kind: 'gauge' } & GaugeOptions)
   | ({ kind: 'funnel-chart' } & FunnelChartOptions)
   | ({ kind: 'treemap' } & TreemapOptions)
+  | ({ kind: 'radar-chart' } & RadarChartOptions)
+  | ({ kind: 'sankey-chart' } & SankeyChartOptions)
+  | ({ kind: 'candlestick-chart' } & CandlestickChartOptions)
+  | ({ kind: 'sunburst-chart' } & SunburstChartOptions)
   | ({ kind: 'live-chart' } & LiveChartOptions & { onPausedChange?: (paused: boolean) => void })
   | ({ kind: 'interactive-chart' } & InteractiveChartOptions)
 )
@@ -83,6 +98,51 @@ export const budgetTreemap: ChartShapeTestProps = {
   ],
 }
 
+export const supplierRadar = {
+  kind: 'radar-chart',
+  label: 'Supplier scores',
+  categories: ['Price', 'Quality', 'Delivery', 'Support'],
+  series: [
+    { name: 'Nova', values: [80, 65, 90, 70] },
+    { name: 'Orion', values: [60, 85, null, 75] },
+  ],
+  exportable: true,
+} satisfies ChartShapeTestProps
+
+export const applicantsSankey = {
+  kind: 'sankey-chart',
+  label: 'Applicants',
+  links: [
+    { source: 'Website', target: 'Applied', value: 400 },
+    { source: 'Fair', target: 'Applied', value: 200 },
+    { source: 'Applied', target: 'Enrolled', value: 250 },
+    { source: 'Enrolled', target: 'Applied', value: 20 },
+  ],
+  zoomable: true,
+  exportable: true,
+} satisfies ChartShapeTestProps
+
+export const sharePrice = {
+  kind: 'candlestick-chart',
+  label: 'Share price',
+  items: [
+    { label: 'Mon', open: 20, high: 26, low: 18, close: 24 },
+    { label: 'Tue', open: 24, high: 25, low: 19, close: 21 },
+    { label: 'Wed', open: null, high: null, low: null, close: null },
+    { label: 'Thu', open: 21, high: 23, low: 20, close: 21 },
+  ],
+  zoomable: true,
+} satisfies ChartShapeTestProps
+
+export const spendingSunburst = {
+  kind: 'sunburst-chart',
+  label: 'Spending',
+  items: [
+    { label: 'Teaching', children: [{ label: 'Salaries', value: 60 }, { label: 'Books', value: 15 }] },
+    { label: 'Campus', value: 25 },
+  ],
+} satisfies ChartShapeTestProps
+
 export const latencyLive = {
   kind: 'live-chart',
   label: 'API latency',
@@ -117,7 +177,10 @@ const nextLatency = {
   ],
 } satisfies ChartShapeTestProps
 
-/** Shared cross-adapter contract for Histogram, ScatterChart, Gauge, FunnelChart, Treemap, LiveChart, and InteractiveChart. */
+/**
+ * Shared cross-adapter contract for Histogram, ScatterChart, Gauge, FunnelChart, Treemap, RadarChart, SankeyChart, CandlestickChart,
+ * SunburstChart, LiveChart, and InteractiveChart.
+ */
 export function chartShapesContract(
   adapter: string,
   mount: (props: ChartShapeTestProps, host: HTMLElement) => ChartShapeTestView | Promise<ChartShapeTestView>,
@@ -276,6 +339,119 @@ export function chartShapesContract(
       const before = tiles()
       await click('[data-chart-action="zoom-in"]')
       expect(tiles()).not.toEqual(before)
+    })
+
+    it('renders RadarChart with a shape per series, and reads and follows every value', async () => {
+      const { find, all, cursor, focus, press, update } = await setup(supplierRadar)
+      expect(find('figure.chart')!.dataset.type).toBe('radar')
+      expect(find('svg.chart-image')!.getAttribute('aria-label')).toBe('Supplier scores. Radar chart with 2 series and 4 categories, values from 60 to 90')
+      expect(all('.chart-image .chart-mark[data-kind="line"]')).toHaveLength(2)
+      // The second series has a gap, so its area stays empty.
+      expect(all('.chart-image .chart-mark[data-kind="area"]')).toHaveLength(1)
+      expect(all('.chart-legend-item')).toHaveLength(2)
+      expect(all('tbody tr').map(row => [...row.children].map(({ textContent }) => textContent))[2]).toEqual(['Delivery', '90', 'No data'])
+
+      await focus()
+      expect(cursor().max).toBe('3')
+      await press('End')
+      expect(find('[data-chart-action="zoom-in"]')).toBeNull()
+      await update({ ...supplierRadar, hideArea: true, max: 200 })
+      expect(all('.chart-image .chart-mark[data-kind="area"]')).toHaveLength(0)
+      expect(all('.chart-axis').map(({ textContent }) => textContent)).toContain('200')
+    })
+
+    it('renders SankeyChart, follows the flows with the keyboard, and lists the flow that leads back', async () => {
+      const downloads = recordDownloads()
+      const { find, all, cursor, focus, press, act, settle, update } = await setup(applicantsSankey)
+      expect(find('figure.chart')!.dataset.type).toBe('sankey')
+      expect(all('.chart-image .chart-mark[data-kind="flow"]')).toHaveLength(3)
+      expect(all('.chart-image .chart-mark[data-kind="node"]')).toHaveLength(4)
+      expect(find('.chart-legend')!.textContent).toContain('1 flow leads back and is not drawn')
+      expect(find('tbody tr:last-child')!.textContent).toContain('Leads back, not drawn')
+
+      await focus()
+      expect(find('.chart-tooltip-title')!.textContent).toBe('Website')
+      await press('ArrowRight')
+      expect(cursor().getAttribute('aria-valuetext')).toContain('From Website to Applied')
+      await press('ArrowRight')
+      expect(find('.chart-tooltip-title')!.textContent).toBe('Applied')
+
+      const flows = () => all('.chart-image .chart-mark[data-kind="flow"]').map(flow => flow.getAttribute('d')).join()
+      const before = flows()
+      await act('zoom-in')
+      expect(flows()).not.toBe(before)
+      await act('export-csv')
+      await settle()
+      expect(await downloads[0]!.blob.text()).toContain('Website,Applied,400')
+
+      await update({ ...applicantsSankey, nodes: [{ id: 'Applied', label: 'Applications' }] })
+      expect(find('table.chart-table')!.textContent).toContain('Applications')
+    })
+
+    it('renders CandlestickChart with a shape for every direction and zooms along the periods', async () => {
+      const { find, all, cursor, focus, press, act, update } = await setup(sharePrice)
+      expect(find('figure.chart')!.dataset.type).toBe('candlestick')
+      const colorOf = (kind: string) => find(`.chart-image .chart-mark[data-kind="${kind}"]`)!.getAttribute('data-color')
+      expect([colorOf('rise'), colorOf('fall')]).toEqual(['3', '8'])
+      expect(all('tbody tr')).toHaveLength(4)
+      await focus()
+      expect(cursor().getAttribute('aria-valuetext')).toContain('Mon: Rising, Open 20, High 26, Low 18, Close 24')
+      await press('ArrowRight')
+      const values = () => all('.chart-axis').filter(label => label.getAttribute('text-anchor') === 'end').map(({ textContent }) => textContent)
+      const before = values()
+      await act('zoom-in')
+      expect(values()).toEqual(before)
+      await update({ ...sharePrice, risingColor: 2, fallingColor: 5 })
+      expect([colorOf('rise'), colorOf('fall')]).toEqual(['2', '5'])
+    })
+
+    it('renders SunburstChart with textured rings and moves between the levels', async () => {
+      const { find, all, cursor, focus, press, update } = await setup(spendingSunburst)
+      expect(find('figure.chart')!.dataset.type).toBe('sunburst')
+      expect(all('.chart-image .chart-mark[data-kind="slice"]')).toHaveLength(4)
+      expect(all('pattern').length).toBeGreaterThanOrEqual(1)
+      expect(find('.chart-center-value')!.textContent).toBe('100')
+      expect(all('tbody th').map(({ textContent }) => textContent)).toEqual(['Teaching', 'Teaching / Salaries', 'Teaching / Books', 'Campus'])
+
+      await focus()
+      expect(find('.chart-tooltip-title, .chart-center-label')).not.toBeNull()
+      expect(cursor().getAttribute('aria-valuetext')).toContain('Teaching')
+      await press('ArrowDown')
+      expect(cursor().getAttribute('aria-valuetext')).toContain('Salaries')
+      await press('ArrowRight')
+      expect(cursor().getAttribute('aria-valuetext')).toContain('Books')
+      await press('ArrowUp')
+      expect(cursor().getAttribute('aria-valuetext')).toContain('Teaching')
+
+      await update({ ...spendingSunburst, maxDepth: 1, hideTotal: true })
+      expect(all('.chart-image .chart-mark[data-kind="slice"]')).toHaveLength(2)
+      expect(all('tbody tr')).toHaveLength(4)
+      expect(find('.chart-center')).toBeNull()
+    })
+
+    it.each([
+      { ...supplierRadar, categories: [], series: [] },
+      { ...applicantsSankey, links: [] },
+      { ...sharePrice, items: [] },
+      { ...spendingSunburst, items: [] },
+    ])('says that an empty $kind has no data', async props => {
+      const { find, all, cursor } = await setup(props)
+      expect(find('.chart-empty')!.textContent).toBe('No data to display')
+      expect(all('.chart-data')).toEqual([])
+      expect(cursor().getAttribute('tabindex')).toBe('-1')
+    })
+
+    it.each([
+      { ...supplierRadar, ukrainian: 'Пелюсткова діаграма', german: 'Netzdiagramm' },
+      { ...applicantsSankey, ukrainian: 'Діаграма Санкі', german: 'Sankey-Diagramm' },
+      { ...sharePrice, ukrainian: 'Свічковий графік', german: 'Kerzendiagramm' },
+      { ...spendingSunburst, ukrainian: 'Багаторівнева кільцева діаграма', german: 'Sunburst-Diagramm' },
+    ])('says a $kind in the language of the page and follows a change', async ({ ukrainian, german, ...props }) => {
+      const { find, update } = await setup({ ...props, language: { locale: 'uk', locales: [uk, de] } })
+      const name = () => find('svg.chart-image')!.getAttribute('aria-label')
+      expect(name()).toContain(ukrainian)
+      await update({ ...props, language: { locale: 'de', locales: [uk, de] } })
+      expect(name()).toContain(german)
     })
 
     it('renders the gauge once for assistive technology', async () => {
