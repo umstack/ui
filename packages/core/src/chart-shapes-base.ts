@@ -2,6 +2,7 @@ import { clamp, emptyPoint, round, safeId } from './chart.js'
 import type { ChartMark, ChartOptions, ChartPattern, ChartPoint, ChartSummary, ChartTable } from './chart.js'
 import { downloadChartCsv, downloadChartPng, downloadChartSvg, sanitizeExportFilename } from './chart-export.js'
 import type { ChartCsvData } from './chart-export.js'
+import { labelTable, pageLocale } from './i18n/labels.js'
 import type { LiveChartMemory } from './live-chart.js'
 import { ChartZoomController, initialZoomViewport, isInViewport, isZoomed, revealInViewport, zoomPercent } from './chart-zoom.js'
 import type { ChartZoomAxis, ChartZoomOptions, ChartZoomViewport } from './chart-zoom.js'
@@ -206,77 +207,110 @@ export interface ChartShapeView {
   move?: (index: number, key: string, toEdge: boolean) => number | undefined
 }
 
-export const defaultShapeLabels: ChartShapeLabels = {
-  dataTable: 'Data table',
-  empty: 'No data to display',
-  missing: 'No data',
-  category: 'Category',
-  value: 'Value',
-  share: 'Share',
-  total: 'Total',
-  explore: 'Explore values',
-  controls: 'Chart controls',
-  bin: 'Bin',
-  count: 'Count',
-  density: 'Density',
-  series: 'Series',
+const shapeLabels = /* @__PURE__ */ labelTable<ChartShapeLabels>(({ t }) => ({
+  dataTable: t('chart.dataTable', 'Data table'),
+  empty: t('chart.empty', 'No data to display'),
+  missing: t('chart.missing', 'No data'),
+  category: t('chart.category', 'Category'),
+  value: t('chart.value', 'Value'),
+  share: t('chart.share', 'Share'),
+  total: t('chart.total', 'Total'),
+  explore: t('chart.explore', 'Explore values'),
+  controls: t('chartShape.controls', 'Chart controls'),
+  bin: t('chartShape.bin', 'Bin'),
+  count: t('chartShape.count', 'Count'),
+  density: t('chartShape.density', 'Density'),
+  series: t('chartShape.series', 'Series'),
   x: 'X',
   y: 'Y',
-  size: 'Size',
-  stage: 'Stage',
-  conversion: 'Step conversion',
-  overallShare: 'Of first step',
-  group: 'Group',
-  item: 'Item',
-  metric: 'Metric',
-  target: 'Target',
-  zone: 'Zone',
-  scale: 'Scale',
-  overlapping: count => `${count} more at this place`,
+  size: t('chartShape.size', 'Size'),
+  stage: t('chartShape.stage', 'Stage'),
+  conversion: t('chartShape.conversion', 'Step conversion'),
+  overallShare: t('chartShape.overallShare', 'Of first step'),
+  group: t('chartShape.group', 'Group'),
+  item: t('chartShape.item', 'Item'),
+  metric: t('chartShape.metric', 'Metric'),
+  target: t('chartShape.target', 'Target'),
+  zone: t('chartShape.zone', 'Zone'),
+  scale: t('chartShape.scale', 'Scale'),
+  overlapping: count => t('chartShape.overlapping', '{count} more at this place', { count }),
   range: (from, to) => (/^[-−]/.test(from) || /^[-−]/.test(to) ? `${from} – ${to}` : `${from}–${to}`),
-  zoomIn: 'Zoom in',
-  zoomOut: 'Zoom out',
-  zoomReset: 'Reset zoom',
-  panLeft: 'Pan left',
-  panRight: 'Pan right',
-  panUp: 'Pan up',
-  panDown: 'Pan down',
-  zoomLevel: percent => `Zoom ${percent}%`,
-  exportSvg: 'Save SVG',
-  exportPng: 'Save PNG',
-  exportCsv: 'Export CSV',
-  exportDone: format => `Saved as ${format}`,
-  exportFailed: 'The chart could not be saved. Try again.',
-  pause: 'Pause live updates',
-  resume: 'Resume live updates',
-  liveStatus: (paused, buffered) => (paused
-    ? buffered > 0 ? `Live updates paused, ${buffered} buffered` : 'Live updates paused'
-    : 'Live updates active'),
+  zoomIn: t('chartShape.zoomIn', 'Zoom in'),
+  zoomOut: t('chartShape.zoomOut', 'Zoom out'),
+  zoomReset: t('chartShape.zoomReset', 'Reset zoom'),
+  panLeft: t('chartShape.panLeft', 'Pan left'),
+  panRight: t('chartShape.panRight', 'Pan right'),
+  panUp: t('chartShape.panUp', 'Pan up'),
+  panDown: t('chartShape.panDown', 'Pan down'),
+  zoomLevel: percent => t('chartShape.zoomLevel', 'Zoom {percent}%', { percent }),
+  exportSvg: t('chartShape.exportSvg', 'Save SVG'),
+  exportPng: t('chartShape.exportPng', 'Save PNG'),
+  exportCsv: t('chartShape.exportCsv', 'Export CSV'),
+  exportDone: format => t('chartShape.exportDone', 'Saved as {format}', { format }),
+  exportFailed: t('chartShape.exportFailed', 'The chart could not be saved. Try again.'),
+  pause: t('chartShape.pause', 'Pause live updates'),
+  resume: t('chartShape.resume', 'Resume live updates'),
+  liveStatus: (paused, buffered) => (!paused
+    ? t('chartShape.liveActive', 'Live updates active')
+    : buffered > 0
+      ? t('chartShape.liveBuffered', 'Live updates paused, {count} buffered', { count: buffered })
+      : t('chartShape.livePaused', 'Live updates paused')),
   summary: ({ type, series, points, min, max, total, value, mean, missing, zone, bins, outside }) => {
-    const noun = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-    const range = min === undefined ? '' : `, values from ${min} to ${max}`
-    const gaps = missing ? `, ${noun(missing, 'value', 'values')} missing` : ''
+    const values = (count: number) => t('chart.unitValue', { one: '{count} value', other: '{count} values' }, { count })
+    const seriesText = () => t('chart.unitSeries', { one: '{count} series', other: '{count} series' }, { count: series })
+    const range = min === undefined ? '' : t('chart.valuesRange', ', values from {min} to {max}', { min, max: max ?? '' })
     switch (type) {
-      case 'histogram':
-        return `Histogram of ${noun(points, 'value', 'values')} in ${noun(bins ?? 0, 'bin', 'bins')}${range}${mean ? `, mean ${mean}` : ''}${gaps}${outside ? `, ${noun(outside, 'value', 'values')} outside the bins` : ''}`
+      case 'histogram': {
+        const average = mean ? t('chartShape.meanValue', ', mean {mean}', { mean }) : ''
+        const gaps = missing ? t('chartShape.missingValues', ', {values} missing', { values: values(missing) }) : ''
+        const rest = outside ? t('chartShape.outsideValues', ', {values} outside the bins', { values: values(outside) }) : ''
+        return t('chartShape.summaryHistogram', 'Histogram of {values} in {bins}{details}', {
+          values: values(points),
+          bins: t('chartShape.unitBin', { one: '{count} bin', other: '{count} bins' }, { count: bins ?? 0 }),
+          details: `${range}${average}${gaps}${rest}`,
+        })
+      }
       case 'scatter':
-        return `Scatter chart with ${noun(series, 'series', 'series')} and ${noun(points, 'point', 'points')}${range}`
-      case 'gauge':
-        return value === undefined
-          ? 'Gauge with no value'
-          : `Gauge at ${value}${min === undefined ? '' : ` on a scale from ${min} to ${max}`}${zone ? `, ${zone}` : ''}`
+        return t('chartShape.summaryScatter', 'Scatter chart with {series} and {points}{details}', {
+          series: seriesText(),
+          points: t('chartShape.unitPoint', { one: '{count} point', other: '{count} points' }, { count: points }),
+          details: range,
+        })
+      case 'gauge': {
+        if (value === undefined) return t('chartShape.summaryGaugeEmpty', 'Gauge with no value')
+        const scale = min === undefined ? '' : t('chartShape.scaleRange', ' on a scale from {min} to {max}', { min, max: max ?? '' })
+        return t('chartShape.summaryGauge', 'Gauge at {value}{details}', { value, details: `${scale}${zone ? `, ${zone}` : ''}` })
+      }
       case 'funnel':
-        return `Funnel chart with ${noun(points, 'stage', 'stages')}${total === undefined ? '' : `, starting at ${total}`}`
+        return t('chartShape.summaryFunnel', 'Funnel chart with {stages}{details}', {
+          stages: t('chartShape.unitStage', { one: '{count} stage', other: '{count} stages' }, { count: points }),
+          details: total === undefined ? '' : t('chartShape.startingAt', ', starting at {total}', { total }),
+        })
       case 'treemap':
-        return `Treemap with ${noun(points, 'item', 'items')}${total === undefined ? '' : `, total ${total}`}`
+        return t('chartShape.summaryTreemap', 'Treemap with {items}{details}', {
+          items: t('chart.unitItem', { one: '{count} item', other: '{count} items' }, { count: points }),
+          details: total === undefined ? '' : t('chartShape.totalValue', ', total {total}', { total }),
+        })
       case 'live':
-        return `Live chart with ${noun(series, 'series', 'series')} and ${noun(points, 'sample', 'samples')}${range}`
+        return t('chartShape.summaryLive', 'Live chart with {series} and {samples}{details}', {
+          series: seriesText(),
+          samples: t('chartShape.unitSample', { one: '{count} sample', other: '{count} samples' }, { count: points }),
+          details: range,
+        })
     }
   },
+}))
+
+/** The English texts. Charts take the language of the page from their `i18n` option. */
+export const defaultShapeLabels: ChartShapeLabels = /* @__PURE__ */ shapeLabels()
+
+/** Numbers follow the page only inside a locale provider. Without one they stay as they were: in American English. */
+export function shapeLocale(options: Pick<ChartOptions, 'locale' | 'i18n'>): string {
+  return pageLocale(options.locale, options.i18n) || 'en-US'
 }
 
-export function resolveShapeLabels(options: Pick<ChartShapeOptions, 'labels'>): ChartShapeLabels {
-  const labels = { ...defaultShapeLabels }
+export function resolveShapeLabels(options: Pick<ChartShapeOptions, 'labels' | 'i18n'>): ChartShapeLabels {
+  const labels = shapeLabels(undefined, options.i18n)
   for (const [key, value] of Object.entries(options.labels ?? {})) {
     if (value !== undefined) Object.assign(labels, { [key]: value })
   }
@@ -312,14 +346,14 @@ export function shapeFrame(
 
 /** The part of a view that describes its zoom, pause, and export controls. */
 export function chartControls<Labels extends ChartControlLabels>(
-  options: Pick<ChartOptions, 'label' | 'locale'> & ChartExportOptions & ChartZoomableOptions,
+  options: Pick<ChartOptions, 'label' | 'locale' | 'i18n'> & ChartExportOptions & ChartZoomableOptions,
   labels: Labels,
   fallbackName: string,
   zoomAxis?: ChartZoomAxis,
   live = false,
 ) {
   return {
-    locale: options.locale,
+    locale: pageLocale(options.locale, options.i18n),
     toolbar: {
       zoomable: options.zoomable === true && zoomAxis !== undefined,
       exportable: options.exportable === true,

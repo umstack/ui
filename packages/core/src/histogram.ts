@@ -1,6 +1,6 @@
 import { categoryAxis, ChartTextures, chartTicks, clamp, dimension, isValue, numberFormats, round, safeId, singleColor, textWidth, truncate } from './chart.js'
 import type { ChartColor, ChartValue } from './chart.js'
-import { emptyShapePoint, rectPath, resolveShapeLabels, shapeFrame } from './chart-shapes-base.js'
+import { emptyShapePoint, rectPath, resolveShapeLabels, shapeFrame, shapeLocale } from './chart-shapes-base.js'
 import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed, zoomVisibleItems } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
@@ -69,7 +69,7 @@ function chooseBinCount(sorted: readonly number[], low: number, high: number, ru
 /** Bin continuous numeric observations into frequency and density buckets. */
 export function computeHistogramBins(
   values: readonly ChartValue[],
-  options: Pick<HistogramOptions, 'bins' | 'binEdges' | 'min' | 'max' | 'locale' | 'formatValue' | 'labels'> = {},
+  options: Pick<HistogramOptions, 'bins' | 'binEdges' | 'min' | 'max' | 'locale' | 'formatValue' | 'labels' | 'i18n'> = {},
 ): { bins: HistogramBin[]; validCount: number; missingCount: number; outsideCount: number; min?: number; max?: number; mean?: number } {
   const valid = (values ?? []).filter(isValue)
   const missingCount = (values?.length ?? 0) - valid.length
@@ -80,7 +80,7 @@ export function computeHistogramBins(
   const dataMax = sorted.at(-1)!
   const mean = valid.reduce((sum, v) => sum + v, 0) / valid.length
   const labels = resolveShapeLabels(options)
-  const format = numberFormats(options).value
+  const format = numberFormats({ ...options, locale: shapeLocale(options) }).value
 
   let edges: number[] = []
   if (options.binEdges && options.binEdges.length >= 2) {
@@ -158,8 +158,8 @@ export function histogramView(
   zoom: ChartZoomViewport = initialZoomViewport,
 ): ChartShapeView {
   const labels = resolveShapeLabels(options)
-  const formats = numberFormats(options)
-  const percent = new Intl.NumberFormat(options.locale || 'en-US', { style: 'percent', maximumFractionDigits: 1 })
+  const formats = numberFormats({ ...options, locale: shapeLocale(options) })
+  const percent = new Intl.NumberFormat(shapeLocale(options), { style: 'percent', maximumFractionDigits: 1 })
   const width = dimension(measuredWidth, 640, 120)
   const height = dimension(options.height, 280, 120)
   const color = singleColor(options.color)

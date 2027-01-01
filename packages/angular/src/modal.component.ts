@@ -2,6 +2,7 @@ import '@umstack/core/css/modal'
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   input,
   model,
   viewChild,
@@ -50,7 +51,7 @@ import { injectI18n } from './i18n.js'
         </svg>
       </button>
       @if (movable()) {
-        <button type="button" class="modal-move-btn" [attr.aria-label]="moveLabel()" [attr.title]="moveLabel()" data-dialog-move>
+        <button type="button" class="modal-move-btn" [attr.aria-label]="moveText()" [attr.title]="moveText()" data-dialog-move>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path [attr.d]="moveIcon" />
           </svg>
@@ -82,7 +83,7 @@ export class UmModal {
   /** Let people move the window by its header, or with the arrow keys and clicks of a button. No effect on phones. */
   movable = input(false)
   /** Name of the button that moves the window. */
-  moveLabel = input('Move window')
+  moveLabel = input<string | undefined>(undefined)
   /** Leave the page behind the window usable: no backdrop, no scroll lock, and Tab can leave the window. */
   nonModal = input(false)
   queue = input<boolean | OverlayQueue | undefined>(undefined)
@@ -92,6 +93,7 @@ export class UmModal {
   protected readonly moveIcon = moveIcon
   private readonly dialogEl = viewChild.required<ElementRef<HTMLDialogElement>>('dialogEl')
   protected readonly i18n = injectI18n()
+  protected readonly moveText = computed(() => this.moveLabel() ?? this.i18n().t('modal.moveWindow', 'Move window'))
 
   constructor() {
     bindDialog(this.dialogEl, this.open, () => ({

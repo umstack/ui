@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DetailsHTMLAttributes, type HTMLAttributes, type ReactNode, type Ref, type ToggleEvent } from 'react'
 import { cls } from './cls.js'
 import { sidebarNavToggleLabel, syncSidebarNavTitles, type SidebarNavGroupOptions, type SidebarNavOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/sidebar-nav'
 
@@ -23,6 +24,7 @@ export function SidebarNav({
   'aria-label': ariaLabel,
   ...rest
 }: SidebarNavProps) {
+  const i18n = useI18n()
   const isControlled = collapsed !== undefined
   const [internalCollapsed, setInternalCollapsed] = useState(Boolean(defaultCollapsed))
   const resolvedCollapsed = isControlled ? collapsed : internalCollapsed
@@ -53,7 +55,7 @@ export function SidebarNav({
           type="button"
           className="sidebar-nav-toggle"
           aria-expanded={!resolvedCollapsed}
-          aria-label={sidebarNavToggleLabel(resolvedCollapsed, { collapseLabel, expandLabel })}
+          aria-label={sidebarNavToggleLabel(resolvedCollapsed, { collapseLabel, expandLabel }, i18n)}
           onClick={handleToggle}
         >
           <svg className="um-mirror-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">

@@ -11,6 +11,7 @@
     type AccountSwitcherItem,
   } from '@umstack/core'
   import type { AccountSwitcherProps } from './account-switcher.js'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     items,
@@ -20,6 +21,7 @@
     label,
     searchable,
     labels,
+    i18n: propsI18n,
     onSelect,
     onAction,
     class: className,
@@ -33,7 +35,9 @@
   let controller: AccountSwitcherController | undefined
 
   const activeValue = $derived(resolveAccountSwitcherValue(items, value, internalValue))
-  const view = $derived(buildAccountSwitcherView({ items, actions, value, defaultValue, label, searchable, labels }, activeValue, query))
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
+  const view = $derived(buildAccountSwitcherView({ items, actions, value, defaultValue, label, searchable, labels, i18n }, activeValue, query))
 
   $effect(() => {
     const root = rootEl

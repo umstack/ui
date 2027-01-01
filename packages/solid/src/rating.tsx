@@ -2,7 +2,8 @@ import '@umstack/core/css/rating'
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectRating, RatingState, syncRating } from '@umstack/core'
-import type { RatingOptions } from '@umstack/core'
+import type { I18nContextValue, RatingOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { RatingLabels, RatingVariant } from '@umstack/core'
 
@@ -16,7 +17,7 @@ export interface RatingProps
 const STAR_PATH = 'M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9L12 2.5z'
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: RatingProps): RatingOptions => ({
+const fieldOptions = (props: RatingProps, i18n: I18nContextValue): RatingOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   max: props.max,
@@ -24,6 +25,7 @@ const fieldOptions = (props: RatingProps): RatingOptions => ({
   allowClear: props.allowClear,
   name: props.name,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -37,20 +39,22 @@ const fieldOptions = (props: RatingProps): RatingOptions => ({
 })
 
 export function Rating(props: RatingProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'max', 'variant', 'allowClear', 'name', 'labels', 'required', 'disabled', 'readOnly',
+    'value', 'defaultValue', 'max', 'variant', 'allowClear', 'name', 'labels', 'i18n', 'required', 'disabled', 'readOnly',
     'label', 'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby', 'aria-describedby',
     'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-rating`
-  const state = untrack(() => new RatingState(id, fieldOptions(props)))
+  const state = untrack(() => new RatingState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLFieldSetElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

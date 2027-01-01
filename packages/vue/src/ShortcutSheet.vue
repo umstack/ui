@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ShortcutSheetController } from '@umstack/core'
 import type { ShortcutSheetOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/modal'
 import '@umstack/core/css/kbd'
 import '@umstack/core/css/shortcut-sheet'
@@ -15,12 +16,14 @@ const props = withDefaults(defineProps<ShortcutSheetOptions>(), {
   disableAnimation: undefined,
 })
 const emit = defineEmits<{ 'update:open': [open: boolean] }>()
+const i18n = useI18n()
+const options = () => ({ ...props, i18n: props.i18n ?? i18n.value })
 const root = ref<HTMLDivElement>()
 let controller: ShortcutSheetController | undefined
 
 onMounted(() => {
   controller = new ShortcutSheetController(root.value!, () => ({
-    ...props,
+    ...options(),
     onOpenChange: open => {
       emit('update:open', open)
       props.onOpenChange?.(open)
@@ -28,7 +31,7 @@ onMounted(() => {
   }))
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(options, () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

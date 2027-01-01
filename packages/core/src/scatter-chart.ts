@@ -1,6 +1,6 @@
 import { chartIdentities, chartTicks, clamp, dimension, isValue, markerPath, numberFormats, round, textWidth, truncate } from './chart.js'
 import type { ChartColor, ChartIdentity, ChartValue } from './chart.js'
-import { emptyShapePoint, resolveShapeLabels, shapeFrame } from './chart-shapes-base.js'
+import { emptyShapePoint, resolveShapeLabels, shapeFrame, shapeLocale } from './chart-shapes-base.js'
 import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed, zoomVisibleDomain, zoomVisibleYDomain } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
@@ -60,7 +60,7 @@ export function scatterChartView(
   zoom: ChartZoomViewport = initialZoomViewport,
 ): ChartShapeView {
   const labels = resolveShapeLabels(options)
-  const baseFormats = numberFormats(options)
+  const baseFormats = numberFormats({ ...options, locale: shapeLocale(options) })
   const xFormats = options.formatX
     ? { value: options.formatX, tick: () => options.formatX! }
     : baseFormats

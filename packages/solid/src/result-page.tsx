@@ -1,5 +1,5 @@
 import '@umstack/core/css/result-page'
-import { children, createMemo, createUniqueId, For, omit, onSettled, untrack } from 'solid-js'
+import { children, createMemo, createUniqueId, For, merge, omit, onSettled, untrack } from 'solid-js'
 import { dynamic, type JSX } from '@solidjs/web'
 import {
   connectResultPage,
@@ -9,6 +9,7 @@ import {
   type ResultPageOptions,
   type ResultPageView,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type {
   ErrorPageCode,
@@ -94,12 +95,14 @@ function ResultPageShell(props: {
 }
 
 export function ResultPage(props: ResultPageProps) {
+  const contextI18n = useI18n()
+  const options = merge(props, { get i18n() { return props.i18n ?? contextI18n() } })
   const rest = omit(
     props,
     'status', 'title', 'description', 'code', 'details', 'headingLevel', 'size', 'variant',
-    'live', 'focusTitle', 'icon', 'actions', 'children', 'class', 'ref',
+    'live', 'i18n', 'focusTitle', 'icon', 'actions', 'children', 'class', 'ref',
   )
-  const view = createMemo(() => resolveResultPage(props))
+  const view = createMemo(() => resolveResultPage(options))
   return (
     <ResultPageShell
       view={view}
@@ -116,12 +119,14 @@ export function ResultPage(props: ResultPageProps) {
 }
 
 export function ErrorPage(props: ErrorPageProps) {
+  const contextI18n = useI18n()
+  const options = merge(props, { get i18n() { return props.i18n ?? contextI18n() } })
   const rest = omit(
     props,
     'code', 'title', 'description', 'details', 'referenceId', 'headingLevel', 'size', 'variant',
-    'labels', 'focusTitle', 'onReconnect', 'icon', 'actions', 'children', 'class', 'ref',
+    'labels', 'i18n', 'focusTitle', 'onReconnect', 'icon', 'actions', 'children', 'class', 'ref',
   )
-  const view = createMemo(() => resolveErrorPage(props))
+  const view = createMemo(() => resolveErrorPage(options))
   return (
     <ResultPageShell
       view={view}

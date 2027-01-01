@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { cls, sidebarNavToggleLabel, syncSidebarNavTitles } from '@umstack/core'
   import type { SidebarNavProps } from './sidebar-nav.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/sidebar-nav'
 
   let {
@@ -19,7 +20,8 @@
 
   let internalCollapsed = $state(untrack(() => Boolean(defaultCollapsed)))
   const resolvedCollapsed = $derived(collapsed !== undefined ? collapsed : internalCollapsed)
-  const toggleLabel = $derived(sidebarNavToggleLabel(resolvedCollapsed, { collapseLabel, expandLabel }))
+  const i18n = useI18n()
+  const toggleLabel = $derived(sidebarNavToggleLabel(resolvedCollapsed, { collapseLabel, expandLabel }, i18n.current))
   let navEl: HTMLElement | undefined = $state()
 
   $effect(() => {

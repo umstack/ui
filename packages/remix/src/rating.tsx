@@ -2,7 +2,8 @@ import '@umstack/core/css/rating'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectRating, RatingState, syncRating } from '@umstack/core'
-import type { AccessibilityProps, RatingOptions } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, RatingOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { RatingLabels, RatingVariant } from '@umstack/core'
 
@@ -15,16 +16,18 @@ export interface RatingProps
 
 const STAR_PATH = 'M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9L12 2.5z'
 
-const fieldOptions = (props: RatingProps): RatingOptions => ({
+const fieldOptions = (props: RatingProps, contextI18n: I18nContextValue): RatingOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function Rating(handle: Handle<RatingProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-rating`
-  const state = new RatingState(id, fieldOptions(handle.props))
+  const state = new RatingState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLFieldSetElement | undefined
   const bind = ref((node: HTMLFieldSetElement, signal) => {
     root = node
@@ -40,7 +43,7 @@ export function Rating(handle: Handle<RatingProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncRating(root, view) })
     return (

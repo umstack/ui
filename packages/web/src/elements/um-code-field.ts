@@ -2,6 +2,7 @@ import '@umstack/core/css/code-field'
 import { accessibilityAttributes, CodeFieldState, connectCodeField, syncCodeField } from '@umstack/core'
 import type { CodeFieldDiagnostic, CodeFieldLabels, CodeFieldOptions, ValidationBehavior } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { CodeFieldDiagnostic, CodeFieldLabels }
 
@@ -33,6 +34,7 @@ export class UmCodeField extends HTMLElement {
   private _disconnect: (() => void) | undefined
   private _diagnostics: readonly CodeFieldDiagnostic[] | undefined
   private _labels: Partial<CodeFieldLabels> | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('div', 'code-field')
   private readonly _label = el('label', 'code-field-label')
@@ -66,9 +68,13 @@ export class UmCodeField extends HTMLElement {
       onValueChange: value => this.dispatchEvent(new CustomEvent('um-value-change', { detail: { value }, bubbles: true, composed: true })),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -127,6 +133,7 @@ export class UmCodeField extends HTMLElement {
       errorMessage: attr('error-message'),
       validationBehavior: attr('validation-behavior') as ValidationBehavior | undefined,
       labels: this._labels,
+      i18n: getElementI18n(this),
     }
   }
 

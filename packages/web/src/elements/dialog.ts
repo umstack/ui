@@ -64,7 +64,6 @@ export class UmDialogBase extends HTMLElement {
       this.closeButton = document.createElement('button')
       this.closeButton.type = 'button'
       this.closeButton.className = this.kind === 'drawer' ? 'drawer-close' : 'modal-close-btn'
-      this.closeButton.setAttribute('aria-label', 'Close')
       this.closeButton.setAttribute('data-dialog-close', '')
       this.closeButton.append(createXIcon())
       this.dialog.append(this.closeButton)
@@ -88,7 +87,7 @@ export class UmDialogBase extends HTMLElement {
       button.setAttribute('data-dialog-move', '')
       button.append(createStrokeIcon(moveIcon))
     }
-    button.title = this.getAttribute('move-label') || 'Move window'
+    button.title = this.getAttribute('move-label') || getElementI18n(this).t('modal.moveWindow', 'Move window')
     button.setAttribute('aria-label', button.title)
     if (!button.parentNode) this.closeButton!.after(button)
   }

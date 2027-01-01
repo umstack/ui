@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectMentionField, MentionFieldState, syncMentionField } from '@umstack/core'
 import type {
+  I18nContextValue,
   AccessibilityProps,
   InputVariant,
   MentionFieldOptions,
@@ -10,6 +11,7 @@ import type {
   Radius,
   Size,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/mention-field'
 
 export type { MentionFieldLabels, MentionItem, MentionMatch } from '@umstack/core'
@@ -28,16 +30,18 @@ export interface MentionFieldProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const toOptions = (props: MentionFieldProps): MentionFieldOptions => ({
+const toOptions = (props: MentionFieldProps, contextI18n: I18nContextValue): MentionFieldOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function MentionField(handle: Handle<MentionFieldProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-mention-field`
-  const state = new MentionFieldState(id, toOptions(handle.props))
+  const state = new MentionFieldState(id, toOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
 
   const bind = ref((node: HTMLDivElement, signal: AbortSignal) => {
@@ -56,7 +60,7 @@ export function MentionField(handle: Handle<MentionFieldProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', size = 'md', radius, fullWidth = true } = props
-    state.sync(toOptions(props))
+    state.sync(toOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncMentionField(root, state) })
 

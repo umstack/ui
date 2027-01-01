@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { CascadingSelectState, connectCascadingSelect, syncCascadingSelect } from '@umstack/core'
 import type { CascadingSelectProps } from './cascading-select-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/cascading-select'
 
 const props = defineProps<CascadingSelectProps>()
@@ -13,11 +14,12 @@ const emit = defineEmits<{
 const id = `${useId()}-cascading-select`
 const rootRef = ref<HTMLFieldSetElement | null>(null)
 const version = ref(0)
-const state = new CascadingSelectState(id, { ...props })
+const i18n = useI18n()
+const state = new CascadingSelectState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

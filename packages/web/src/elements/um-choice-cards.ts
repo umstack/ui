@@ -8,6 +8,7 @@ import type {
   ValidationBehavior,
 } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { ChoiceCardOption, ChoiceCardsLabels, ChoiceCardsMode }
 
@@ -41,6 +42,7 @@ export class UmChoiceCards extends HTMLElement {
   private _optionsProp: readonly ChoiceCardOption[] | undefined
   private _defaultProp: readonly string[] | undefined
   private _labelOverrides: Partial<ChoiceCardsLabels> | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('fieldset', 'choice-cards')
   private readonly _legend = el('legend', 'choice-cards-label')
@@ -62,9 +64,13 @@ export class UmChoiceCards extends HTMLElement {
       onValueChange: value => this._emit('um-value-change', { value }),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -116,6 +122,7 @@ export class UmChoiceCards extends HTMLElement {
       defaultValue: this.defaultValue ?? this._initial,
       name: text('name'),
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),

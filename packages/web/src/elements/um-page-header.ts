@@ -11,6 +11,7 @@ import {
   type PageHeaderTab,
   type PageHeaderVariant,
 } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/page-header'
 
 export type {
@@ -52,6 +53,7 @@ export class UmPageHeader extends HTMLElement {
   private _tabsSlot: HTMLElement | undefined
   private _extraSlot: HTMLDivElement | undefined
   private _observer: MutationObserver | undefined
+  private _stopI18n: (() => void) | undefined
 
   get breadcrumbs(): readonly PageHeaderBreadcrumb[] {
     return this._breadcrumbs
@@ -91,9 +93,13 @@ export class UmPageHeader extends HTMLElement {
     this._observer?.disconnect()
     this._observer = new MutationObserver(() => this._adoptSlots())
     this._observer.observe(this, { childList: true })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._observer?.disconnect()
     this._observer = undefined
   }
@@ -178,8 +184,9 @@ export class UmPageHeader extends HTMLElement {
   /** Back link and breadcrumbs: rebuilt only when they change, so a new title does not take focus from a link here. */
   private _renderTop() {
     const backHref = safeNavigationHref(this.getAttribute('back-href') ?? undefined)
-    const backLabel = this.getAttribute('back-label') || 'Back'
-    const crumbsLabel = this.getAttribute('breadcrumbs-label') || 'Breadcrumb'
+    const i18n = getElementI18n(this)
+    const backLabel = this.getAttribute('back-label') || i18n.t('navigation.back', 'Back')
+    const crumbsLabel = this.getAttribute('breadcrumbs-label') || i18n.t('breadcrumbs.label', 'Breadcrumb')
     const crumbs = resolvePageHeaderBreadcrumbs(this._breadcrumbs)
     const key = JSON.stringify([backHref, backLabel, crumbsLabel, crumbs])
     if (key === this._renderedTop) return
@@ -279,7 +286,7 @@ export class UmPageHeader extends HTMLElement {
 
     if (tabViews.length > 0) {
       this._tabsSlot!.hidden = false
-      this._tabsSlot!.setAttribute('aria-label', this.getAttribute('tabs-label') || 'Page sections')
+      this._tabsSlot!.setAttribute('aria-label', this.getAttribute('tabs-label') || getElementI18n(this).t('navigation.pageSections', 'Page sections'))
       if (this._renderedTabs === this._tabs && this._tabsSlot!.querySelectorAll('.page-header-tab').length === tabViews.length) {
         this._syncActiveTab()
         return

@@ -2,6 +2,7 @@ import { EmojiPickerController, EmojiPickerState } from '@umstack/core'
 import type { EmojiItem, EmojiPickerOptions, EmojiSkinTone, ValidationBehavior } from '@umstack/core'
 import '@umstack/core/css/emoji-picker'
 import { createElement } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { EmojiCategoryId, EmojiItem, EmojiPickerLabels, EmojiPickerOptions, EmojiSkinTone } from '@umstack/core'
 
@@ -25,6 +26,7 @@ export class UmEmojiPicker extends HTMLElement {
   private initialValue: string | undefined
   private recentList: readonly string[] | undefined
   private emojiList: readonly EmojiItem[] | undefined
+  private stopI18n: (() => void) | undefined
   private customLabels: EmojiPickerOptions['labels']
 
   constructor() {
@@ -89,6 +91,7 @@ export class UmEmojiPicker extends HTMLElement {
       errorMessage: this.getAttribute('error-message') ?? undefined,
       validationBehavior,
       labels: this.customLabels,
+      i18n: getElementI18n(this),
     }
   }
 
@@ -135,9 +138,13 @@ export class UmEmojiPicker extends HTMLElement {
     }
     this.patch()
     this.controller?.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.syncView())
   }
 
   disconnectedCallback(): void {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.controller?.disconnect()
   }
 

@@ -21,6 +21,7 @@ import type {
   SurveyScaleOption,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { SurveyGridLabels, SurveyQuestion, SurveyScaleOption }
 
@@ -116,6 +117,7 @@ export class UmSurveyGrid {
   readonly valueChange = output<Record<string, string>>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-survey-grid-${++nextSurveyGridId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -130,6 +132,7 @@ export class UmSurveyGrid {
       defaultValue: this.defaultValue(),
       name: this.name(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

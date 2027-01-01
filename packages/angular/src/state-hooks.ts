@@ -66,6 +66,7 @@ import type {
   UnsavedChangesOptions,
   UnsavedChangesSnapshot,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 type ReactiveVal<T> = T | (() => T)
 type AngularElementTarget = ElementRef<Element> | Element | null | undefined
@@ -121,10 +122,16 @@ export interface UnsavedChangesState {
 }
 
 export function injectUnsavedChanges(options: UnsavedChangesOptions = {}): UnsavedChangesState {
+  const i18n = injectI18n()
+  const language = () => options.i18n ?? i18n()
   const { state, get } = injectClientController<UnsavedChangesSnapshot, UnsavedChangesController>(
     { dirty: Boolean(options.dirty), promptActive: false },
-    () => new UnsavedChangesController(options),
+    () => new UnsavedChangesController({ ...options, i18n: language() }),
   )
+  effect(() => {
+    const next = language()
+    untracked(() => get()?.setI18n(next))
+  })
   return {
     state,
     setDirty: dirty => get()?.setDirty(dirty),
@@ -566,10 +573,16 @@ export interface SpeechSynthesisState {
 }
 
 export function injectSpeechSynthesis(options: SpeechSynthesisOptions = {}): SpeechSynthesisState {
+  const i18n = injectI18n()
+  const language = () => options.i18n ?? i18n()
   const { state, get } = injectClientController<SpeechSynthesisSnapshot, SpeechSynthesisController>(
     { available: false, status: 'unavailable', voices: [], matchingVoices: [], selectedVoice: null, error: null },
-    () => new SpeechSynthesisController(options),
+    () => new SpeechSynthesisController({ ...options, i18n: language() }),
   )
+  effect(() => {
+    const next = language()
+    untracked(() => get()?.setI18n(next))
+  })
   return {
     state,
     speak: (text, speakOpts) => get()?.speak(text, speakOpts) ?? false,
@@ -594,6 +607,8 @@ export interface DictationState {
 }
 
 export function injectDictation(options: DictationOptions = {}): DictationState {
+  const i18n = injectI18n()
+  const language = () => options.i18n ?? i18n()
   const { state, get } = injectClientController<DictationSnapshot, DictationController>(
     {
       supported: false,
@@ -607,8 +622,12 @@ export function injectDictation(options: DictationOptions = {}): DictationState 
       interimTranscript: '',
       error: null,
     },
-    () => new DictationController(options),
+    () => new DictationController({ ...options, i18n: language() }),
   )
+  effect(() => {
+    const next = language()
+    untracked(() => get()?.setI18n(next))
+  })
   return {
     state,
     start: startOpts => get()?.start(startOpts) ?? false,

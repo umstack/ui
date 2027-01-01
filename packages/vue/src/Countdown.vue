@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CountdownController, initialCountdown, type CountdownParts, type CountdownView } from '@umstack/core'
 import type { CountdownProps } from './small-display-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/countdown'
 
 const props = withDefaults(defineProps<CountdownProps>(), {
@@ -11,14 +12,16 @@ const props = withDefaults(defineProps<CountdownProps>(), {
   padZero: true,
 })
 const emit = defineEmits<{ tick: [parts: CountdownParts]; complete: [] }>()
-const view = ref<CountdownView>(initialCountdown(props))
+const i18n = useI18n()
+const options = () => ({ ...props, i18n: props.i18n ?? i18n.value })
+const view = ref<CountdownView>(initialCountdown(options()))
 const announcement = ref('')
 let controller: CountdownController | undefined
 
 onMounted(() => {
   controller = new CountdownController({
     getOptions: () => ({
-      ...props,
+      ...options(),
       onTick: parts => emit('tick', parts),
       onComplete: () => emit('complete'),
     }),
@@ -30,7 +33,7 @@ onMounted(() => {
   controller.connect()
 })
 
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(options, () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

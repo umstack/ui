@@ -65,6 +65,7 @@ import type {
   UnsavedChangesOptions,
   UnsavedChangesSnapshot,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 function useSolidController<
   TSnapshot extends object,
@@ -103,10 +104,13 @@ export interface UnsavedChangesHandle {
 }
 
 export function useUnsavedChanges(options: UnsavedChangesOptions = {}): UnsavedChangesHandle {
+  const i18n = useI18n()
+  const language = () => options.i18n ?? i18n()
   const { state, get } = useSolidController<UnsavedChangesSnapshot, UnsavedChangesController>(
     { dirty: Boolean(options.dirty), promptActive: false },
-    () => new UnsavedChangesController(options),
+    () => new UnsavedChangesController({ ...options, i18n: language() }),
   )
+  createEffect(language, next => { get()?.setI18n(next) })
   return {
     state,
     setDirty: dirty => get()?.setDirty(dirty),
@@ -537,10 +541,13 @@ export interface SpeechSynthesisHandle {
 }
 
 export function useSpeechSynthesis(options: SpeechSynthesisOptions = {}): SpeechSynthesisHandle {
+  const i18n = useI18n()
+  const language = () => options.i18n ?? i18n()
   const { state, get } = useSolidController<SpeechSynthesisSnapshot, SpeechSynthesisController>(
     { available: false, status: 'unavailable', voices: [], matchingVoices: [], selectedVoice: null, error: null },
-    () => new SpeechSynthesisController(options),
+    () => new SpeechSynthesisController({ ...options, i18n: language() }),
   )
+  createEffect(language, next => { get()?.setI18n(next) })
   return {
     state,
     speak: (text, speakOpts) => get()?.speak(text, speakOpts) ?? false,
@@ -565,6 +572,8 @@ export interface DictationHandle {
 }
 
 export function useDictation(options: DictationOptions = {}): DictationHandle {
+  const i18n = useI18n()
+  const language = () => options.i18n ?? i18n()
   const { state, get } = useSolidController<DictationSnapshot, DictationController>(
     {
       supported: false,
@@ -578,8 +587,9 @@ export function useDictation(options: DictationOptions = {}): DictationHandle {
       interimTranscript: '',
       error: null,
     },
-    () => new DictationController(options),
+    () => new DictationController({ ...options, i18n: language() }),
   )
+  createEffect(language, next => { get()?.setI18n(next) })
   return {
     state,
     start: startOpts => get()?.start(startOpts) ?? false,

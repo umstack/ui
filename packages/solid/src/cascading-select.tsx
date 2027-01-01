@@ -2,7 +2,8 @@ import '@umstack/core/css/cascading-select'
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { CascadingSelectState, connectCascadingSelect, syncCascadingSelect } from '@umstack/core'
-import type { CascadingSelectOptions } from '@umstack/core'
+import type { CascadingSelectOptions, I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { CascadingSelectLabels, CascadingSelectLevel, CascadingSelectOption } from '@umstack/core'
 
@@ -15,13 +16,14 @@ export interface CascadingSelectProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: CascadingSelectProps): CascadingSelectOptions => ({
+const fieldOptions = (props: CascadingSelectProps, i18n: I18nContextValue): CascadingSelectOptions => ({
   levels: props.levels,
   value: props.value,
   defaultValue: props.defaultValue,
   name: props.name,
   loadLevel: props.loadLevel,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -35,20 +37,22 @@ const fieldOptions = (props: CascadingSelectProps): CascadingSelectOptions => ({
 })
 
 export function CascadingSelect(props: CascadingSelectProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'levels', 'value', 'defaultValue', 'name', 'loadLevel', 'labels', 'required', 'disabled', 'readOnly',
+    'levels', 'value', 'defaultValue', 'name', 'loadLevel', 'labels', 'i18n', 'required', 'disabled', 'readOnly',
     'label', 'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby', 'aria-describedby',
     'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-cascading-select`
-  const state = untrack(() => new CascadingSelectState(id, fieldOptions(props)))
+  const state = untrack(() => new CascadingSelectState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLFieldSetElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

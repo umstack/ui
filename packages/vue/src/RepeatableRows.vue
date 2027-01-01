@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectRepeatableRows, RepeatableRowsState, syncRepeatableRows } from '@umstack/core'
 import type { RepeatableRowValues, RepeatableRowView } from '@umstack/core'
 import type { RepeatableRowsProps } from './repeatable-rows-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/repeatable-rows'
 
 const props = withDefaults(defineProps<RepeatableRowsProps>(), {
@@ -21,11 +22,12 @@ defineSlots<{
 const id = `${useId()}-repeatable-rows`
 const rootRef = ref<HTMLFieldSetElement | null>(null)
 const version = ref(0)
-const state = new RepeatableRowsState(id, { ...props })
+const i18n = useI18n()
+const state = new RepeatableRowsState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

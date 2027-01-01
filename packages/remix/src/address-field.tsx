@@ -2,7 +2,8 @@ import '@umstack/core/css/address-field'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { AddressFieldState, cls, connectAddressField, syncAddressField } from '@umstack/core'
-import type { AccessibilityProps, AddressFieldOptions, AddressValue } from '@umstack/core'
+import type { AccessibilityProps, AddressFieldOptions, AddressValue, I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { AddressFieldLabels, AddressValue } from '@umstack/core'
 
@@ -13,16 +14,18 @@ export interface AddressFieldProps
   mix?: MixValue<HTMLFieldSetElement>
 }
 
-const fieldOptions = (props: AddressFieldProps): AddressFieldOptions => ({
+const fieldOptions = (props: AddressFieldProps, contextI18n: I18nContextValue): AddressFieldOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function AddressField(handle: Handle<AddressFieldProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-address-field`
-  const state = new AddressFieldState(id, fieldOptions(handle.props))
+  const state = new AddressFieldState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLFieldSetElement | undefined
   const bind = ref((node: HTMLFieldSetElement, signal) => {
     root = node
@@ -38,7 +41,7 @@ export function AddressField(handle: Handle<AddressFieldProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncAddressField(root, view) })
     return (

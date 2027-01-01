@@ -1,5 +1,5 @@
 import '@umstack/core/css/countdown'
-import { createEffect, createSignal, For, omit, onSettled, untrack } from 'solid-js'
+import { createEffect, createSignal, For, merge, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import {
   CountdownController,
@@ -7,6 +7,7 @@ import {
   type CountdownOptions,
   type CountdownView,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type {
   CountdownLabels,
@@ -25,18 +26,20 @@ export interface CountdownProps
 }
 
 export function Countdown(props: CountdownProps) {
+  const contextI18n = useI18n()
+  const options = merge(props, { get i18n() { return props.i18n ?? contextI18n() } })
   const rest = omit(
     props,
     'target', 'now', 'locale', 'variant', 'size', 'color', 'showDays', 'showSeconds',
-    'padZero', 'paused', 'urgentThresholdMs', 'labels', 'onTick', 'onComplete', 'class', 'ref',
+    'padZero', 'paused', 'urgentThresholdMs', 'labels', 'i18n', 'onTick', 'onComplete', 'class', 'ref',
   )
-  const [view, setView] = createSignal<CountdownView>(untrack(() => initialCountdown(props)))
+  const [view, setView] = createSignal<CountdownView>(untrack(() => initialCountdown(options)))
   const [announcement, setAnnouncement] = createSignal('')
   let controller: CountdownController | undefined
 
   onSettled(() => {
     const current = controller = new CountdownController({
-      getOptions: () => props,
+      getOptions: () => options,
       onUpdate: (next, text) => {
         setView(next)
         setAnnouncement(text)
@@ -47,7 +50,7 @@ export function Countdown(props: CountdownProps) {
   })
 
   createEffect(
-    () => [props.target, props.now, props.locale, props.variant, props.showDays, props.showSeconds, props.padZero, props.paused, props.urgentThresholdMs, props.labels],
+    () => [props.target, props.now, props.locale, props.variant, props.showDays, props.showSeconds, props.padZero, props.paused, props.urgentThresholdMs, props.labels, options.i18n],
     () => { untrack(() => controller?.sync()) },
   )
 

@@ -2,6 +2,7 @@ import { SelectionBarController } from '@umstack/core'
 import type { SelectionBarAction, SelectionBarOptions } from '@umstack/core'
 import '@umstack/core/css/selection-bar'
 import { ChildAdopter } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { SelectionBarAction, SelectionBarOptions } from '@umstack/core'
 
@@ -14,6 +15,7 @@ export class UmSelectionBar extends HTMLElement {
   private root: HTMLDivElement | undefined
   private adopter: ChildAdopter | undefined
   private controller: SelectionBarController | undefined
+  private stopI18n: (() => void) | undefined
   private actionItems: readonly SelectionBarAction[] = []
   private countFormatter: SelectionBarOptions['formatCount']
   private actionHandler: SelectionBarOptions['onAction']
@@ -51,9 +53,13 @@ export class UmSelectionBar extends HTMLElement {
     }
     this.adopter!.connect()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.adopter?.disconnect()
     this.controller?.disconnect()
   }
@@ -67,6 +73,7 @@ export class UmSelectionBar extends HTMLElement {
     const totalAttr = attr('total')
     const placement = attr('placement')
     return {
+      i18n: getElementI18n(this),
       count: Number(attr('count') ?? 0),
       total: totalAttr !== undefined ? Number(totalAttr) : undefined,
       open: this.hasAttribute('open') ? this.getAttribute('open') !== 'false' : undefined,

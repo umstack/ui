@@ -25,6 +25,7 @@ import type {
   TagInputType,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { TagInputLabels, TagInputRejection, TagInputType }
 
@@ -132,6 +133,7 @@ export class UmTagInput {
   readonly reject = output<TagInputRejection[]>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly xIcon = xIcon
   protected readonly id = `um-tag-input-${++nextTagInputId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
@@ -151,6 +153,7 @@ export class UmTagInput {
       maxTags: this.maxTags(),
       addOnBlur: this.addOnBlur(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

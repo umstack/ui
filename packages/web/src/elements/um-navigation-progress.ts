@@ -6,6 +6,7 @@ import {
   type NavigationProgressSnapshot,
   type SemanticColor,
 } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/navigation-progress'
 
 export type {
@@ -22,6 +23,7 @@ export class UmNavigationProgress extends HTMLElement {
   private _root: HTMLDivElement | undefined
   private _bar: HTMLDivElement | undefined
   private _controller: NavigationProgressController | undefined
+  private _stopI18n: (() => void) | undefined
 
   get navigation(): NavigationApiLike | null | undefined {
     return this._navigation
@@ -56,9 +58,13 @@ export class UmNavigationProgress extends HTMLElement {
     this._controller = new NavigationProgressController(this._options(), snap => this._paint(snap))
     this._controller.connect()
     this._paint(this._controller.snapshot)
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._patchMeta())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._controller?.disconnect()
     this._controller = undefined
   }
@@ -81,14 +87,18 @@ export class UmNavigationProgress extends HTMLElement {
       delay: rawDelay !== null && rawDelay !== '' && Number.isFinite(Number(rawDelay)) ? Number(rawDelay) : undefined,
       position: (this.getAttribute('position') as NavigationProgressPosition | null) ?? 'fixed',
       color: (this.getAttribute('color') as SemanticColor | null) ?? 'primary',
-      label: this.getAttribute('label') ?? 'Page loading',
+      label: this._name,
       navigation: this._navigation,
     }
   }
 
+  private get _name(): string {
+    return this.getAttribute('label') || getElementI18n(this).t('navigation.pageLoading', 'Page loading')
+  }
+
   private _patchMeta() {
     const root = this._root!
-    root.setAttribute('aria-label', this.getAttribute('label') || 'Page loading')
+    root.setAttribute('aria-label', this._name)
     root.dataset.position = this.getAttribute('position') || 'fixed'
     root.dataset.color = this.getAttribute('color') || 'primary'
   }

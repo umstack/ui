@@ -2,7 +2,8 @@ import '@umstack/core/css/slug-field'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectSlugField, SlugFieldState, syncSlugField } from '@umstack/core'
-import type { AccessibilityProps, InputVariant, SlugFieldOptions } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, InputVariant, SlugFieldOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { SlugFieldLabels } from '@umstack/core'
 
@@ -16,16 +17,18 @@ export interface SlugFieldProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: SlugFieldProps): SlugFieldOptions => ({
+const fieldOptions = (props: SlugFieldProps, contextI18n: I18nContextValue): SlugFieldOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function SlugField(handle: Handle<SlugFieldProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-slug-field`
-  const state = new SlugFieldState(id, fieldOptions(handle.props))
+  const state = new SlugFieldState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -41,7 +44,7 @@ export function SlugField(handle: Handle<SlugFieldProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncSlugField(root, view) })
     return (

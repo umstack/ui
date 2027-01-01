@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type Ref } from 'react'
 import { SessionWarningController } from '@umstack/core'
 import type { SessionWarningOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/alert-dialog'
 import '@umstack/core/css/session-warning'
@@ -15,12 +16,14 @@ export interface SessionWarningProps extends SessionWarningOptions {
 export function SessionWarning(props: SessionWarningProps) {
   const { className, ref } = props
   const root = useRef<HTMLDivElement>(null)
-  const latest = useRef(props)
+  const contextI18n = useI18n()
+  const options = { ...props, i18n: props.i18n ?? contextI18n }
+  const latest = useRef(options)
   const controller = useRef<SessionWarningController | undefined>(undefined)
   const mergedRef = useMergedRef(root, ref)
 
   useLayoutEffect(() => {
-    latest.current = props
+    latest.current = options
     controller.current?.sync()
   })
   useLayoutEffect(() => {

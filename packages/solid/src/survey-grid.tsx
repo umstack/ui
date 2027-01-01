@@ -2,7 +2,8 @@ import '@umstack/core/css/survey-grid'
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectSurveyGrid, SurveyGridState, syncSurveyGrid } from '@umstack/core'
-import type { SurveyGridOptions } from '@umstack/core'
+import type { I18nContextValue, SurveyGridOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { SurveyGridLabels, SurveyQuestion, SurveyScaleOption } from '@umstack/core'
 
@@ -15,13 +16,14 @@ export interface SurveyGridProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: SurveyGridProps): SurveyGridOptions => ({
+const fieldOptions = (props: SurveyGridProps, i18n: I18nContextValue): SurveyGridOptions => ({
   questions: props.questions,
   scale: props.scale,
   value: props.value,
   defaultValue: props.defaultValue,
   name: props.name,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -35,20 +37,22 @@ const fieldOptions = (props: SurveyGridProps): SurveyGridOptions => ({
 })
 
 export function SurveyGrid(props: SurveyGridProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'questions', 'scale', 'value', 'defaultValue', 'name', 'labels', 'required', 'disabled', 'readOnly',
+    'questions', 'scale', 'value', 'defaultValue', 'name', 'labels', 'i18n', 'required', 'disabled', 'readOnly',
     'label', 'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby',
     'aria-describedby', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-survey-grid`
-  const state = untrack(() => new SurveyGridState(id, fieldOptions(props)))
+  const state = untrack(() => new SurveyGridState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLFieldSetElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

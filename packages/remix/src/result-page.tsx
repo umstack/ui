@@ -10,6 +10,7 @@ import {
   type ResultPageOptions,
   type ResultPageView,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type {
   ErrorPageCode,
@@ -93,13 +94,17 @@ const bindPage = (getOptions: Parameters<typeof connectResultPage>[1]) =>
   })
 
 export function ResultPage(handle: Handle<ResultPageProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   const prefix = `${handle.id}-result-page`
   const bind = bindPage(() => ({ focusTitle: handle.props.focusTitle }))
-  return () => renderShell(prefix, bind, resolveResultPage(handle.props), handle.props)
+  return () => renderShell(prefix, bind, resolveResultPage(options()), handle.props)
 }
 
 export function ErrorPage(handle: Handle<ErrorPageProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   const prefix = `${handle.id}-error-page`
   const bind = bindPage(() => handle.props)
-  return () => renderShell(prefix, bind, resolveErrorPage(handle.props), handle.props)
+  return () => renderShell(prefix, bind, resolveErrorPage(options()), handle.props)
 }

@@ -2,7 +2,8 @@ import '@umstack/core/css/password-field'
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectPasswordField, PasswordFieldState, syncPasswordField } from '@umstack/core'
-import type { InputVariant, PasswordFieldOptions } from '@umstack/core'
+import type { I18nContextValue, InputVariant, PasswordFieldOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { PasswordFieldLabels, PasswordPurpose, PasswordRule } from '@umstack/core'
 
@@ -18,7 +19,7 @@ export interface PasswordFieldProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: PasswordFieldProps): PasswordFieldOptions => ({
+const fieldOptions = (props: PasswordFieldProps, i18n: I18nContextValue): PasswordFieldOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   purpose: props.purpose,
@@ -27,6 +28,7 @@ const fieldOptions = (props: PasswordFieldProps): PasswordFieldOptions => ({
   minLength: props.minLength,
   maxLength: props.maxLength,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -40,20 +42,22 @@ const fieldOptions = (props: PasswordFieldProps): PasswordFieldOptions => ({
 })
 
 export function PasswordField(props: PasswordFieldProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'purpose', 'autocomplete', 'rules', 'minLength', 'maxLength', 'labels',
+    'value', 'defaultValue', 'purpose', 'autocomplete', 'rules', 'minLength', 'maxLength', 'labels', 'i18n',
     'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'name', 'placeholder', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-password-field`
-  const state = untrack(() => new PasswordFieldState(id, fieldOptions(props)))
+  const state = untrack(() => new PasswordFieldState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

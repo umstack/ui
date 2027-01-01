@@ -13,6 +13,7 @@ import type {
 } from '@umstack/core'
 import { numberFrom } from './chart-attributes.js'
 import { setAttr } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export { colorFrom, parseArray as parseJsonArray, parseRecords as parseJsonRecords } from './chart-attributes.js'
 
@@ -95,6 +96,7 @@ export abstract class UmChartShapeBase<Labels extends object = ChartShapeLabels>
   private readonly data = new ShapeDataTable()
   private meterElement: HTMLMeterElement | undefined
   private legend: HTMLElement | undefined
+  private stopI18n: (() => void) | undefined
 
   protected abstract createView(id: string, width?: number, zoom?: ChartZoomViewport, memory?: LiveChartMemory): ChartShapeView
 
@@ -132,9 +134,13 @@ export abstract class UmChartShapeBase<Labels extends object = ChartShapeLabels>
         this.dispatchEvent(new CustomEvent('um-export', { detail: { format, filename }, bubbles: true, composed: true }))
       },
     })
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.invalidate())
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.controller?.dispose()
     this.controller = undefined
     this.state = initialChartShapeState
@@ -157,6 +163,7 @@ export abstract class UmChartShapeBase<Labels extends object = ChartShapeLabels>
       description: this.getAttribute('description') ?? undefined,
       hideLabel: this.hasAttribute('hide-label'),
       locale: this.getAttribute('locale') ?? undefined,
+      i18n: getElementI18n(this),
       zoomable: this.hasAttribute('zoomable'),
       exportable: this.hasAttribute('exportable'),
       exportFilename: this.getAttribute('export-filename') ?? undefined,

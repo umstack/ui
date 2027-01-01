@@ -2,7 +2,8 @@ import '@umstack/core/css/address-field'
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { AddressFieldState, connectAddressField, syncAddressField } from '@umstack/core'
-import type { AddressFieldOptions, AddressValue } from '@umstack/core'
+import type { AddressFieldOptions, AddressValue, I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { AddressFieldLabels, AddressValue } from '@umstack/core'
 
@@ -15,13 +16,14 @@ export interface AddressFieldProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: AddressFieldProps): AddressFieldOptions => ({
+const fieldOptions = (props: AddressFieldProps, i18n: I18nContextValue): AddressFieldOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   name: props.name,
   autocompleteSection: props.autocompleteSection,
   postcodePattern: props.postcodePattern,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -35,20 +37,22 @@ const fieldOptions = (props: AddressFieldProps): AddressFieldOptions => ({
 })
 
 export function AddressField(props: AddressFieldProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'name', 'autocompleteSection', 'postcodePattern', 'labels', 'required', 'disabled',
+    'value', 'defaultValue', 'name', 'autocompleteSection', 'postcodePattern', 'labels', 'i18n', 'required', 'disabled',
     'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby',
     'aria-describedby', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-address-field`
-  const state = untrack(() => new AddressFieldState(id, fieldOptions(props)))
+  const state = untrack(() => new AddressFieldState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLFieldSetElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

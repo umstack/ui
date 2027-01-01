@@ -2,6 +2,7 @@ import '@umstack/core/css/password-field'
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectPasswordField, PasswordFieldState, syncPasswordField } from '@umstack/core'
 import type { AccessibilityProps, InputVariant, PasswordFieldOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { PasswordFieldLabels, PasswordPurpose, PasswordRule } from '@umstack/core'
@@ -30,7 +31,8 @@ export function PasswordField({
 }: PasswordFieldProps) {
   'use no memo'
   const id = `um-pw-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: PasswordFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: PasswordFieldOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new PasswordFieldState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

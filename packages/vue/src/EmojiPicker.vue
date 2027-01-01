@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useId } from 'vue
 import { EmojiPickerController, EmojiPickerState } from '@umstack/core'
 import type { EmojiSkinTone } from '@umstack/core'
 import type { EmojiPickerProps } from './pickers-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/emoji-picker'
 
 const props = withDefaults(defineProps<EmojiPickerProps>(), {
@@ -20,12 +21,13 @@ const emit = defineEmits<{
 const id = `${useId()}-emoji-picker`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new EmojiPickerState(id, { ...props })
+const i18n = useI18n()
+const state = new EmojiPickerState(id, { ...props, i18n: props.i18n ?? i18n.value })
 let controller: EmojiPickerController | undefined
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

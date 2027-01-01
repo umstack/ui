@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { inlineArrowStep } from './direction.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable, pageLocale } from './i18n/labels.js'
 import { observeInteractOutside } from './interact-outside.js'
 import { alternateSearchText, foldSearchText } from './search-text.js'
 import { createStoredPreference } from './stored-preference.js'
@@ -83,6 +85,8 @@ export interface EmojiPickerOptions {
     categories?: Partial<Readonly<Record<EmojiCategoryId, string>>>
     skinTones?: Partial<Readonly<Record<EmojiSkinTone, string>>>
   }
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface EmojiPickerView {
@@ -237,40 +241,36 @@ export const defaultEmojiCatalog: readonly EmojiItem[] = [
   { emoji: '🇺🇸', name: 'Flag: United States', names: { uk: 'Прапор США' }, category: 'symbols', keywords: ['us', 'usa', 'сша', 'прапор'] },
 ]
 
-const defaultCategories: Readonly<Record<EmojiCategoryId, string>> = {
-  recent: 'Recently used',
-  smileys: 'Smileys & Emotion',
-  gestures: 'People & Gestures',
-  nature: 'Nature & Animals',
-  food: 'Food & Drink',
-  travel: 'Travel & Places',
-  activities: 'Activities',
-  objects: 'Objects',
-  symbols: 'Symbols & Flags',
-}
-
-const defaultSkinTones: Readonly<Record<EmojiSkinTone, string>> = {
-  '': 'Default skin tone',
-  '\u{1F3FB}': 'Light skin tone',
-  '\u{1F3FC}': 'Medium-light skin tone',
-  '\u{1F3FD}': 'Medium skin tone',
-  '\u{1F3FE}': 'Medium-dark skin tone',
-  '\u{1F3FF}': 'Dark skin tone',
-}
-
-const defaultLabels: EmojiPickerLabels = {
-  field: 'Emoji',
-  placeholder: 'Choose an emoji',
-  search: 'Search emoji',
-  clear: 'Clear emoji',
-  empty: 'No emoji found.',
-  results: count => `${count} ${count === 1 ? 'emoji' : 'emojis'} found.`,
-  selected: name => `Selected ${name}.`,
-  skinTone: 'Skin tone',
-  skinTones: defaultSkinTones,
-  categories: defaultCategories,
-  required: 'Choose an emoji.',
-}
+const emojiPickerLabels = /* @__PURE__ */ labelTable<EmojiPickerLabels>(({ t }) => ({
+  field: t('emojiPicker.field', 'Emoji'),
+  placeholder: t('emojiPicker.placeholder', 'Choose an emoji'),
+  search: t('emojiPicker.search', 'Search emoji'),
+  clear: t('emojiPicker.clear', 'Clear emoji'),
+  empty: t('emojiPicker.empty', 'No emoji found.'),
+  results: count => t('emojiPicker.results', { one: '{count} emoji found.', other: '{count} emojis found.' }, { count }),
+  selected: name => t('emojiPicker.selected', 'Selected {name}.', { name }),
+  skinTone: t('emojiPicker.skinTone', 'Skin tone'),
+  skinTones: {
+    '': t('emojiPicker.toneDefault', 'Default skin tone'),
+    '\u{1F3FB}': t('emojiPicker.toneLight', 'Light skin tone'),
+    '\u{1F3FC}': t('emojiPicker.toneMediumLight', 'Medium-light skin tone'),
+    '\u{1F3FD}': t('emojiPicker.toneMedium', 'Medium skin tone'),
+    '\u{1F3FE}': t('emojiPicker.toneMediumDark', 'Medium-dark skin tone'),
+    '\u{1F3FF}': t('emojiPicker.toneDark', 'Dark skin tone'),
+  },
+  categories: {
+    recent: t('emojiPicker.recent', 'Recently used'),
+    smileys: t('emojiPicker.smileys', 'Smileys & Emotion'),
+    gestures: t('emojiPicker.gestures', 'People & Gestures'),
+    nature: t('emojiPicker.nature', 'Nature & Animals'),
+    food: t('emojiPicker.food', 'Food & Drink'),
+    travel: t('emojiPicker.travel', 'Travel & Places'),
+    activities: t('emojiPicker.activities', 'Activities'),
+    objects: t('emojiPicker.objects', 'Objects'),
+    symbols: t('emojiPicker.symbols', 'Symbols & Flags'),
+  },
+  required: t('emojiPicker.required', 'Choose an emoji.'),
+}))
 
 const skinTonePattern = /[\u{1F3FB}-\u{1F3FF}]/gu
 
@@ -356,7 +356,7 @@ export class EmojiPickerState {
 
   private get catalog(): readonly EmojiItem[] { return this.options.emojis ?? defaultEmojiCatalog }
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get locale(): string { return this.options.locale ?? 'en' }
+  private get locale(): string { return pageLocale(this.options.locale, this.options.i18n) ?? 'en' }
   private get maxRecent(): number { return Math.max(1, this.options.maxRecent ?? 12) }
 
   get inline(): boolean { return !!this.options.inline }
@@ -373,12 +373,14 @@ export class EmojiPickerState {
   get activeIndex(): number { return this.focusedIndex }
 
   get labels(): EmojiPickerLabels {
+    const texts = emojiPickerLabels(undefined, this.options.i18n)
     const custom = this.options.labels
+    if (!custom) return texts
     return {
-      ...defaultLabels,
+      ...texts,
       ...custom,
-      categories: { ...defaultCategories, ...custom?.categories },
-      skinTones: { ...defaultSkinTones, ...custom?.skinTones },
+      categories: { ...texts.categories, ...custom.categories },
+      skinTones: { ...texts.skinTones, ...custom.skinTones },
     }
   }
 

@@ -2,6 +2,7 @@ import '@umstack/core/css/unit-field'
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectUnitField, syncUnitField, UnitFieldState } from '@umstack/core'
 import type { AccessibilityProps, InputVariant, UnitFieldOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { UnitFieldLabels, UnitOption } from '@umstack/core'
@@ -34,7 +35,8 @@ export function UnitField({
 }: UnitFieldProps) {
   'use no memo'
   const id = `um-uf-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: UnitFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: UnitFieldOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new UnitFieldState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

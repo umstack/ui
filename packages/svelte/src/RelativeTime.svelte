@@ -7,19 +7,22 @@
     type RelativeTimeSnapshot,
   } from '@umstack/core'
   import type { RelativeTimeProps } from './relative-time.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/relative-time'
 
   let {
     value, now, locale, styleFormat, numeric, dateStyle, timeStyle, timeZone,
-    exactFormat, invalidLabel, live = true, disableTooltip,
+    exactFormat, invalidLabel, live = true, disableTooltip, i18n: propsI18n,
     class: className, ...rest
   }: RelativeTimeProps = $props()
 
   const tipId = $props.id()
   let dismissed = $state(false)
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   const options: RelativeTimeOptions = $derived({
     value, now, locale, styleFormat, numeric, dateStyle, timeStyle, timeZone,
-    exactFormat, invalidLabel, live, disableTooltip,
+    exactFormat, invalidLabel, live, disableTooltip, i18n,
   })
   let snapshot = $state.raw<RelativeTimeSnapshot>(untrack(() => initialRelativeTime(value, options)))
   let controller: RelativeTimeController | undefined

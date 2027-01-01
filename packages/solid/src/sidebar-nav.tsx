@@ -1,6 +1,7 @@
 import { createEffect, createSignal, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { sidebarNavToggleLabel, syncSidebarNavTitles, type SidebarNavGroupOptions, type SidebarNavOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/sidebar-nav'
 
 export interface SidebarNavProps extends SidebarNavOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'children'> {
@@ -8,6 +9,7 @@ export interface SidebarNavProps extends SidebarNavOptions, Omit<JSX.HTMLAttribu
 }
 
 export function SidebarNav(props: SidebarNavProps) {
+  const i18n = useI18n()
   const rest = omit(
     props,
     'label', 'aria-label', 'class', 'children',
@@ -44,7 +46,7 @@ export function SidebarNav(props: SidebarNavProps) {
           aria-label={sidebarNavToggleLabel(resolvedCollapsed(), {
             collapseLabel: props.collapseLabel,
             expandLabel: props.expandLabel,
-          })}
+          }, i18n())}
           onClick={handleToggle}
         >
           <svg class="um-mirror-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

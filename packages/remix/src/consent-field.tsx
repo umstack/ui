@@ -2,7 +2,8 @@ import '@umstack/core/css/consent-field'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectConsentField, ConsentFieldState, syncConsentField } from '@umstack/core'
-import type { AccessibilityProps, ConsentFieldOptions, ConsentRecord } from '@umstack/core'
+import type { AccessibilityProps, ConsentFieldOptions, ConsentRecord, I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { ConsentFieldLabels, ConsentRecord } from '@umstack/core'
 
@@ -13,16 +14,18 @@ export interface ConsentFieldProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: ConsentFieldProps): ConsentFieldOptions => ({
+const fieldOptions = (props: ConsentFieldProps, contextI18n: I18nContextValue): ConsentFieldOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function ConsentField(handle: Handle<ConsentFieldProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-consent-field`
-  const state = new ConsentFieldState(id, fieldOptions(handle.props))
+  const state = new ConsentFieldState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -38,7 +41,7 @@ export function ConsentField(handle: Handle<ConsentFieldProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncConsentField(root, view) })
     const submitMeta = view.agreed && !props.disabled

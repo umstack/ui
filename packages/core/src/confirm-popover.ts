@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n } from './i18n/labels.js'
 import { observeInteractOutside } from './interact-outside.js'
 import { createButton, hidePanel, PendingAction, returnFocus, setText, setUnavailable, showPanel } from './overlay-parts.js'
 import { pushOverlayLayer } from './overlay-stack.js'
@@ -22,6 +24,8 @@ export interface ConfirmPopoverOptions {
   /** Return a promise to keep the bubble open and busy until the action is done. */
   onConfirm?: () => void | Promise<void>
   onCancel?: () => void
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 let nextConfirmPopoverId = 0
@@ -96,6 +100,7 @@ export class ConfirmPopoverController {
   sync() {
     if (!this.events) return
     const options = this.readOptions()
+    const { t } = options.i18n ?? englishI18n
     if (!this.initialized) {
       this.internalOpen = Boolean(options.defaultOpen)
       this.initialized = true
@@ -114,17 +119,17 @@ export class ConfirmPopoverController {
     panel.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
     this.arrow.hidden = options.showArrow === false
 
-    setText(this.titleEl, options.title ?? 'Are you sure?')
+    setText(this.titleEl, options.title ?? t('confirmPopover.title', 'Are you sure?'))
     setText(this.descEl, options.description ?? '')
     this.descEl.hidden = !options.description
     if (options.description) panel.setAttribute('aria-describedby', this.descEl.id)
     else panel.removeAttribute('aria-describedby')
-    setText(this.errorEl, this.action.failed ? options.failedLabel || 'That did not work. Try again.' : '')
+    setText(this.errorEl, this.action.failed ? options.failedLabel || t('confirmPopover.failed', 'That did not work. Try again.') : '')
     this.errorEl.hidden = !this.action.failed
 
-    setText(this.cancelBtn, options.cancelLabel ?? 'Cancel')
+    setText(this.cancelBtn, options.cancelLabel ?? t('confirmPopover.cancel', 'Cancel'))
     setUnavailable(this.cancelBtn, busy)
-    setText(this.confirmBtn, options.confirmLabel ?? 'Confirm')
+    setText(this.confirmBtn, options.confirmLabel ?? t('confirmPopover.confirm', 'Confirm'))
     this.confirmBtn.dataset.color = options.color ?? 'danger'
     setUnavailable(this.confirmBtn, busy, busy)
 

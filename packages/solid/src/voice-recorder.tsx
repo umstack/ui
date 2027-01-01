@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectVoiceRecorder, syncVoiceRecorder, VoiceRecorderState } from '@umstack/core'
-import type { Radius, VoiceRecorderOptions, VoiceRecorderVariant } from '@umstack/core'
+import type { I18nContextValue, Radius, VoiceRecorderOptions, VoiceRecorderVariant } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/voice-recorder'
 
 export { formatRecordingDuration } from '@umstack/core'
@@ -19,7 +20,7 @@ export interface VoiceRecorderProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: VoiceRecorderProps): VoiceRecorderOptions => ({
+const fieldOptions = (props: VoiceRecorderProps, i18n: I18nContextValue): VoiceRecorderOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   src: props.src,
@@ -30,6 +31,7 @@ const fieldOptions = (props: VoiceRecorderProps): VoiceRecorderOptions => ({
   mediaProvider: props.mediaProvider,
   recorderFactory: props.recorderFactory,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -43,20 +45,22 @@ const fieldOptions = (props: VoiceRecorderProps): VoiceRecorderOptions => ({
 })
 
 export function VoiceRecorder(props: VoiceRecorderProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'src', 'maxDuration', 'maxSize', 'mimeType', 'accept', 'mediaProvider', 'recorderFactory', 'labels',
+    'value', 'defaultValue', 'src', 'maxDuration', 'maxSize', 'mimeType', 'accept', 'mediaProvider', 'recorderFactory', 'labels', 'i18n',
     'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'radius', 'name', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-voice-recorder`
-  const state = untrack(() => new VoiceRecorderState(id, fieldOptions(props)))
+  const state = untrack(() => new VoiceRecorderState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

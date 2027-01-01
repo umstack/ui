@@ -8,6 +8,7 @@ import {
   type AppFrameLabels,
   type AppFrameOptions,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { AppFrameLabels, AppFrameOptions }
 
@@ -22,6 +23,8 @@ export interface AppFrameProps extends AppFrameOptions {
 }
 
 export function AppFrame(handle: Handle<AppFrameProps>) {
+  const contextI18n = useI18n(handle)
+  const i18n = () => handle.props.i18n ?? contextI18n()
   let internalCollapsed = Boolean(handle.props.defaultSidebarCollapsed)
   let internalMobileOpen = Boolean(handle.props.defaultMobileMenuOpen)
   let controller: AppFrameController | undefined
@@ -60,7 +63,7 @@ export function AppFrame(handle: Handle<AppFrameProps>) {
 
   return () => {
     const props = handle.props
-    const names = resolveAppFrameLabels(props.labels)
+    const names = resolveAppFrameLabels(props.labels, i18n())
     const collapsed = getCollapsed()
     const mobileOpen = getMobileOpen()
     const mainId = props.mainId ?? 'um-app-main'

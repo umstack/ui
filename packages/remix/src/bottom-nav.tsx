@@ -11,6 +11,7 @@ import {
   type BottomNavOptions,
   type BottomNavPosition,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { BottomNavItem, BottomNavOptions, BottomNavPosition }
 
@@ -20,6 +21,7 @@ export interface BottomNavProps extends BottomNavOptions {
 }
 
 export function BottomNav(handle: Handle<BottomNavProps>) {
+  const i18n = useI18n(handle)
   let internalValue = handle.props.defaultValue
 
   const onNavKeyDown = on<HTMLElement, 'keydown'>('keydown', event => {
@@ -50,7 +52,7 @@ export function BottomNav(handle: Handle<BottomNavProps>) {
     return (
       <nav
         class={cls('bottom-nav', props.class)}
-        aria-label={props.label ?? 'Bottom navigation'}
+        aria-label={props.label ?? i18n().t('navigation.bottom', 'Bottom navigation')}
         data-position={props.position ?? 'sticky'}
         mix={mix}
       >

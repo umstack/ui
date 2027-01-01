@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n, pageLocale } from './i18n/labels.js'
 import { createNumberFormat } from './number-format.js'
 import type { SemanticColor, Size } from './types.js'
 import { initialRelativeTime, parseTimestamp, type TimestampInput } from './relative-time.js'
@@ -55,6 +57,8 @@ export interface CountdownOptions {
   onTick?: (parts: CountdownParts) => void
   /** Called once for each deadline, also when it had already passed on mount. */
   onComplete?: () => void
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface CountdownView {
@@ -130,10 +134,14 @@ function withName(labels: CountdownLabels | undefined, text: string): string {
 /** Build the complete countdown view model (segments, display text, ARIA label, urgency, next tick). */
 export function formatCountdown(options: CountdownOptions): CountdownView {
   const parts = computeCountdown(options.target, options.now)
-  const { labels, locale } = options
+  const { labels } = options
+  const locale = pageLocale(options.locale, options.i18n)
 
   if (parts.invalid || parts.completed) {
-    const text = parts.invalid ? labels?.invalid ?? 'Invalid deadline' : labels?.completed ?? 'Time is up'
+    const { t } = options.i18n ?? englishI18n
+    const text = parts.invalid
+      ? labels?.invalid ?? t('countdown.invalid', 'Invalid deadline')
+      : labels?.completed ?? t('countdown.completed', 'Time is up')
     return {
       parts,
       segments: [],
@@ -189,7 +197,7 @@ function buildSegments(
     value,
     formatted: format(value, pad),
     label: resolveCountdownUnitLabel(unit, value, {
-      locale: options.locale, compact: options.variant === 'compact', labels: options.labels,
+      locale: pageLocale(options.locale, options.i18n), compact: options.variant === 'compact', labels: options.labels,
     }),
   }))
 }
@@ -213,7 +221,7 @@ export function initialCountdown(options: CountdownOptions): CountdownView {
     segments,
     isoDuration: '',
     text: segmentText(options, segments),
-    ariaLabel: withName(options.labels, initialRelativeTime(target, { locale: options.locale }).exact),
+    ariaLabel: withName(options.labels, initialRelativeTime(target, { locale: options.locale, i18n: options.i18n }).exact),
     urgent: false,
     nextTickMs: null,
   }

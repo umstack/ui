@@ -19,6 +19,7 @@ import {
   type BottomNavOptions,
   type BottomNavPosition,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { BottomNavItem, BottomNavOptions, BottomNavPosition }
 
@@ -35,7 +36,7 @@ export interface BottomNavSelectEvent {
   template: `
     <nav
       [class]="cls('bottom-nav', class())"
-      [attr.aria-label]="label()"
+      [attr.aria-label]="label() ?? i18n().t('navigation.bottom', 'Bottom navigation')"
       [attr.data-position]="position()"
       (keydown)="onKeyDown($event)"
     >
@@ -105,7 +106,7 @@ export interface BottomNavSelectEvent {
 })
 export class UmBottomNav {
   readonly items = input<readonly BottomNavItem[]>([])
-  readonly label = input('Bottom navigation')
+  readonly label = input<string | undefined>(undefined)
   readonly value = input<string | undefined>(undefined)
   readonly defaultValue = input<string | undefined>(undefined)
   readonly position = input<BottomNavPosition>('sticky')
@@ -115,6 +116,7 @@ export class UmBottomNav {
   readonly select = output<BottomNavSelectEvent>()
 
   protected readonly cls = cls
+  protected readonly i18n = injectI18n()
   private readonly internalValue = signal<string | undefined>(undefined)
 
   constructor() {

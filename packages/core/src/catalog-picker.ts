@@ -1,5 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { pageLocale } from './i18n/labels.js'
 import { observeInteractOutside } from './interact-outside.js'
 import { alternateSearchText, foldSearchText } from './search-text.js'
 import type { ValidationBehavior } from './types.js'
@@ -60,6 +62,8 @@ export interface CatalogPickerOptions {
   errorMessage?: string
   validationBehavior?: ValidationBehavior
   labels?: Partial<CatalogPickerLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface CatalogPickerView {
@@ -91,7 +95,10 @@ export interface CatalogPickerView {
 export interface CatalogPickerConfig<TOptions extends CatalogPickerOptions = CatalogPickerOptions> {
   /** Class of the root element, next to the shared `catalog-picker`. */
   prefix: string
+  /** The English texts. */
   defaultLabels: CatalogPickerLabels
+  /** The texts in the language of the page. Without it, the picker uses `defaultLabels`. */
+  localizedLabels?: (labels?: Partial<CatalogPickerLabels>, i18n?: I18nContextValue) => CatalogPickerLabels
   /** All choices. Called when the list opens, not for a closed picker. */
   resolveItems: (options: TOptions) => readonly CatalogPickerItem[]
   /** One value, even if the list does not offer it. Return `undefined` for a value that has no name. */
@@ -225,13 +232,21 @@ export class CatalogPickerState<TOptions extends CatalogPickerOptions = CatalogP
   constructor(id: string, config: CatalogPickerConfig<TOptions>, options: TOptions) {
     this.id = id
     this.config = config
-    this.options = options
+    this.options = this.localized(options)
     this.internalValue = options.defaultValue ?? ''
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
   private get locale(): string { return this.options.locale ?? 'en' }
-  private get labels(): CatalogPickerLabels { return { ...this.config.defaultLabels, ...this.options.labels } }
+  private get labels(): CatalogPickerLabels {
+    const { labels, i18n } = this.options
+    return this.config.localizedLabels ? this.config.localizedLabels(labels, i18n) : { ...this.config.defaultLabels, ...labels }
+  }
+
+  /** Names follow the language of the page, like the texts. */
+  private localized(options: TOptions): TOptions {
+    return { ...options, locale: pageLocale(options.locale, options.i18n) }
+  }
 
   get open(): boolean { return this.openState }
 
@@ -262,7 +277,7 @@ export class CatalogPickerState<TOptions extends CatalogPickerOptions = CatalogP
   }
 
   sync(options: TOptions): void {
-    this.options = options
+    this.options = this.localized(options)
     if (this.locked && this.openState) this.close()
   }
 

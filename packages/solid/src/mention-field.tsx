@@ -10,6 +10,7 @@ import type {
   Radius,
   Size,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/mention-field'
 
 export type { MentionFieldLabels, MentionItem, MentionMatch } from '@umstack/core'
@@ -32,6 +33,8 @@ export interface MentionFieldProps
 }
 
 export function MentionField(props: MentionFieldProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-mention-field`
   const readOptions = (): MentionFieldOptions => ({
     value: props.value,
@@ -53,6 +56,7 @@ export function MentionField(props: MentionFieldProps) {
     errorMessage: props.errorMessage,
     validationBehavior: props.validationBehavior,
     labels: props.labels,
+    i18n: i18n(),
     ariaLabel: props['aria-label'],
     ariaLabelledby: props['aria-labelledby'],
     ariaDescribedby: props['aria-describedby'],

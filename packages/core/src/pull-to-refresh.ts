@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n } from './i18n/labels.js'
 import { createButton, PendingAction, setText, setUnavailable } from './overlay-parts.js'
 
 export type PullToRefreshState = 'idle' | 'pulling' | 'ready' | 'refreshing' | 'complete' | 'failed'
@@ -19,6 +21,8 @@ export interface PullToRefreshOptions {
   refreshButtonLabel?: string
   disableAnimation?: boolean
   onRefresh?: () => void | Promise<void>
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 /** Movement that decides between a pull and scrolling. */
@@ -85,8 +89,9 @@ export class PullToRefreshController {
   sync() {
     if (!this.events) return
     const options = this.readOptions()
+    const { t } = options.i18n ?? englishI18n
     this.root.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
-    setText(this.refreshBtn, options.refreshButtonLabel || 'Refresh')
+    setText(this.refreshBtn, options.refreshButtonLabel || t('pullToRefresh.refresh', 'Refresh'))
     this.refreshBtn.dataset.alwaysVisible = String(Boolean(options.showRefreshButton))
 
     const { refreshing } = this
@@ -168,16 +173,17 @@ export class PullToRefreshController {
 
   private render() {
     const options = this.readOptions()
+    const { t } = options.i18n ?? englishI18n
     const { state } = this
     this.root.dataset.state = state
     this.root.style.setProperty('--pull-offset', `${this.distance}px`)
     setUnavailable(this.refreshBtn, this.unavailable, this.refreshing)
     const results: Partial<Record<PullToRefreshState, string>> = {
-      refreshing: options.refreshingLabel || 'Refreshing…',
-      complete: options.completeLabel || 'Content updated',
-      failed: options.failedLabel || 'Could not refresh. Try again.',
+      refreshing: options.refreshingLabel || t('pullToRefresh.refreshing', 'Refreshing…'),
+      complete: options.completeLabel || t('pullToRefresh.complete', 'Content updated'),
+      failed: options.failedLabel || t('pullToRefresh.failed', 'Could not refresh. Try again.'),
     }
-    setText(this.labelEl, results[state] ?? (state === 'ready' ? options.releaseLabel || 'Release to refresh' : options.pullLabel || 'Pull down to refresh'))
+    setText(this.labelEl, results[state] ?? (state === 'ready' ? options.releaseLabel || t('pullToRefresh.release', 'Release to refresh') : options.pullLabel || t('pullToRefresh.pull', 'Pull down to refresh')))
     // The pull itself is visible only; its result is also spoken.
     if (results[state]) setText(this.statusEl, results[state])
     else if (state === 'idle') setText(this.statusEl, '')

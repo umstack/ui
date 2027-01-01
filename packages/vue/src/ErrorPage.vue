@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, useId, useSlots } from 'vue'
 import { connectResultPage, resolveErrorPage } from '@umstack/core'
 import type { ErrorPageProps } from './small-display-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/result-page'
 
 const props = defineProps<ErrorPageProps>()
@@ -10,7 +11,8 @@ const slots = useSlots()
 const id = useId()
 const root = ref<HTMLElement | null>(null)
 let disconnect: (() => void) | undefined
-const view = computed(() => resolveErrorPage(props))
+const i18n = useI18n()
+const view = computed(() => resolveErrorPage({ ...props, i18n: props.i18n ?? i18n.value }))
 const headingTag = computed(() => `h${view.value.headingLevel}`)
 const hasActions = computed(() => Boolean(slots.actions || slots.default))
 

@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { CameraCaptureState, cls, connectCameraCapture, syncCameraCapture } from '@umstack/core'
-import type { AccessibilityProps, CameraCaptureOptions, CameraCaptureVariant, Radius } from '@umstack/core'
+import type { AccessibilityProps, CameraCaptureOptions, CameraCaptureVariant, I18nContextValue, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/camera-capture'
 
 export { redrawPicture } from '@umstack/core'
@@ -17,16 +18,18 @@ export interface CameraCaptureProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: CameraCaptureProps): CameraCaptureOptions => ({
+const fieldOptions = (props: CameraCaptureProps, contextI18n: I18nContextValue): CameraCaptureOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function CameraCapture(handle: Handle<CameraCaptureProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-camera-capture`
-  const state = new CameraCaptureState(id, fieldOptions(handle.props))
+  const state = new CameraCaptureState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -43,7 +46,7 @@ export function CameraCapture(handle: Handle<CameraCaptureProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', radius } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncCameraCapture(root, view, state.stream) })
     return (

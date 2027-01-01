@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { moveToolbarFocus } from './toolbar.js'
 
 export interface FormWizardStep {
@@ -92,6 +94,8 @@ export interface FormWizardOptions {
   readOnly?: boolean
   label?: string
   labels?: Partial<FormWizardLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface FormWizardErrorView extends FormWizardError {
@@ -150,28 +154,31 @@ export interface FormWizardBinding {
   render: () => void
 }
 
-const DEFAULT_LABELS: FormWizardLabels = {
-  wizard: 'Multi-step form',
-  stepsNav: 'Form steps',
-  previous: 'Back',
-  next: 'Next',
-  submit: 'Submit',
-  saveDraft: 'Save draft',
-  restoreDraft: 'Restore draft',
-  discardDraft: 'Discard',
-  draftAvailable: 'A saved draft is available for this form.',
-  draftSaved: 'Draft saved.',
-  draftNotSaved: 'The draft could not be saved in this browser. Keep this page open until you finish.',
-  draftRestored: 'Draft restored.',
-  draftDiscarded: 'Draft discarded.',
-  optional: 'Optional',
-  stepPosition: (current, total, title) => `Step ${current} of ${total}: ${title}`,
-  stepErrorsHeading: count => count === 1 ? 'Fix 1 error on this step:' : `Fix ${count} errors on this step:`,
-  stepErrorBadge: count => count === 1 ? '1 error' : `${count} errors`,
-  stepCompleted: 'Completed',
-  fixStepErrors: (title, count) => `${title} has ${count === 1 ? '1 error' : `${count} errors`}.`,
-  invalidField: 'Check this field.',
-}
+const formWizardLabels = /* @__PURE__ */ labelTable<FormWizardLabels>(({ t }) => ({
+  wizard: t('formWizard.wizard', 'Multi-step form'),
+  stepsNav: t('formWizard.stepsNav', 'Form steps'),
+  previous: t('formWizard.previous', 'Back'),
+  next: t('formWizard.next', 'Next'),
+  submit: t('formWizard.submit', 'Submit'),
+  saveDraft: t('formWizard.saveDraft', 'Save draft'),
+  restoreDraft: t('formWizard.restoreDraft', 'Restore draft'),
+  discardDraft: t('formWizard.discardDraft', 'Discard'),
+  draftAvailable: t('formWizard.draftAvailable', 'A saved draft is available for this form.'),
+  draftSaved: t('formWizard.draftSaved', 'Draft saved.'),
+  draftNotSaved: t('formWizard.draftNotSaved', 'The draft could not be saved in this browser. Keep this page open until you finish.'),
+  draftRestored: t('formWizard.draftRestored', 'Draft restored.'),
+  draftDiscarded: t('formWizard.draftDiscarded', 'Draft discarded.'),
+  optional: t('formWizard.optional', 'Optional'),
+  stepPosition: (current, total, title) => t('formWizard.stepPosition', 'Step {current} of {total}: {title}', { current, total, title }),
+  stepErrorsHeading: count => t('formWizard.errorsHeading', { one: 'Fix {count} error on this step:', other: 'Fix {count} errors on this step:' }, { count }),
+  stepErrorBadge: count => t('formWizard.errorCount', { one: '{count} error', other: '{count} errors' }, { count }),
+  stepCompleted: t('formWizard.stepCompleted', 'Completed'),
+  fixStepErrors: (title, count) => t('formWizard.stepErrors', '{title} has {errors}.', {
+    title,
+    errors: t('formWizard.errorCount', { one: '{count} error', other: '{count} errors' }, { count }),
+  }),
+  invalidField: t('formWizard.invalidField', 'Check this field.'),
+}))
 
 const DRAFT_PREFIX = 'umstack:wizard-draft:'
 
@@ -297,7 +304,7 @@ export class FormWizardState {
   }
 
   private get labels(): FormWizardLabels {
-    return { ...DEFAULT_LABELS, ...this.options.labels }
+    return formWizardLabels(this.options.labels, this.options.i18n)
   }
 
   get controlledStep(): boolean { return this.options.activeStep !== undefined }

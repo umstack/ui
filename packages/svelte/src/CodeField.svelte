@@ -3,6 +3,7 @@
   import { cls, CodeFieldState, connectCodeField, syncCodeField } from '@umstack/core'
   import type { CodeFieldOptions } from '@umstack/core'
   import type { CodeFieldProps } from './code-field.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/code-field'
 
   let {
@@ -22,6 +23,7 @@
     errorMessage,
     validationBehavior,
     labels,
+    i18n: propsI18n,
     name,
     onValueChange,
     class: className,
@@ -34,6 +36,8 @@
   const componentId = $props.id()
   const id = `${componentId}-code-field`
 
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): CodeFieldOptions {
     return {
       value,
@@ -52,6 +56,7 @@
       errorMessage,
       validationBehavior,
       labels,
+      i18n,
       ariaLabel: ariaLabel ?? undefined,
       ariaLabelledby: ariaLabelledby ?? undefined,
       ariaDescribedby: ariaDescribedby ?? undefined,

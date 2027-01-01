@@ -3,6 +3,7 @@
   import { cls, connectConsentField, ConsentFieldState, syncConsentField } from '@umstack/core'
   import type { ConsentFieldOptions } from '@umstack/core'
   import type { ConsentFieldProps } from './consent-field.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/consent-field'
 
   let {
@@ -16,6 +17,7 @@
     disabled,
     readOnly,
     labels,
+    i18n: propsI18n,
     description,
     errorMessage,
     validationBehavior,
@@ -29,6 +31,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-consent-field`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): ConsentFieldOptions {
     return {
       text,
@@ -41,6 +45,7 @@
       disabled,
       readOnly,
       labels,
+      i18n,
       description,
       errorMessage,
       validationBehavior,

@@ -8,6 +8,7 @@ import {
   type RelativeTimeOptions,
   type RelativeTimeSnapshot,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type {
   RelativeTimeFormatOptions,
@@ -25,14 +26,16 @@ export interface RelativeTimeProps extends RelativeTimeOptions {
 }
 
 export function RelativeTime(handle: Handle<RelativeTimeProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   const tipId = `${handle.id}-relative-time-tip`
   let dismissed = false
-  let snapshot: RelativeTimeSnapshot = initialRelativeTime(handle.props.value, handle.props)
+  let snapshot: RelativeTimeSnapshot = initialRelativeTime(handle.props.value, options())
   let controller: RelativeTimeController | undefined
 
   const bind = ref((_node: HTMLSpanElement, signal: AbortSignal) => {
     const current = controller = new RelativeTimeController({
-      getOptions: () => handle.props,
+      getOptions: options,
       onUpdate: next => {
         const changed = next.relative !== snapshot.relative || next.exact !== snapshot.exact
           || next.iso !== snapshot.iso || next.valid !== snapshot.valid
@@ -50,7 +53,7 @@ export function RelativeTime(handle: Handle<RelativeTimeProps>) {
   return () => {
     const { id, class: className, mix, disableTooltip } = handle.props
     // Without a controller yet, the server and the first client render must agree.
-    if (!controller) snapshot = initialRelativeTime(handle.props.value, handle.props)
+    if (!controller) snapshot = initialRelativeTime(handle.props.value, options())
     handle.queueTask(() => controller?.sync())
     const showTooltip = !disableTooltip && snapshot.valid
 

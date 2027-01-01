@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, SwipeActionsController } from '@umstack/core'
 import type { SwipeActionItem, SwipeActionsOptions } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { SwipeActionItem, SwipeActionsOptions }
 
@@ -41,6 +42,7 @@ export class UmSwipeActions {
   readonly action = output<{ id: string; action: SwipeActionItem }>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly options = computed<SwipeActionsOptions>(() => ({
     leadingActions: this.leadingActions(),
@@ -50,6 +52,7 @@ export class UmSwipeActions {
     disabled: this.disabled(),
     disableAnimation: this.disableAnimation(),
     onAction: (id, action) => this.action.emit({ id, action }),
+    i18n: this.i18n(),
   }))
   private controller: SwipeActionsController | undefined
 

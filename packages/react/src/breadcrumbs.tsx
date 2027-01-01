@@ -25,10 +25,11 @@ export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions {
   ref?: Ref<HTMLElement>
 }
 
-type BreadcrumbsTrailProps = Omit<BreadcrumbsProps, keyof BreadcrumbsCollapseOptions> & { listRef?: Ref<HTMLOListElement> }
+type BreadcrumbsTrailProps = Omit<BreadcrumbsProps, Exclude<keyof BreadcrumbsCollapseOptions, 'i18n'>> & { listRef?: Ref<HTMLOListElement> }
 
-function BreadcrumbsTrail({ 'aria-label': ariaLabel, size, radius, color, underline, disabled, className, children, ref, listRef }: BreadcrumbsTrailProps) {
-  const i18n = useI18n()
+function BreadcrumbsTrail({ 'aria-label': ariaLabel, size, radius, color, underline, disabled, className, children, ref, i18n: propI18n, listRef }: BreadcrumbsTrailProps) {
+  const contextI18n = useI18n()
+  const i18n = propI18n ?? contextI18n
   return (
     <nav ref={ref} aria-label={ariaLabel ?? i18n.t('breadcrumbs.label', 'Breadcrumb')}>
       <ol
@@ -52,28 +53,31 @@ function CollapsingBreadcrumbs({
   itemsAfterCollapse,
   expandLabel,
   collapsedMenuLabel,
+  i18n,
   ...trail
 }: BreadcrumbsProps) {
+  const contextI18n = useI18n()
+  const resolvedI18n = i18n ?? contextI18n
   const listRef = React.useRef<HTMLOListElement>(null)
   const controllerRef = React.useRef<BreadcrumbsCollapseController>(null)
   const { disabled, children } = trail
 
   React.useEffect(() => {
-    const options = { maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel }
+    const options = { maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel, i18n: resolvedI18n }
     if (controllerRef.current) {
       controllerRef.current.update(options)
     } else {
       controllerRef.current = new BreadcrumbsCollapseController(listRef.current!, options)
       controllerRef.current.connect()
     }
-  }, [maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel, disabled, children])
+  }, [maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel, resolvedI18n, disabled, children])
 
   React.useEffect(() => () => {
     controllerRef.current?.disconnect()
     controllerRef.current = null
   }, [])
 
-  return <BreadcrumbsTrail {...trail} listRef={listRef} />
+  return <BreadcrumbsTrail {...trail} i18n={i18n} listRef={listRef} />
 }
 
 /** Without `maxItems` this has no state, so a Server Component can render it. */

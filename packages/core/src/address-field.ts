@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectEditSettling, PendingEdit } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import type { ValidationBehavior } from './types.js'
 
 export interface AddressValue {
@@ -36,6 +38,8 @@ export interface AddressFieldOptions {
    */
   postcodePattern?: RegExp | string
   labels?: Partial<AddressFieldLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -73,17 +77,17 @@ export interface AddressFieldView {
   locked: boolean
 }
 
-const defaultLabels: AddressFieldLabels = {
-  group: 'Address',
-  region: 'Region',
-  city: 'City',
-  street: 'Street',
-  building: 'Building / apartment',
-  postcode: 'Postcode',
-  required: 'Complete all required address fields.',
-  invalidPostcode: 'Enter a valid 5-digit postcode.',
-  otherPostcode: 'Enter a valid postcode.',
-}
+const addressFieldLabels = /* @__PURE__ */ labelTable<AddressFieldLabels>(({ t }) => ({
+  group: t('addressField.group', 'Address'),
+  region: t('addressField.region', 'Region'),
+  city: t('addressField.city', 'City'),
+  street: t('addressField.street', 'Street'),
+  building: t('addressField.building', 'Building / apartment'),
+  postcode: t('addressField.postcode', 'Postcode'),
+  required: t('addressField.required', 'Complete all required address fields.'),
+  invalidPostcode: t('addressField.invalidPostcode', 'Enter a valid 5-digit postcode.'),
+  otherPostcode: t('addressField.otherPostcode', 'Enter a valid postcode.'),
+}))
 
 const defaultPostcodePattern = /^\d{5}$/
 /**
@@ -148,7 +152,7 @@ export class AddressFieldState {
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): AddressFieldLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): AddressFieldLabels { return addressFieldLabels(this.options.labels, this.options.i18n) }
 
   get value(): AddressValue {
     return this.options.value !== undefined ? normalizeAddress(this.edit.read(this.options.value)) : { ...this.internalValue }

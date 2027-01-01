@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, CodeFieldState, connectCodeField, syncCodeField } from '@umstack/core'
 import type { AccessibilityProps, CodeFieldDiagnostic, CodeFieldLabels, CodeFieldOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/code-field'
 
@@ -26,7 +27,8 @@ export function CodeField({
 }: CodeFieldProps) {
   'use no memo'
   const id = `um-cf-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: CodeFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: CodeFieldOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new CodeFieldState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

@@ -1,5 +1,7 @@
 import { Announcer } from './announcer.js'
 import { inlineArrowStep } from './direction.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n, pageLocale } from './i18n/labels.js'
 import { observeInteractOutside } from './interact-outside.js'
 import { createNumberFormat } from './number-format.js'
 import type { Size } from './types.js'
@@ -48,23 +50,28 @@ export interface ReactionBarOptions {
   onToggle?: (item: ReactionItem, next: ReactionItem[]) => void
   onAdd?: (option: ReactionOption, next: ReactionItem[]) => void
   onReactionsChange?: (next: ReactionItem[]) => void
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
-export function defaultReactionBarLabels(locale?: string): ReactionBarLabels {
-  // The words are English, so the plural form is too. Only the digits follow the locale.
+/** The texts of the bar: in English, or in the language of `i18n`. The digits follow `locale`. */
+export function defaultReactionBarLabels(locale?: string, i18n: I18nContextValue = englishI18n): ReactionBarLabels {
+  const { t } = i18n
+  const number = createNumberFormat(pageLocale(locale, i18n))
   const people = ({ label, count }: ReactionItem) =>
-    `${label}, ${createNumberFormat(locale).format(count)} ${count === 1 ? 'reaction' : 'reactions'}`
+    t('reactionBar.item', { one: '{label}, {total} reaction', other: '{label}, {total} reactions' }, { count, label, total: number.format(count) })
   return {
-    groupLabel: 'Reactions',
-    addLabel: 'Add reaction',
-    pickerLabel: 'Choose a reaction',
+    groupLabel: t('reactionBar.group', 'Reactions'),
+    addLabel: t('reactionBar.add', 'Add reaction'),
+    pickerLabel: t('reactionBar.picker', 'Choose a reaction'),
     itemLabel: people,
-    addedAnnouncement: item => `Added ${people(item)}`,
-    removedAnnouncement: item => `Removed ${people(item)}`,
-    reactedBy: (names, more, reacted) => new Intl.ListFormat('en').format([
-      ...(reacted ? ['You'] : []),
+    addedAnnouncement: item => t('reactionBar.added', 'Added {item}', { item: people(item) }),
+    removedAnnouncement: item => t('reactionBar.removed', 'Removed {item}', { item: people(item) }),
+    // The "and" of the list is in the language of the words, so that a page without a translation does not mix two.
+    reactedBy: (names, more, reacted) => new Intl.ListFormat(i18n.raw('reactionBar.more') === undefined ? 'en' : i18n.locale).format([
+      ...(reacted ? [t('reactionBar.you', 'You')] : []),
       ...names,
-      ...(more > 0 ? [`${createNumberFormat(locale).format(more)} more`] : []),
+      ...(more > 0 ? [t('reactionBar.more', '{total} more', { total: number.format(more) })] : []),
     ]),
   }
 }
@@ -72,8 +79,9 @@ export function defaultReactionBarLabels(locale?: string): ReactionBarLabels {
 export function resolveReactionBarLabels(
   locale: string | undefined,
   overrides: Partial<ReactionBarLabels> | undefined,
+  i18n?: I18nContextValue,
 ): ReactionBarLabels {
-  return { ...defaultReactionBarLabels(locale), ...overrides }
+  return { ...defaultReactionBarLabels(locale, i18n), ...overrides }
 }
 
 /** Immutably toggle a reaction item by id, clamping count >= 0. */
@@ -201,7 +209,7 @@ export class ReactionBarState {
   /** Text for screen readers once the owner accepts a change, and again if the owner takes it back. */
   takeAnnouncement(): string {
     const { pending, settled } = this
-    const labels = resolveReactionBarLabels(this.options.locale, this.options.labels)
+    const labels = resolveReactionBarLabels(this.options.locale, this.options.labels, this.options.i18n)
     const isReacted = (id: string) => !!this.reactions.find(item => item.id === id)?.reacted
     if (pending && isReacted(pending.id) === !!pending.reacted) {
       this.pending = undefined
@@ -219,8 +227,8 @@ export class ReactionBarState {
 
   get view(): ReactionBarView {
     const { options, id, reactions } = this
-    const labels = resolveReactionBarLabels(options.locale, options.labels)
-    const format = createNumberFormat(options.locale)
+    const labels = resolveReactionBarLabels(options.locale, options.labels, options.i18n)
+    const format = createNumberFormat(pageLocale(options.locale, options.i18n))
     const disabled = !!options.disabled
     const byId = new Map(reactions.map(item => [item.id, item]))
     return {

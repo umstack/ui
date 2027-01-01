@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { funnelChartView } from '@umstack/core'
 import type { ChartExportFormat, ChartShapeLabels, FunnelStage } from '@umstack/core'
 import { UmChartShapeFrame, readSignals } from './chart-shape-frame.js'
+import { injectI18n } from './i18n.js'
 import '@umstack/core/css/funnel-chart'
 
 export type { FunnelChartOptions, FunnelStage } from '@umstack/core'
@@ -29,6 +30,7 @@ export class UmFunnelChart {
   readonly showPercentages = input(true)
   readonly chartExport = output<{ format: ChartExportFormat; filename: string }>()
 
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number) =>
     funnelChartView(readSignals({
       label: this.label,
@@ -37,6 +39,7 @@ export class UmFunnelChart {
       locale: this.locale,
       formatValue: this.formatValue,
       labels: this.labels,
+      i18n: this.i18n,
       exportable: this.exportable,
       exportFilename: this.exportFilename,
       stages: this.stages,

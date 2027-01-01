@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectFormWizard, FormWizardState, syncFormWizard } from '@umstack/core'
 import type { FormWizardDraft, FormWizardValues } from '@umstack/core'
 import type { FormWizardProps } from './form-wizard-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/form-wizard'
 
 const props = withDefaults(defineProps<FormWizardProps>(), {
@@ -21,11 +22,12 @@ const emit = defineEmits<{
 const id = `${useId()}-form-wizard`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new FormWizardState(id, { ...props })
+const i18n = useI18n()
+const state = new FormWizardState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

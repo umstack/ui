@@ -2,6 +2,7 @@ import '@umstack/core/css/choice-cards'
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { ChoiceCardsState, cls, connectChoiceCards, syncChoiceCards } from '@umstack/core'
 import type { AccessibilityProps, ChoiceCardsOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { ChoiceCardOption, ChoiceCardsLabels, ChoiceCardsMode } from '@umstack/core'
@@ -24,7 +25,8 @@ export function ChoiceCards({
 }: ChoiceCardsProps) {
   'use no memo'
   const id = `um-cc-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: ChoiceCardsOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: ChoiceCardsOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new ChoiceCardsState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLFieldSetElement | null>(null)

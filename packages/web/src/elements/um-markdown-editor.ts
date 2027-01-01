@@ -2,6 +2,7 @@ import '@umstack/core/css/markdown-editor'
 import { accessibilityAttributes, connectMarkdownEditor, MarkdownEditorState, syncMarkdownEditor } from '@umstack/core'
 import type { MarkdownEditorLabels, MarkdownEditorMode, MarkdownEditorOptions, ValidationBehavior } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { MarkdownEditorLabels, MarkdownEditorMode }
 
@@ -23,6 +24,7 @@ export class UmMarkdownEditor extends HTMLElement {
   private _state: MarkdownEditorState | undefined
   private _disconnect: (() => void) | undefined
   private _labels: Partial<MarkdownEditorLabels> | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('div', 'markdown-editor')
   private readonly _label = el('label', 'markdown-editor-label')
@@ -52,9 +54,13 @@ export class UmMarkdownEditor extends HTMLElement {
       onModeChange: mode => this.dispatchEvent(new CustomEvent('um-mode-change', { detail: { mode }, bubbles: true, composed: true })),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -113,6 +119,7 @@ export class UmMarkdownEditor extends HTMLElement {
       errorMessage: attr('error-message'),
       validationBehavior: attr('validation-behavior') as ValidationBehavior | undefined,
       labels: this._labels,
+      i18n: getElementI18n(this),
     }
   }
 

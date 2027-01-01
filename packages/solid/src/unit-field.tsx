@@ -2,7 +2,8 @@ import '@umstack/core/css/unit-field'
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectUnitField, syncUnitField, UnitFieldState } from '@umstack/core'
-import type { InputVariant, UnitFieldOptions } from '@umstack/core'
+import type { I18nContextValue, InputVariant, UnitFieldOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { UnitFieldLabels, UnitOption } from '@umstack/core'
 
@@ -20,7 +21,7 @@ export interface UnitFieldProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: UnitFieldProps): UnitFieldOptions => ({
+const fieldOptions = (props: UnitFieldProps, i18n: I18nContextValue): UnitFieldOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   unit: props.unit,
@@ -34,6 +35,7 @@ const fieldOptions = (props: UnitFieldProps): UnitFieldOptions => ({
   allowNegative: props.allowNegative,
   locale: props.locale,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -47,21 +49,23 @@ const fieldOptions = (props: UnitFieldProps): UnitFieldOptions => ({
 })
 
 export function UnitField(props: UnitFieldProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
     'value', 'defaultValue', 'unit', 'defaultUnit', 'unitSymbol', 'unitLabel', 'units', 'min', 'max', 'step',
-    'allowNegative', 'locale', 'labels', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage',
+    'allowNegative', 'locale', 'labels', 'i18n', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage',
     'validationBehavior', 'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'name', 'unitName',
     'placeholder', 'onValueChange', 'onUnitChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-unit-field`
-  const state = untrack(() => new UnitFieldState(id, fieldOptions(props)))
+  const state = untrack(() => new UnitFieldState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

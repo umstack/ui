@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectVoiceRecorder, syncVoiceRecorder, VoiceRecorderState } from '@umstack/core'
 import type { AccessibilityProps, Radius, VoiceRecorderOptions, VoiceRecorderVariant } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/voice-recorder'
 
@@ -32,7 +33,8 @@ export function VoiceRecorder({
 }: VoiceRecorderProps) {
   'use no memo'
   const id = `um-vr-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: VoiceRecorderOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: VoiceRecorderOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new VoiceRecorderState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, CodeFieldState, connectCodeField, syncCodeField } from '@umstack/core'
 import type { CodeFieldDiagnostic, CodeFieldLabels, CodeFieldOptions, ValidationBehavior } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { CodeFieldDiagnostic, CodeFieldLabels }
 
@@ -130,6 +131,7 @@ export class UmCodeField {
   readonly valueChange = output<string>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-code-field-${++nextCodeFieldId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -157,6 +159,7 @@ export class UmCodeField {
       errorMessage: this.errorMessage(),
       validationBehavior: this.validationBehavior(),
       labels: this.labels(),
+      i18n: this.i18n(),
     }
     this.state ??= new CodeFieldState(this.id, options)
     this.state.sync(options)

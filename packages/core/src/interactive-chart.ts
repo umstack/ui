@@ -11,7 +11,7 @@ import type {
   DonutChartItem,
 } from './chart.js'
 import type { ChartCsvData, ChartCsvValue } from './chart-export.js'
-import { chartControls, defaultShapeLabels } from './chart-shapes-base.js'
+import { chartControls, resolveShapeLabels, shapeLocale } from './chart-shapes-base.js'
 import type { ChartControlLabels, ChartExportOptions, ChartShapeView, ChartZoomableOptions } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed, zoomVisibleDomain, zoomVisibleItems } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
@@ -49,7 +49,8 @@ export interface InteractiveChartOptions
 type Draw = (options: InteractiveChartOptions, width?: number) => ChartView
 
 const viewOf = (type: InteractiveChartType, id: string): Draw => (options, width) => {
-  const { labels, categories = [], series = [], items = [], ...rest } = options as InteractiveChartOptions & Pick<ChartOptions, 'labels'>
+  const { labels, categories = [], series = [], items = [], ...given } = options as InteractiveChartOptions & Pick<ChartOptions, 'labels'>
+  const rest = { ...given, locale: shapeLocale(given) }
   const cartesian = { ...rest, labels, categories, series }
   switch (type) {
     case 'donut': return donutChartView({ ...rest, labels, items }, id)
@@ -78,7 +79,7 @@ export function interactiveChartView(
 ): ChartShapeView {
   const type: InteractiveChartType = options.type && ['bar', 'area', 'combo', 'donut'].includes(options.type) ? options.type : 'line'
   const labels: InteractiveChartLabels = {
-    ...defaultShapeLabels,
+    ...resolveShapeLabels({ i18n: options.i18n }),
     ...resolveLabels(options as ChartOptions),
   }
   const draw = viewOf(type, id)

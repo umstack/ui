@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import '@umstack/core/css/modal'
 import { moveIcon, xIcon } from '@umstack/core'
 import type {
@@ -14,6 +15,7 @@ import type { VueDialogProps } from './dialog-binding'
 import { useI18n } from './i18n.js'
 
 const i18n = useI18n()
+const moveText = computed(() => props.moveLabel ?? i18n.value.t('modal.moveWindow', 'Move window'))
 
 const open = defineModel<boolean>('open')
 const emit = defineEmits<{ close: [event: Event] }>()
@@ -41,7 +43,6 @@ const props = withDefaults(defineProps<VueDialogProps & {
   placement: 'auto',
   backdrop: 'opaque',
   restoreFocus: true,
-  moveLabel: 'Move window',
 })
 
 useDialogBinding('modal', open, props, () => ({
@@ -82,7 +83,7 @@ useDialogBinding('modal', open, props, () => ({
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="xIcon" /></svg>
     </button>
-    <button v-if="movable" type="button" class="modal-move-btn" :aria-label="moveLabel" :title="moveLabel" data-dialog-move>
+    <button v-if="movable" type="button" class="modal-move-btn" :aria-label="moveText" :title="moveText" data-dialog-move>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="moveIcon" /></svg>
     </button>
     <slot />

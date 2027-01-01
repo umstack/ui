@@ -23,6 +23,7 @@ import {
   type TableOfContentsOptions,
   type TocItem,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { FlatTocItem, TableOfContentsOptions, TocItem }
 
@@ -31,7 +32,7 @@ export type { FlatTocItem, TableOfContentsOptions, TocItem }
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav [class]="cls('toc', class())" [attr.aria-label]="label()">
+    <nav [class]="cls('toc', class())" [attr.aria-label]="label() ?? i18n().t('navigation.onThisPage', 'On this page')">
       @if (title()) {
         <p class="toc-title">{{ title() }}</p>
       }
@@ -55,7 +56,7 @@ export type { FlatTocItem, TableOfContentsOptions, TocItem }
 })
 export class UmTableOfContents {
   readonly items = input<readonly TocItem[]>([])
-  readonly label = input('On this page')
+  readonly label = input<string | undefined>(undefined)
   readonly title = input<string | undefined>(undefined)
   readonly activeId = input<string | undefined>(undefined)
   readonly defaultActiveId = input<string | undefined>(undefined)
@@ -66,6 +67,7 @@ export class UmTableOfContents {
   readonly activeChange = output<string>()
 
   protected readonly cls = cls
+  protected readonly i18n = injectI18n()
   protected readonly flat = computed(() => flattenTocItems(this.items()))
   private readonly internalId = signal<string | undefined>(undefined)
   private controller: TableOfContentsController | undefined

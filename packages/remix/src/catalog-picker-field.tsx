@@ -9,6 +9,7 @@ import type {
   Radius,
   Size,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface CatalogPickerRemixBaseProps
   extends AccessibilityProps {
@@ -27,9 +28,11 @@ export function catalogPickerRender<
   TOptions extends CatalogPickerOptions,
   TProps extends CatalogPickerRemixBaseProps & Omit<TOptions, 'ariaLabel' | 'ariaLabelledby' | 'ariaDescribedby'>,
 >(handle: Handle<TProps>, config: CatalogPickerConfig<TOptions>) {
+  const contextI18n = useI18n(handle)
   const prefix = config.prefix
   const toOptions = (props: TProps): TOptions => ({
     ...props,
+    i18n: props.i18n ?? contextI18n(),
     ariaLabel: props['aria-label'],
     ariaLabelledby: props['aria-labelledby'],
     ariaDescribedby: props['aria-describedby'],

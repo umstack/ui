@@ -3,6 +3,7 @@
   import { cls, connectUnitField, syncUnitField, UnitFieldState } from '@umstack/core'
   import type { UnitFieldOptions } from '@umstack/core'
   import type { UnitFieldProps } from './unit-field.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/unit-field'
 
   let {
@@ -19,6 +20,7 @@
     allowNegative,
     locale,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -41,6 +43,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-unit-field`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): UnitFieldOptions {
     return {
       value,
@@ -56,6 +60,7 @@
       allowNegative,
       locale,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

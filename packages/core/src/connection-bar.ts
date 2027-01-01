@@ -1,4 +1,6 @@
 import { Announcer } from './announcer.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n } from './i18n/labels.js'
 import { xIcon } from './icons.js'
 import { createButton, createStrokeIcon, FocusOrigin, PendingAction, returnFocus, setText, setUnavailable } from './overlay-parts.js'
 import { bindToastTimer, ToastTimer } from './toast-timer.js'
@@ -28,6 +30,8 @@ export interface ConnectionBarOptions {
   onRetry?: () => void | Promise<void>
   /** The status of the bar changed. Breaks shorter than `offlineDelay` are not reported. */
   onStatusChange?: (status: ConnectionStatus) => void
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 /** The "No connection" and "Back online" bar. */
@@ -41,6 +45,7 @@ export class ConnectionBarController {
   private status: ConnectionStatus | undefined
   private showBackOnline = false
   private spoken = ''
+  private language: I18nContextValue | undefined
   /** Changes with each browser event, so an answer to an older question is ignored. */
   private question = 0
   private readonly retry = new PendingAction(() => this.sync())
@@ -99,6 +104,7 @@ export class ConnectionBarController {
     if (!this.events) return
     const { root } = this
     const options = this.readOptions()
+    const { t } = options.i18n ?? englishI18n
     const status = options.status ?? (this.detected === 'offline' && this.retry.pending ? 'reconnecting' : this.detected)
     const previous = this.status
     this.status = status
@@ -115,15 +121,15 @@ export class ConnectionBarController {
     root.dataset.placement = options.placement ?? 'top'
     root.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
     const message = !visible ? ''
-      : status === 'offline' ? options.offlineMessage || 'No internet connection. Changes may not be saved.'
-      : status === 'reconnecting' ? options.reconnectingMessage || 'Reconnecting…'
-      : options.onlineMessage || 'Back online'
+      : status === 'offline' ? options.offlineMessage || t('connectionBar.offline', 'No internet connection. Changes may not be saved.')
+      : status === 'reconnecting' ? options.reconnectingMessage || t('connectionBar.reconnecting', 'Reconnecting…')
+      : options.onlineMessage || t('connectionBar.online', 'Back online')
     if (visible) setText(this.messageEl, message)
 
     const hadFocus = root.contains(root.ownerDocument.activeElement)
     this.dismissBtn.hidden = !this.showBackOnline
-    this.dismissBtn.setAttribute('aria-label', options.dismissLabel || 'Dismiss')
-    setText(this.retryBtn, options.retryLabel || 'Retry')
+    this.dismissBtn.setAttribute('aria-label', options.dismissLabel || t('connectionBar.dismiss', 'Dismiss'))
+    setText(this.retryBtn, options.retryLabel || t('connectionBar.retry', 'Retry'))
     setUnavailable(this.retryBtn, status === 'reconnecting', status === 'reconnecting')
     const canRetry = status !== 'online' && Boolean(options.onRetry || (options.checkConnection && options.status === undefined))
     if (hadFocus && visible && !canRetry && this.showBackOnline) this.dismissBtn.focus({ preventScroll: true })
@@ -131,7 +137,10 @@ export class ConnectionBarController {
     this.retryBtn.hidden = !canRetry
     root.hidden = !visible
 
-    if (message && message !== this.spoken) this.announcer?.announce(message, status === 'offline' ? 'assertive' : 'polite')
+    // A new language changes the words, not the connection.
+    const translated = status === previous && options.i18n !== this.language
+    this.language = options.i18n
+    if (message && message !== this.spoken && !translated) this.announcer?.announce(message, status === 'offline' ? 'assertive' : 'polite')
     this.spoken = message
     if (previous !== undefined && previous !== status) options.onStatusChange?.(status)
   }

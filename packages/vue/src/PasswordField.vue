@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectPasswordField, PasswordFieldState, syncPasswordField } from '@umstack/core'
 import type { PasswordFieldProps } from './password-field-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/password-field'
 
 const props = withDefaults(defineProps<PasswordFieldProps>(), {
@@ -15,11 +16,12 @@ const emit = defineEmits<{
 const id = `${useId()}-password-field`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new PasswordFieldState(id, { ...props })
+const i18n = useI18n()
+const state = new PasswordFieldState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

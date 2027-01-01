@@ -3,6 +3,7 @@
   import { cls, connectSlugField, SlugFieldState, syncSlugField } from '@umstack/core'
   import type { SlugFieldOptions } from '@umstack/core'
   import type { SlugFieldProps } from './slug-field.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/slug-field'
 
   let {
@@ -12,6 +13,7 @@
     prefix,
     maxLength,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -32,6 +34,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-slug-field`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): SlugFieldOptions {
     return {
       value,
@@ -40,6 +44,7 @@
       prefix,
       maxLength,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

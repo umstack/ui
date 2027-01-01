@@ -14,6 +14,7 @@ import {
 } from '@angular/core'
 import { cls, UnsavedChangesBarController } from '@umstack/core'
 import type { UnsavedChangesBarOptions } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { UnsavedChangesBarOptions }
 
@@ -46,6 +47,7 @@ export class UmUnsavedChangesBar {
   readonly discard = output<void>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly options = computed<UnsavedChangesBarOptions>(() => ({
     dirty: this.dirty(),
@@ -67,6 +69,7 @@ export class UmUnsavedChangesBar {
       return this.saveAction()?.()
     },
     onDiscard: () => this.discard.emit(),
+    i18n: this.i18n(),
   }))
   private controller: UnsavedChangesBarController | undefined
 

@@ -2,6 +2,7 @@ import '@umstack/core/css/survey-grid'
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectSurveyGrid, SurveyGridState, syncSurveyGrid } from '@umstack/core'
 import type { AccessibilityProps, SurveyGridOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { SurveyGridLabels, SurveyQuestion, SurveyScaleOption } from '@umstack/core'
@@ -24,7 +25,8 @@ export function SurveyGrid({
 }: SurveyGridProps) {
   'use no memo'
   const id = `um-sg-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: SurveyGridOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: SurveyGridOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new SurveyGridState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLFieldSetElement | null>(null)

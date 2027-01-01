@@ -8,6 +8,7 @@ import {
   TableOfContentsController,
   type TocItem,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface TableOfContentsProps {
   items: readonly TocItem[]
@@ -19,7 +20,6 @@ export interface TableOfContentsProps {
 }
 
 const props = withDefaults(defineProps<TableOfContentsProps>(), {
-  label: 'On this page',
   offset: 96,
 })
 
@@ -29,6 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const flat = computed(() => flattenTocItems(props.items))
+const i18n = useI18n()
 const internalId = ref<string | undefined>(props.defaultActiveId)
 const resolvedId = computed(() => resolveTocActiveId(flat.value, props.activeId, internalId.value))
 let controller: TableOfContentsController | undefined
@@ -59,7 +60,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <nav class="toc" :aria-label="label">
+  <nav class="toc" :aria-label="label ?? i18n.t('navigation.onThisPage', 'On this page')">
     <p v-if="title" class="toc-title">{{ title }}</p>
     <ol class="toc-list">
       <li v-for="item in flat" :key="item.id" class="toc-item">

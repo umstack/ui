@@ -1,5 +1,5 @@
 import '@umstack/core/css/relative-time'
-import { createEffect, createMemo, createSignal, createUniqueId, omit, onSettled, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, merge, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import {
   RelativeTimeController,
@@ -7,6 +7,7 @@ import {
   type RelativeTimeOptions,
   type RelativeTimeSnapshot,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type {
   RelativeTimeFormatOptions,
@@ -24,21 +25,23 @@ export interface RelativeTimeProps
 }
 
 export function RelativeTime(props: RelativeTimeProps) {
+  const contextI18n = useI18n()
+  const options = merge(props, { get i18n() { return props.i18n ?? contextI18n() } })
   const rest = omit(
     props,
     'value', 'now', 'locale', 'styleFormat', 'numeric', 'dateStyle', 'timeStyle',
-    'timeZone', 'exactFormat', 'invalidLabel', 'live', 'disableTooltip', 'class', 'ref',
+    'timeZone', 'exactFormat', 'invalidLabel', 'live', 'disableTooltip', 'i18n', 'class', 'ref',
   )
   const tipId = createUniqueId()
   const [dismissed, setDismissed] = createSignal(false)
   const [snapshot, setSnapshot] = createSignal<RelativeTimeSnapshot>(
-    untrack(() => initialRelativeTime(props.value, props)),
+    untrack(() => initialRelativeTime(props.value, options)),
   )
   let controller: RelativeTimeController | undefined
 
   onSettled(() => {
     const current = controller = new RelativeTimeController({
-      getOptions: () => props,
+      getOptions: () => options,
       onUpdate: next => setSnapshot(next),
     })
     untrack(() => current.connect())
@@ -46,7 +49,7 @@ export function RelativeTime(props: RelativeTimeProps) {
   })
 
   createEffect(
-    () => [props.value, props.now, props.locale, props.styleFormat, props.numeric, props.dateStyle, props.timeStyle, props.timeZone, props.exactFormat, props.invalidLabel, props.live],
+    () => [props.value, props.now, props.locale, props.styleFormat, props.numeric, props.dateStyle, props.timeStyle, props.timeZone, props.exactFormat, props.invalidLabel, props.live, options.i18n],
     () => { untrack(() => controller?.sync()) },
   )
 

@@ -14,6 +14,7 @@ import {
 } from '@angular/core'
 import { cls, ConnectionBarController } from '@umstack/core'
 import type { ConnectionBarOptions, ConnectionStatus } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { ConnectionBarOptions, ConnectionStatus }
 
@@ -46,6 +47,7 @@ export class UmConnectionBar {
   readonly statusChange = output<ConnectionStatus>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly options = computed<ConnectionBarOptions>(() => ({
     status: this.status(),
@@ -64,6 +66,7 @@ export class UmConnectionBar {
       return this.retryAction()?.()
     } : undefined,
     onStatusChange: next => this.statusChange.emit(next),
+    i18n: this.i18n(),
   }))
   private controller: ConnectionBarController | undefined
 

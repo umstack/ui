@@ -6,7 +6,8 @@ import {
   ImageAnnotatorState,
   syncImageAnnotator,
 } from '@umstack/core'
-import type { ImageAnnotationDocument, ImageAnnotatorOptions, ImageAnnotatorVariant, Radius } from '@umstack/core'
+import type { I18nContextValue, ImageAnnotationDocument, ImageAnnotatorOptions, ImageAnnotatorVariant, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/image-annotator'
 
 export { annotationsToFile, normalizeImageAnnotations } from '@umstack/core'
@@ -34,7 +35,7 @@ export interface ImageAnnotatorProps
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 const tools = ['pen', 'arrow', 'rect', 'text'] as const
 
-const fieldOptions = (props: ImageAnnotatorProps): ImageAnnotatorOptions => ({
+const fieldOptions = (props: ImageAnnotatorProps, i18n: I18nContextValue): ImageAnnotatorOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   src: props.src,
@@ -46,6 +47,7 @@ const fieldOptions = (props: ImageAnnotatorProps): ImageAnnotatorOptions => ({
   colors: props.colors,
   strokeWidth: props.strokeWidth,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -59,20 +61,22 @@ const fieldOptions = (props: ImageAnnotatorProps): ImageAnnotatorOptions => ({
 })
 
 export function ImageAnnotator(props: ImageAnnotatorProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'src', 'alt', 'maxDimension', 'outputType', 'maxSize', 'accept', 'colors', 'strokeWidth', 'labels',
+    'value', 'defaultValue', 'src', 'alt', 'maxDimension', 'outputType', 'maxSize', 'accept', 'colors', 'strokeWidth', 'labels', 'i18n',
     'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'radius', 'name', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-image-annotator`
-  const state = untrack(() => new ImageAnnotatorState(id, fieldOptions(props)))
+  const state = untrack(() => new ImageAnnotatorState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

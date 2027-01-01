@@ -12,17 +12,18 @@
     type PageHeaderTab,
   } from '@umstack/core'
   import type { PageHeaderProps } from './page-header.js'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     title,
     subtitle,
     headingLevel = 1,
     backHref,
-    backLabel = 'Back',
+    backLabel,
     breadcrumbs,
-    breadcrumbsLabel = 'Breadcrumb',
+    breadcrumbsLabel,
     tabs,
-    tabsLabel = 'Page sections',
+    tabsLabel,
     activeTab,
     defaultActiveTab,
     variant = 'bordered',
@@ -35,6 +36,7 @@
     ...rest
   }: PageHeaderProps = $props()
 
+  const i18n = useI18n()
   let internalTab = $state(untrack(() => defaultActiveTab))
   const resolvedTab = $derived(resolvePageHeaderActiveTab(tabs, activeTab, internalTab))
   const tabViews = $derived(resolvePageHeaderTabs(tabs, resolvedTab))
@@ -63,11 +65,11 @@
           <svg class="um-mirror-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
-          {backLabel}
+          {backLabel ?? i18n.t('navigation.back', 'Back')}
         </a>
       {/if}
       {#if crumbs.length > 0}
-        <nav aria-label={breadcrumbsLabel}>
+        <nav aria-label={breadcrumbsLabel ?? i18n.t('breadcrumbs.label', 'Breadcrumb')}>
           <ol class="page-header-breadcrumbs">
             {#each crumbs as crumb, index (`${crumb.label}-${index}`)}
               <li
@@ -96,7 +98,7 @@
   {#if children}<div class="page-header-extra">{@render children()}</div>{/if}
 
   {#if tabViews.length > 0}
-    <nav class="page-header-tabs-nav" aria-label={tabsLabel}>
+    <nav class="page-header-tabs-nav" aria-label={tabsLabel ?? i18n.t('navigation.pageSections', 'Page sections')}>
       <ul class="page-header-tabs">
         {#each tabViews as view (view.tab.value)}
           <li>

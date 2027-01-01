@@ -2,6 +2,7 @@ import '@umstack/core/css/repeatable-rows'
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { cls, connectRepeatableRows, RepeatableRowsState, syncRepeatableRows } from '@umstack/core'
 import type { AccessibilityProps, RepeatableRowsOptions, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
@@ -27,7 +28,8 @@ export function RepeatableRows({
 }: RepeatableRowsProps) {
   'use no memo'
   const id = `um-rr-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: RepeatableRowsOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: RepeatableRowsOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new RepeatableRowsState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLFieldSetElement | null>(null)

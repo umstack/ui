@@ -23,6 +23,7 @@ import type {
   Radius,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export { clampCrop, cropImageToFile, cropPixels, normalizeImageCrop } from '@umstack/core'
 export type { MediaExportOptions, MediaExportResult } from '@umstack/core'
@@ -165,6 +166,7 @@ export class UmImageCropper {
   readonly valueChange = output<ImageCropValue | null>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-image-cropper-${++nextImageCropperId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -182,6 +184,7 @@ export class UmImageCropper {
       maxSize: this.maxSize(),
       accept: this.accept(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

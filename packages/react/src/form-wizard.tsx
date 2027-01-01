@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { cls, connectFormWizard, FormWizardState, syncFormWizard } from '@umstack/core'
 import type { FormWizardDraft, FormWizardLabels, FormWizardOptions, FormWizardStep, FormWizardValues } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/form-wizard'
 
@@ -30,13 +31,15 @@ export function FormWizard({
 }: FormWizardProps) {
   'use no memo'
   const id = `um-fw-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const [state] = useState(() => new FormWizardState(id, wizard))
+  const contextI18n = useI18n()
+  const options = { ...wizard, i18n: wizard.i18n ?? contextI18n }
+  const [state] = useState(() => new FormWizardState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const callbacksRef = useRef({ onActiveStepChange, onValuesChange, onComplete, onDraftRestore, onDraftDiscard })
   const setRootRef = useMergedRef(rootRef, ref)
 
-  state.sync(wizard)
+  state.sync(options)
   const view = state.view
 
   useEffect(() => {

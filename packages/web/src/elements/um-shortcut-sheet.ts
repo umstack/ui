@@ -1,5 +1,6 @@
 import { ShortcutSheetController } from '@umstack/core'
 import type { OverlayQueue, ShortcutGroup, ShortcutSheetOptions } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/modal'
 import '@umstack/core/css/kbd'
 import '@umstack/core/css/shortcut-sheet'
@@ -16,6 +17,7 @@ export class UmShortcutSheet extends HTMLElement {
   private controller: ShortcutSheetController | undefined
   private groupData: readonly ShortcutGroup[] = []
   private customQueue: OverlayQueue | undefined
+  private stopI18n: (() => void) | undefined
   private resultsFormatter: ShortcutSheetOptions['formatResults']
 
   get groups() { return this.groupData }
@@ -38,9 +40,15 @@ export class UmShortcutSheet extends HTMLElement {
       this.controller = new ShortcutSheetController(this.root, () => this.options())
     }
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
   connectedMoveCallback() {
     // A state-preserving move keeps the open parts and focus.
   }
@@ -50,6 +58,7 @@ export class UmShortcutSheet extends HTMLElement {
     const attr = (name: string) => this.getAttribute(name) ?? undefined
     const hotkeyAttr = attr('hotkey')
     return {
+      i18n: getElementI18n(this),
       groups: this.groupData,
       open: this.open,
       hotkey: hotkeyAttr === 'false' ? false : hotkeyAttr,

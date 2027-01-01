@@ -10,6 +10,7 @@ import {
   type TocItem,
 } from '@umstack/core'
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export type { FlatTocItem, TableOfContentsOptions, TocItem }
 
@@ -19,7 +20,7 @@ export interface TableOfContentsProps extends TableOfContentsOptions, Omit<HTMLA
 
 export function TableOfContents({
   items,
-  label = 'On this page',
+  label,
   title,
   activeId,
   defaultActiveId,
@@ -30,6 +31,7 @@ export function TableOfContents({
   'aria-label': ariaLabel,
   ...rest
 }: TableOfContentsProps) {
+  const i18n = useI18n()
   const flat = useMemo(() => flattenTocItems(items), [items])
   const isControlled = activeId !== undefined
   const [internalId, setInternalId] = useState(defaultActiveId)
@@ -64,7 +66,7 @@ export function TableOfContents({
   }, [flat, offset])
 
   return (
-    <nav {...rest} ref={ref} className={cls('toc', className)} aria-label={ariaLabel ?? label}>
+    <nav {...rest} ref={ref} className={cls('toc', className)} aria-label={ariaLabel ?? label ?? i18n.t('navigation.onThisPage', 'On this page')}>
       {title && <p className="toc-title">{title}</p>}
       <ol className="toc-list">
         {flat.map(item => {

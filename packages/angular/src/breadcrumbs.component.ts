@@ -69,6 +69,7 @@ export class UmBreadcrumbs {
         itemsAfterCollapse: this.itemsAfterCollapse(),
         expandLabel: this.expandLabel(),
         collapsedMenuLabel: this.collapsedMenuLabel(),
+        i18n: this.i18n(),
       }
       this.disabled()
       untracked(() => {

@@ -10,6 +10,7 @@ import {
   type Size,
 } from '@umstack/core'
 import { arrange, element, setAttr, setData, setText } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let reactionBarId = 0
 
@@ -31,6 +32,7 @@ export class UmReactionBar extends HTMLElement {
   private readonly options = new Map<string, HTMLButtonElement>()
   private state: ReactionBarState | undefined
   private controller: ReactionBarController | undefined
+  private stopI18n: (() => void) | undefined
 
   get reactions(): readonly ReactionItem[] | undefined { return this._reactions }
   set reactions(next: readonly ReactionItem[] | undefined) { this._reactions = next; this.render() }
@@ -72,9 +74,13 @@ export class UmReactionBar extends HTMLElement {
       handlers: () => this.readOptions(),
       render: () => this.render(),
     })
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.render())
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.controller?.dispose()
     this.controller = undefined
   }
@@ -174,6 +180,7 @@ export class UmReactionBar extends HTMLElement {
       size: (this.getAttribute('size') as Size | null) ?? undefined,
       locale: this.getAttribute('locale') ?? undefined,
       labels: this._labels,
+      i18n: getElementI18n(this),
       onToggle: (item, next) => {
         this._onToggle?.(item, next)
         this.dispatchEvent(new CustomEvent('um-toggle', { detail: { item, reactions: next }, bubbles: true, composed: true }))

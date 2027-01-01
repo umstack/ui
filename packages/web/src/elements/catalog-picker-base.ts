@@ -1,6 +1,7 @@
 import { CatalogPickerState, connectCatalogPicker, syncCatalogPicker } from '@umstack/core'
 import type { CatalogPickerConfig, CatalogPickerEntry, CatalogPickerLabels, CatalogPickerOptions, ValidationBehavior } from '@umstack/core'
 import { createElement } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 function chevron(): SVGSVGElement {
   const namespace = 'http://www.w3.org/2000/svg'
@@ -50,6 +51,7 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
   private assignedValue: string | undefined
   /** What a form reset returns to without `default-value`. */
   private initialValue: string | undefined
+  private stopI18n: (() => void) | undefined
   private listCache = new Map<string, readonly string[]>()
 
   protected abstract readonly pickerConfig: CatalogPickerConfig<TOptions>
@@ -109,6 +111,7 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
       errorMessage: this.getAttribute('error-message') ?? undefined,
       validationBehavior,
       labels: this.customLabels,
+      i18n: getElementI18n(this),
       ...this.buildDomainOptions(),
     } as TOptions
   }
@@ -135,9 +138,13 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
         render: () => this.patch(),
       })
     }
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.syncView())
   }
 
   disconnectedCallback(): void {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.disconnectBinding?.()
     this.disconnectBinding = undefined
   }

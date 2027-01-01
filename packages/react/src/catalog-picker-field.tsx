@@ -8,6 +8,7 @@ import type {
   Radius,
   Size,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export interface CatalogPickerFieldProps<TOptions extends CatalogPickerOptions>
@@ -44,7 +45,8 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>({
   'use no memo'
   const prefix = config.prefix
   const id = `um-${prefix}-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options = { ...rawOptions, ariaLabel, ariaLabelledby, ariaDescribedby } as TOptions
+  const contextI18n = useI18n()
+  const options = { ...rawOptions, i18n: rawOptions.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby } as TOptions
   const [state] = useState(() => new CatalogPickerState(id, config, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

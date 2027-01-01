@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, connectRating, RatingState, syncRating } from '@umstack/core'
 import type { RatingLabels, RatingOptions, RatingVariant, ValidationBehavior } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { RatingLabels, RatingVariant }
 
@@ -105,6 +106,7 @@ export class UmRating {
   readonly valueChange = output<number | null>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly starPath = 'M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9L12 2.5z'
   protected readonly id = `um-rating-${++nextRatingId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
@@ -121,6 +123,7 @@ export class UmRating {
       allowClear: this.allowClear(),
       name: this.name(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

@@ -3,6 +3,7 @@
   import { cls, connectTextEditor, syncTextEditor, TextEditorState } from '@umstack/core'
   import type { TextEditorOptions } from '@umstack/core'
   import type { TextEditorProps } from './text-editor.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/text-editor'
 
   let {
@@ -19,6 +20,7 @@
     errorMessage,
     validationBehavior,
     labels,
+    i18n: propsI18n,
     variant = 'bordered',
     name,
     onValueChange,
@@ -32,6 +34,8 @@
   const componentId = $props.id()
   const id = `${componentId}-text-editor`
 
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function editorOptions(): TextEditorOptions {
     return {
       value,
@@ -47,6 +51,7 @@
       errorMessage,
       validationBehavior,
       labels,
+      i18n,
       ariaLabel: ariaLabel ?? undefined,
       ariaLabelledby: ariaLabelledby ?? undefined,
       ariaDescribedby: ariaDescribedby ?? undefined,

@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { CodeFieldState, connectCodeField, syncCodeField } from '@umstack/core'
-import type { CodeFieldDiagnostic, CodeFieldLabels, CodeFieldOptions } from '@umstack/core'
+import type { CodeFieldDiagnostic, CodeFieldLabels, CodeFieldOptions, I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/code-field'
 
 export type { CodeFieldDiagnostic, CodeFieldLabels }
@@ -16,7 +17,7 @@ export interface CodeFieldProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: CodeFieldProps): CodeFieldOptions => ({
+const fieldOptions = (props: CodeFieldProps, i18n: I18nContextValue): CodeFieldOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   language: props.language,
@@ -33,26 +34,29 @@ const fieldOptions = (props: CodeFieldProps): CodeFieldOptions => ({
   errorMessage: props.errorMessage,
   validationBehavior: props.validationBehavior,
   labels: props.labels,
+  i18n,
   ariaLabel: text(props['aria-label']),
   ariaLabelledby: text(props['aria-labelledby']),
   ariaDescribedby: text(props['aria-describedby']),
 })
 
 export function CodeField(props: CodeFieldProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
     'value', 'defaultValue', 'language', 'diagnostics', 'rows', 'tabSize', 'indentWithTab', 'placeholder',
-    'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels',
+    'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels', 'i18n',
     'name', 'onValueChange', 'aria-label', 'aria-labelledby', 'aria-describedby', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-code-field`
-  const state = untrack(() => new CodeFieldState(id, fieldOptions(props)))
+  const state = untrack(() => new CodeFieldState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

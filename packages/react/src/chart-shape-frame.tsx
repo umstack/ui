@@ -11,6 +11,7 @@ import type {
   ChartZoomableOptions,
   LiveChartMemory,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type ShapeFigureProps = Omit<
   HTMLAttributes<HTMLElement>,
@@ -25,15 +26,17 @@ export interface ChartShapeFrameProps<Options> {
   onExport?: (format: ChartExportFormat, filename: string) => void
 }
 
-export function ChartShapeFrame<Options>({ options, create, rest, onPausedChange, onExport }: ChartShapeFrameProps<Options>) {
+export function ChartShapeFrame<Options extends Pick<ChartShapeOptions, 'i18n'>>({ options, create, rest, onPausedChange, onExport }: ChartShapeFrameProps<Options>) {
   const id = useId()
   const root = useRef<HTMLElement>(null)
   const [state, setState] = useState(initialChartShapeState)
   const [memory, setMemory] = useState<LiveChartMemory>()
   const { width, zoom, paused } = state
+  const contextI18n = useI18n()
+  const i18n = options.i18n ?? contextI18n
   const view = useMemo(
-    () => create(options, id, width, zoom, memory, paused),
-    [create, options, id, width, zoom, memory, paused],
+    () => create({ ...options, i18n }, id, width, zoom, memory, paused),
+    [create, options, i18n, id, width, zoom, memory, paused],
   )
   // State and not a ref: a render that React discards must not move the axis of a live chart.
   if (view.memory !== memory) setMemory(view.memory)
@@ -62,7 +65,7 @@ export function ChartShapeFrame<Options>({ options, create, rest, onPausedChange
   useLayoutEffect(() => { controller.current?.sync() }, [view])
 
   const {
-    label, description, hideLabel, locale, formatValue, labels,
+    label, description, hideLabel, locale, formatValue, labels, i18n: _i18n,
     zoomable, zoomOptions, exportable, exportFilename,
     className, ...attributes
   } = rest

@@ -2,7 +2,8 @@ import '@umstack/core/css/repeatable-rows'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { cls, connectRepeatableRows, RepeatableRowsState, syncRepeatableRows } from '@umstack/core'
-import type { AccessibilityProps, RepeatableRowsOptions, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, RepeatableRowValues, RepeatableRowView, RepeatableRowsOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
 
@@ -15,16 +16,18 @@ export interface RepeatableRowsProps
   mix?: MixValue<HTMLFieldSetElement>
 }
 
-const fieldOptions = (props: RepeatableRowsProps): RepeatableRowsOptions => ({
+const fieldOptions = (props: RepeatableRowsProps, contextI18n: I18nContextValue): RepeatableRowsOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function RepeatableRows(handle: Handle<RepeatableRowsProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-repeatable-rows`
-  const state = new RepeatableRowsState(id, fieldOptions(handle.props))
+  const state = new RepeatableRowsState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLFieldSetElement | undefined
   const bind = ref((node: HTMLFieldSetElement, signal) => {
     root = node
@@ -40,7 +43,7 @@ export function RepeatableRows(handle: Handle<RepeatableRowsProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncRepeatableRows(root, view) })
     const allowReorder = props.allowReorder !== false

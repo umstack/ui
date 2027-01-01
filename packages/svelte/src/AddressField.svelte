@@ -3,6 +3,7 @@
   import { AddressFieldState, cls, connectAddressField, syncAddressField } from '@umstack/core'
   import type { AddressFieldOptions } from '@umstack/core'
   import type { AddressFieldProps } from './address-field.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/address-field'
 
   let {
@@ -12,6 +13,7 @@
     autocompleteSection,
     postcodePattern,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -29,6 +31,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-address-field`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): AddressFieldOptions {
     return {
       value,
@@ -37,6 +41,7 @@
       autocompleteSection,
       postcodePattern,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

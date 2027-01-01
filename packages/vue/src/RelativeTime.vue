@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { RelativeTimeController, initialRelativeTime, type RelativeTimeSnapshot } from '@umstack/core'
 import type { RelativeTimeProps } from './small-display-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/relative-time'
 
 const props = withDefaults(defineProps<RelativeTimeProps>(), {
@@ -9,20 +10,22 @@ const props = withDefaults(defineProps<RelativeTimeProps>(), {
 })
 const tipId = useId()
 const dismissed = ref(false)
-const snapshot = ref<RelativeTimeSnapshot>(initialRelativeTime(props.value, props))
+const i18n = useI18n()
+const options = () => ({ ...props, i18n: props.i18n ?? i18n.value })
+const snapshot = ref<RelativeTimeSnapshot>(initialRelativeTime(props.value, options()))
 let controller: RelativeTimeController | undefined
 
 const showTooltip = computed(() => !props.disableTooltip && snapshot.value.valid)
 
 onMounted(() => {
   controller = new RelativeTimeController({
-    getOptions: () => props,
+    getOptions: options,
     onUpdate: next => { snapshot.value = next },
   })
   controller.connect()
 })
 
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(options, () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 
 function onKeyDown(event: KeyboardEvent) {

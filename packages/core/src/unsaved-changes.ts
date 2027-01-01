@@ -1,3 +1,6 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n } from './i18n/labels.js'
+
 export interface UnsavedChangesOptions {
   /** Initial dirty state. Defaults to `false`. */
   dirty?: boolean
@@ -14,6 +17,8 @@ export interface UnsavedChangesOptions {
   target?: Pick<Window, 'addEventListener' | 'removeEventListener' | 'confirm' | 'location'> | null
   /** Optional hook called whenever a leave attempt is blocked. */
   onBlocked?: (reason: 'beforeunload' | 'navigation', destination?: string) => void
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface UnsavedChangesSnapshot {
@@ -21,7 +26,6 @@ export interface UnsavedChangesSnapshot {
   readonly promptActive: boolean
 }
 
-const DEFAULT_MESSAGE = 'You have unsaved changes. Are you sure you want to leave?'
 /** Browsers fire `beforeunload` in a later task than the call that navigates. */
 const CONFIRMED_UNLOAD_MS = 1000
 
@@ -53,7 +57,8 @@ function leavesCurrentPage(anchor: HTMLAnchorElement): boolean {
 export class UnsavedChangesController {
   private dirty: boolean
   private promptActive = false
-  private message: string
+  private customMessage: string | undefined
+  private i18n: I18nContextValue | undefined
   private readonly customConfirm: UnsavedChangesOptions['confirm']
   private readonly interceptLinks: boolean
   private readonly host: Pick<Window, 'addEventListener' | 'removeEventListener' | 'confirm' | 'location'> | null
@@ -68,7 +73,8 @@ export class UnsavedChangesController {
 
   constructor(options: UnsavedChangesOptions = {}) {
     this.dirty = Boolean(options.dirty)
-    this.message = options.message ?? DEFAULT_MESSAGE
+    this.customMessage = options.message
+    this.i18n = options.i18n
     this.customConfirm = options.confirm
     this.interceptLinks = Boolean(options.interceptLinks)
     this.host = resolveWindow(options.target)
@@ -172,7 +178,17 @@ export class UnsavedChangesController {
   }
 
   setMessage(message: string): void {
-    this.message = message || DEFAULT_MESSAGE
+    this.customMessage = message || undefined
+  }
+
+  /** Use the texts of another locale provider, for example after the user changed the language. */
+  setI18n(i18n: I18nContextValue | undefined): void {
+    this.i18n = i18n
+  }
+
+  private get message(): string {
+    const { t } = this.i18n ?? englishI18n
+    return this.customMessage ?? t('unsavedChanges.leave', 'You have unsaved changes. Are you sure you want to leave?')
   }
 
   /** Ask the user before leaving in-app. Resolves immediately to `true` when clean. */

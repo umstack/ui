@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, EmojiPickerController, EmojiPickerState } from '@umstack/core'
 import type {
+  I18nContextValue,
   AccessibilityProps,
   EmojiPickerOptions,
   EmojiSkinTone,
@@ -9,6 +10,7 @@ import type {
   Radius,
   Size,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/emoji-picker'
 
 export type { EmojiCategoryId, EmojiItem, EmojiPickerLabels, EmojiSkinTone } from '@umstack/core'
@@ -27,16 +29,18 @@ export interface EmojiPickerProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const toOptions = (props: EmojiPickerProps): EmojiPickerOptions => ({
+const toOptions = (props: EmojiPickerProps, contextI18n: I18nContextValue): EmojiPickerOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function EmojiPicker(handle: Handle<EmojiPickerProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-emoji-picker`
-  const state = new EmojiPickerState(id, toOptions(handle.props))
+  const state = new EmojiPickerState(id, toOptions(handle.props, contextI18n()))
   let controller: EmojiPickerController | undefined
 
   const bind = ref((node: HTMLDivElement, signal: AbortSignal) => {
@@ -56,7 +60,7 @@ export function EmojiPicker(handle: Handle<EmojiPickerProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', size = 'md', radius, fullWidth = true } = props
-    state.sync(toOptions(props))
+    state.sync(toOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => controller?.sync())
 

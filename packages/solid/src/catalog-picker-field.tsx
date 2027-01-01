@@ -9,6 +9,7 @@ import type {
   Radius,
   Size,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface CatalogPickerSolidBaseProps {
   variant?: InputVariant
@@ -30,15 +31,20 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>(props:
   pickerProps: CatalogPickerSolidBaseProps & Partial<CatalogPickerOptions>
   readOptions: () => TOptions
 }) {
+  const contextI18n = useI18n()
+  const readOptions = () => {
+    const options = props.readOptions()
+    return { ...options, i18n: options.i18n ?? contextI18n() }
+  }
   const prefix = props.config.prefix
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-${prefix}`
-  const state = untrack(() => new CatalogPickerState(id, props.config, props.readOptions()))
+  const state = untrack(() => new CatalogPickerState(id, props.config, readOptions()))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(props.readOptions())
+    state.sync(readOptions())
     return state.view
   })
   const values = createMemo(() => view().entries.map(entry => entry.value))

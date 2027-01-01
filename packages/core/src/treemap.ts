@@ -1,6 +1,6 @@
 import { chartIdentities, ChartTextures, clamp, dimension, isValue, numberFormats, round, safeId, truncate } from './chart.js'
 import type { ChartColor, ChartIdentity, ChartValue } from './chart.js'
-import { emptyShapePoint, rectPath, resolveShapeLabels, shapeFrame } from './chart-shapes-base.js'
+import { emptyShapePoint, rectPath, resolveShapeLabels, shapeFrame, shapeLocale } from './chart-shapes-base.js'
 import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
@@ -171,8 +171,8 @@ export function treemapView(
   zoom: ChartZoomViewport = initialZoomViewport,
 ): ChartShapeView {
   const labels = resolveShapeLabels(options)
-  const format = numberFormats(options).value
-  const percent = new Intl.NumberFormat(options.locale || 'en-US', { style: 'percent', maximumFractionDigits: 1 })
+  const format = numberFormats({ ...options, locale: shapeLocale(options) }).value
+  const percent = new Intl.NumberFormat(shapeLocale(options), { style: 'percent', maximumFractionDigits: 1 })
   const width = dimension(measuredWidth, 640, 160)
   const height = dimension(options.height, 320, 140)
 

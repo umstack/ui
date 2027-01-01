@@ -8,6 +8,7 @@ import {
   type AppFrameLabels,
   type AppFrameOptions,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { AppFrameLabels, AppFrameOptions }
 
@@ -21,10 +22,12 @@ export interface AppFrameProps extends AppFrameOptions, Omit<JSX.HTMLAttributes<
 }
 
 export function AppFrame(props: AppFrameProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
     'label', 'mainId', 'sidebarLabel', 'sidebarCollapsed', 'defaultSidebarCollapsed',
-    'collapsible', 'mobileMenuOpen', 'defaultMobileMenuOpen', 'labels', 'skipLink',
+    'collapsible', 'mobileMenuOpen', 'defaultMobileMenuOpen', 'labels', 'i18n', 'skipLink',
     'onSidebarCollapsedChange', 'onMobileMenuOpenChange',
     'header', 'sidebar', 'aside', 'bottomNav', 'children', 'class',
   )
@@ -35,7 +38,7 @@ export function AppFrame(props: AppFrameProps) {
   const [internalMobileOpen, setInternalMobileOpen] = createSignal(untrack(() => Boolean(props.defaultMobileMenuOpen)))
   const resolvedMobileOpen = () => (props.mobileMenuOpen !== undefined ? props.mobileMenuOpen : internalMobileOpen())
 
-  const names = () => resolveAppFrameLabels(props.labels)
+  const names = () => resolveAppFrameLabels(props.labels, i18n())
   const mainId = () => props.mainId ?? 'um-app-main'
   const hasSidebar = () => props.sidebar != null
 

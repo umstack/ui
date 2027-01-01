@@ -9,6 +9,7 @@ import {
   type ResultPageOptions,
   type ResultPageView,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type {
@@ -112,10 +113,11 @@ function ResultPageShell({
 
 export function ResultPage(props: ResultPageProps) {
   const {
-    status, title, description, code, details, headingLevel, size, variant, live,
+    status, title, description, code, details, headingLevel, size, variant, live, i18n,
     focusTitle, icon, actions, children, className, ref, ...rest
   } = props
-  const view = resolveResultPage({ status, title, description, code, details, headingLevel, size, variant, live })
+  const contextI18n = useI18n()
+  const view = resolveResultPage({ status, title, description, code, details, headingLevel, size, variant, live, i18n: i18n ?? contextI18n })
   return (
     <ResultPageShell
       view={view}
@@ -134,9 +136,12 @@ export function ResultPage(props: ResultPageProps) {
 export function ErrorPage(props: ErrorPageProps) {
   const {
     code, title, description, details, referenceId, headingLevel, size, variant,
-    labels, focusTitle, onReconnect, icon, actions, children, className, ref, ...rest
+    labels, i18n, focusTitle, onReconnect, icon, actions, children, className, ref, ...rest
   } = props
-  const view = resolveErrorPage({ code, title, description, details, referenceId, headingLevel, size, variant, labels })
+  const contextI18n = useI18n()
+  const view = resolveErrorPage({
+    code, title, description, details, referenceId, headingLevel, size, variant, labels, i18n: i18n ?? contextI18n,
+  })
   return (
     <ResultPageShell
       view={view}

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { languagePickerConfig } from '@umstack/core'
 import type { InputVariant, LanguagePickerLabels, LanguagePickerOptions, Radius, Size, ValidationBehavior } from '@umstack/core'
 import { UmCatalogPickerInternal } from './catalog-picker-internal.js'
+import { injectI18n } from './i18n.js'
 
 export type { LanguagePickerItem, LanguagePickerLabels } from '@umstack/core'
 
@@ -57,6 +58,7 @@ export class UmLanguagePicker {
   readonly valueChange = output<string>()
   readonly openChange = output<boolean>()
 
+  private readonly i18n = injectI18n()
   protected readonly config = languagePickerConfig
   protected readonly options = computed<LanguagePickerOptions>(() => ({
     value: this.value(),
@@ -76,6 +78,7 @@ export class UmLanguagePicker {
     errorMessage: this.errorMessage(),
     validationBehavior: this.validationBehavior(),
     labels: this.labels(),
+    i18n: this.i18n(),
     ariaLabel: this.ariaLabel(),
     ariaLabelledby: this.ariaLabelledby(),
     ariaDescribedby: this.ariaDescribedby(),

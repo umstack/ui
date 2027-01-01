@@ -3,6 +3,7 @@
   import { cls, connectMarkdownEditor, MarkdownEditorState, syncMarkdownEditor } from '@umstack/core'
   import type { MarkdownEditorOptions } from '@umstack/core'
   import type { MarkdownEditorProps } from './markdown-editor.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/markdown-editor'
 
   let {
@@ -21,6 +22,7 @@
     errorMessage,
     validationBehavior,
     labels,
+    i18n: propsI18n,
     name,
     onValueChange,
     onModeChange,
@@ -34,6 +36,8 @@
   const componentId = $props.id()
   const id = `${componentId}-markdown-editor`
 
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function editorOptions(): MarkdownEditorOptions {
     return {
       value,
@@ -51,6 +55,7 @@
       errorMessage,
       validationBehavior,
       labels,
+      i18n,
       ariaLabel: ariaLabel ?? undefined,
       ariaLabelledby: ariaLabelledby ?? undefined,
       ariaDescribedby: ariaDescribedby ?? undefined,

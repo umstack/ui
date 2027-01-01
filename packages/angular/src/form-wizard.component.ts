@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, connectFormWizard, FormWizardState, syncFormWizard } from '@umstack/core'
 import type { FormWizardDraft, FormWizardLabels, FormWizardOptions, FormWizardStep, FormWizardValues } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { FormWizardDraft, FormWizardLabels, FormWizardStep, FormWizardValues }
 
@@ -147,6 +148,7 @@ export class UmFormWizard {
   readonly draftDiscard = output<void>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-form-wizard-${++nextFormWizardId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -174,6 +176,7 @@ export class UmFormWizard {
       readOnly: this.readOnly(),
       label: this.label(),
       labels: this.labels(),
+      i18n: this.i18n(),
     }
     this.state ??= new FormWizardState(this.id, options)
     this.state.sync(options)

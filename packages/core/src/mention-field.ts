@@ -1,5 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable, pageLocale } from './i18n/labels.js'
 import { observeInteractOutside } from './interact-outside.js'
 import { alternateSearchText, foldSearchText, normalizeApostrophes } from './search-text.js'
 import type { ValidationBehavior } from './types.js'
@@ -88,6 +90,8 @@ export interface MentionFieldOptions {
   errorMessage?: string
   validationBehavior?: ValidationBehavior
   labels?: Partial<MentionFieldLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface MentionFieldView {
@@ -114,16 +118,16 @@ export interface MentionFieldView {
   status: string
 }
 
-const defaultLabels: MentionFieldLabels = {
-  field: 'Message',
-  suggestions: 'Mention suggestions',
-  empty: 'No matching people.',
-  loading: 'Loading people…',
-  failed: 'Could not load people. Type to try again.',
-  results: count => `${count} ${count === 1 ? 'suggestion' : 'suggestions'} available.`,
-  inserted: label => `Mentioned ${label}.`,
-  required: 'Enter a message.',
-}
+const mentionFieldLabels = /* @__PURE__ */ labelTable<MentionFieldLabels>(({ t }) => ({
+  field: t('mentionField.field', 'Message'),
+  suggestions: t('mentionField.suggestions', 'Mention suggestions'),
+  empty: t('mentionField.empty', 'No matching people.'),
+  loading: t('mentionField.loading', 'Loading people…'),
+  failed: t('mentionField.failed', 'Could not load people. Type to try again.'),
+  results: count => t('mentionField.results', { one: '{count} suggestion available.', other: '{count} suggestions available.' }, { count }),
+  inserted: label => t('mentionField.inserted', 'Mentioned {label}.', { label }),
+  required: t('mentionField.required', 'Enter a message.'),
+}))
 
 /** Before the trigger stands the start of an email address, or a path such as `example.com/@olena`. */
 const notBoundary = /(?:[\p{L}\p{M}\p{N}_][._%+-]*|\/)$/u
@@ -345,12 +349,12 @@ export class MentionFieldState {
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get locale(): string { return this.options.locale ?? 'en' }
+  private get locale(): string { return pageLocale(this.options.locale, this.options.i18n) ?? 'en' }
   private get triggers(): readonly string[] {
     return this.options.triggers?.length ? this.options.triggers : [this.options.trigger ?? '@']
   }
   private get items(): readonly MentionItem[] { return this.options.items ?? [] }
-  private get labels(): MentionFieldLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): MentionFieldLabels { return mentionFieldLabels(this.options.labels, this.options.i18n) }
 
   get controlled(): boolean { return this.options.value !== undefined }
   /** Line breaks are `\n`, as in the value of a textarea. */

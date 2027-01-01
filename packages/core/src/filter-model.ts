@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { foldSearchText } from './search-text.js'
 
 /** How sibling rules and nested groups combine. */
@@ -98,22 +100,28 @@ const allOperators: ReadonlySet<FilterOperator> = new Set([
   'gt', 'gte', 'lt', 'lte', 'between', 'in', 'isEmpty', 'isNotEmpty',
 ])
 
-const defaultSummaryOperators: Readonly<Record<FilterOperator, string>> = {
-  equals: 'is',
-  notEquals: 'is not',
-  contains: 'contains',
-  notContains: 'does not contain',
-  startsWith: 'starts with',
-  endsWith: 'ends with',
-  gt: '>',
-  gte: '>=',
-  lt: '<',
-  lte: '<=',
-  between: 'between',
-  in: 'in',
-  isEmpty: 'is empty',
-  isNotEmpty: 'is not empty',
-}
+const filterSummaryLabels = /* @__PURE__ */ labelTable<FilterSummaryLabels>(({ t }) => ({
+  and: t('filterBuilder.summaryAnd', 'AND'),
+  or: t('filterBuilder.summaryOr', 'OR'),
+  booleanTrue: t('filterBuilder.booleanTrue', 'Yes'),
+  booleanFalse: t('filterBuilder.booleanFalse', 'No'),
+  operators: {
+    equals: t('filterBuilder.summaryEquals', 'is'),
+    notEquals: t('filterBuilder.summaryNotEquals', 'is not'),
+    contains: t('filterBuilder.contains', 'contains'),
+    notContains: t('filterBuilder.notContains', 'does not contain'),
+    startsWith: t('filterBuilder.startsWith', 'starts with'),
+    endsWith: t('filterBuilder.endsWith', 'ends with'),
+    gt: '>',
+    gte: '>=',
+    lt: '<',
+    lte: '<=',
+    between: t('filterBuilder.between', 'between'),
+    in: t('filterBuilder.summaryIn', 'in'),
+    isEmpty: t('filterBuilder.isEmpty', 'is empty'),
+    isNotEmpty: t('filterBuilder.isNotEmpty', 'is not empty'),
+  },
+}))
 
 /** Deepest nesting that a filter can have, counting the root group. The builder never goes past it. */
 export const maxFilterDepth = 12
@@ -599,27 +607,32 @@ export function evaluateFilterGroup<T extends object>(
   return createFilterPredicate(group, fields, options)(record)
 }
 
-/** Formats the part of a filter that is applied as a compact human-readable expression. */
+/**
+ * Formats the part of a filter that is applied as a compact human-readable expression. Pass the `i18n` of the locale
+ * provider for the words of its language; `labels` win over it.
+ */
 export function formatFilterSummary(
   group: FilterGroup,
   fields: readonly FilterFieldDefinition[],
   labels?: Partial<Omit<FilterSummaryLabels, 'operators'>> & { operators?: Partial<FilterSummaryLabels['operators']> },
+  i18n?: I18nContextValue,
 ): string {
   const fieldMap = new Map(fields.map(item => [item.name, item]))
-  const operatorText = { ...defaultSummaryOperators, ...labels?.operators }
+  const texts = filterSummaryLabels(undefined, i18n)
+  const operatorText = { ...texts.operators, ...labels?.operators }
 
   const formatNode = (node: FilterNode, isRoot: boolean): string => {
     if (node.kind === 'rule') {
       const field = fieldMap.get(node.field)
       if (!field || ruleIssue(node, field)) return ''
       const formatValue = (value: string) => field.type === 'boolean'
-        ? value === 'true' ? labels?.booleanTrue ?? 'Yes' : labels?.booleanFalse ?? 'No'
+        ? value === 'true' ? labels?.booleanTrue ?? texts.booleanTrue : labels?.booleanFalse ?? texts.booleanFalse
         : field.options?.find(item => item.value === value)?.label ?? value
       const values = node.operator === 'in' ? node.values! : [node.value!, node.valueTo!].slice(0, operatorValueCount(node.operator))
       return [field.label, operatorText[node.operator], values.map(formatValue).join(node.operator === 'in' ? ', ' : ' – ')].filter(Boolean).join(' ')
     }
     const parts = node.items.map(child => formatNode(child, false)).filter(Boolean)
-    const joined = parts.join(` ${node.combinator === 'and' ? labels?.and ?? 'AND' : labels?.or ?? 'OR'} `)
+    const joined = parts.join(` ${node.combinator === 'and' ? labels?.and ?? texts.and : labels?.or ?? texts.or} `)
     return isRoot || parts.length <= 1 ? joined : `(${joined})`
   }
 

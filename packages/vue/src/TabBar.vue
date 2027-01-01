@@ -5,11 +5,13 @@ import {
   buildTabBarView,
   resolveTabBarValue,
   TabBarController,
+  type I18nContextValue,
   type TabBarItem,
   type TabBarLabels,
   type TabBarOverflowMode,
   type TabBarReorderEvent,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface TabBarProps {
   items: readonly TabBarItem[]
@@ -22,10 +24,11 @@ export interface TabBarProps {
   addable?: boolean
   reorderable?: boolean
   labels?: Partial<TabBarLabels>
+  /** Texts and locale of this component. Default: the nearest locale provider. */
+  i18n?: I18nContextValue
 }
 
 const props = withDefaults(defineProps<TabBarProps>(), {
-  label: 'Tabs',
   overflow: 'more',
   closable: false,
   addable: false,
@@ -46,8 +49,11 @@ const visibleCount = ref<number | undefined>(undefined)
 const rootRef = ref<HTMLElement | null>(null)
 let controller: TabBarController | undefined
 
+const i18n = useI18n()
+const options = () => ({ ...props, i18n: props.i18n ?? i18n.value })
+const name = computed(() => props.label ?? options().i18n.t('tabBar.label', 'Tabs'))
 const view = computed(() => buildTabBarView(
-  props,
+  options(),
   resolveTabBarValue(props.items, props.value, internalValue.value),
   visibleCount.value,
 ))
@@ -56,7 +62,7 @@ function bindController() {
   controller?.disconnect()
   controller = new TabBarController({
     root: rootRef.value!,
-    getOptions: () => props,
+    getOptions: options,
     getValue: () => internalValue.value,
     setValue: value => { internalValue.value = value },
     onVisibleCountChange: count => { visibleCount.value = count },
@@ -86,13 +92,13 @@ onUnmounted(() => {
     :is="view.isLinkNav ? 'nav' : 'div'"
     ref="rootRef"
     class="tab-bar"
-    :aria-label="view.isLinkNav ? label : undefined"
+    :aria-label="view.isLinkNav ? name : undefined"
     :data-overflow="overflow"
   >
     <div
       class="tab-bar-list"
       :role="view.isLinkNav ? undefined : 'tablist'"
-      :aria-label="view.isLinkNav ? undefined : label"
+      :aria-label="view.isLinkNav ? undefined : name"
     >
       <div
         v-for="entry in view.entries"

@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectImageCropper, ImageCropperState, syncImageCropper } from '@umstack/core'
-import type { ImageCropperOptions, ImageCropperVariant, ImageCropValue, Radius } from '@umstack/core'
+import type { I18nContextValue, ImageCropValue, ImageCropperOptions, ImageCropperVariant, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/image-cropper'
 
 export { clampCrop, cropImageToFile, cropPixels, normalizeImageCrop } from '@umstack/core'
@@ -19,7 +20,7 @@ export interface ImageCropperProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: ImageCropperProps): ImageCropperOptions => ({
+const fieldOptions = (props: ImageCropperProps, i18n: I18nContextValue): ImageCropperOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   src: props.src,
@@ -29,6 +30,7 @@ const fieldOptions = (props: ImageCropperProps): ImageCropperOptions => ({
   maxSize: props.maxSize,
   accept: props.accept,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -42,20 +44,22 @@ const fieldOptions = (props: ImageCropperProps): ImageCropperOptions => ({
 })
 
 export function ImageCropper(props: ImageCropperProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'src', 'aspectRatio', 'maxDimension', 'outputType', 'maxSize', 'accept', 'labels',
+    'value', 'defaultValue', 'src', 'aspectRatio', 'maxDimension', 'outputType', 'maxSize', 'accept', 'labels', 'i18n',
     'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'radius', 'name', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-image-cropper`
-  const state = untrack(() => new ImageCropperState(id, fieldOptions(props)))
+  const state = untrack(() => new ImageCropperState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

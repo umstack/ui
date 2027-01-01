@@ -6,10 +6,12 @@ import {
   AccountSwitcherController,
   buildAccountSwitcherView,
   resolveAccountSwitcherValue,
+  type I18nContextValue,
   type AccountSwitcherAction,
   type AccountSwitcherItem,
   type AccountSwitcherLabels,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface AccountSwitcherProps {
   items: readonly AccountSwitcherItem[]
@@ -19,6 +21,8 @@ export interface AccountSwitcherProps {
   label?: string
   searchable?: boolean
   labels?: Partial<AccountSwitcherLabels>
+  /** Texts and locale of this component. Default: the nearest locale provider. */
+  i18n?: I18nContextValue
 }
 
 const props = withDefaults(defineProps<AccountSwitcherProps>(), {
@@ -38,7 +42,8 @@ const rootRef = ref<HTMLDivElement | null>(null)
 let controller: AccountSwitcherController | undefined
 
 const activeValue = computed(() => resolveAccountSwitcherValue(props.items, props.value, internalValue.value))
-const view = computed(() => buildAccountSwitcherView(props, activeValue.value, query.value))
+const i18n = useI18n()
+const view = computed(() => buildAccountSwitcherView({ ...props, i18n: props.i18n ?? i18n.value }, activeValue.value, query.value))
 
 onMounted(() => {
   if (!rootRef.value) return

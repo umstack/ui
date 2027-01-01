@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import { isApple } from './hotkey.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { writeSafeHtml } from './safe-html.js'
 import { matchesShortcut, shortcutText } from './shortcut.js'
 import { escapeHtmlAttr, escapeHtmlText, isExternalHttpUrl, sanitizeEditorUrl } from './text-editor-html.js'
@@ -55,6 +57,8 @@ export interface MarkdownEditorOptions {
   errorMessage?: string
   validationBehavior?: ValidationBehavior
   labels?: Partial<MarkdownEditorLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface MarkdownEditorToolView {
@@ -102,28 +106,28 @@ export interface MarkdownEditorBinding {
   render: () => void
 }
 
-const DEFAULT_LABELS: MarkdownEditorLabels = {
-  field: 'Markdown editor',
-  toolbar: 'Markdown formatting',
-  modeGroup: 'Editor view',
-  write: 'Write',
-  preview: 'Preview',
-  split: 'Split',
-  previewRegion: 'Markdown preview',
-  emptyPreview: 'Nothing to preview yet.',
-  bold: 'Bold',
-  italic: 'Italic',
-  heading: 'Heading',
-  link: 'Link',
-  bulletList: 'Bulleted list',
-  orderedList: 'Numbered list',
-  quote: 'Quote',
-  code: 'Code',
-  sampleText: 'text',
-  sampleLinkText: 'link text',
-  required: 'Enter Markdown content.',
-  modeChanged: modeLabel => `${modeLabel} view.`,
-}
+const markdownEditorLabels = /* @__PURE__ */ labelTable<MarkdownEditorLabels>(({ t }) => ({
+  field: t('markdownEditor.field', 'Markdown editor'),
+  toolbar: t('markdownEditor.toolbar', 'Markdown formatting'),
+  modeGroup: t('markdownEditor.modeGroup', 'Editor view'),
+  write: t('markdownEditor.write', 'Write'),
+  preview: t('markdownEditor.preview', 'Preview'),
+  split: t('markdownEditor.split', 'Split'),
+  previewRegion: t('markdownEditor.previewRegion', 'Markdown preview'),
+  emptyPreview: t('markdownEditor.emptyPreview', 'Nothing to preview yet.'),
+  bold: t('markdownEditor.bold', 'Bold'),
+  italic: t('markdownEditor.italic', 'Italic'),
+  heading: t('markdownEditor.heading', 'Heading'),
+  link: t('markdownEditor.link', 'Link'),
+  bulletList: t('markdownEditor.bulletList', 'Bulleted list'),
+  orderedList: t('markdownEditor.orderedList', 'Numbered list'),
+  quote: t('markdownEditor.quote', 'Quote'),
+  code: t('markdownEditor.code', 'Code'),
+  sampleText: t('markdownEditor.sampleText', 'text'),
+  sampleLinkText: t('markdownEditor.sampleLinkText', 'link text'),
+  required: t('markdownEditor.required', 'Enter Markdown content.'),
+  modeChanged: modeLabel => t('markdownEditor.modeChanged', '{mode} view.', { mode: modeLabel }),
+}))
 
 const TOOL_SPECS: readonly { action: MarkdownEditorAction; shortText: string; shortcut: string }[] = [
   { action: 'bold', shortText: 'B', shortcut: 'mod+b' },
@@ -389,7 +393,7 @@ export function applyMarkdownAction(
   start: number,
   end: number,
   action: MarkdownEditorAction,
-  samples: Pick<MarkdownEditorLabels, 'sampleText' | 'sampleLinkText'> = DEFAULT_LABELS,
+  samples: Pick<MarkdownEditorLabels, 'sampleText' | 'sampleLinkText'> = markdownEditorLabels(),
 ): { value: string; selectionStart: number; selectionEnd: number } {
   let from = Math.max(0, Math.min(start, text.length))
   let to = Math.max(from, Math.min(end, text.length))
@@ -480,7 +484,7 @@ export class MarkdownEditorState {
   }
 
   private get labels(): MarkdownEditorLabels {
-    return { ...DEFAULT_LABELS, ...this.options.labels }
+    return markdownEditorLabels(this.options.labels, this.options.i18n)
   }
 
   get controlledValue(): boolean { return this.options.value !== undefined }
@@ -524,7 +528,7 @@ export class MarkdownEditorState {
     const tools: MarkdownEditorToolView[] = TOOL_SPECS.map((spec, index) => ({
       action: spec.action,
       label: labels[spec.action],
-      shortText: spec.shortText,
+      shortText: spec.action === 'link' ? markdownEditorLabels(undefined, this.options.i18n).link : spec.shortText,
       shortcut: shortcutText(spec.shortcut, this.live),
       disabled: this.locked || mode === 'preview',
       tabIndex: index === this.toolbarFocusIndex ? 0 : -1,

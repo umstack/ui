@@ -1,5 +1,7 @@
 import { DialogController } from './dialog.js'
 import { bindHotkey, describeHotkey } from './hotkey.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n, pageLocale } from './i18n/labels.js'
 import { xIcon } from './icons.js'
 import { createButton, createStrokeIcon, KeyedContent, setText } from './overlay-parts.js'
 import type { OverlayQueue } from './overlay-queue.js'
@@ -34,6 +36,8 @@ export interface ShortcutSheetOptions {
   queue?: boolean | OverlayQueue
   disableAnimation?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 let nextShortcutSheetId = 0
@@ -89,6 +93,7 @@ export class ShortcutSheetController {
   sync() {
     if (!this.events) return
     const options = this.readOptions()
+    const { t } = options.i18n ?? englishI18n
     if (!this.initialized) {
       this.internalOpen = Boolean(options.defaultOpen)
       this.initialized = true
@@ -104,9 +109,9 @@ export class ShortcutSheetController {
 
     const { open } = this
     const searchable = options.searchable !== false
-    const searchLabel = options.searchPlaceholder || 'Filter shortcuts…'
-    setText(this.headingEl, options.label || 'Keyboard shortcuts')
-    this.closeBtn.setAttribute('aria-label', options.closeLabel || 'Close')
+    const searchLabel = options.searchPlaceholder || t('shortcutSheet.search', 'Filter shortcuts…')
+    setText(this.headingEl, options.label || t('shortcutSheet.label', 'Keyboard shortcuts'))
+    this.closeBtn.setAttribute('aria-label', options.closeLabel || t('shortcutSheet.close', 'Close'))
     this.searchWrap.hidden = !searchable
     this.searchInput.placeholder = searchLabel
     this.searchInput.setAttribute('aria-label', searchLabel)
@@ -141,17 +146,19 @@ export class ShortcutSheetController {
 
   private renderGroups() {
     const options = this.readOptions()
+    const { t } = options.i18n ?? englishI18n
+    const locale = pageLocale(options.locale, options.i18n)
     const doc = this.root.ownerDocument
-    const words = foldSearchText(this.query, options.locale).split(/\s+/).filter(Boolean)
+    const words = foldSearchText(this.query, locale).split(/\s+/).filter(Boolean)
     const groups = (options.groups ?? []).map(({ title, items }) => ({
       title,
       items: items.filter(({ keys, label, description = '' }) => {
-        const text = foldSearchText(`${title} ${label} ${description} ${keys}`, options.locale)
+        const text = foldSearchText(`${title} ${label} ${description} ${keys}`, locale)
         return words.every(word => text.includes(word))
       }),
     })).filter(({ items }) => items.length > 0)
     const count = groups.reduce((sum, { items }) => sum + items.length, 0)
-    const empty = options.emptyContent || 'No matching shortcuts'
+    const empty = options.emptyContent || t('shortcutSheet.empty', 'No matching shortcuts')
 
     this.groupList.render([groups, empty], () => {
       if (count > 0) return groups.map(group => this.createGroup(doc, group))
@@ -162,7 +169,7 @@ export class ShortcutSheetController {
     })
     setText(this.statusEl, words.length === 0 ? ''
       : count === 0 ? empty
-      : options.formatResults?.(count) ?? `${count} shortcut${count === 1 ? '' : 's'} found`)
+      : options.formatResults?.(count) ?? t('shortcutSheet.results', { one: '{count} shortcut found', other: '{count} shortcuts found' }, { count }))
   }
 
   private createGroup(doc: Document, { title, items }: ShortcutGroup) {

@@ -2,6 +2,7 @@ import '@umstack/core/css/address-field'
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { AddressFieldState, cls, connectAddressField, syncAddressField } from '@umstack/core'
 import type { AccessibilityProps, AddressFieldOptions, AddressValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { AddressFieldLabels, AddressValue } from '@umstack/core'
@@ -24,7 +25,8 @@ export function AddressField({
 }: AddressFieldProps) {
   'use no memo'
   const id = `um-af-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: AddressFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: AddressFieldOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new AddressFieldState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLFieldSetElement | null>(null)

@@ -2,6 +2,7 @@ import '@umstack/core/css/text-editor'
 import { accessibilityAttributes, connectTextEditor, syncTextEditor, TextEditorState } from '@umstack/core'
 import type { TextEditorFeature, TextEditorLabels, TextEditorOptions, ValidationBehavior } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { TextEditorFeature, TextEditorLabels }
 
@@ -25,6 +26,7 @@ export class UmTextEditor extends HTMLElement {
   private _disconnect: (() => void) | undefined
   private _labels: Partial<TextEditorLabels> | undefined
   private _features: readonly TextEditorFeature[] | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('div', 'text-editor')
   private readonly _label = el('label', 'text-editor-label')
@@ -60,9 +62,13 @@ export class UmTextEditor extends HTMLElement {
       onValueChange: value => this.dispatchEvent(new CustomEvent('um-value-change', { detail: { value }, bubbles: true, composed: true })),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -119,6 +125,7 @@ export class UmTextEditor extends HTMLElement {
       errorMessage: attr('error-message'),
       validationBehavior: attr('validation-behavior') as ValidationBehavior | undefined,
       labels: this._labels,
+      i18n: getElementI18n(this),
     }
   }
 

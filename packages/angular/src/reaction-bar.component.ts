@@ -23,6 +23,7 @@ import {
   type ReactionOption,
   type Size,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { ReactionBarLabels, ReactionBarOptions, ReactionItem, ReactionOption }
 
@@ -113,6 +114,7 @@ export class UmReactionBar {
   readonly reactionsChange = output<ReactionItem[]>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly id = `um-reactions-${++nextReactionBarId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly version = signal(0)
@@ -130,6 +132,7 @@ export class UmReactionBar {
       size: this.size(),
       locale: this.locale(),
       labels: this.labels(),
+      i18n: this.i18n(),
     }
     // Inputs are not readable in the constructor, so the state starts with the first render.
     this.state ??= new ReactionBarState(this.id, options)

@@ -8,6 +8,7 @@ import {
   type NavigationProgressSnapshot,
 } from '@umstack/core'
 import { useEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export type {
   NavigationApiLike,
@@ -30,7 +31,7 @@ export function NavigationProgress(props: NavigationProgressProps) {
     delay = 120,
     position = 'fixed',
     color = 'primary',
-    label = 'Page loading',
+    label: propLabel,
     navigation,
     onProgressChange,
     className,
@@ -39,6 +40,8 @@ export function NavigationProgress(props: NavigationProgressProps) {
     ...rest
   } = props
 
+  const i18n = useI18n()
+  const label = propLabel ?? i18n.t('navigation.pageLoading', 'Page loading')
   const optionsRef = useRef<NavigationProgressOptions>({
     active, value, useNavigationApi, delay, position, color, label, navigation, onProgressChange,
   })

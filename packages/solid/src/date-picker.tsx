@@ -162,7 +162,7 @@ export function DatePicker(props: DatePickerProps) {
               class="date-picker-input"
               type="text"
               value={resolvedValue()}
-              placeholder={props.placeholder ?? 'YYYY-MM-DD'}
+              placeholder={props.placeholder ?? i18n().t('date.placeholderIso', 'YYYY-MM-DD')}
               disabled={props.disabled}
               readonly
               required={props.required}

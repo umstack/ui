@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
 import { cls, SelectionBarController } from '@umstack/core'
 import type { SelectionBarOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/selection-bar'
 
@@ -15,12 +16,14 @@ export interface SelectionBarProps extends SelectionBarOptions {
 export function SelectionBar(props: SelectionBarProps) {
   const { className, children, ref } = props
   const root = useRef<HTMLDivElement>(null)
-  const latest = useRef(props)
+  const contextI18n = useI18n()
+  const options = { ...props, i18n: props.i18n ?? contextI18n }
+  const latest = useRef(options)
   const controller = useRef<SelectionBarController | undefined>(undefined)
   const mergedRef = useMergedRef(root, ref)
 
   useLayoutEffect(() => {
-    latest.current = props
+    latest.current = options
     controller.current?.sync()
   })
   useLayoutEffect(() => {

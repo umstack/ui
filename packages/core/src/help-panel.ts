@@ -1,5 +1,7 @@
 import { Announcer } from './announcer.js'
 import { safeNavigationHref } from './bottom-nav.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { foldSearchText } from './search-text.js'
 
 export interface HelpPanelArticle {
@@ -62,24 +64,29 @@ export interface HelpPanelOptions {
   /** Accessible landmark name. Defaults to labels.panel. */
   label?: string
   labels?: Partial<HelpPanelLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   onOpenChange?: (open: boolean) => void
 }
 
-export const defaultHelpPanelLabels: HelpPanelLabels = {
-  panel: 'Contextual help',
-  close: 'Close help panel',
-  search: 'Search help topics',
-  searchPlaceholder: 'Search help…',
-  currentPage: 'This page',
-  allTopics: 'All topics',
-  linksHeading: 'Guides and links',
-  shortcutsHeading: 'Keyboard shortcuts',
-  empty: 'No help topics match your search.',
-  contextChanged: title => `Help updated for ${title}`,
-}
+const helpPanelLabels = /* @__PURE__ */ labelTable<HelpPanelLabels>(({ t }) => ({
+  panel: t('helpPanel.panel', 'Contextual help'),
+  close: t('helpPanel.close', 'Close help panel'),
+  search: t('helpPanel.search', 'Search help topics'),
+  searchPlaceholder: t('helpPanel.searchPlaceholder', 'Search help…'),
+  currentPage: t('helpPanel.currentPage', 'This page'),
+  allTopics: t('helpPanel.allTopics', 'All topics'),
+  linksHeading: t('helpPanel.linksHeading', 'Guides and links'),
+  shortcutsHeading: t('helpPanel.shortcutsHeading', 'Keyboard shortcuts'),
+  empty: t('helpPanel.empty', 'No help topics match your search.'),
+  contextChanged: title => t('helpPanel.contextChanged', 'Help updated for {title}', { title }),
+}))
 
-export function resolveHelpPanelLabels(labels?: Partial<HelpPanelLabels>): HelpPanelLabels {
-  return { ...defaultHelpPanelLabels, ...labels }
+/** The English texts. Pass `i18n` to the component for the language of the page. */
+export const defaultHelpPanelLabels: HelpPanelLabels = /* @__PURE__ */ helpPanelLabels()
+
+export function resolveHelpPanelLabels(labels?: Partial<HelpPanelLabels>, i18n?: I18nContextValue): HelpPanelLabels {
+  return helpPanelLabels(labels, i18n)
 }
 
 function normalizePath(value: string): string {
@@ -146,7 +153,7 @@ export function buildHelpPanelView(
   query: string,
   scope: 'current' | 'all',
 ): HelpPanelView {
-  const labels = resolveHelpPanelLabels(options.labels)
+  const labels = resolveHelpPanelLabels(options.labels, options.i18n)
   const context = resolveHelpContext(options.contexts, options.pageKey)
   const folded = foldSearchText(query.trim())
   const isSearching = folded.length > 0

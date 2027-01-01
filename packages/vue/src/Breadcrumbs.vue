@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@umstack/core/css/breadcrumbs'
 import { onMounted, onUnmounted, onUpdated, ref, watch } from 'vue'
-import { BreadcrumbsCollapseController, type BreadcrumbsCollapseOptions } from '@umstack/core'
+import { BreadcrumbsCollapseController, type BreadcrumbsCollapseOptions, type I18nContextValue } from '@umstack/core'
 import type { BreadcrumbUnderline, Size, Radius } from '@umstack/core/types'
 import { useI18n } from './i18n.js'
 
@@ -18,6 +18,8 @@ const props = withDefaults(defineProps<{
   itemsAfterCollapse?: number
   expandLabel?: string
   collapsedMenuLabel?: string
+  /** Texts and locale of this component. Default: the nearest locale provider. */
+  i18n?: I18nContextValue
 }>(), {})
 
 const listRef = ref<HTMLOListElement | null>(null)
@@ -37,6 +39,7 @@ function syncCollapse() {
     itemsAfterCollapse: props.itemsAfterCollapse,
     expandLabel: props.expandLabel,
     collapsedMenuLabel: props.collapsedMenuLabel,
+    i18n: props.i18n ?? i18n.value,
   }
   if (!controller) {
     controller = new BreadcrumbsCollapseController(list, options)
@@ -49,7 +52,7 @@ function syncCollapse() {
 onMounted(syncCollapse)
 onUpdated(syncCollapse)
 watch(
-  () => [props.maxItems, props.itemsBeforeCollapse, props.itemsAfterCollapse, props.expandLabel, props.collapsedMenuLabel, props.disabled],
+  () => [props.maxItems, props.itemsBeforeCollapse, props.itemsAfterCollapse, props.expandLabel, props.collapsedMenuLabel, props.i18n ?? i18n.value, props.disabled],
   syncCollapse,
 )
 onUnmounted(() => {

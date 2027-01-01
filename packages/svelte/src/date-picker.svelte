@@ -57,7 +57,7 @@
     locale,
     min,
     max,
-    placeholder = 'YYYY-MM-DD',
+    placeholder,
     label,
     description,
     errorMessage,
@@ -189,7 +189,7 @@
           aria-describedby={mergeAriaIds(ariaDescribedby, (errorMessage || description) ? `${id}-helper` : undefined)}
           type="text"
           {value}
-          {placeholder}
+          placeholder={placeholder ?? i18n.t('date.placeholderIso', 'YYYY-MM-DD')}
           {disabled}
           readonly
           required={required}

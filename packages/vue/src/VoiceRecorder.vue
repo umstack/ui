@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectVoiceRecorder, syncVoiceRecorder, VoiceRecorderState } from '@umstack/core'
 import type { VoiceRecorderProps } from './media-fields-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/voice-recorder'
 
 const props = withDefaults(defineProps<VoiceRecorderProps>(), { variant: 'flat' })
@@ -13,11 +14,12 @@ const emit = defineEmits<{
 const id = `${useId()}-voice-recorder`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new VoiceRecorderState(id, { ...props })
+const i18n = useI18n()
+const state = new VoiceRecorderState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

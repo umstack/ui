@@ -1,3 +1,6 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n } from './i18n/labels.js'
+
 export type DictationStatus = 'unavailable' | 'idle' | 'consent-required' | 'listening' | 'error'
 export type DictationProcessingLocation = 'on-device' | 'cloud' | 'unknown'
 
@@ -58,6 +61,8 @@ export interface DictationOptions {
   onTranscript?: (transcript: string, isFinal: boolean) => void
   onDisclosureRequired?: (location: DictationProcessingLocation) => void
   onError?: (error: string) => void
+  /** Texts of the page's locale provider, for the message about a missing browser feature. */
+  i18n?: I18nContextValue
 }
 
 export interface DictationStartOptions {
@@ -147,7 +152,10 @@ export class DictationController {
   private readonly listeners = new Set<() => void>()
   private snapshot: DictationSnapshot
 
+  private i18n: I18nContextValue | undefined
+
   constructor(options: DictationOptions = {}) {
+    this.i18n = options.i18n
     this.lang = options.lang
     this.continuous = Boolean(options.continuous)
     this.interimResults = options.interimResults ?? true
@@ -228,6 +236,7 @@ export class DictationController {
     this.onTranscript = options.onTranscript
     this.onDisclosureRequired = options.onDisclosureRequired
     this.onError = options.onError
+    this.setI18n(options.i18n)
     if (this.disposed) return
     if (this.onDeviceOnly) this.abortCloudRecording()
     if (langChanged) this.changeLang(options.lang)
@@ -267,6 +276,21 @@ export class DictationController {
     return true
   }
 
+  /** Change the language of the texts this controller writes itself. */
+  setI18n(i18n: I18nContextValue | undefined): void {
+    if (i18n === this.i18n) return
+    const shown = this.error === this.unsupportedText
+    this.i18n = i18n
+    if (!shown || this.disposed) return
+    this.error = this.unsupportedText
+    this.emit()
+  }
+
+  private get unsupportedText(): string {
+    const { t } = this.i18n ?? englishI18n
+    return t('speech.dictationUnsupported', 'Speech recognition is not supported on this device. Type the text instead.')
+  }
+
   getSnapshot(): DictationSnapshot {
     return this.snapshot
   }
@@ -280,7 +304,7 @@ export class DictationController {
     if (this.disposed) return false
     if (!this.ctor) {
       this.status = 'unavailable'
-      this.error = 'Speech recognition is not supported on this device. Type the text instead.'
+      this.error = this.unsupportedText
       this.emit()
       this.onError?.(this.error)
       return false

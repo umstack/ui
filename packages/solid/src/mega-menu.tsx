@@ -13,6 +13,7 @@ import {
   type MegaMenuLink,
   type MegaMenuOptions,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { MegaMenuColumn, MegaMenuFeatured, MegaMenuItem, MegaMenuLink, MegaMenuOptions }
 
@@ -21,6 +22,7 @@ export interface MegaMenuProps extends MegaMenuOptions, Omit<JSX.HTMLAttributes<
 }
 
 export function MegaMenu(props: MegaMenuProps) {
+  const i18n = useI18n()
   const rest = omit(props, 'items', 'label', 'openValue', 'defaultOpenValue', 'onOpenValueChange', 'onNavigate', 'class', 'aria-label')
   const baseId = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-mega-menu`
   const [internalOpen, setInternalOpen] = createSignal<string | null>(untrack(() => props.defaultOpenValue ?? null))
@@ -51,7 +53,7 @@ export function MegaMenu(props: MegaMenuProps) {
   }
 
   return (
-    <nav {...rest} ref={el => { navEl = el }} class={cls('mega-menu', props.class)} aria-label={props['aria-label'] ?? props.label ?? 'Main navigation'}>
+    <nav {...rest} ref={el => { navEl = el }} class={cls('mega-menu', props.class)} aria-label={props['aria-label'] ?? props.label ?? i18n().t('navigation.main', 'Main navigation')}>
       <ul class="mega-menu-bar">
         <For each={props.items}>{item => {
           const isOpen = () => resolvedOpen() === item.value

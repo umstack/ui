@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectRating, RatingState, syncRating } from '@umstack/core'
 import type { RatingProps } from './rating-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/rating'
 
 const STAR_PATH = 'M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9L12 2.5z'
@@ -15,11 +16,12 @@ const emit = defineEmits<{
 const id = `${useId()}-rating`
 const rootRef = ref<HTMLFieldSetElement | null>(null)
 const version = ref(0)
-const state = new RatingState(id, { ...props })
+const i18n = useI18n()
+const state = new RatingState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

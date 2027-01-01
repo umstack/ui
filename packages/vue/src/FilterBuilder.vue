@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useId } from 'vue
 import { FilterBuilderController, FilterBuilderState } from '@umstack/core'
 import type { FilterGroup } from '@umstack/core'
 import type { FilterBuilderProps } from './pickers-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/filter-builder'
 
 const props = withDefaults(defineProps<FilterBuilderProps>(), {
@@ -13,12 +14,13 @@ const emit = defineEmits<{ 'update:value': [value: FilterGroup]; valueChange: [v
 const id = `${useId()}-filter-builder`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new FilterBuilderState(id, { ...props })
+const i18n = useI18n()
+const state = new FilterBuilderState(id, { ...props, i18n: props.i18n ?? i18n.value })
 let controller: FilterBuilderController | undefined
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

@@ -9,6 +9,7 @@ import {
   type HelpPanelOptions,
   type HelpPanelShortcut,
 } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/help-panel'
 
 export type {
@@ -49,6 +50,7 @@ export class UmHelpPanel extends HTMLElement {
   private _allBtn: HTMLButtonElement | undefined
   private _body: HTMLDivElement | undefined
   private _controller: HelpPanelController | undefined
+  private _stopI18n: (() => void) | undefined
 
   get contexts(): readonly HelpPanelContext[] { return this._contexts }
   set contexts(value: readonly HelpPanelContext[]) {
@@ -85,9 +87,13 @@ export class UmHelpPanel extends HTMLElement {
     })
     this._controller.connect()
     this._render()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._controller?.disconnect()
     this._controller = undefined
   }
@@ -177,7 +183,7 @@ export class UmHelpPanel extends HTMLElement {
 
   private _render() {
     const view = buildHelpPanelView(
-      { contexts: this._contexts, pageKey: this.getAttribute('page-key') || '', labels: this._labels },
+      { contexts: this._contexts, pageKey: this.getAttribute('page-key') || '', labels: this._labels, i18n: getElementI18n(this) },
       this._query,
       this._scope,
     )
@@ -198,7 +204,7 @@ export class UmHelpPanel extends HTMLElement {
 
   private _renderBody() {
     const view = buildHelpPanelView(
-      { contexts: this._contexts, pageKey: this.getAttribute('page-key') || '', labels: this._labels },
+      { contexts: this._contexts, pageKey: this.getAttribute('page-key') || '', labels: this._labels, i18n: getElementI18n(this) },
       this._query,
       this._scope,
     )

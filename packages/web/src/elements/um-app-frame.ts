@@ -1,4 +1,5 @@
 import { AppFrameController, resolveAppFrameLabels, type AppFrameLabels, type AppFrameOptions } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/app-frame'
 
 export type { AppFrameLabels, AppFrameOptions }
@@ -43,6 +44,7 @@ export class UmAppFrame extends HTMLElement {
   private _bottom: HTMLDivElement | undefined
   private _controller: AppFrameController | undefined
   private _observer: MutationObserver | undefined
+  private _stopI18n: (() => void) | undefined
   private _initialized = false
   private _internalCollapsed = false
   private _internalMobileOpen = false
@@ -103,9 +105,13 @@ export class UmAppFrame extends HTMLElement {
       () => this._setMobileOpen(false),
     )
     this._controller.connect()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._patch())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._observer?.disconnect()
     this._observer = undefined
     this._controller?.disconnect()
@@ -233,7 +239,7 @@ export class UmAppFrame extends HTMLElement {
   }
 
   private _patch() {
-    const labels = resolveAppFrameLabels(this._labels)
+    const labels = resolveAppFrameLabels(this._labels, getElementI18n(this))
     const mainId = this.getAttribute('main-id') || 'um-app-main'
     const collapsed = this.sidebarCollapsed
     const mobileOpen = this.mobileMenuOpen

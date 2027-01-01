@@ -15,6 +15,7 @@ import {
   viewChild,
 } from '@angular/core'
 import { AppFrameController, cls, resolveAppFrameLabels, type AppFrameLabels, type AppFrameOptions } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { AppFrameLabels, AppFrameOptions }
 
@@ -114,7 +115,8 @@ export class UmAppFrame {
   readonly mobileMenuOpenChange = output<boolean>()
 
   protected readonly cls = cls
-  protected readonly names = computed(() => resolveAppFrameLabels(this.labels()))
+  private readonly i18n = injectI18n()
+  protected readonly names = computed(() => resolveAppFrameLabels(this.labels(), this.i18n()))
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly internalCollapsed = signal<boolean | undefined>(undefined)
   private readonly internalMobileOpen = signal<boolean | undefined>(undefined)

@@ -3,6 +3,7 @@
   import { untrack } from 'svelte'
   import { AppFrameController, cls, resolveAppFrameLabels } from '@umstack/core'
   import type { AppFrameProps } from './app-frame.js'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     label,
@@ -14,6 +15,7 @@
     mobileMenuOpen,
     defaultMobileMenuOpen = false,
     labels,
+    i18n: propsI18n,
     skipLink = true,
     onSidebarCollapsedChange,
     onMobileMenuOpenChange,
@@ -26,7 +28,9 @@
     ...rest
   }: AppFrameProps = $props()
 
-  const names = $derived(resolveAppFrameLabels(labels))
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
+  const names = $derived(resolveAppFrameLabels(labels, i18n))
   let internalCollapsed = $state(untrack(() => Boolean(defaultSidebarCollapsed)))
   const resolvedCollapsed = $derived(sidebarCollapsed !== undefined ? sidebarCollapsed : internalCollapsed)
   let internalMobileOpen = $state(untrack(() => Boolean(defaultMobileMenuOpen)))

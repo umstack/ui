@@ -2,7 +2,8 @@ import '@umstack/core/css/ukrainian-name-field'
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectUkrainianNameField, syncUkrainianNameField, UkrainianNameFieldState } from '@umstack/core'
-import type { UkrainianNameFieldOptions, UkrainianNameValue } from '@umstack/core'
+import type { I18nContextValue, UkrainianNameFieldOptions, UkrainianNameValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { UkrainianNameFieldLabels, UkrainianNameValue } from '@umstack/core'
 
@@ -15,11 +16,12 @@ export interface UkrainianNameFieldProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: UkrainianNameFieldProps): UkrainianNameFieldOptions => ({
+const fieldOptions = (props: UkrainianNameFieldProps, i18n: I18nContextValue): UkrainianNameFieldOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   name: props.name,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -33,20 +35,22 @@ const fieldOptions = (props: UkrainianNameFieldProps): UkrainianNameFieldOptions
 })
 
 export function UkrainianNameField(props: UkrainianNameFieldProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'name', 'labels', 'required', 'disabled', 'readOnly',
+    'value', 'defaultValue', 'name', 'labels', 'i18n', 'required', 'disabled', 'readOnly',
     'label', 'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby',
     'aria-describedby', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-uk-name`
-  const state = untrack(() => new UkrainianNameFieldState(id, fieldOptions(props)))
+  const state = untrack(() => new UkrainianNameFieldState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLFieldSetElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

@@ -2,15 +2,18 @@
   import { onMount } from 'svelte'
   import { connectResultPage, resolveErrorPage } from '@umstack/core'
   import type { ErrorPageProps } from './result-page.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/result-page'
 
   let {
     code, title, description, details, referenceId, headingLevel, size, variant,
-    labels, focusTitle, onReconnect, icon, actions, children, class: className, ...rest
+    labels, i18n: propsI18n, focusTitle, onReconnect, icon, actions, children, class: className, ...rest
   }: ErrorPageProps = $props()
 
   const id = $props.id()
-  const view = $derived(resolveErrorPage({ code, title, description, details, referenceId, headingLevel, size, variant, labels }))
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
+  const view = $derived(resolveErrorPage({ code, title, description, details, referenceId, headingLevel, size, variant, labels, i18n }))
   const headingTag = $derived(`h${view.headingLevel}`)
 
   let root: HTMLElement

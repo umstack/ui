@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import { isApple } from './hotkey.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { writeSafeHtml } from './safe-html.js'
 import { matchesShortcut, shortcutText } from './shortcut.js'
 import {
@@ -97,6 +99,8 @@ export interface TextEditorOptions {
   errorMessage?: string
   validationBehavior?: ValidationBehavior
   labels?: Partial<TextEditorLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface TextEditorToolbarItem {
@@ -160,35 +164,37 @@ const DEFAULT_FEATURES: readonly TextEditorFeature[] = [
   'redo',
 ]
 
-const DEFAULT_LABELS: TextEditorLabels = {
-  field: 'Text editor',
-  toolbar: 'Formatting options',
-  bold: 'Bold',
-  italic: 'Italic',
-  bulletList: 'Bulleted list',
-  orderedList: 'Numbered list',
-  link: 'Link',
-  undo: 'Undo',
-  redo: 'Redo',
-  clearFormat: 'Clear formatting',
-  linkPanel: 'Insert or edit link',
-  linkUrl: 'Link address',
+const textEditorLabels = /* @__PURE__ */ labelTable<TextEditorLabels>(({ t }) => ({
+  field: t('textEditor.field', 'Text editor'),
+  toolbar: t('textEditor.toolbar', 'Formatting options'),
+  bold: t('textEditor.bold', 'Bold'),
+  italic: t('textEditor.italic', 'Italic'),
+  bulletList: t('textEditor.bulletList', 'Bulleted list'),
+  orderedList: t('textEditor.orderedList', 'Numbered list'),
+  link: t('textEditor.link', 'Link'),
+  undo: t('textEditor.undo', 'Undo'),
+  redo: t('textEditor.redo', 'Redo'),
+  clearFormat: t('textEditor.clearFormat', 'Clear formatting'),
+  linkPanel: t('textEditor.linkPanel', 'Insert or edit link'),
+  linkUrl: t('textEditor.linkUrl', 'Link address'),
   linkUrlPlaceholder: 'https://example.com',
-  linkText: 'Link text',
-  linkTextPlaceholder: 'Visible text',
-  linkApply: 'Apply link',
-  linkRemove: 'Remove link',
-  linkCancel: 'Cancel',
-  invalidUrl: 'Enter a valid http, https, mailto, tel, or relative address.',
-  required: 'Enter some text.',
-  tooLong: (current, max) => `Text is too long (${current} of ${max} characters). Shorten it.`,
-  characters: (current, max) => max === undefined ? `${current} characters` : `${current} / ${max}`,
-  formatApplied: label => `${label} applied.`,
-  formatRemoved: label => `${label} removed.`,
-  pasted: 'Pasted clean text.',
-  undone: 'Undone.',
-  redone: 'Redone.',
-}
+  linkText: t('textEditor.linkText', 'Link text'),
+  linkTextPlaceholder: t('textEditor.linkTextPlaceholder', 'Visible text'),
+  linkApply: t('textEditor.linkApply', 'Apply link'),
+  linkRemove: t('textEditor.linkRemove', 'Remove link'),
+  linkCancel: t('textEditor.linkCancel', 'Cancel'),
+  invalidUrl: t('textEditor.invalidUrl', 'Enter a valid http, https, mailto, tel, or relative address.'),
+  required: t('textEditor.required', 'Enter some text.'),
+  tooLong: (current, max) => t('textEditor.tooLong', 'Text is too long ({count} of {max} characters). Shorten it.', { count: current, max }),
+  characters: (current, max) => max === undefined
+    ? t('textEditor.characters', { one: '{count} characters', other: '{count} characters' }, { count: current })
+    : `${current} / ${max}`,
+  formatApplied: label => t('textEditor.formatApplied', '{label} applied.', { label }),
+  formatRemoved: label => t('textEditor.formatRemoved', '{label} removed.', { label }),
+  pasted: t('textEditor.pasted', 'Pasted clean text.'),
+  undone: t('textEditor.undone', 'Undone.'),
+  redone: t('textEditor.redone', 'Redone.'),
+}))
 
 const TOOLBAR_META: Readonly<Record<TextEditorFeature, { shortText: string; shortcut: string; toggle: boolean }>> = {
   bold: { shortText: 'B', shortcut: 'mod+b', toggle: true },
@@ -250,7 +256,8 @@ export class TextEditorState {
   private linkText = ''
   private initialLinkText = ''
   private linkEditingExisting = false
-  private linkError = ''
+  /** Kept as a question to the labels, so that a new language changes the words of a message that is shown. */
+  private linkProblem: ((labels: TextEditorLabels) => string) | undefined
   private touched = false
   private status = ''
   private sanitized: { raw: string; value: string } = { raw: '', value: '' }
@@ -263,8 +270,9 @@ export class TextEditorState {
     this.internalValue = this.initialValue
   }
 
+  private get linkError(): string { return this.linkProblem ? this.linkProblem(this.labels) : '' }
   private get labels(): TextEditorLabels {
-    return { ...DEFAULT_LABELS, ...this.options.labels }
+    return textEditorLabels(this.options.labels, this.options.i18n)
   }
 
   private get features(): readonly TextEditorFeature[] {
@@ -355,7 +363,8 @@ export class TextEditorState {
       return {
         feature,
         label: labels[feature],
-        shortText: meta.shortText,
+        // The name of the button contains its visible text, unless the app gives the button another name.
+        shortText: feature === 'link' ? textEditorLabels(undefined, this.options.i18n).link : meta.shortText,
         shortcut: shortcutText(meta.shortcut, this.live),
         toggle: meta.toggle,
         active: Boolean(this.activeFormats[feature]),
@@ -476,7 +485,7 @@ export class TextEditorState {
     this.linkText = text
     this.initialLinkText = text
     this.linkEditingExisting = editingExisting
-    this.linkError = ''
+    this.linkProblem = undefined
   }
 
   /** The new text of the link, or undefined when the selected text stays as it is. */
@@ -487,12 +496,12 @@ export class TextEditorState {
   updateLinkFields(url: string, text: string): void {
     this.linkUrl = url
     this.linkText = text
-    this.linkError = ''
+    this.linkProblem = undefined
   }
 
   validateLinkUrl(): string | undefined {
     const safe = sanitizeEditorUrl(this.linkUrl)
-    this.linkError = safe ? '' : this.labels.invalidUrl
+    this.linkProblem = safe ? undefined : labels => labels.invalidUrl
     return safe
   }
 
@@ -500,7 +509,7 @@ export class TextEditorState {
     this.linkOpen = false
     this.linkUrl = ''
     this.linkText = ''
-    this.linkError = ''
+    this.linkProblem = undefined
   }
 
   markTouched(): void {

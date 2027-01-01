@@ -2,6 +2,7 @@ import '@umstack/core/css/rating'
 import { accessibilityAttributes, connectRating, RatingState, syncRating } from '@umstack/core'
 import type { RatingLabels, RatingOptions, RatingVariant, ValidationBehavior } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { RatingLabels, RatingVariant }
 
@@ -25,6 +26,7 @@ export class UmRating extends HTMLElement {
   private _initialValue: number | null = null
   private _disconnect: (() => void) | undefined
   private _labelOverrides: Partial<RatingLabels> | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('fieldset', 'rating')
   private readonly _legend = el('legend', 'rating-label')
@@ -48,9 +50,13 @@ export class UmRating extends HTMLElement {
       onValueChange: value => this._emit('um-value-change', { value }),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -97,6 +103,7 @@ export class UmRating extends HTMLElement {
       allowClear: this.hasAttribute('allow-clear'),
       name: text('name'),
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),

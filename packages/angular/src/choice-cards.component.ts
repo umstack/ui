@@ -21,6 +21,7 @@ import type {
   ChoiceCardsOptions,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { ChoiceCardOption, ChoiceCardsLabels, ChoiceCardsMode }
 
@@ -112,6 +113,7 @@ export class UmChoiceCards {
   readonly valueChange = output<string[]>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-choice-cards-${++nextChoiceCardsId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -126,6 +128,7 @@ export class UmChoiceCards {
       defaultValue: this.defaultValue(),
       name: this.name(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

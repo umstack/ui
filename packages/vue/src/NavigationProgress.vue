@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import '@umstack/core/css/navigation-progress'
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   NavigationProgressController,
   type NavigationApiLike,
@@ -9,6 +9,7 @@ import {
   type NavigationProgressSnapshot,
   type SemanticColor,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface NavigationProgressProps {
   active?: boolean
@@ -27,13 +28,15 @@ const props = withDefaults(defineProps<NavigationProgressProps>(), {
   delay: 120,
   position: 'fixed',
   color: 'primary',
-  label: 'Page loading',
   navigation: undefined,
 })
 
 const emit = defineEmits<{
   progressChange: [snapshot: NavigationProgressSnapshot]
 }>()
+
+const i18n = useI18n()
+const name = computed(() => props.label ?? i18n.value.t('navigation.pageLoading', 'Page loading'))
 
 const readOptions = (): NavigationProgressOptions => ({
   active: props.active,
@@ -42,7 +45,7 @@ const readOptions = (): NavigationProgressOptions => ({
   delay: props.delay,
   position: props.position,
   color: props.color,
-  label: props.label,
+  label: name.value,
   navigation: props.navigation,
 })
 
@@ -66,7 +69,7 @@ onMounted(() => {
 })
 
 watch(
-  () => [props.active, props.value, props.useNavigationApi, props.delay, props.navigation],
+  () => [props.active, props.value, props.useNavigationApi, props.delay, props.navigation, name.value],
   () => {
     controller?.update(readOptions())
     if (controller) snapshot.value = controller.snapshot
@@ -91,7 +94,7 @@ defineExpose({
   <div
     role="progressbar"
     class="navigation-progress"
-    :aria-label="label"
+    :aria-label="name"
     aria-valuemin="0"
     aria-valuemax="100"
     :aria-valuenow="snapshot.value"

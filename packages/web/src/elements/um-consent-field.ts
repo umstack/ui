@@ -2,6 +2,7 @@ import '@umstack/core/css/consent-field'
 import { accessibilityAttributes, connectConsentField, ConsentFieldState, syncConsentField } from '@umstack/core'
 import type { ConsentFieldLabels, ConsentFieldOptions, ConsentRecord, ValidationBehavior } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { ConsentFieldLabels, ConsentRecord }
 
@@ -22,6 +23,7 @@ export class UmConsentField extends HTMLElement {
   private _state: ConsentFieldState | undefined
   private _disconnect: (() => void) | undefined
   private _labelOverrides: Partial<ConsentFieldLabels> | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('div', 'consent-field')
   private readonly _row = el('label', 'consent-field-row')
@@ -46,9 +48,13 @@ export class UmConsentField extends HTMLElement {
       onConsentChange: record => this._emit('um-consent-change', record),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -85,6 +91,7 @@ export class UmConsentField extends HTMLElement {
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       ariaLabel: text('aria-label'),
       ariaLabelledby: text('aria-labelledby'),
       ariaDescribedby: text('aria-describedby'),

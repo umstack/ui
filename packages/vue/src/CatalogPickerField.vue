@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { CatalogPickerState, connectCatalogPicker, syncCatalogPicker } from '@umstack/core'
 import type { CatalogPickerConfig, CatalogPickerOptions, InputVariant, Radius, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 const props = withDefaults(defineProps<{
   config: CatalogPickerConfig<TOptions>
@@ -27,11 +28,13 @@ const prefix = props.config.prefix
 const id = `${useId()}-${prefix}`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new CatalogPickerState(id, props.config, props.options)
+const i18n = useI18n()
+const localizedOptions = () => ({ ...props.options, i18n: props.options.i18n ?? i18n.value })
+const state = new CatalogPickerState(id, props.config, localizedOptions())
 
 const view = computed(() => {
   version.value
-  state.sync(props.options)
+  state.sync(localizedOptions())
   return state.view
 })
 

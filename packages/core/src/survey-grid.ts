@@ -1,5 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import type { ValidationBehavior } from './types.js'
 
 export interface SurveyScaleOption {
@@ -29,6 +31,8 @@ export interface SurveyGridOptions {
   defaultValue?: Readonly<Record<string, string>>
   name?: string
   labels?: Partial<SurveyGridLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -75,12 +79,12 @@ export interface SurveyGridView {
   status: string
 }
 
-const defaultLabels: SurveyGridLabels = {
-  group: 'Survey questions',
-  questionColumn: 'Question',
-  required: 'Answer every question. Still missing: {questions}.',
-  answered: '{question}: {choice}.',
-}
+const surveyGridLabels = /* @__PURE__ */ labelTable<SurveyGridLabels>(({ t }) => ({
+  group: t('surveyGrid.group', 'Survey questions'),
+  questionColumn: t('surveyGrid.questionColumn', 'Question'),
+  required: t('surveyGrid.required', 'Answer every question. Still missing: {questions}.'),
+  answered: t('surveyGrid.answered', '{question}: {choice}.'),
+}))
 
 function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder)
@@ -103,7 +107,7 @@ export class SurveyGridState {
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): SurveyGridLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): SurveyGridLabels { return surveyGridLabels(this.options.labels, this.options.i18n) }
 
   get values(): Record<string, string> {
     const raw = this.options.value !== undefined ? this.options.value : this.internalValues

@@ -32,6 +32,7 @@ export function CurrencyPicker(props: CurrencyPickerProps) {
         errorMessage: props.errorMessage,
         validationBehavior: props.validationBehavior,
         labels: props.labels,
+        i18n: props.i18n,
         ariaLabel: props['aria-label'],
         ariaLabelledby: props['aria-labelledby'],
         ariaDescribedby: props['aria-describedby'],

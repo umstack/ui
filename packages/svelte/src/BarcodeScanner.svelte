@@ -3,6 +3,7 @@
   import { BarcodeScannerState, cls, connectBarcodeScanner, syncBarcodeScanner } from '@umstack/core'
   import type { BarcodeScannerOptions } from '@umstack/core'
   import type { BarcodeScannerProps } from './barcode-scanner.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/barcode-scanner'
 
   let {
@@ -16,6 +17,7 @@
     mediaProvider,
     detect,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -37,6 +39,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-barcode-scanner`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): BarcodeScannerOptions {
     return {
       value,
@@ -49,6 +53,7 @@
       mediaProvider,
       detect,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

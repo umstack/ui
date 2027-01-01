@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, createUniqueId, flush, onSettle
 import type { JSX } from '@solidjs/web'
 import { EmojiPickerController, EmojiPickerState } from '@umstack/core'
 import type { EmojiPickerOptions, EmojiSkinTone, InputVariant, Radius, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/emoji-picker'
 
 export type { EmojiCategoryId, EmojiItem, EmojiPickerLabels, EmojiSkinTone } from '@umstack/core'
@@ -24,6 +25,8 @@ export interface EmojiPickerProps
 }
 
 export function EmojiPicker(props: EmojiPickerProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-emoji-picker`
   const readOptions = (): EmojiPickerOptions => ({
     value: props.value,
@@ -48,6 +51,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
     errorMessage: props.errorMessage,
     validationBehavior: props.validationBehavior,
     labels: props.labels,
+    i18n: i18n(),
     ariaLabel: props['aria-label'],
     ariaLabelledby: props['aria-labelledby'],
     ariaDescribedby: props['aria-describedby'],

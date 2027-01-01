@@ -8,6 +8,7 @@ import type {
   ValidationBehavior,
 } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { TagInputLabels, TagInputRejection, TagInputType }
 
@@ -45,6 +46,7 @@ export class UmTagInput extends HTMLElement {
   private _initialValues: string[] = []
   private _disconnect: (() => void) | undefined
   private _labelOverrides: Partial<TagInputLabels> | undefined
+  private _stopI18n: (() => void) | undefined
   private _validateFn: TagInputOptions['validate']
   private _normalizeFn: TagInputOptions['normalize']
 
@@ -75,9 +77,13 @@ export class UmTagInput extends HTMLElement {
       onReject: rejected => this._emit('um-reject', { rejected }),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -139,6 +145,7 @@ export class UmTagInput extends HTMLElement {
       maxTags: maxTags !== undefined && Number.isFinite(maxTags) ? maxTags : undefined,
       addOnBlur: this.getAttribute('add-on-blur') !== 'false',
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),

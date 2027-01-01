@@ -14,6 +14,7 @@ import type {
   CatalogPickerOptions,
   CatalogPickerView,
 } from './catalog-picker.js'
+import { labelTable } from './i18n/labels.js'
 import { currencyDigits } from './money.js'
 
 /**
@@ -50,15 +51,15 @@ export interface CurrencyPickerOptions extends CatalogPickerOptions {
   showCode?: boolean
 }
 
-const defaultCurrencyLabels: CurrencyPickerLabels = {
-  field: 'Currency',
-  placeholder: 'Choose a currency',
-  search: 'Search currencies',
-  clear: 'Clear currency',
-  empty: 'No currencies found.',
-  results: count => `${count} ${count === 1 ? 'currency' : 'currencies'} available.`,
-  required: 'Choose a currency.',
-}
+const currencyPickerLabels = /* @__PURE__ */ labelTable<CurrencyPickerLabels>(({ t }) => ({
+  field: t('currencyPicker.field', 'Currency'),
+  placeholder: t('currencyPicker.placeholder', 'Choose a currency'),
+  search: t('currencyPicker.search', 'Search currencies'),
+  clear: t('currencyPicker.clear', 'Clear currency'),
+  empty: t('currencyPicker.empty', 'No currencies found.'),
+  results: count => t('currencyPicker.results', { one: '{count} currency available.', other: '{count} currencies available.' }, { count }),
+  required: t('currencyPicker.required', 'Choose a currency.'),
+}))
 
 const allCurrencies: readonly string[] = /* @__PURE__ */ currencyData.split(' ')
 
@@ -116,7 +117,8 @@ export function listCurrencies(options: CurrencyListOptions = {}): CurrencyPicke
 
 export const currencyPickerConfig: CatalogPickerConfig<CurrencyPickerOptions> = {
   prefix: 'currency-picker',
-  defaultLabels: defaultCurrencyLabels,
+  defaultLabels: /* @__PURE__ */ currencyPickerLabels(),
+  localizedLabels: currencyPickerLabels,
   resolveItems: listCurrencies,
   describe: currencyItem,
   listOptions: ['currencies', 'preferred', 'locale', 'showSymbol', 'showCode'],

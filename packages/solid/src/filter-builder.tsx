@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, createUniqueId, flush, onSettle
 import type { JSX } from '@solidjs/web'
 import { FilterBuilderController, FilterBuilderState } from '@umstack/core'
 import type { FilterBuilderOptions, FilterGroup } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/filter-builder'
 
 export {
@@ -44,6 +45,8 @@ export interface FilterBuilderProps
 }
 
 export function FilterBuilder(props: FilterBuilderProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-filter-builder`
   const readOptions = (): FilterBuilderOptions => ({
     fields: props.fields,
@@ -59,6 +62,7 @@ export function FilterBuilder(props: FilterBuilderProps) {
     errorMessage: props.errorMessage,
     validationBehavior: props.validationBehavior,
     labels: props.labels,
+    i18n: i18n(),
     ariaLabel: props['aria-label'],
     ariaLabelledby: props['aria-labelledby'],
     ariaDescribedby: props['aria-describedby'],

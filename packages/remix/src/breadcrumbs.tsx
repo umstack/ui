@@ -19,6 +19,8 @@ export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions {
 }
 
 export function Breadcrumbs(handle: Handle<BreadcrumbsProps & { setup?: BreadcrumbsSetup }>) {
+  const contextI18n = useI18n(handle)
+  const i18n = () => handle.props.i18n ?? contextI18n()
   const setup = handle.props.setup ?? {}
   const { size, radius, color, underline } = setup
   let listNode: HTMLOListElement | undefined
@@ -38,6 +40,7 @@ export function Breadcrumbs(handle: Handle<BreadcrumbsProps & { setup?: Breadcru
       itemsAfterCollapse,
       expandLabel,
       collapsedMenuLabel,
+      i18n: i18n(),
     }
     if (!controller) {
       controller = new BreadcrumbsCollapseController(listNode, options)
@@ -56,7 +59,6 @@ export function Breadcrumbs(handle: Handle<BreadcrumbsProps & { setup?: Breadcru
       listNode = undefined
     }, { once: true })
   })
-  const i18n = useI18n(handle)
 
   return () => {
     const { disabled, class: className, children } = handle.props

@@ -27,6 +27,7 @@ import {
   type TabBarOverflowMode,
   type TabBarReorderEvent,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export { nextTabAfterClose, reorderTabBarItems }
 export type { TabBarItem, TabBarLabels, TabBarOptions, TabBarOverflowMode, TabBarReorderEvent }
@@ -49,7 +50,7 @@ export interface TabBarCloseEvent {
   imports: [NgTemplateOutlet],
   template: `
     @if (view().isLinkNav) {
-      <nav #rootEl [class]="cls('tab-bar', class())" [attr.aria-label]="label()" [attr.data-overflow]="overflow()">
+      <nav #rootEl [class]="cls('tab-bar', class())" [attr.aria-label]="name()" [attr.data-overflow]="overflow()">
         <ng-container [ngTemplateOutlet]="content" />
       </nav>
     } @else {
@@ -61,7 +62,7 @@ export interface TabBarCloseEvent {
     <ng-template #tabText let-item>{{ item.label }}@if (item.badge !== undefined && item.badge !== '') {<span class="tab-bar-badge">{{ item.badge }}</span>}</ng-template>
 
     <ng-template #content>
-      <div class="tab-bar-list" [attr.role]="view().isLinkNav ? null : 'tablist'" [attr.aria-label]="view().isLinkNav ? null : label()">
+      <div class="tab-bar-list" [attr.role]="view().isLinkNav ? null : 'tablist'" [attr.aria-label]="view().isLinkNav ? null : name()">
         @for (entry of view().entries; track entry.item.value) {
           <div
             class="tab-bar-entry"
@@ -180,7 +181,7 @@ export interface TabBarCloseEvent {
 })
 export class UmTabBar {
   readonly items = input<readonly TabBarItem[]>([])
-  readonly label = input('Tabs')
+  readonly label = input<string | undefined>(undefined)
   readonly value = input<string | undefined>(undefined)
   readonly defaultValue = input<string | undefined>(undefined)
   readonly overflow = input<TabBarOverflowMode>('more')
@@ -198,6 +199,8 @@ export class UmTabBar {
   readonly reorder = output<TabBarReorderEvent>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
+  protected readonly name = computed(() => this.label() ?? this.i18n().t('tabBar.label', 'Tabs'))
   protected readonly menuOpen = signal(false)
   private readonly internalValue = signal<string | undefined>(undefined)
   private readonly visibleCount = signal<number | undefined>(undefined)
@@ -208,7 +211,7 @@ export class UmTabBar {
   private readOptions(): TabBarOptions {
     return {
       items: this.items(),
-      label: this.label(),
+      label: this.name(),
       value: this.value(),
       defaultValue: this.defaultValue(),
       overflow: this.overflow(),
@@ -217,6 +220,7 @@ export class UmTabBar {
       addable: this.addable(),
       reorderable: this.reorderable(),
       labels: this.labels(),
+      i18n: this.i18n(),
     }
   }
 

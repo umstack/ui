@@ -1,5 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import type { ValidationBehavior } from './types.js'
 
 export type ChoiceCardsMode = 'single' | 'multiple'
@@ -28,6 +30,8 @@ export interface ChoiceCardsOptions {
   defaultValue?: readonly string[]
   name?: string
   labels?: Partial<ChoiceCardsLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -74,12 +78,12 @@ export interface ChoiceCardsView {
   status: string
 }
 
-const defaultLabels: ChoiceCardsLabels = {
-  group: 'Choices',
-  required: 'Select at least one option.',
-  selected: 'Selected {title}.',
-  deselected: 'Deselected {title}.',
-}
+const choiceCardsLabels = /* @__PURE__ */ labelTable<ChoiceCardsLabels>(({ t }) => ({
+  group: t('choiceCards.group', 'Choices'),
+  required: t('choiceCards.required', 'Select at least one option.'),
+  selected: t('choiceCards.selected', 'Selected {title}.'),
+  deselected: t('choiceCards.deselected', 'Deselected {title}.'),
+}))
 
 function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder)
@@ -103,7 +107,7 @@ export class ChoiceCardsState {
 
   private get mode(): ChoiceCardsMode { return this.options.selectionMode ?? 'single' }
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): ChoiceCardsLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): ChoiceCardsLabels { return choiceCardsLabels(this.options.labels, this.options.i18n) }
 
   get values(): string[] {
     const raw = this.options.value !== undefined ? this.options.value : this.internalValues

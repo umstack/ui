@@ -69,7 +69,7 @@ export function DatePicker({
   locale,
   min,
   max,
-  placeholder = 'YYYY-MM-DD',
+  placeholder,
   label,
   description,
   errorMessage,
@@ -205,7 +205,7 @@ export function DatePicker({
               className="date-picker-input"
               type="text"
               value={resolvedValue}
-              placeholder={placeholder}
+              placeholder={placeholder ?? i18n.t('date.placeholderIso', 'YYYY-MM-DD')}
               disabled={disabled}
               readOnly
               required={required}

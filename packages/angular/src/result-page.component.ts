@@ -25,6 +25,7 @@ import {
   type ResultPageView,
   type ResultStatus,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type {
   ErrorPageCode,
@@ -107,6 +108,7 @@ export class UmResultPage {
   readonly class = input<string | undefined>(undefined)
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   protected readonly id = `um-result-page-${++nextResultId}`
   protected readonly view = computed(() => resolveResultPage({
@@ -119,6 +121,7 @@ export class UmResultPage {
     size: this.size(),
     variant: this.variant(),
     live: this.live(),
+    i18n: this.i18n(),
   }))
 
   constructor() {
@@ -151,6 +154,7 @@ export class UmErrorPage {
   readonly reconnect = output<void>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   protected readonly id = `um-error-page-${++nextResultId}`
   protected readonly view = computed(() => resolveErrorPage({
@@ -163,6 +167,7 @@ export class UmErrorPage {
     size: this.size(),
     variant: this.variant(),
     labels: this.labels(),
+    i18n: this.i18n(),
   }))
 
   constructor() {

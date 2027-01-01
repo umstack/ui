@@ -1,6 +1,6 @@
 import { categoryAxis, chartIdentities, chartTicks, clamp, dimension, isValue, markerPath, numberFormats, round, textWidth, truncate } from './chart.js'
 import type { ChartSeries, ChartValue } from './chart.js'
-import { emptyShapePoint, resolveShapeLabels, shapeFrame } from './chart-shapes-base.js'
+import { emptyShapePoint, resolveShapeLabels, shapeFrame, shapeLocale } from './chart-shapes-base.js'
 import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed, zoomVisibleDomain } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
@@ -255,7 +255,7 @@ export function liveChartView(
   paused = false,
 ): ChartShapeView {
   const labels = resolveShapeLabels(options)
-  const formats = numberFormats(options)
+  const formats = numberFormats({ ...options, locale: shapeLocale(options) })
   const width = dimension(measuredWidth, 640, 140)
   const height = dimension(options.height, 280, 140)
   const isPaused = options.paused ?? paused

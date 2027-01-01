@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { ReactionBarController, ReactionBarState, type ReactionItem, type ReactionOption } from '@umstack/core'
 import type { ReactionBarProps } from './small-display-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/reaction-bar'
 
 const props = withDefaults(defineProps<ReactionBarProps>(), {
@@ -16,12 +17,13 @@ const emit = defineEmits<{
 
 const root = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new ReactionBarState(`${useId()}-reactions`, { ...props })
+const i18n = useI18n()
+const state = new ReactionBarState(`${useId()}-reactions`, { ...props, i18n: props.i18n ?? i18n.value })
 let controller: ReactionBarController | undefined
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

@@ -3,6 +3,7 @@
   import { untrack } from 'svelte'
   import { buildHelpPanelView, cls, HelpPanelController } from '@umstack/core'
   import type { HelpPanelProps } from './help-panel.js'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     contexts,
@@ -12,6 +13,7 @@
     mode = 'inline',
     label,
     labels,
+    i18n: propsI18n,
     onOpenChange,
     class: className,
     ...rest
@@ -24,7 +26,9 @@
   let asideEl: HTMLElement | undefined = $state()
   let controller: HelpPanelController | undefined
 
-  const view = $derived(buildHelpPanelView({ contexts, pageKey, labels }, query, scope))
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
+  const view = $derived(buildHelpPanelView({ contexts, pageKey, labels, i18n }, query, scope))
 
   function setOpen(next: boolean) {
     if (open === undefined) internalOpen = next

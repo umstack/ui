@@ -14,6 +14,7 @@ import {
   type PageHeaderVariant,
 } from '@umstack/core'
 import { createElement, useState, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export type {
   PageHeaderBreadcrumb,
@@ -35,11 +36,11 @@ export function PageHeader({
   subtitle,
   headingLevel = 1,
   backHref,
-  backLabel = 'Back',
+  backLabel,
   breadcrumbs,
-  breadcrumbsLabel = 'Breadcrumb',
+  breadcrumbsLabel,
   tabs,
-  tabsLabel = 'Page sections',
+  tabsLabel,
   activeTab,
   defaultActiveTab,
   variant = 'bordered',
@@ -52,6 +53,7 @@ export function PageHeader({
   ref,
   ...rest
 }: PageHeaderProps) {
+  const i18n = useI18n()
   const isTabControlled = activeTab !== undefined
   const [internalTab, setInternalTab] = useState(defaultActiveTab)
   const resolvedTab = resolvePageHeaderActiveTab(tabs, activeTab, internalTab)
@@ -82,11 +84,11 @@ export function PageHeader({
               <svg className="um-mirror-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M19 12H5M12 19l-7-7 7-7" />
               </svg>
-              {backLabel}
+              {backLabel ?? i18n.t('navigation.back', 'Back')}
             </a>
           )}
           {crumbs.length > 0 && (
-            <nav aria-label={breadcrumbsLabel}>
+            <nav aria-label={breadcrumbsLabel ?? i18n.t('breadcrumbs.label', 'Breadcrumb')}>
               <ol className="page-header-breadcrumbs">
                 {crumbs.map((crumb, index) => (
                   <li
@@ -123,7 +125,7 @@ export function PageHeader({
       {children != null && <div className="page-header-extra">{children}</div>}
 
       {tabViews.length > 0 && (
-        <nav className="page-header-tabs-nav" aria-label={tabsLabel}>
+        <nav className="page-header-tabs-nav" aria-label={tabsLabel ?? i18n.t('navigation.pageSections', 'Page sections')}>
           <ul className="page-header-tabs">
             {tabViews.map(view => (
               <li key={view.tab.value}>
