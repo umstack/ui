@@ -33,6 +33,22 @@ describe('TreeState', () => {
     expect(state.setExpanded('b', true)).toBeUndefined()
   })
 
+  it('makes fresh rows for a new tab stop, and reads only the fields a row shows', () => {
+    let name = 'X'
+    class Branch implements TreeItem {
+      value = 'x'
+      get label() { return name }
+    }
+    const guarded = { value: 'y', label: 'Y', get owner(): string { throw new Error('not shown') } }
+    const state = new TreeState({ items: [new Branch(), guarded, { value: 'z', label: 'Z' }] })
+    const before = state.rows
+    name = 'Renamed'
+    expect(state.setActive('item:y')).toBe(true)
+    expect(state.rows.map(row => row.text)).toEqual(['Renamed', 'Y', 'Z'])
+    expect(state.rows.some(row => before.includes(row))).toBe(false)
+    expect(before.map(row => row.tabIndex)).toEqual([0, -1, -1])
+  })
+
   it('reads one-shot iterables once', () => {
     const state = new TreeState({ items, selectionMode: 'multiple', selectedKeys: new Set(['b']).values(), expandedKeys: new Set(['a']).values() })
     expect(keys(state)).toEqual(['item:a', 'item:a1', 'item:a2', 'item:b'])

@@ -3,6 +3,7 @@ import '@umstack/core/css/tree-view'
 import { TreeController, TreeState } from '@umstack/core'
 import type { TreeItem, TreeOptions, TreeRow } from '@umstack/core'
 import { computed, onMounted, onUnmounted, onUpdated, ref, useAttrs } from 'vue'
+import { rowValues } from './tree-row.js'
 import type { TreeViewProps } from './tree-view-types.js'
 import { useI18n } from './i18n.js'
 
@@ -72,6 +73,7 @@ defineExpose({ focus: (options?: FocusOptions) => controller?.focus(undefined, o
       <div
         v-for="row in view.rows"
         :key="row.key"
+        v-memo="$slots.item ? [{}] : rowValues(row)"
         v-bind="row.attributes"
         class="tree-view-item"
         :tabindex="row.kind === 'loading' ? undefined : row.tabIndex"

@@ -9,6 +9,9 @@
   export function update(next: TransferListContractProps) {
     current = next
   }
+  export function disable(index: number) {
+    current.items[index]!.disabled = true
+  }
 </script>
 
 <form>

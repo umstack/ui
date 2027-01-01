@@ -2,6 +2,7 @@ import '@umstack/core/css/dropdown'
 import '@umstack/core/css/kanban'
 import { KanbanController, KanbanState } from '@umstack/core'
 import type { KanbanCard, KanbanCardView, KanbanColumn, KanbanColumnView, KanbanLabels, KanbanMoveEvent, KanbanOptions } from '@umstack/core'
+import { patchAttributes, placeChild, setAttr } from './dom.js'
 import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export { moveKanbanCard } from '@umstack/core'
@@ -26,7 +27,7 @@ function parseColumns(raw: string | null): KanbanColumn[] {
   })
 }
 
-interface CardEntry { node: HTMLLIElement; handle: HTMLButtonElement; content: HTMLDivElement; menuButton: HTMLButtonElement; signature?: string; card?: KanbanCard }
+interface CardEntry { node: HTMLLIElement; handle: HTMLButtonElement; content: HTMLDivElement; menuButton: HTMLButtonElement; signature?: string; card?: KanbanCard; view?: KanbanCardView }
 interface ColumnEntry { node: HTMLDivElement; title: HTMLDivElement; count: HTMLSpanElement; countLabel: HTMLSpanElement; list: HTMLUListElement; empty: HTMLParagraphElement; cards: Map<string, CardEntry> }
 
 function create<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
@@ -39,13 +40,6 @@ function control(className: string) {
   node.type = 'button'
   return node
 }
-function setAttribute(node: HTMLElement, name: string, value: string | null | undefined) {
-  if (value === null || value === undefined) node.removeAttribute(name)
-  else if (node.getAttribute(name) !== value) node.setAttribute(name, value)
-}
-function setAttributes(node: HTMLElement, attributes: Record<string, string | undefined>) {
-  for (const [name, value] of Object.entries(attributes)) setAttribute(node, name, value)
-}
 function setText(node: HTMLElement, text: string) { if (node.textContent !== text) node.textContent = text }
 
 /** Reuse nodes by key. Removing first means that the nodes that stay, and their focus, are not moved. */
@@ -54,11 +48,13 @@ function patchList<Entry extends { node: HTMLElement }, Row extends { key: strin
 ) {
   const keys = new Set(rows.map(row => row.key))
   for (const [key, { node }] of entries) if (!keys.has(key)) { node.remove(); entries.delete(key) }
+  let previous: Element | undefined
   rows.forEach((row, index) => {
     let entry = entries.get(row.key)
     if (!entry) entries.set(row.key, entry = build())
     patch(entry, row)
-    if (parent.children[index] !== entry.node) parent.insertBefore(entry.node, parent.children[index] ?? null)
+    placeChild(parent, entry.node, index, previous)
+    previous = entry.node
   })
 }
 
@@ -152,12 +148,12 @@ export class UmKanban extends HTMLElement {
   }
 
   private patchColumn(entry: ColumnEntry, view: KanbanColumnView) {
-    setAttributes(entry.node, view.attributes)
-    setAttributes(entry.title, view.titleAttributes)
+    patchAttributes(entry.node, view.attributes)
+    patchAttributes(entry.title, view.titleAttributes)
     setText(entry.title, view.column.label)
     setText(entry.count, view.countText)
     setText(entry.countLabel, view.countLabel)
-    setAttributes(entry.list, view.listAttributes)
+    patchAttributes(entry.list, view.listAttributes)
     entry.empty.hidden = view.cards.length > 0
     setText(entry.empty, this._state!.labels.empty)
     patchList(entry.list, entry.cards, view.cards, () => this.buildCard(), (card, row) => this.patchCard(card, row))
@@ -173,12 +169,13 @@ export class UmKanban extends HTMLElement {
   }
 
   private patchCard(entry: CardEntry, view: KanbanCardView) {
-    const { node, handle, content, menuButton } = entry
+    const { node, handle, content, menuButton, view: shown } = entry
     const { card } = view
-    setAttributes(node, view.attributes)
-    setAttributes(handle, view.handleAttributes)
-    setAttributes(menuButton, view.menuButtonAttributes)
-    for (const button of [handle, menuButton]) setAttribute(button, 'tabindex', String(view.tabIndex))
+    entry.view = view
+    patchAttributes(node, view.attributes, shown?.attributes)
+    patchAttributes(handle, view.handleAttributes, shown?.handleAttributes)
+    patchAttributes(menuButton, view.menuButtonAttributes, shown?.menuButtonAttributes)
+    if (shown?.tabIndex !== view.tabIndex) for (const button of [handle, menuButton]) setAttr(button, 'tabindex', String(view.tabIndex))
     if (this.readOnly) { handle.remove(); menuButton.remove() }
     if (!content.parentNode) node.append(content)
     if (!this.readOnly && !handle.parentNode) { node.prepend(handle); node.append(menuButton) }
@@ -197,14 +194,14 @@ export class UmKanban extends HTMLElement {
   private patch() {
     if (!this._state || !this._root) return
     const { columns, menu } = this._state
-    setAttribute(this._root, 'aria-label', this.getAttribute('aria-label') ?? this.getAttribute('label'))
-    for (const name of ['aria-labelledby', 'aria-describedby']) setAttribute(this._root, name, this.getAttribute(name))
-    setAttribute(this._root, 'data-read-only', this.readOnly ? 'true' : undefined)
-    setAttribute(this._columnsNode, 'tabindex', this.readOnly ? '0' : undefined)
+    setAttr(this._root, 'aria-label', this.getAttribute('aria-label') ?? this.getAttribute('label'))
+    for (const name of ['aria-labelledby', 'aria-describedby']) setAttr(this._root, name, this.getAttribute(name))
+    setAttr(this._root, 'data-read-only', this.readOnly ? 'true' : null)
+    setAttr(this._columnsNode, 'tabindex', this.readOnly ? '0' : null)
     patchList(this._columnsNode, this._entries, columns, () => this.buildColumn(), (entry, view) => this.patchColumn(entry, view))
     if (this.readOnly) this._menu.remove()
     else if (!this._menu.parentNode) this._columnsNode.after(this._menu)
-    setAttribute(this._menu, 'aria-label', menu.label)
+    setAttr(this._menu, 'aria-label', menu.label ?? null)
     const i18n = getElementI18n(this)
     if (i18n.hasProvider) this._menu.dir = i18n.direction
     else this._menu.removeAttribute('dir')
@@ -212,7 +209,7 @@ export class UmKanban extends HTMLElement {
     const items = menu.items.map(item => {
       const node = nodes.get(item.key) ?? control('dropdown-item')
       node.tabIndex = -1
-      setAttributes(node, item.attributes)
+      patchAttributes(node, item.attributes)
       const hint = create('span', 'kanban-menu-hint')
       hint.textContent = item.hint ?? ''
       node.replaceChildren(item.label, ...item.hint ? [hint] : [])

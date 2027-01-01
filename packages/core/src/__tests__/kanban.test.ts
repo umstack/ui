@@ -21,6 +21,19 @@ it('applies a move without changing the given columns, and ignores a card or col
 })
 
 describe('KanbanState', () => {
+  it('makes fresh cards for each step, reads only the fields a card shows, and asks the labels again', () => {
+    let language = 'en'
+    const labels = { move: (label: string) => label === 'Two' ? `${language} ${label}` : label, instructions: 'Old' }
+    const guarded = { value: '1', label: 'One', get owner(): string { throw new Error('not shown') } }
+    const state = new KanbanState({ columns: [{ value: 'a', label: 'A', cards: [guarded, { value: '2', label: 'Two' }, { value: '3', label: 'Three' }] }], labels })
+    const before = state.columns[0]!.cards
+    language = 'uk'
+    state.setActive('3')
+    const { cards } = state.columns[0]!
+    expect(cards.map(({ handleAttributes }) => handleAttributes['aria-label'])).toEqual(['One', 'uk Two', 'Three'])
+    expect(cards.some(card => before.includes(card))).toBe(false)
+  })
+
   it('ignores repeated columns and cards', () => {
     const state = new KanbanState({ columns: [columns[0]!, { value: 'a', label: 'Again', cards: [] }, { value: 'x', label: 'X', cards: [{ value: '1', label: 'Copy' }] }] })
     expect(shown(state)).toEqual(['1,2', ''])

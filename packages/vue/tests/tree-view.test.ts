@@ -48,3 +48,30 @@ it('supports v-model bindings, in-place item edits, and the item slot', async ()
   expect(container.querySelector('.tree-view.wide')).not.toBeNull()
   expect(container.querySelectorAll('[aria-label="Files"]')).toHaveLength(1)
 })
+
+it('renders only the rows that changed, and every row with a slot', async () => {
+  const container = document.createElement('div')
+  document.body.append(container)
+  const props = shallowReactive({ items: ['a', 'b', 'c'].map(value => ({ value, label: value, description: '' })), slot: false, word: 'one' })
+  const app = createApp({ render: () => h(TreeView, { items: props.items, selectionMode: 'multiple' }, props.slot ? { item: () => props.word } : {}) })
+  cleanup.push(() => app.unmount())
+  app.mount(container)
+  await flush()
+  const rows = () => [...container.querySelectorAll<HTMLElement>('[role="treeitem"]')]
+  // Vue keeps the latest virtual node on its element, and reuses it for a row that it skips.
+  const rendered = async (change: () => void) => {
+    const before = rows().map(node => Reflect.get(node, '__vnode'))
+    change()
+    await flush()
+    return rows().map((node, index) => Reflect.get(node, '__vnode') !== before[index])
+  }
+  expect(await rendered(() => rows()[1]!.click())).toEqual([true, true, false])
+  props.items[2]!.description = 'new'
+  expect(await rendered(() => { props.items = [...props.items] })).toEqual([false, false, true])
+  expect(rows()[2]!.textContent).toBe('cnew')
+  props.slot = true
+  await flush()
+  props.word = 'two'
+  await flush()
+  expect(rows().map(node => node.textContent)).toEqual(['two', 'two', 'two'])
+})

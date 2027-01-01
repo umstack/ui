@@ -3,6 +3,7 @@ import '@umstack/core/css/tree-view'
 import '@umstack/core/css/tree-select'
 import { TreeSelectController, TreeSelectState } from '@umstack/core'
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
+import { rowValues } from './tree-row.js'
 import type { TreeSelectProps } from './tree-select-types.js'
 import { useI18n } from './i18n.js'
 
@@ -110,6 +111,7 @@ onUnmounted(() => abort.abort())
           <div
             v-for="row in view.rows"
             :key="row.key"
+            v-memo="rowValues(row)"
             v-bind="row.attributes"
             class="tree-view-item"
             :tabindex="row.kind === 'loading' ? undefined : row.tabIndex"

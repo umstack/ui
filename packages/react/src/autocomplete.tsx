@@ -1,9 +1,11 @@
 import '@umstack/core/css/autocomplete'
 import { cls, mergeAriaIds, xIcon } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement, AutocompleteItem } from '@umstack/core'
-import { useState, useRef, useCallback, useEffect, useId, type Ref, type ReactNode } from 'react'
+import { useState, useRef, useCallback, useEffect, useId, useLayoutEffect, type Ref, type ReactNode } from 'react'
 import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
+
+const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
 
 export interface AutocompleteProps {
   'aria-label'?: string
@@ -79,6 +81,7 @@ export function Autocomplete({
   const wrapperRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const listboxRef = useRef<HTMLDivElement>(null)
+  const itemsRef = useRef<HTMLDivElement>(null)
 
   const isControlled = controlledValue !== undefined
   const [internalValue, setInternalValue] = useState(defaultValue ?? '')
@@ -86,7 +89,6 @@ export function Autocomplete({
 
   const [selectedValue, setSelectedValue] = useState('')
   const [isOpen, setIsOpen] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(-1)
 
   // Filter items
   const lowerQuery = resolvedInputValue.toLowerCase()
@@ -96,6 +98,23 @@ export function Autocomplete({
 
   const isInvalid = errorMessage != null && errorMessage !== ''
   const isInside = labelPlacement === 'inside'
+
+  // Arrow keys mark the active option directly, because rendering would go through every option.
+  const activeRef = useRef<{ index: number; option: Element | undefined }>({ index: -1, option: undefined })
+  const setActiveIndex = useCallback((index: number) => {
+    const option = itemsRef.current?.children[index]
+    if (option !== activeRef.current.option) {
+      activeRef.current.option?.removeAttribute('data-active')
+      option?.setAttribute('data-active', 'true')
+    }
+    const moved = index !== activeRef.current.index
+    activeRef.current = { index, option }
+    if (!moved) return
+    if (index < 0) inputRef.current?.removeAttribute('aria-activedescendant')
+    else inputRef.current?.setAttribute('aria-activedescendant', `${listboxId}-option-${index}`)
+  }, [listboxId])
+  // The place in the list stays active when a render puts another option there.
+  useIsomorphicLayoutEffect(() => { setActiveIndex(activeRef.current.index) })
 
   // Sync popover state
   useEffect(() => {
@@ -121,19 +140,19 @@ export function Autocomplete({
     }
     wrapper.addEventListener('focusout', handleFocusOut)
     return () => wrapper.removeEventListener('focusout', handleFocusOut)
-  }, [])
+  }, [setActiveIndex])
 
   const open = useCallback(() => {
     if (isOpen) return
     setIsOpen(true)
     setActiveIndex(-1)
-  }, [isOpen])
+  }, [isOpen, setActiveIndex])
 
   const close = useCallback(() => {
     if (!isOpen) return
     setIsOpen(false)
     setActiveIndex(-1)
-  }, [isOpen])
+  }, [isOpen, setActiveIndex])
 
   const selectItem = useCallback((index: number) => {
     const item = filteredItems[index]
@@ -144,7 +163,7 @@ export function Autocomplete({
     setActiveIndex(-1)
     onSelectionChange?.(item.value, item.label)
     onInputChange?.(item.label)
-  }, [filteredItems, isControlled, onSelectionChange, onInputChange])
+  }, [filteredItems, isControlled, onSelectionChange, onInputChange, setActiveIndex])
 
   const clearInput = useCallback(() => {
     if (!isControlled) setInternalValue('')
@@ -160,7 +179,7 @@ export function Autocomplete({
     setActiveIndex(-1)
     if (!isOpen) setIsOpen(true)
     onInputChange?.(query)
-  }, [isControlled, isOpen, onInputChange])
+  }, [isControlled, isOpen, onInputChange, setActiveIndex])
 
   const handleFocus = useCallback(() => {
     if (disabled || readOnly) return
@@ -168,17 +187,18 @@ export function Autocomplete({
   }, [disabled, readOnly, open])
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    const activeIndex = activeRef.current.index
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault()
         if (!isOpen) { open(); return }
         if (filteredItems.length === 0) return
-        setActiveIndex((prev) => Math.min(prev + 1, filteredItems.length - 1))
+        setActiveIndex(Math.min(activeIndex + 1, filteredItems.length - 1))
         break
       case 'ArrowUp':
         e.preventDefault()
         if (!isOpen || filteredItems.length === 0) return
-        setActiveIndex((prev) => Math.max(prev - 1, 0))
+        setActiveIndex(Math.max(activeIndex - 1, 0))
         break
       case 'Enter':
         if (activeIndex >= 0 && filteredItems[activeIndex]) {
@@ -190,7 +210,7 @@ export function Autocomplete({
         if (isOpen) { e.preventDefault(); close() }
         break
     }
-  }, [isOpen, activeIndex, filteredItems, open, close, selectItem])
+  }, [isOpen, filteredItems, open, close, selectItem, setActiveIndex])
 
   const labelEl = label ? <label className="autocomplete-label" htmlFor={inputId}>{label}</label> : null
 
@@ -241,9 +261,6 @@ export function Autocomplete({
                 aria-haspopup="listbox"
                 aria-controls={listboxId}
                 aria-invalid={isInvalid || undefined}
-                aria-activedescendant={
-                  activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined
-                }
                 autoComplete="off"
                 onFocus={handleFocus}
                 onChange={handleInput}
@@ -296,7 +313,7 @@ export function Autocomplete({
           style={{ positionAnchor: anchorName } as React.CSSProperties}
         >
           {filteredItems.length > 0 ? (
-            <div className="autocomplete-items">
+            <div ref={itemsRef} className="autocomplete-items">
               {filteredItems.map((item, index) => (
                 <div
                   key={item.value}
@@ -306,7 +323,6 @@ export function Autocomplete({
                   data-value={item.value}
                   data-disabled={item.disabled ? 'true' : undefined}
                   data-selected={selectedValue === item.value ? 'true' : undefined}
-                  data-active={activeIndex === index ? 'true' : undefined}
                   aria-selected={selectedValue === item.value || undefined}
                   aria-disabled={item.disabled || undefined}
                   onMouseDown={(e) => e.preventDefault()}

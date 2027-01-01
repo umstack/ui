@@ -37,7 +37,7 @@ export function patchChildren(target: Element, next: Element): void {
 /** Write a data attribute only when it changes; null removes it. */
 export function setData(el: HTMLElement, name: string, value: string | null) {
   if (value == null) {
-    if (name in el.dataset) delete el.dataset[name]
+    if (el.dataset[name] !== undefined) delete el.dataset[name]
   } else if (el.dataset[name] !== value) {
     el.dataset[name] = value
   }
@@ -56,11 +56,16 @@ export function setText(node: HTMLElement, text: string) {
 
 /** Puts nodes in order without moving the ones that are already in place. */
 export function arrange(parent: HTMLElement, nodes: readonly HTMLElement[]) {
+  let current = parent.firstElementChild
+  let inPlace = 0
+  while (current && current === nodes[inPlace]) {
+    current = current.nextElementSibling
+    inPlace++
+  }
+  if (!current && inPlace === nodes.length) return
   const keep = new Set<Element>(nodes)
   for (const child of [...parent.children]) if (!keep.has(child)) child.remove()
-  nodes.forEach((node, index) => {
-    if (parent.children[index] !== node) parent.insertBefore(node, parent.children[index] ?? null)
-  })
+  placeChildren(parent, nodes)
 }
 
 /** Reads JSON from an attribute. Broken text counts as no value. */
@@ -125,4 +130,28 @@ export function createElement<Name extends keyof HTMLElementTagNameMap>(
   for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value)
   node.append(...children)
   return node
+}
+
+type Attributes = Readonly<Record<string, string | undefined>>
+
+/** Writes only what differs from the attributes written last time. Without `previous`, compares with the element. */
+export function patchAttributes(el: Element, next: Attributes, previous?: Attributes) {
+  for (const name in next) {
+    const value = next[name]
+    if (!previous || previous[name] !== value) setAttr(el, name, value ?? null)
+  }
+}
+
+/**
+ * Makes `node` the child at `index`. Going on from the child before it avoids counting through a long list,
+ * unless a renderer has taken that one away. A node that is already there is not moved, so it keeps focus.
+ */
+export function placeChild(parent: Element, node: Element, index: number, previous: Element | undefined) {
+  const next = previous?.parentNode === parent ? previous.nextElementSibling : parent.children[index] ?? null
+  if (node !== next) parent.insertBefore(node, next)
+}
+
+/** Puts nodes first in `parent`, in this order. */
+export function placeChildren(parent: Element, nodes: readonly Element[]) {
+  nodes.forEach((node, index) => placeChild(parent, node, index, nodes[index - 1]))
 }

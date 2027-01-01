@@ -13,6 +13,7 @@ import type {
   ToastVariant,
 } from '@umstack/core'
 import { createXIcon } from '../icons.js'
+import { placeChild, setAttr, setData } from './dom.js'
 import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type {
@@ -230,7 +231,7 @@ interface ToasterEntry {
 
 function setToastContent(container: HTMLElement, value: UmToastContent | undefined): boolean {
   if (value === undefined || value === null || value === '') {
-    container.textContent = ''
+    if (container.firstChild) container.textContent = ''
     return false
   }
   if (value instanceof Node) {
@@ -420,10 +421,8 @@ export class UmToaster extends HTMLElement {
   private _patchEntry(entry: ToasterEntry, item: ToastQueueItem<UmToastContent>) {
     const { el, body, title, description } = entry
 
-    if (item.color) el.dataset.color = item.color
-    else delete el.dataset.color
-    if (item.variant) el.dataset.variant = item.variant
-    else delete el.dataset.variant
+    setData(el, 'color', item.color || null)
+    setData(el, 'variant', item.variant || null)
 
     if (item.icon !== undefined && item.icon !== '') {
       if (!entry.icon) {
@@ -438,8 +437,8 @@ export class UmToaster extends HTMLElement {
       entry.icon = undefined
     }
 
-    title.hidden = !setToastContent(title, item.title)
-    description.hidden = !setToastContent(description, item.description)
+    title.toggleAttribute('hidden', !setToastContent(title, item.title))
+    description.toggleAttribute('hidden', !setToastContent(description, item.description))
 
     if (item.action !== undefined && item.action !== '') {
       if (!entry.action) {
@@ -468,7 +467,7 @@ export class UmToaster extends HTMLElement {
         close.addEventListener('click', () => this._dismiss(entry.id))
         entry.close = close
       }
-      entry.close.setAttribute('aria-label', getElementI18n(this).t('toast.dismiss', 'Dismiss'))
+      setAttr(entry.close, 'aria-label', getElementI18n(this).t('toast.dismiss', 'Dismiss'))
       if (entry.close.parentNode !== el) {
         el.insertBefore(entry.close, el.querySelector('.toast-progress'))
       }
@@ -524,18 +523,16 @@ export class UmToaster extends HTMLElement {
       }
     }
 
-    for (let index = 0; index < visible.length; index++) {
-      const item = visible[index]!
+    let previous: Element | undefined
+    for (const [index, item] of visible.entries()) {
       let entry = this._entries.get(item.id)
       if (!entry) {
         entry = this._createEntry(item)
         this._entries.set(item.id, entry)
       }
       this._patchEntry(entry, item)
-      const currentAtIndex = wrapper.children[index]
-      if (currentAtIndex !== entry.el) {
-        wrapper.insertBefore(entry.el, currentAtIndex ?? null)
-      }
+      placeChild(wrapper, entry.el, index, previous)
+      previous = entry.el
     }
 
     this._visibleIds = visible.map((item) => item.id)

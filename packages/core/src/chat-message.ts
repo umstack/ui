@@ -214,6 +214,10 @@ function spokenText(element: Element | null): string {
   return parts.join('').replace(/\s+/g, ' ').trim()
 }
 
+function holdsMessage(node: Node): node is Element {
+  return node instanceof Element && (node.matches('.chat-message') || node.querySelector('.chat-message') !== null)
+}
+
 /** A reader this close to the end who scrolls down counts as back at the newest message. */
 const nearEnd = 24
 /** Announcements leave the page after this, so that nobody reads them twice. */
@@ -240,6 +244,9 @@ export class ChatMessageListController {
   /** Messages found while connecting are history, not news. */
   private connecting = false
   private listeners: AbortController | undefined
+  private observer: MutationObserver | undefined
+  /** A callback threw, or a class changed: the next look has to be at every message. */
+  private unfinished = false
   private cleanup: (() => void)[] = []
   private readonly timers = new Set<ReturnType<typeof setTimeout>>()
   /** Runs for a while after each spoken message. Set while `held` collects what follows it. */
@@ -269,10 +276,14 @@ export class ChatMessageListController {
     this.root.addEventListener('click', event => this.click(event), { signal })
     this.viewport.addEventListener('scroll', () => this.scrolled(), { signal, passive: true })
     this.viewport.addEventListener('scrollend', () => this.arrived(), { signal })
-    const observer = new MutationObserver(() => this.sync())
-    observer.observe(this.items, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-status'] })
+    const observer = this.observer = new MutationObserver(records => {
+      // A class can make a message, which only counts once there is another reason to look.
+      if (records.every(({ attributeName }) => attributeName === 'class')) this.unfinished ||= !this.changes(records)
+      else this.update(records)
+    })
+    observer.observe(this.items, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-status', 'class'] })
     this.cleanup = [
-      () => observer.disconnect(),
+      () => { observer.disconnect(); this.observer = undefined },
       // Streamed text, loaded images, an on-screen keyboard, and lists revealed inside a tab or dialog.
       observeElementSize(this.items, () => this.settle()),
       observeElementSize(this.viewport, () => this.settle()),
@@ -305,9 +316,21 @@ export class ChatMessageListController {
   }
 
   /** Apply the current options and messages. Call after every render. */
-  sync(): void {
+  sync(): void { this.update(this.observer?.takeRecords() ?? []) }
+
+  /** `records` hold every change since the last look. */
+  private update(records: readonly MutationRecord[]): void {
     if (!this.listeners) return
-    this.track()
+    const changes = this.unfinished ? undefined : this.changes(records)
+    if (!changes || changes.length) {
+      this.unfinished = true
+      const { followOwn, labels: overrides, i18n } = this.options()
+      const labels = chatMessageListLabels(overrides, i18n)
+      // Options that synced by themselves have used these changes already. A look at every message is always right.
+      if (changes && this.unfinished) this.trackChanges(changes, followOwn, labels)
+      else this.track(followOwn, labels)
+      this.unfinished = false
+    }
     this.settle()
     const { activeElement } = document
     if (activeElement instanceof HTMLElement && activeElement.hidden && activeElement === this.part('older')) this.focusViewport()
@@ -317,9 +340,53 @@ export class ChatMessageListController {
     return this.root.querySelector<HTMLElement>(`.chat-message-list-${name}`)!
   }
 
-  private track(): void {
-    const { followOwn, labels: overrides } = this.options()
-    const labels = chatMessageListLabels(overrides, this.options().i18n)
+  /**
+   * Streamed text, new messages at the end, and one changed status are the usual changes, and none of them needs
+   * a look at every message. Returns those messages, or `undefined` after anything else.
+   */
+  private changes(records: readonly MutationRecord[]): HTMLElement[] | undefined {
+    if (this.connecting || !this.messages.length) return
+    const { known, items } = this
+    const added = new Set<Node>()
+    const touched = new Set<HTMLElement>()
+    for (const { target, addedNodes, removedNodes } of records) {
+      if (target instanceof HTMLElement && target !== items) {
+        // It is no message any more, or became one by its class or an upgrade.
+        const message = target.closest<HTMLElement>('.chat-message')
+        if (message) touched.add(message)
+        if (message !== target && known.has(target)) return
+      }
+      if ([...removedNodes].some(holdsMessage)) return
+      for (const node of addedNodes) {
+        if (!holdsMessage(node)) continue
+        if (node.parentNode !== items || node.querySelector('.chat-message')) return
+        added.add(node)
+      }
+    }
+    const changed: HTMLElement[] = []
+    for (const message of touched) {
+      const status = known.get(message)
+      if (added.has(message) || status === (message.dataset.status ?? null)) continue
+      if (status === undefined || changed.length) return
+      changed.push(message)
+    }
+    for (let node = added.size ? this.messages.at(-1)!.nextElementSibling : null; node; node = node.nextElementSibling) {
+      if (!(node instanceof HTMLElement) || !added.delete(node)) return
+      changed.push(node)
+    }
+    return added.size ? undefined : changed
+  }
+
+  /** Remembers everything before the first label is asked for, because a label may throw or sync again. */
+  private trackChanges(changed: readonly HTMLElement[], followOwn: boolean | undefined, labels: ChatMessageListLabels): void {
+    const { known } = this
+    const before = changed.map(message => known.get(message))
+    this.messages.push(...changed.filter(message => !known.has(message)))
+    for (const message of changed) known.set(message, message.dataset.status ?? null)
+    changed.forEach((message, index) => this.announceChange(message, before[index], followOwn, labels))
+  }
+
+  private track(followOwn: boolean | undefined, labels: ChatMessageListLabels): void {
     const previous = this.known
     const messages = this.messages = [...this.items.querySelectorAll<HTMLElement>('.chat-message')]
     const known = new Map<HTMLElement, string | null>()
@@ -338,23 +405,9 @@ export class ChatMessageListController {
 
     let older = 0
     messages.forEach((message, index) => {
-      const status = message.dataset.status
       const before = previous.get(message)
-      if (before !== undefined) {
-        const prevStatus = before ?? undefined
-        if (prevStatus !== status) this.announceStatus(message, prevStatus, status, labels)
-      } else if (index < lastKept) {
-        older++
-      } else {
-        if (message.dataset.side === 'end') {
-          if (followOwn) this.following = true
-        } else {
-          if (!this.following) this.unseen.add(message)
-          if (status === 'streaming') this.speak(labels.writing(this.author(message)), false)
-          else this.announceMessage(message, labels)
-        }
-        if (status === 'failed') this.announceFailure(message, labels)
-      }
+      if (before === undefined && index < lastKept) older++
+      else this.announceChange(message, before, followOwn, labels)
     })
     if (!older) return
     this.announce(labels.olderLoaded(older))
@@ -362,7 +415,26 @@ export class ChatMessageListController {
     if (document.activeElement?.closest('.chat-message-list-older')) this.focusViewport()
   }
 
-  private announceStatus(message: HTMLElement, before: string | undefined, status: string | undefined, labels: ChatMessageListLabels): void {
+  /** `before` is the status it had, `null` for none, and `undefined` for a new message. */
+  private announceChange(message: HTMLElement, before: string | null | undefined, followOwn: boolean | undefined, labels: ChatMessageListLabels): void {
+    const { status } = message.dataset
+    if (before === undefined) this.announceNew(message, followOwn, labels)
+    else if (before !== (status ?? null)) this.announceStatus(message, before, status, labels)
+  }
+
+  private announceNew(message: HTMLElement, followOwn: boolean | undefined, labels: ChatMessageListLabels): void {
+    const { side, status } = message.dataset
+    if (side === 'end') {
+      if (followOwn) this.following = true
+    } else {
+      if (!this.following) this.unseen.add(message)
+      if (status === 'streaming') this.speak(labels.writing(this.author(message)), false)
+      else this.announceMessage(message, labels)
+    }
+    if (status === 'failed') this.announceFailure(message, labels)
+  }
+
+  private announceStatus(message: HTMLElement, before: string | null, status: string | undefined, labels: ChatMessageListLabels): void {
     if (status === 'streaming') this.speak(labels.writing(this.author(message)), false)
     else if (before === 'streaming') this.announceMessage(message, labels)
     if (status === 'failed') this.announceFailure(message, labels)

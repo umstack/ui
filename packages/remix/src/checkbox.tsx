@@ -35,8 +35,24 @@ export function Checkbox(handle: Handle<CheckboxProps & { setup?: CheckboxSetup 
 
   let { color, size, radius, lineThrough, disableAnimation } = setup
   const group = handle.context.get(CheckboxGroup)
-  group?.addEventListener('change', () => handle.update(), { signal: handle.signal })
   let inputElement: HTMLInputElement | undefined
+  let sync = () => {}
+  let shown = readGroup()
+  if (group) {
+    const refresh = () => {
+      const now = readGroup()
+      // Most boxes stay as they are after a change in the group, but a form reset may have changed the input itself.
+      if (now.look === shown.look && now.checked === shown.checked && now.defaultChecked === shown.defaultChecked) sync()
+      else void handle.update()
+    }
+    group.checkboxes.add(refresh)
+    handle.signal.addEventListener('abort', () => { group.checkboxes.delete(refresh) }, { once: true })
+  }
+
+  function readGroup() {
+    const value = handle.props.value ?? 'on'
+    return { look: group?.look, checked: group?.selected.has(value), defaultChecked: group?.defaultSelected.has(value) }
+  }
 
   return () => {
     const {
@@ -56,27 +72,28 @@ export function Checkbox(handle: Handle<CheckboxProps & { setup?: CheckboxSetup 
     children,
   } = handle.props
 
-    const groupProps = group?.props
-    const resolvedDisabled = disabled || groupProps?.disabled
-    const resolvedReadOnly = readOnly || groupProps?.readOnly
-    const resolvedChecked = group ? group.state.value.includes(value ?? 'on') : checked
-    const resolvedDefault = group ? group.state.defaultValue.includes(value ?? 'on') : defaultChecked
-    const groupRequired = groupProps?.required && !group?.state.value.length && groupProps.validationBehavior === 'native'
-    const sync = () => {
+    shown = readGroup()
+    const { look } = shown
+    const resolvedDisabled = disabled || look?.disabled
+    const resolvedReadOnly = readOnly || look?.readOnly
+    const resolvedChecked = group ? shown.checked : checked
+    const resolvedDefault = group ? shown.defaultChecked : defaultChecked
+    const nativeError = look?.nativeError ?? ''
+    sync = () => {
       if (!inputElement) return
       inputElement.indeterminate = Boolean(indeterminate)
-      inputElement.setCustomValidity(group?.state.nativeError ?? '')
-      if (resolvedChecked !== undefined) inputElement.checked = resolvedChecked
+      inputElement.setCustomValidity(nativeError)
+      if (resolvedChecked !== undefined && inputElement.checked !== resolvedChecked) inputElement.checked = resolvedChecked
     }
     handle.queueTask(sync)
     return (
     <label
       class={cls('checkbox', className)}
-      data-color={color ?? groupProps?.color}
-      data-size={size ?? groupProps?.size}
-      data-radius={radius ?? groupProps?.radius}
-      {...((lineThrough ?? groupProps?.lineThrough) && { 'data-line-through': '' })}
-      {...((disableAnimation ?? groupProps?.disableAnimation) && { 'data-disable-animation': '' })}
+      data-color={color ?? look?.color}
+      data-size={size ?? look?.size}
+      data-radius={radius ?? look?.radius}
+      {...((lineThrough ?? look?.lineThrough) && { 'data-line-through': '' })}
+      {...((disableAnimation ?? look?.disableAnimation) && { 'data-disable-animation': '' })}
     >
       <span class="checkbox-icon-wrapper">
         <input
@@ -84,18 +101,18 @@ export function Checkbox(handle: Handle<CheckboxProps & { setup?: CheckboxSetup 
           aria-labelledby={ariaLabelledby}
           class="checkbox-input"
           type="checkbox"
-          name={groupProps?.name ?? name}
+          name={look?.name ?? name}
           value={value}
           checked={resolvedChecked}
           defaultChecked={resolvedDefault}
           disabled={resolvedDisabled}
           readOnly={resolvedReadOnly}
-          required={!resolvedReadOnly && (required || groupRequired)}
+          required={!resolvedReadOnly && (required || look?.required)}
           aria-checked={indeterminate ? 'mixed' : undefined}
           aria-readonly={resolvedReadOnly || undefined}
-          aria-required={groupProps?.required && groupProps.validationBehavior === 'aria' || undefined}
-          aria-invalid={group?.state.invalid || undefined}
-          aria-describedby={mergeAriaIds(ariaDescribedby, group?.helperId)}
+          aria-required={look?.ariaRequired}
+          aria-invalid={look?.invalid}
+          aria-describedby={mergeAriaIds(ariaDescribedby, look?.helperId)}
           mix={[
             ref((node: HTMLInputElement, signal) => {
               inputElement = node
@@ -112,7 +129,7 @@ export function Checkbox(handle: Handle<CheckboxProps & { setup?: CheckboxSetup 
               group?.select(input.value, next)
               onValueChange?.(next)
               // A controlled checkbox waits for the next props, including when a parent declines a change.
-              if (resolvedChecked !== undefined) input.checked = group ? group.state.value.includes(input.value) : resolvedChecked
+              if (resolvedChecked !== undefined) input.checked = group ? group.selected.has(input.value) : resolvedChecked
             }),
           ]}
         />

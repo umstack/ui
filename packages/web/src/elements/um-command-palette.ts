@@ -5,6 +5,7 @@ import '@umstack/core/css/command-palette'
 import { CommandPaletteController, CommandPaletteState } from '@umstack/core'
 import type { CommandItem, CommandPaletteEntry, CommandPaletteOptions } from '@umstack/core'
 import { createStrokeIcon, createXIcon } from '../icons.js'
+import { setAttr } from './dom.js'
 import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type CommandIconRenderer = (item: CommandItem) => Node | string | undefined
@@ -31,6 +32,8 @@ function setOptional(node: Element, name: string, value: string | undefined) {
   else node.setAttribute(name, value)
 }
 
+interface CommandRow { signature: string; node: HTMLElement; active: boolean | undefined }
+
 export class UmCommandPalette extends HTMLElement {
   static observedAttributes = ['open', 'items', 'hotkey', 'default-query', 'filter', 'locale', 'loading', 'keep-open', 'label', 'aria-label', 'placeholder', 'empty-content', 'loading-content', 'close-label', 'back-label', 'show-recent', 'max-recent', 'allow-favorites', 'recent-section-label', 'favorite-section-label', 'storage-key', 'disable-animation']
 
@@ -50,7 +53,8 @@ export class UmCommandPalette extends HTMLElement {
   private defaultRecentList: readonly string[] | undefined
   private favoriteList: readonly string[] | undefined
   private defaultFavoriteList: readonly string[] | undefined
-  private rows: { signature: string; node: HTMLElement; entry: CommandPaletteEntry }[] = []
+  private rows = new Map<string, CommandRow>()
+  private groups: { section: string; nodes: HTMLElement[] }[] = []
   private pagesBar!: HTMLElement
   private pagesSignature = ''
   private spinner!: HTMLElement
@@ -75,7 +79,7 @@ export class UmCommandPalette extends HTMLElement {
   get formatFavorite() { return this.favoriteFormatter }
   set formatFavorite(value: CommandPaletteOptions['formatFavorite']) { this.favoriteFormatter = value; this.patch() }
   get renderIcon() { return this.iconRenderer }
-  set renderIcon(value: CommandIconRenderer | undefined) { this.iconRenderer = value; this.rows = []; this.patch() }
+  set renderIcon(value: CommandIconRenderer | undefined) { this.iconRenderer = value; this.rows.clear(); this.patch() }
   get recentValues() { return this.recentList }
   set recentValues(value: readonly string[] | undefined) { this.recentList = value ? [...value] : undefined; this.patch() }
   get defaultRecentValues() { return this.defaultRecentList }
@@ -243,25 +247,29 @@ export class UmCommandPalette extends HTMLElement {
     if (this.status.textContent !== view.announcement) this.status.textContent = view.announcement
 
     // Reuse the nodes of unchanged commands, so moving the highlight does not rebuild the list.
-    const previous = new Map(this.rows.map(row => [row.entry.id, row]))
-    this.rows = []
+    const previous = this.rows
+    this.rows = new Map()
     const groups = view.groups.map(({ section, entries }) => {
       const nodes = entries.map(entry => {
         const signature = JSON.stringify([entry.item, entry.shortcutKeys, entry.favorite, entry.favoriteLabel, entry.hasChildren])
         const existing = previous.get(entry.id)
-        const node = existing?.signature === signature ? existing.node : this.createRow(entry)
-        node.setAttribute('aria-selected', String(entry.active))
-        setOptional(node, 'data-active', entry.active ? 'true' : undefined)
-        this.rows.push({ signature, node, entry })
-        return node
+        const row: CommandRow = existing?.signature === signature ? existing : { signature, node: this.createRow(entry), active: undefined }
+        if (row.active !== entry.active) {
+          row.active = entry.active
+          row.node.setAttribute('aria-selected', String(entry.active))
+          setAttr(row.node, 'data-active', entry.active ? 'true' : null)
+        }
+        this.rows.set(entry.id, row)
+        return row.node
       })
       return { section, nodes }
     })
-    const current = [...list.children]
-    const unchanged = current.length === groups.length && groups.every(({ section, nodes }, index) => {
-      const options = [...current[index]!.querySelectorAll('[role="option"]')]
-      return (current[index]!.getAttribute('aria-label') ?? '') === section
-        && options.length === nodes.length && options.every((option, position) => option === nodes[position])
+    const shown = this.groups
+    this.groups = groups
+    const unchanged = shown.length === groups.length && groups.every(({ section, nodes }, index) => {
+      const group = shown[index]!
+      return group.section === section && group.nodes.length === nodes.length && nodes.every((node, position) =>
+        node === group.nodes[position] && node.parentElement?.parentElement === list)
     })
     if (!unchanged) {
       list.replaceChildren(...groups.map(({ section, nodes }) => {

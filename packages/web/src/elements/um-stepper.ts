@@ -1,8 +1,12 @@
 import { inlineArrowStep } from '@umstack/core'
+import type { I18nContextValue } from '@umstack/core'
 import '@umstack/core/css/stepper'
+import { setAttr } from './dom.js'
 import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let nextStepperItemId = 0
+/** Steppers that lost a step since they last went over all of them. */
+const incomplete = new WeakSet<UmStepper>()
 
 export class UmStepper extends HTMLElement {
   static observedAttributes = ['active-step', 'default-active-step', 'label', 'disabled', 'error', 'orientation', 'disable-animation']
@@ -76,12 +80,16 @@ export class UmStepper extends HTMLElement {
       const activeIndex = entries.findIndex(item => item.value === this.activeStep)
       let focusable: UmStepperItem | undefined = enabled.find(item => item.value === this.activeStep) ?? enabled[0]
       if (this.hasAttribute('disabled')) focusable = undefined
+      const disabled = this.hasAttribute('disabled')
+      const error = this.hasAttribute('error')
+      const i18n = getElementI18n(this)
       entries.forEach((item, index) => item.syncState(index, index === activeIndex,
         item.hasAttribute('completed') || index < activeIndex,
-        this.hasAttribute('disabled') || item.hasAttribute('disabled'),
-        item.hasAttribute('error') || this.hasAttribute('error') && index === activeIndex,
-        item === focusable))
-      this.nav.setAttribute('aria-label', this.getAttribute('label') ?? getElementI18n(this).t('stepper.label', 'Progress'))
+        disabled || item.hasAttribute('disabled'),
+        item.hasAttribute('error') || error && index === activeIndex,
+        item === focusable, i18n))
+      incomplete.delete(this)
+      this.nav.setAttribute('aria-label', this.getAttribute('label') ?? i18n.t('stepper.label', 'Progress'))
       this.nav.dataset.orientation = this.getAttribute('orientation') ?? 'horizontal'
       this.nav.dataset.disabled = String(this.hasAttribute('disabled'))
       if (this.hasAttribute('disable-animation')) this.nav.dataset.disableAnimation = ''
@@ -136,28 +144,55 @@ export class UmStepperItem extends HTMLElement {
   private readonly errorMessage = document.createElement('span')
   private readonly text = { title: document.createTextNode(''), description: document.createTextNode(''), 'error-message': document.createTextNode('') }
   private observer: MutationObserver | undefined
+  /** What the last `syncState` read and wrote. */
+  private synced: { inputs: string; state: string } | undefined
+  private owner: UmStepper | undefined
   get value(): string { return this.getAttribute('value') ?? '' }
   set value(value: string) { this.setAttribute('value', value) }
 
   connectedCallback() {
     if (!this.item) this.build()
     this.observer?.disconnect()
-    this.observer = new MutationObserver(() => { this.patch(); this.owner()?.refresh() })
+    this.observer = new MutationObserver(() => this.refreshOwner())
     this.observer.observe(this, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['slot'] })
-    this.patch()
-    this.owner()?.refresh()
+    this.refreshOwner()
   }
-  disconnectedCallback() { this.observer?.disconnect() }
-  attributeChangedCallback() { if (this.isConnected && this.item) { this.patch(); this.owner()?.refresh() } }
-  private owner() {
+  disconnectedCallback() {
+    this.observer?.disconnect()
+    if (this.owner) incomplete.add(this.owner)
+    this.owner = this.synced = undefined
+  }
+  attributeChangedCallback() { if (this.isConnected && this.item) this.refreshOwner() }
+
+  /** The other steps depend on what this one is, so a repeated notice needs no work on them. */
+  private refreshOwner() {
+    this.patch()
     const owner = this.closest('um-stepper')
-    return owner instanceof UmStepper ? owner : undefined
+    this.owner = owner instanceof UmStepper ? owner : undefined
+    if (this.owner && (incomplete.has(this.owner) || this.synced?.inputs !== this.inputs())) this.owner.refresh()
   }
 
-  syncState(index: number, current: boolean, completed: boolean, disabled: boolean, error: boolean, focusable: boolean) {
+  /** Everything that `UmStepper` and `syncState` read. */
+  private inputs() {
+    const flags = (['value', 'aria-label', 'disabled', 'error', 'completed'] as const).map(name => this.getAttribute(name))
+    return JSON.stringify([...flags, this.titleContent.textContent, this.icon.childNodes.length > 0, this.description.hidden, this.hasContent(this.errorMessage)])
+  }
+
+  syncState(index: number, current: boolean, completed: boolean, disabled: boolean, error: boolean, focusable: boolean, i18n: I18nContextValue) {
     if (!this.item) this.build()
     this.patch()
     completed &&= !error
+    const stepText = i18n.t('stepper.step', 'Step {step}', { step: index + 1 })
+    const title = this.titleContent.textContent?.trim() ?? ''
+    const defaultLabel = title
+      ? i18n.t('stepper.stepWithTitle', 'Step {step}: {title}', { step: index + 1, title })
+      : `${stepText}: `
+    const inputs = this.inputs()
+    // The texts belong to it, because they change with the language.
+    const state = JSON.stringify([index, current, completed, disabled, error, focusable, stepText, defaultLabel])
+    const unchanged = this.synced?.inputs === inputs && this.synced.state === state
+    this.synced = { inputs, state }
+    if (unchanged) return
     this.item!.dataset.value = this.value
     this.item!.dataset.current = String(current)
     this.item!.dataset.completed = String(completed)
@@ -168,12 +203,6 @@ export class UmStepperItem extends HTMLElement {
     if (current) this.button.setAttribute('aria-current', 'step')
     else this.button.removeAttribute('aria-current')
     this.button.tabIndex = focusable ? 0 : -1
-    const i18n = getElementI18n(this)
-    const stepText = i18n.t('stepper.step', 'Step {step}', { step: index + 1 })
-    const title = this.titleContent.textContent?.trim() ?? ''
-    const defaultLabel = title
-      ? i18n.t('stepper.stepWithTitle', 'Step {step}: {title}', { step: index + 1, title })
-      : `${stepText}: `
     this.button.setAttribute('aria-label', this.getAttribute('aria-label') ?? defaultLabel)
     if (this.number.textContent !== String(index + 1)) this.number.textContent = String(index + 1)
     if (this.caption.textContent !== stepText) this.caption.textContent = stepText
@@ -237,6 +266,24 @@ export class UmStepperItem extends HTMLElement {
   private hasContent(node: HTMLElement) { return Boolean(node.textContent?.trim()) || node.children.length > 0 }
 
   private patch() {
+    if (this.adoptsNothing()) {
+      for (const name of ['title', 'description', 'error-message'] as const) {
+        const content = this.getAttribute(name) ?? ''
+        if (this.text[name].data !== content) this.text[name].data = content
+      }
+    } else this.adopt()
+    this.description.toggleAttribute('hidden', !this.hasContent(this.description))
+    setAttr(this.button, 'aria-controls', this.getAttribute('panel-id') || null)
+  }
+
+  /** The usual step has only attributes, so there is no slotted node to look for. */
+  private adoptsNothing() {
+    const only = (parent: Node, child: Node) => parent.firstChild === child && parent.lastChild === child
+    return only(this, this.item!) && only(this.titleContent, this.text.title) && only(this.description, this.text.description)
+      && only(this.errorMessage, this.text['error-message']) && !this.icon.firstChild
+  }
+
+  private adopt() {
     const slots = { title: this.titleContent, description: this.description, 'error-message': this.errorMessage, icon: this.icon }
     const internal = new Set<Node>([this.item!, ...Object.values(this.text)])
     const nodes = [...this.childNodes, ...Object.values(slots).flatMap(slot => [...slot.childNodes])]
@@ -251,9 +298,5 @@ export class UmStepperItem extends HTMLElement {
       const content = hasSlot ? '' : this.getAttribute(name) ?? ''
       if (this.text[name].data !== content) this.text[name].data = content
     }
-    this.description.hidden = !this.hasContent(this.description)
-    const panel = this.getAttribute('panel-id')
-    if (panel) this.button.setAttribute('aria-controls', panel)
-    else this.button.removeAttribute('aria-controls')
   }
 }

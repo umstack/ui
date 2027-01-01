@@ -63,6 +63,13 @@ class ActionButtons {
   }
 }
 
+interface DrawnRow { node: HTMLLIElement; row: TransferListRow }
+
+function isSameRow(a: TransferListRow, b: TransferListRow) {
+  return a.active === b.active && a.selected === b.selected && a.disabled === b.disabled
+    && a.label === b.label && a.description === b.description && a.id === b.id
+}
+
 class Panel {
   readonly root = element('div', 'transfer-list-panel')
   private readonly title = element('span', 'transfer-list-title')
@@ -73,7 +80,7 @@ class Panel {
   private readonly list = element('ul', 'transfer-list-items')
   private readonly message = element('p', 'transfer-list-empty')
   private readonly orders = new ActionButtons('transfer-list-orders')
-  private rows = new Map<string, HTMLLIElement>()
+  private rows = new Map<string, DrawnRow>()
 
   constructor(side: TransferListSide) {
     this.root.dataset.side = side
@@ -120,7 +127,7 @@ class Panel {
     setAttr(list, 'aria-invalid', chosen && view.error ? 'true' : null)
     const previous = this.rows
     this.rows = new Map(panel.rows.map(row => [row.value, this.renderRow(row, previous.get(row.value))]))
-    arrange(list, [...this.rows.values()])
+    arrange(list, Array.from(this.rows.values(), drawn => drawn.node))
     setAttr(list, 'aria-activedescendant', panel.activeId ?? null)
 
     setText(this.message, panel.message)
@@ -128,8 +135,9 @@ class Panel {
     this.orders.render(chosen ? view.orders : [], view.locked)
   }
 
-  private renderRow(row: TransferListRow, existing?: HTMLLIElement) {
-    const node = existing ?? element('li', 'transfer-list-item')
+  private renderRow(row: TransferListRow, existing?: DrawnRow): DrawnRow {
+    if (existing && isSameRow(existing.row, row)) return existing
+    const node = existing?.node ?? element('li', 'transfer-list-item')
     if (!existing) {
       const mark = element('span', 'transfer-list-mark')
       mark.setAttribute('aria-hidden', 'true')
@@ -153,7 +161,7 @@ class Panel {
     setData(node, 'selected', row.selected ? 'true' : null)
     setData(node, 'disabled', row.disabled ? 'true' : null)
     setData(node, 'active', row.active ? 'true' : null)
-    return node
+    return { node, row }
   }
 }
 

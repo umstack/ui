@@ -22,6 +22,8 @@ function watchContent(host: HTMLElement, container: HTMLElement, prefix: Node[] 
   return observer
 }
 
+const wrappers = new WeakMap<Element, HTMLElement>()
+
 export abstract class CollectionElement extends HTMLElement {
   protected abstract readonly kind: 'listbox' | 'menu'
   static observedAttributes = ['selection-mode', 'selected-keys', 'default-selected-keys', 'disabled-keys',
@@ -46,6 +48,7 @@ export abstract class CollectionElement extends HTMLElement {
     try {
       if (!this._wrapper) {
         this._wrapper = document.createElement('div')
+        wrappers.set(this, this._wrapper)
         this._wrapper.className = this.kind
         this._wrapper.setAttribute('role', this.kind)
         this._wrapper.dataset.collection = this.kind
@@ -66,16 +69,13 @@ export abstract class CollectionElement extends HTMLElement {
       this._wrapper.addEventListener('focusout', event => this._controller!.focusOut(event), { signal })
       this._observer?.disconnect()
       this._observer = new MutationObserver(records => {
-        let adoptRoot = false
-        for (const record of records) {
-          if (record.type === 'childList') {
-            if (record.target === this) adoptRoot = true
-            else if (record.target instanceof CollectionItemElement || record.target instanceof CollectionSectionElement) {
-              record.target.adoptContent()
-            }
-          }
+        // Adopting reconnects items and is recorded too. One update at the end covers all of it.
+        this._mounting = true
+        try {
+          for (let pending = records; pending.length; pending = this._observer?.takeRecords() ?? []) this._adopt(pending)
+        } finally {
+          this._mounting = false
         }
-        if (adoptRoot) moveContent(this, this._wrapper!)
         this.syncCollection()
       })
       this._observer.observe(this, { subtree: true, childList: true, characterData: true })
@@ -91,6 +91,16 @@ export abstract class CollectionElement extends HTMLElement {
     this.syncCollection()
   }
   override focus(options?: FocusOptions) { this._controller?.focus(undefined, options) }
+
+  private _adopt(records: readonly MutationRecord[]) {
+    let adoptRoot = false
+    for (const { type, target } of records) {
+      if (type !== 'childList') continue
+      if (target === this) adoptRoot = true
+      else if (target instanceof CollectionItemElement || target instanceof CollectionSectionElement) target.adoptContent()
+    }
+    if (adoptRoot) moveContent(this, this._wrapper!)
+  }
 
   /** @internal Called by descendant items when mounting or updating attributes. */
   notifyItemChange() {
@@ -176,8 +186,8 @@ export abstract class CollectionItemElement extends HTMLElement {
     const text = this.getAttribute('text-value')
     if (text !== null) {
       if (item.dataset.textValue !== text) item.dataset.textValue = text
-    } else if ('textValue' in item.dataset) {
-      delete item.dataset.textValue
+    } else if (item.hasAttribute('data-text-value')) {
+      item.removeAttribute('data-text-value')
     }
     const selected = this.hasAttribute('selected')
     const disabled = this.hasAttribute('disabled')
@@ -201,7 +211,9 @@ export abstract class CollectionItemElement extends HTMLElement {
     if (this.kind === 'listbox' && item.getAttribute('aria-selected') !== selectedStr) {
       item.setAttribute('aria-selected', selectedStr)
     }
-    this.closest<CollectionElement>('um-listbox, um-menu')?.notifyItemChange?.()
+    const owner = this.closest<CollectionElement>('um-listbox, um-menu')
+    // An item outside the wrapper takes part once the owner's observer has moved it inside.
+    if (owner && wrappers.get(owner)?.contains(this) !== false) owner.notifyItemChange?.()
   }
 }
 

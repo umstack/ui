@@ -244,8 +244,8 @@ export class CollectionController {
   private applyItemSelection(node: HTMLElement, isSelected: boolean, attrName: string) {
     if (isSelected) {
       if (node.dataset.selected !== 'true') node.dataset.selected = 'true'
-    } else if ('selected' in node.dataset) {
-      delete node.dataset.selected
+    } else if (node.hasAttribute('data-selected')) {
+      node.removeAttribute('data-selected')
     }
     // Without a mode nothing is selectable, but an option may still show authored state.
     if (this.state.mode === 'none' && !(isSelected && attrName === 'aria-selected')) {
@@ -287,7 +287,7 @@ export class CollectionController {
         if (node.dataset.disabled !== 'true') node.dataset.disabled = 'true'
         if (node.getAttribute('aria-disabled') !== 'true') node.setAttribute('aria-disabled', 'true')
       } else {
-        if ('disabled' in node.dataset) delete node.dataset.disabled
+        if (node.hasAttribute('data-disabled')) node.removeAttribute('data-disabled')
         if (node.hasAttribute('aria-disabled')) node.removeAttribute('aria-disabled')
       }
       if (node.hasAttribute(unusedAttr)) node.removeAttribute(unusedAttr)

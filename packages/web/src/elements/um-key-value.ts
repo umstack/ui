@@ -1,4 +1,5 @@
 import '@umstack/core/css/key-value'
+import { placeChildren } from './dom.js'
 
 export type { KeyValueItemOptions, KeyValueOptions, Orientation } from '@umstack/core'
 
@@ -61,11 +62,7 @@ export class UmKeyValue extends HTMLElement {
       for (const child of [...list.childNodes]) {
         if (!desiredSet.has(child)) child.remove()
       }
-      for (let index = 0; index < desired.length; index++) {
-        const entry = desired[index]!
-        const current = list.children[index]
-        if (current !== entry) list.insertBefore(entry, current ?? null)
-      }
+      placeChildren(list, desired)
     } finally {
       this.syncing = false
     }
@@ -84,13 +81,9 @@ export class UmKeyValueItem extends HTMLElement {
   connectedCallback() {
     this.ensureEntry()
     this.observer?.disconnect()
-    this.observer = new MutationObserver(() => {
-      this.syncEntry()
-      this.owner()?.refresh()
-    })
+    this.observer = new MutationObserver(() => this.refreshOwner())
     this.observer.observe(this, { childList: true, subtree: true, characterData: true })
-    this.syncEntry()
-    this.owner()?.refresh()
+    this.refreshOwner()
   }
 
   disconnectedCallback() {
@@ -98,14 +91,22 @@ export class UmKeyValueItem extends HTMLElement {
   }
 
   attributeChangedCallback() {
-    if (this.entry) {
-      this.syncEntry()
-      this.owner()?.refresh()
-    }
+    if (this.entry) this.refreshOwner()
   }
 
-  private owner(): UmKeyValue | undefined {
-    return this.parentElement instanceof UmKeyValue ? this.parentElement : undefined
+  private refreshOwner() {
+    this.syncEntry()
+    const owner = this.parentElement
+    if (owner instanceof UmKeyValue && !this.isPlaced(owner)) owner.refresh()
+  }
+
+  /** An entry that is already where it belongs needs no work on the other items. */
+  private isPlaced(owner: UmKeyValue): boolean {
+    const { entry } = this
+    if (!entry || !this.hidden || entry.parentElement?.parentElement !== owner) return false
+    let previous = this.previousElementSibling
+    while (previous && !(previous instanceof UmKeyValueItem)) previous = previous.previousElementSibling
+    return entry.previousSibling === (previous instanceof UmKeyValueItem ? previous.entry ?? null : null)
   }
 
   private ensureEntry(): HTMLDivElement {

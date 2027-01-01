@@ -31,6 +31,7 @@ import type {
   ComboChartSeries,
   DonutChartOptions,
   HeatmapOptions,
+  I18nContextValue,
   LineChartOptions,
   SmallMultiplesOptions,
   SmallMultiplesPanel,
@@ -196,15 +197,10 @@ function ChartFrame<Options extends ChartOptions>({ options, create, rest }: {
 }) {
   const contextI18n = useI18n()
   const resolvedI18n = options.i18n ?? contextI18n
-  const resolvedOptions = useMemo(
-    () => ({ ...options, i18n: resolvedI18n, locale: options.locale ?? resolvedI18n.locale }),
-    [options, resolvedI18n],
-  )
   const id = useId()
   const root = useRef<HTMLElement>(null)
   const [state, setState] = useState(initialChartState)
-  // Exploring values re-renders this component alone, so `options` and the view keep their identity.
-  const view = useMemo(() => create(resolvedOptions, id, state.width), [create, resolvedOptions, id, state.width])
+  const view = useView(options, resolvedI18n, create, id, state.width)
   const current = useRef(view)
   useLayoutEffect(() => { current.current = view }, [view])
   useLayoutEffect(() => {
@@ -298,6 +294,62 @@ function ChartFrame<Options extends ChartOptions>({ options, create, rest }: {
       {view.table && <DataTable label={view.tableLabel} table={view.table} />}
     </figure>
   )
+}
+
+/** How deep chart data goes: options, series, one series, its values. Anything an owner keeps below that is not followed. */
+const dataDepth = 4
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype
+}
+
+/** Copies the arrays and plain objects in chart data, because the owner may change them in place. */
+function copyData(value: unknown, depth = dataDepth): unknown {
+  if (!depth) return value
+  if (Array.isArray(value)) return value.map(item => copyData(item, depth - 1))
+  return isRecord(value) ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, copyData(item, depth - 1)])) : value
+}
+
+/** An object that `copyData` did not follow counts as changed, and so does a function, which can answer differently each time. */
+function sameData(now: unknown, before: unknown, depth = dataDepth): boolean {
+  if (typeof now === 'function') return false
+  if (typeof now !== 'object' || now === null) return Object.is(now, before)
+  if (!depth) return false
+  if (Array.isArray(now)) return Array.isArray(before) && now.length === before.length
+    // Unlike `every`, `findIndex` also visits the holes of a sparse array.
+    && now.findIndex((item, index) => !sameData(item, before[index], depth - 1)) < 0
+  if (!isRecord(now) || !isRecord(before)) return false
+  const keys = Object.keys(now)
+  return keys.length === Object.keys(before).length && keys.every(key => Object.hasOwn(before, key) && sameData(now[key], before[key], depth - 1))
+}
+
+interface DrawnView<Options> {
+  options: Options
+  data: unknown
+  i18n: I18nContextValue
+  create: CreateView<Options>
+  width: number | undefined
+  view: ChartView
+}
+
+/**
+ * Keeps the view on screen while the data is equal, so that a parent that renders again does not draw the chart again.
+ * It compares only with what React has committed, because a render can be thrown away.
+ * The language is compared by identity: its context never changes in place, and its functions would count as new data.
+ */
+function useView<Options extends ChartOptions>(
+  options: Options, i18n: I18nContextValue, create: CreateView<Options>, id: string, width: number | undefined,
+): ChartView {
+  const committed = useRef<DrawnView<Options>>(undefined)
+  const shown = committed.current
+  const data = { ...options, i18n: undefined }
+  const canKeep = shown?.create === create && shown.width === width && shown.i18n === i18n
+  // Exploring values re-renders the frame alone, with the same options.
+  const next = canKeep && shown.options === options ? shown
+    : canKeep && sameData(data, shown.data) ? { ...shown, options }
+      : { options, data: copyData(data), i18n, create, width, view: create({ ...options, i18n, locale: options.locale ?? i18n.locale }, id, width) }
+  useLayoutEffect(() => { committed.current = next })
+  return next.view
 }
 
 /** The controller reads the native event; React only needs to know the value is controlled. */

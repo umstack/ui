@@ -1,5 +1,5 @@
 import type { TreeItem, TreeRow } from '@umstack/core'
-import { setAttr } from './dom.js'
+import { patchAttributes, placeChild, setAttr } from './dom.js'
 
 export type TreeItemRenderer = (item: TreeItem, row: TreeRow) => Node | string
 
@@ -18,7 +18,8 @@ export function parseTreeItems(raw: string | null): TreeItem[] {
 
 /** Keeps the row elements of a tree in step with `TreeState.rows`, reusing them so that the focused one keeps focus. */
 export class TreeRowElements {
-  private rows = new Map<string, { node: HTMLDivElement; signature: string; item: TreeItem }>()
+  /** `shown` is the row the node was last completely written from. */
+  private rows = new Map<string, { node: HTMLDivElement; signature: string; item: TreeItem; shown?: TreeRow }>()
 
   constructor(private readonly tree: HTMLElement) {}
 
@@ -49,6 +50,7 @@ export class TreeRowElements {
     // Remove first: the rows that stay are then never moved, so the focused one keeps focus.
     const keys = new Set(rows.map(row => row.key))
     for (const [key, { node }] of this.rows) if (!keys.has(key)) { node.remove(); this.rows.delete(key) }
+    let previous: Element | undefined
     rows.forEach((row, index) => {
       const signature = JSON.stringify([row.text, row.item.description, row.expandable, renderItem ? [row.level, row.selected, row.expanded, row.disabled] : 0])
       let entry = this.rows.get(row.key)
@@ -59,17 +61,22 @@ export class TreeRowElements {
         this.rows.set(row.key, entry)
       }
       const { node } = entry
-      if (entry.signature !== signature || renderItem && entry.item !== row.item) {
+      const redrawn = entry.signature !== signature || renderItem && entry.item !== row.item
+      if (redrawn) {
         node.replaceChildren(...this.createContent(row, renderItem))
         entry.signature = signature
         entry.item = row.item
       }
-      for (const [name, value] of Object.entries(row.attributes)) setAttr(node, name, value ?? null)
-      const toggle = node.firstElementChild as HTMLElement
-      for (const [name, value] of Object.entries(row.toggleAttributes)) setAttr(toggle, name, value ?? null)
-      if (row.kind !== 'loading') setAttr(node, 'tabindex', String(row.tabIndex))
-      node.style.setProperty('--tree-view-level', String(row.level))
-      if (this.tree.children[index] !== node) this.tree.insertBefore(node, this.tree.children[index] ?? null)
+      // Read only now, because the renderer may have updated this tree itself.
+      const { shown } = entry
+      patchAttributes(node, row.attributes, shown?.attributes)
+      // New content comes with a new arrow.
+      patchAttributes(node.firstElementChild!, row.toggleAttributes, redrawn ? undefined : shown?.toggleAttributes)
+      if (row.kind !== 'loading' && shown?.tabIndex !== row.tabIndex) setAttr(node, 'tabindex', String(row.tabIndex))
+      if (shown?.level !== row.level) node.style.setProperty('--tree-view-level', String(row.level))
+      entry.shown = row
+      placeChild(this.tree, node, index, previous)
+      previous = node
     })
   }
 }

@@ -533,6 +533,7 @@ export class KanbanController {
   /** The menu that was open when a press started, because the browser closes it before the click arrives. */
   private pressedMenu: string | undefined
   private swallowClick = false
+  private cardNodes = new Map<string, HTMLElement>()
 
   constructor(readonly state: KanbanState, private root: HTMLElement, private render: () => void) {}
 
@@ -570,6 +571,7 @@ export class KanbanController {
       this.menuShown = undefined
       this.focusInside = false
       this.announcer?.dispose()
+      this.cardNodes.clear()
     }, { once: true })
   }
 
@@ -612,7 +614,17 @@ export class KanbanController {
   private own(parent: HTMLElement, selector: string): HTMLElement[] {
     return [...parent.querySelectorAll<HTMLElement>(selector)].filter(node => node.closest('.kanban') === this.root)
   }
-  private cardNode(card: string) { return this.own(this.root, '[data-kanban-card]').find(node => node.dataset.kanbanCard === card) }
+  /** Finding one node reads the whole board, and a pointer move needs every card of a column. */
+  private cardNode(card: string): HTMLElement | undefined {
+    const known = this.cardNodes.get(card)
+    if (known && known.dataset.kanbanCard === card && known.closest('.kanban') === this.root) return known
+    this.cardNodes = new Map()
+    for (const node of this.own(this.root, '[data-kanban-card]')) {
+      const { kanbanCard } = node.dataset
+      if (kanbanCard !== undefined && !this.cardNodes.has(kanbanCard)) this.cardNodes.set(kanbanCard, node)
+    }
+    return this.cardNodes.get(card)
+  }
   private get menuNode() { return this.own(this.root, '.kanban-menu')[0] }
 
   private eventCard(event: Event): string | undefined {
@@ -741,8 +753,9 @@ export class KanbanController {
 
   private paintMenu() {
     const { menuCard } = this.state
+    if (menuCard === this.menuShown) return
     const menu = this.menuNode
-    if (!menu || menuCard === this.menuShown) return
+    if (!menu) return
     if (this.menuShown !== undefined) {
       // Cleared first: closing it here is not the user's request.
       this.menuShown = undefined

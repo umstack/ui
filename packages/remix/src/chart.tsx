@@ -187,17 +187,36 @@ export function Sparkline(handle: Handle<SparklineProps>) {
   }
 }
 
+/** Binds a view of core to the props and the language of a chart. */
 function chart<Props extends ChartOptions & FigureProps>(
   handle: Handle<Props>,
   create: (options: Props, id: string, width?: number) => ChartView,
 ) {
   const contextI18n = useI18n(handle)
-  const resolveProps = (props: Props): Props => {
-    const i18n = props.i18n ?? contextI18n()
-    return { ...props, i18n, locale: props.locale ?? i18n.locale }
-  }
+  return () => (
+    <ChartFrame
+      draw={(id, width) => {
+        const { props } = handle
+        const i18n = props.i18n ?? contextI18n()
+        return create({ ...props, i18n, locale: props.locale ?? i18n.locale }, id, width)
+      }}
+      figure={handle.props}
+    />
+  )
+}
+
+interface ChartFrameProps {
+  /** New whenever the owner renders, because the owner may have changed its data in place. */
+  draw: (id: string, width?: number) => ChartView
+  figure: FigureProps
+}
+
+/** Exploring values updates this component alone, and then the drawing stays. */
+function ChartFrame(handle: Handle<ChartFrameProps>) {
   let state = initialChartState
-  let view = create(resolveProps(handle.props), handle.id)
+  let { draw } = handle.props
+  let view = draw(handle.id)
+  let { width } = state
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
     const controller = new ChartController(node, () => view, next => {
       state = next
@@ -207,17 +226,21 @@ function chart<Props extends ChartOptions & FigureProps>(
   })
 
   return () => {
-    const props = handle.props
-    view = create(resolveProps(props), handle.id, state.width)
+    const { figure } = handle.props
+    if (draw !== handle.props.draw || width !== state.width) {
+      draw = handle.props.draw
+      width = state.width
+      view = draw(handle.id, width)
+    }
     const point = view.point(state.index)
     const active = state.active && view.count > 0
     return (
       <figure
-        class={cls('chart', props.class)}
+        class={cls('chart', figure.class)}
         data-type={view.type}
         aria-labelledby={view.titleId}
         aria-describedby={view.description ? view.descriptionId : undefined}
-        mix={[bind, props.mix]}
+        mix={[bind, figure.mix]}
       >
         <figcaption class="chart-caption" data-hidden={view.hideLabel ? '' : undefined}>
           <span class="chart-title" id={view.titleId}>{view.label}</span>
