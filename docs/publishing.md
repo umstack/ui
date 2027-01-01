@@ -24,7 +24,7 @@ keeps the notes and calculates the next version. It does not publish: do not use
   `vMAJOR.MINOR.PATCH` -> `latest`, prerelease `vMAJOR.MINOR.PATCH-rc.1` -> `next`) or
   manual `workflow_dispatch` (defaults to `dry_run: true`). On npm these versions are only
   **staged**: users cannot install them until a maintainer [approves them](#approve-a-release).
-- **Nightly Builds (`.github/workflows/nightly.yml`):** Triggered
+- **Nightly Builds (`.github/workflows/nightly.yml`):** Triggered by
   manual `workflow_dispatch` (optional `dry_run: true`) on the default branch. Nightlies go
   live without approval. See [Nightly builds](nightly-builds.md).
 
