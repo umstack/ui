@@ -19,4 +19,4 @@ Date: 2026-12-25
 - A wrong keyboard table is worse than none, so the tables are tied to behavior and not to review.
 - jsdom runs no native keys and does no layout. Browser keys, target sizes, zoom and spacing stay "Not checked" until a Playwright report is recorded with `node scripts/generate-a11y-evidence.mjs --browser-report <json>`.
 - The keyboard proofs use the Web Components examples. The adapters share the same core code for most keys and have their own contract tests.
-- A new component needs a table, and a proof when it handles keys. Until then its page says "Not checked" and the tests name what is missing.
+- A new component needs a table, and a proof when it handles keys. Until then the tests name what is missing.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, test } from 'node:test'
-import { checkKeyboard, checkStructure, collectProofs } from './support/accessibility-proofs.mjs'
+import { checkKeyboard, checkStructure, collectProofs, newPageProblems } from './support/accessibility-proofs.mjs'
 import { withPreview } from './support/live-previews.mjs'
 import { buildAccessibilityEvidence } from '../../scripts/generate-a11y-evidence.mjs'
 
@@ -27,6 +27,16 @@ test('a wrong keyboard table is found in both directions and proves nothing', as
   const missing = await checkKeyboard('tabs', { ...spec, bindings: spec.bindings.filter(binding => !binding.keys.includes('Home')) })
   assert.deepEqual(missing.proven, [])
   assert.match(missing.problems.join('\n'), /preview handles keys that are not in its table: Home, End/)
+})
+
+test('a page on the list of known problems fails the tests once it passes, and so does a new problem', () => {
+  const english = 'demo (en): Screen has 2 visible <h1> headings; expected one.'
+  const ukrainian = english.replace('(en)', '(uk)')
+  const both = { languages: ['en', 'uk'] }
+  assert.deepEqual(newPageProblems('demo', { passed: [], problems: [english, ukrainian] }, both), [])
+  assert.match(newPageProblems('demo', { passed: ['uk'], problems: [english] }, both).join(), /demo \(uk\): passes the page check now/)
+  assert.deepEqual(newPageProblems('demo', { passed: [], problems: [english, ukrainian] }, { languages: ['uk'] }), [english])
+  assert.deepEqual(newPageProblems('demo', { passed: ['uk'], problems: [english] }, undefined), [english])
 })
 
 test('the page check reads the live preview, not only the page around it', async () => {

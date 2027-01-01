@@ -117,9 +117,8 @@ a real policy yet.
   the shared language support, which an application downloads once.
 - **Language keys.** 93 files of components that were written next to the localization group still have English texts only.
   Applications replace them through label props. Done on 2027-01-01: [texts of every component](2027-01-01-translatable-texts.md).
-- **Keyboard tables.** Components that came before the accessibility pages are listed in
-  `playground/tests/support/keyboard-tables-to-write.mjs`. Their pages say that the keys are not documented yet.
-- Both lists may only get shorter; the checks refuse a new entry that is not needed.
+- **Keyboard tables.** 95 components that came before the accessibility pages had none, and their pages said so.
+  Done on 2027-01-01: [the last keyboard tables](2027-01-01-keyboard-tables.md).
 - **HTML comparison.** All examples are compared across the seven adapters. It found favourites that were always on in four
   command palettes, and React components that the React Compiler would freeze. Both are fixed.
 - **Not run:** Playwright, visual and real-device checks. They need the owner's permission.

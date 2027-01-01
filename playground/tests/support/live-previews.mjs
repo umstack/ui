@@ -31,6 +31,12 @@ registerHooks({
   },
 })
 
+const phoneWidth = '(max-width: 768px)'
+let onPhone = false
+
+/** Answers the media query of a narrow screen. Every other query never matches. */
+export const setPhoneWidth = (narrow) => { onPhone = narrow }
+
 /** Adds the browser parts jsdom does not have, as far as the components read them: popovers, dialogs and observers. */
 function addBrowserParts(window) {
   const open = new WeakSet()
@@ -88,7 +94,7 @@ function addBrowserParts(window) {
   window.document.exitFullscreen = () => setFullscreen(null)
   window.Element.prototype.requestFullscreen = function () { return setFullscreen(this) }
   const observer = class { observe() {} unobserve() {} disconnect() {} }
-  const media = (query) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })
+  const media = (query) => ({ get matches() { return query === phoneWidth && onPhone }, media: query, addEventListener() {}, removeEventListener() {} })
   Object.assign(window, { ResizeObserver: observer, matchMedia: media })
   Object.assign(globalThis, { ResizeObserver: observer, matchMedia: media })
   window.document.addEventListener('click', (event) => {
@@ -117,8 +123,9 @@ export const settle = (ms = 2) => new Promise((resolve) => setTimeout(resolve, m
 export const withPreview = (slug, check) => mounted(() => renderPreview(slug, main), check)
 
 /** Mounts the whole page of a component with its real Web preview inside. */
-export const withComponentPage = (slug, locale, check) => {
-  setLocale(locale)
+export const withComponentPage = async (slug, locale, check) => {
+  // The texts of a language load on demand. Without waiting, the page is checked in the language before it.
+  await setLocale(locale)
   return mounted(() => renderComponentPage(main, registry.find(entry => entry.slug === slug)), check)
 }
 
@@ -130,7 +137,8 @@ async function mounted(render, check) {
     return await check(main)
   } finally {
     disposePreview()
+    setPhoneWidth(false)
     main.replaceChildren()
-    setLocale('en')
+    await setLocale('en')
   }
 }
