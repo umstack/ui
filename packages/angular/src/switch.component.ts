@@ -100,7 +100,8 @@ export class UmSwitch implements OnChanges, OnInit {
       input.checked = this.checked()
       const form = input.form
       const onReset = (event: Event) => {
-        queueMicrotask(() => {
+        // Wait for later listeners, which may cancel, and for the browser's own reset.
+        setTimeout(() => {
           if (event.defaultPrevented || destroy.destroyed) return
           input.checked = this.initialChecked
           this.checked.set(this.initialChecked)

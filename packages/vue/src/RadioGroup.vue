@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@umstack/core/css/radio'
 import type { SemanticColor, Size, Orientation } from '@umstack/core/types'
-import { computed, provide, useId } from 'vue'
+import { computed, onMounted, onUnmounted, provide, useId, useTemplateRef } from 'vue'
 
 const model = defineModel<string>()
 
@@ -22,10 +22,27 @@ provide('um-radio-group', {
   model,
   name: resolvedName,
 })
+
+const root = useTemplateRef<HTMLDivElement>('root')
+const initial = model.value
+let cleanup = () => {}
+onMounted(() => {
+  const form = root.value?.closest('form')
+  if (!form) return
+  let active = true
+  // Wait for later listeners, which may cancel, and for the browser's own reset.
+  const reset = (event: Event) => setTimeout(() => {
+    if (active && !event.defaultPrevented) model.value = initial
+  })
+  form.addEventListener('reset', reset)
+  cleanup = () => { active = false; form.removeEventListener('reset', reset) }
+})
+onUnmounted(() => cleanup())
 </script>
 
 <template>
   <div
+    ref="root"
     class="radio-group"
     role="radiogroup"
     :aria-orientation="orientation ?? 'vertical'"

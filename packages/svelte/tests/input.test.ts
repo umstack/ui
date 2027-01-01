@@ -2,6 +2,7 @@ import { flushSync, mount, tick, unmount, type ComponentProps } from 'svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Input from '../src/Input.svelte'
 import Harness from './InputHarness.svelte'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 type InputProps = ComponentProps<typeof Input>
 let cleanup = async () => {}
@@ -186,13 +187,13 @@ describe('Svelte Input', () => {
 
     // Cancelled reset keeps current value
     form.addEventListener('reset', event => event.preventDefault(), { once: true })
-    form.reset()
+    await resetForm(form)
     await flush()
     expect(input.value).toBe('7')
     expect(view.app.getValue()).toBe('7')
 
     // Accepted reset restores initial value in DOM and binding
-    form.reset()
+    await resetForm(form)
     await flush()
     expect(input.value).toBe('2')
     expect(view.app.getValue()).toBe('2')

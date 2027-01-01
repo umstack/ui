@@ -1,8 +1,9 @@
 import '@umstack/core/css/slider'
 import { cls, mergeAriaIds, progressPercent } from '@umstack/core'
 import type { SemanticColor, Size } from '@umstack/core'
-import { createUniqueId, Show, createSignal, untrack } from 'solid-js'
+import { createUniqueId, onSettled, Show, createSignal, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
+import { observeFormReset } from './form-reset.js'
 
 export interface SliderProps {
   'aria-label'?: string
@@ -30,12 +31,20 @@ export function Slider(props: SliderProps) {
   const max = () => props.max ?? 100
   const step = () => props.step ?? 1
 
-  const [uncontrolledValue, setUncontrolledValue] = createSignal(untrack(() => props.defaultValue ?? min()))
+  const initialValue = untrack(() => props.defaultValue ?? min())
+  const [uncontrolledValue, setUncontrolledValue] = createSignal(initialValue)
+  let input: HTMLInputElement | undefined
   const isControlled = () => props.value !== undefined
   const currentValue = () => isControlled() ? props.value! : uncontrolledValue()
 
   const resolvedValue = () => Math.min(max(), Math.max(min(), currentValue()))
   const pct = () => progressPercent(resolvedValue(), min(), max())
+
+  onSettled(() => {
+    const form = input?.form
+    if (!form) return
+    return observeFormReset(form, () => { setUncontrolledValue(initialValue) })
+  })
 
   const handleInput: JSX.EventHandlerUnion<HTMLInputElement, InputEvent> = (e) => {
     const val = Number((e.target as HTMLInputElement).value)
@@ -63,6 +72,7 @@ export function Slider(props: SliderProps) {
         </div>
       </Show>
       <input
+        ref={input}
         id={fieldId}
         aria-label={props['aria-label']}
         aria-labelledby={props['aria-labelledby']}

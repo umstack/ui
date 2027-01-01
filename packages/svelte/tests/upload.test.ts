@@ -2,6 +2,7 @@ import { flushSync, mount, tick, unmount, type ComponentProps } from 'svelte'
 import { afterEach, describe, expect, it } from 'vitest'
 import Upload from '../src/Upload.svelte'
 import Harness from './UploadHarness.svelte'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 type UploadProps = ComponentProps<typeof Upload>
 let cleanup = async () => {}
@@ -166,7 +167,7 @@ describe('Svelte Upload', () => {
     expect(view.error()?.textContent).toContain('this type of file is not accepted. Choose another type.')
 
     delete (input as unknown as Record<string, unknown>).files
-    view.form().reset()
+    await resetForm(view.form())
     await flush()
     expect(input.value).toBe('')
     expect(view.error()).toBeNull()

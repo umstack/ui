@@ -1,6 +1,7 @@
 import { createApp, h, nextTick, shallowReactive } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 import Upload from '../src/Upload.vue'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 type UploadProps = InstanceType<typeof Upload>['$props'] & Record<string, unknown>
 
@@ -107,7 +108,7 @@ describe('Vue Upload', () => {
 
     // Re-enable default writable files property behavior for native form reset check
     delete (input as unknown as Record<string, unknown>).files
-    form.reset()
+    await resetForm(form)
     await nextTick()
     expect(input.value).toBe('')
     expect(input.files?.length ?? 0).toBe(0)

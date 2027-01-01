@@ -38,7 +38,8 @@ export class NativeSelectController {
     this.element = element
     let active = true
     const change = () => this.select(element.value)
-    const reset = (event: Event) => queueMicrotask(() => {
+    // Wait for later listeners, which may cancel, and for the browser's own reset.
+    const reset = (event: Event) => setTimeout(() => {
       if (!active || event.defaultPrevented) return
       this.options.onValueRequest?.(this.initialValue)
       this.internalValue = this.initialValue

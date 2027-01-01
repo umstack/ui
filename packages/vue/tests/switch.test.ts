@@ -1,6 +1,7 @@
 import { createApp, h, nextTick, shallowReactive } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import Switch from '../src/Switch.vue'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 type SwitchProps = InstanceType<typeof Switch>['$props']
 let cleanup = () => {}
@@ -27,8 +28,7 @@ it('supports default selection and restores the initial default on native form r
   await update({ defaultChecked: false, color: 'success' })
   expect(input.checked).toBe(false)
   expect(new FormData(form).has('updates')).toBe(false)
-  form.reset()
-  await Promise.resolve()
+  await resetForm(form)
   await nextTick()
   expect(input.checked).toBe(true)
   expect(new FormData(form).get('updates')).toBe('on')
@@ -41,13 +41,11 @@ it('preserves canceled resets and suppresses notifications during reset', async 
   await nextTick()
   change.mockClear()
   form.addEventListener('reset', event => event.preventDefault(), { once: true })
-  form.reset()
-  await Promise.resolve()
+  await resetForm(form)
   await nextTick()
   expect(input.checked).toBe(false)
   expect(change).not.toHaveBeenCalled()
-  form.reset()
-  await Promise.resolve()
+  await resetForm(form)
   await nextTick()
   expect(input.checked).toBe(true)
   expect(change).not.toHaveBeenCalled()
@@ -66,8 +64,7 @@ it('restores rejected controlled requests and accepts owner updates', async () =
   input.click()
   await nextTick()
   expect(input.checked).toBe(false)
-  form.reset()
-  await Promise.resolve()
+  await resetForm(form)
   await nextTick()
   expect(input.checked).toBe(false)
 })
@@ -114,8 +111,7 @@ it('does not validate an unchecked readonly switch or accept synthetic changes',
 it('keeps an explicit false model ahead of a true default during mounting and reset', async () => {
   const { input, form } = await mount({ modelValue: false, defaultChecked: true })
   expect(input.checked).toBe(false)
-  form.reset()
-  await Promise.resolve()
+  await resetForm(form)
   await nextTick()
   expect(input.checked).toBe(false)
 })

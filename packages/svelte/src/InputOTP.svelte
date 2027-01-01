@@ -167,7 +167,8 @@
     const form = groupRef?.closest('form')
     if (!form) return
     let active = true
-    const onReset = (event: Event) => queueMicrotask(() => {
+    // Wait for later listeners, which may cancel, and for the browser's own reset.
+    const onReset = (event: Event) => setTimeout(() => {
       if (!active || event.defaultPrevented) return
       const resetCells = fromValue(initialValue, resolvedLength)
       const resetJoined = resetCells.join('')

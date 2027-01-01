@@ -63,7 +63,8 @@ function clear() {
 watchEffect((onCleanup) => {
   const form = textareaRef.value?.form
   if (!form) return
-  const reset = (event: Event) => queueMicrotask(() => {
+  // Wait for later listeners, which may cancel, and for the browser's own reset.
+  const reset = (event: Event) => setTimeout(() => {
     if (!textareaRef.value || event.defaultPrevented) return
     model.value = initial
     void nextTick(syncValue)

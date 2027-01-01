@@ -2,6 +2,7 @@ import { flushSync, mount, tick, unmount, type ComponentProps } from 'svelte'
 import { afterEach, expect, it, vi } from 'vitest'
 import Switch from '../src/Switch.svelte'
 import Harness from './SwitchHarness.svelte'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 type SwitchProps = ComponentProps<typeof Switch>
 let cleanup = async () => {}
@@ -38,7 +39,7 @@ it('resets both native selection and its binding to the initial default', async 
   await flush()
   expect(input.checked).toBe(false)
   change.mockClear()
-  form.reset()
+  await resetForm(form)
   await flush()
   expect(input.checked).toBe(true)
   expect(app.getChecked()).toBe(true)
@@ -51,7 +52,7 @@ it('respects canceled form resets', async () => {
   input.click()
   await flush()
   form.addEventListener('reset', event => event.preventDefault(), { once: true })
-  form.reset()
+  await resetForm(form)
   await flush()
   expect(app.getChecked()).toBe(false)
   expect(input.checked).toBe(false)
@@ -106,7 +107,7 @@ it('honors explicit initial checked state before the reset default', async () =>
   const { app, input, form } = await setup({ checked: false, defaultChecked: true })
   expect(app.getChecked()).toBe(false)
   expect(input.checked).toBe(false)
-  form.reset()
+  await resetForm(form)
   await flush()
   expect(input.checked).toBe(true)
   expect(app.getChecked()).toBe(true)

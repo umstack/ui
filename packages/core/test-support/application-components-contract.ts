@@ -130,6 +130,7 @@ export function applicationComponentsContract(
       await type('retained')
       app!.container.querySelector('form')!.reset()
       await app!.flush()
+      await vi.runAllTimersAsync()
       expect(input().value).toBe('retained')
       app!.container
         .querySelector<HTMLButtonElement>('.search-input-clear')!

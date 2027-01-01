@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatFileSize, selectUploadFiles, syncUploadInput, UploadController, uploadRejectionMessage } from '../upload.js'
 import type { UploadOptions } from '../upload.js'
+import { resetForm } from '../../test-support/reset-form.js'
 
 afterEach(() => { document.body.replaceChildren(); vi.unstubAllGlobals() })
 
@@ -154,12 +155,10 @@ describe('UploadController', () => {
     u.select(file('one.txt'))
     const cancel = (event: Event) => event.preventDefault()
     u.form.addEventListener('reset', cancel)
-    u.form.reset()
-    await Promise.resolve()
+    await resetForm(u.form)
     expect(u.controller.files).toHaveLength(1)
     u.form.removeEventListener('reset', cancel)
-    u.form.reset()
-    await Promise.resolve()
+    await resetForm(u.form)
     expect(u.controller.files).toEqual([])
     expect(Array.from(u.input.files!)).toEqual([])
     expect(u.onChange).toHaveBeenCalledOnce()

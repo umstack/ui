@@ -1,6 +1,7 @@
 import { createApp, h, nextTick, shallowReactive } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Textarea from '../src/Textarea.vue'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 type TextareaProps = { -readonly [K in keyof InstanceType<typeof Textarea>['$props']]: InstanceType<typeof Textarea>['$props'][K] } & Record<string, unknown>
 
@@ -182,13 +183,11 @@ describe('Vue Textarea', () => {
 
     await view.update({ disabled: false })
     form.addEventListener('reset', event => event.preventDefault(), { once: true })
-    form.reset()
-    await Promise.resolve()
+    await resetForm(form)
     await nextTick()
     expect(textarea.value).toBe('Edited summary')
 
-    form.reset()
-    await Promise.resolve()
+    await resetForm(form)
     await nextTick()
     expect(textarea.value).toBe('')
     expect(new FormData(form).get('summary')).toBe('')
