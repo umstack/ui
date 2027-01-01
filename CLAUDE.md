@@ -15,7 +15,7 @@ pnpm workspace monorepo (see [docs/framework-support.md](docs/framework-support.
 - `packages/solid/` — `@umstack/solid`: Solid 2 adapter (`solid-js` + `@solidjs/web`, `omit` rather than `splitProps`; native HTML)
 - `packages/remix/` — `@umstack/remix`: Remix 3 adapter (`@remix-run/component` `Handle<Props>`, zero-arg render closure, `mix={[on(...)]}`, `ref(...)`; never import React)
 - `packages/svelte/` — `@umstack/svelte`: Svelte 5 adapter (native HTML, runes, `$bindable`, `$effect`)
-- `packages/cli/` — `@umstack/cli`: copies the Remix `counter` and `toggle` starter templates; `migrate` updates consumer code for breaking changes
+- `packages/cli/` — `@umstack/cli`: copies the `counter` and `toggle` starter templates for the framework of the project (all seven adapters); `migrate` updates consumer code for breaking changes
 - `packages/mcp/` — `@umstack/mcp`: read-only MCP server and bundled component catalog ([packages/mcp/AGENTS.md](packages/mcp/AGENTS.md), [README](packages/mcp/README.md))
 - `packages/oxlint-plugin/` — `@umstack/oxlint-plugin`: Oxlint rules for applications using the React, Remix and Solid adapters ([packages/oxlint-plugin/AGENTS.md](packages/oxlint-plugin/AGENTS.md))
 - `skills/` — distributable consumer skills (`umstack-components`, `umstack-react`, `umstack-vue`, `umstack-svelte`, `umstack-angular`, `umstack-remix`, `umstack-solid`; see [skills/AGENTS.md](skills/AGENTS.md))

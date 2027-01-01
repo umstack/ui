@@ -36,7 +36,7 @@ test('the generated component examples have no findings', async () => {
 })
 
 test('the CLI templates have no findings', async () => {
-  await assertClean(registry.flatMap(entry => entry.files.map(({ name, content }) => ({ path: `${entry.name}/${name}`, content }))))
+  await assertClean(registry.flatMap(entry => entry.files.map(({ framework, name, content }) => ({ path: `${framework}/${name}`, content }))))
 })
 
 test('every component a rule names is exported by the React, Remix and Solid adapters', async () => {

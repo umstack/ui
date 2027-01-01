@@ -1,6 +1,6 @@
 # @umstack/cli
 
-Tools for applications that use umstack: checks, setup, codemods, usage reports, editor snippets, migrations and Remix 3 templates.
+Tools for applications that use umstack: checks, setup, codemods, usage reports, editor snippets, migrations and starter templates for every framework.
 
 ## Usage
 
@@ -17,6 +17,29 @@ pnpm exec library list
 ```
 
 `init`, `codemod`, `snippets` and `migrate` show what they would change. They write only with `--write`.
+
+## Copy a starter component (`add`)
+
+```sh
+npx @umstack/cli add counter toggle
+npx @umstack/cli add counter --framework vue --output src/components
+```
+
+| Framework | `--framework` | Files |
+| --- | --- | --- |
+| Web Components | `web` | `counter.ts`, `toggle.ts` (`<app-counter>`, `<app-toggle>`) |
+| React | `react` | `counter.tsx`, `toggle.tsx` |
+| Remix 3 | `remix` | `counter.tsx`, `toggle.tsx` |
+| Vue | `vue` | `Counter.vue`, `Toggle.vue` |
+| Svelte 5 | `svelte` | `Counter.svelte`, `Toggle.svelte` |
+| Solid 2 | `solid` | `counter.tsx`, `toggle.tsx` |
+| Angular | `angular` | `counter.ts`, `toggle.ts` |
+
+All versions behave the same and use the same labels. `list` shows which frameworks each component supports.
+
+`add` reads the framework from the closest `package.json`, in the current folder or above it, up to the root of the Git repository. An `@umstack/*` adapter there decides; without one, the framework itself does. When it finds no framework, more than one, or no `package.json`, it stops and writes nothing. Choose one with `--framework` then.
+
+Files go to `components`, or to the folder after `-o` / `--output`. Existing files are skipped. `add` prints the packages that the files need and does not install them.
 
 ## Check an application (`doctor`)
 
@@ -57,6 +80,8 @@ npx @umstack/cli codemod react-aria src --write
 | --- | --- | --- |
 | `heroui` | HeroUI 2 and NextUI 2 | `Avatar`, `Badge`, `Button`, `ButtonGroup`, `Card`, `Checkbox`, `Chip`, `Code`, `Divider`, `Drawer`, `Input`, `Link`, `Modal`, `Progress`, `Skeleton`, `Spinner`, `Switch`, `Textarea`, `Tooltip`, `useDisclosure` |
 | `react-aria` | `react-aria-components` | `Button`, `Checkbox`, `Link`, `Separator`, `Switch`, and `TextField` with `Label` and `Input` |
+
+Both codemods are for React only, because HeroUI, NextUI and React Aria Components are React libraries. There is no code of theirs to convert in Vue, Svelte, Solid, Angular, Remix or Web Components.
 
 A component is converted in a file only when every use there keeps its meaning. Otherwise its import and all its uses stay as they were, and the output names the line and the reason: spread props, a prop without an equal in umstack, a handler that needs the press event, a namespace import, and so on. Both libraries can work side by side, so you can convert the rest step by step.
 

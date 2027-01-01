@@ -25,7 +25,7 @@ Read `AGENTS.md` and the relevant package's `AGENTS.md` before changing code. Fo
 - [`@umstack/svelte`](packages/svelte/AGENTS.md): Svelte 5 runes adapter.
 - [`@umstack/solid`](packages/solid/AGENTS.md): Solid 2 adapter (`@solidjs/web`).
 - [`@umstack/angular`](packages/angular/AGENTS.md): Angular 22 standalone signal adapter.
-- [`@umstack/cli`](packages/cli/AGENTS.md): Starter-template copying CLI (`counter`, `toggle`) and codemods for breaking changes (`migrate`).
+- [`@umstack/cli`](packages/cli/AGENTS.md): CLI that copies starter templates (`counter`, `toggle`) for all seven frameworks, and codemods for breaking changes (`migrate`).
 - [`@umstack/mcp`](packages/mcp/AGENTS.md): Read-only stdio MCP server and bundled catalog generator.
 - [`@umstack/oxlint-plugin`](packages/oxlint-plugin/AGENTS.md): Oxlint rules for applications using the React, Remix and Solid adapters.
 - [Playground](playground/AGENTS.md): Multi-framework live catalog and API reference site.

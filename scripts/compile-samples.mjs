@@ -26,6 +26,7 @@ const compilers = {
   solid: { extension: 'tsx', command: () => [bin('playground', 'tsc'), '-p', '.'], options: jsx('@solidjs/web', 'preserve') },
   vue: { extension: 'vue', command: () => [bin('packages/vue', 'vue-tsc'), '-p', '.'], options: {}, top: { vueCompilerOptions: { strictTemplates: false } } },
   svelte: { extension: 'svelte', command: directory => [bin('playground', 'svelte-check'), '--workspace', directory, '--tsconfig', join(directory, 'tsconfig.json'), '--output', 'machine', '--fail-on-warnings'], options: { verbatimModuleSyntax: true } },
+  web: { extension: 'ts', command: () => [bin('playground', 'tsc'), '-p', '.'], options: {} },
   angular: {
     extension: 'ts',
     command: () => [bin('packages/angular', 'ngc'), '-p', '.'],
@@ -34,7 +35,8 @@ const compilers = {
   },
 }
 
-export const compiledFrameworks = Object.keys(compilers)
+/** Frameworks whose samples in guides and evals are code for a compiler. Samples of Web Components are HTML pages. */
+export const compiledFrameworks = Object.keys(compilers).filter(framework => framework !== 'web')
 
 function run([command, ...args], cwd) {
   return new Promise((resolve, reject) => {
@@ -75,6 +77,26 @@ export async function compileExamples(framework, examples) {
     if (code === 0) return ''
     return (output.trim() || `The ${framework} compiler failed with exit code ${code}.`)
       .replace(/(?:[^\s"]*\/)?(Example\d+\.\w+)/g, (file, name) => names.get(name) ?? file)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+}
+
+/** The JavaScript that the Angular compiler makes of one file, with its decorators and signal inputs resolved. */
+export async function compileAngular(code) {
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'umstack-angular-')))
+  try {
+    await symlink(join(repoRoot, 'packages/angular/node_modules'), join(directory, 'node_modules'), 'dir')
+    await writeFile(join(directory, 'component.ts'), code)
+    await writeFile(join(directory, 'package.json'), '{ "private": true, "type": "module" }')
+    await writeFile(join(directory, 'tsconfig.json'), JSON.stringify({
+      compilerOptions: { ...options, ...compilers.angular.options, noEmit: false, outDir: 'out', rootDir: '.' },
+      ...compilers.angular.top,
+      files: ['component.ts'],
+    }))
+    const { code: exitCode, output } = await run(compilers.angular.command(directory), directory)
+    if (exitCode !== 0) throw new Error(output.trim())
+    return await readFile(join(directory, 'out/component.js'), 'utf8')
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
