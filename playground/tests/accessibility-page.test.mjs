@@ -50,7 +50,6 @@ const { getComponentKeyboardSpec } = await import('../src/accessibility-keyboard
 const { getComponentAccessibilityStatus } = await import('../src/accessibility-status.ts')
 const { renderComponentPage } = await import('../src/views/component-page.ts')
 const { setLocale } = await import('../src/i18n.ts')
-const { keyboardTablesToWrite } = await import('./support/keyboard-tables-to-write.mjs')
 
 const main = document.getElementById('main')
 
@@ -64,10 +63,6 @@ test('every component in the registry has a documented keyboard spec with Englis
   assert.ok(registry.length > 0)
   for (const entry of registry) {
     const spec = getComponentKeyboardSpec(entry.slug)
-    if (keyboardTablesToWrite.has(entry.slug)) {
-      assert.equal(spec.kind, 'undocumented', `"${entry.slug}" has a keyboard table now: remove it from the list`)
-      continue
-    }
     assert.notEqual(spec.kind, 'undocumented', `Missing keyboard table for registry slug "${entry.slug}"`)
     if (spec.kind === 'interactive') {
       assert.ok(spec.bindings.length > 0, `Interactive component "${entry.slug}" must declare at least one key binding`)
@@ -118,7 +113,7 @@ test('the other rows need their own evidence', () => {
     manualResults: noManual,
     components,
   })
-  assert.equal(rows.get('headings-regions-names').state, 'not-checked', 'One language is not enough')
+  assert.equal(rows.get('headings-regions-names').state, 'issue', 'One language is not enough')
   assert.equal(rows.get('target-size').state, 'passed')
   assert.match(rows.get('target-size').detail, /2026-12-26/)
   assert.equal(rows.get('reflow-400').state, 'not-checked', 'Another component passed, not this one')

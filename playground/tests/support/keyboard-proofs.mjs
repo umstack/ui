@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { settle } from './live-previews.mjs'
+import { setPhoneWidth, settle } from './live-previews.mjs'
 
 /** Splits a key label of the tables into the event a browser sends: `Shift + ArrowDown`, `Ctrl/Cmd + A`, `Space`. */
 function keyEvent(label, typed) {
@@ -81,14 +81,14 @@ async function steps(keys) {
   await keys.sets('ArrowDown', input, () => value() < raised, true)
 }
 
-async function tabKeys(keys) {
+async function tabKeys(keys, on = '') {
   const [first, second] = keys.all('.tab')
   const last = keys.all('.tab', first.closest('.tabs-list')).at(-1)
   const open = () => keys.one('.tab[aria-selected="true"]').textContent
-  await keys.sets('ArrowRight', first, () => document.activeElement === second && open(), second.textContent)
-  await keys.sets('ArrowLeft', second, () => document.activeElement === first && open(), first.textContent)
-  await keys.sets('End', first, () => document.activeElement === last && open(), last.textContent)
-  await keys.sets('Home', last, () => document.activeElement === first && open(), first.textContent)
+  await keys.sets(`${on}ArrowRight`, first, () => document.activeElement === second && open(), second.textContent)
+  await keys.sets(`${on}ArrowLeft`, second, () => document.activeElement === first && open(), first.textContent)
+  await keys.sets(`${on}End`, first, () => document.activeElement === last && open(), last.textContent)
+  await keys.sets(`${on}Home`, last, () => document.activeElement === first && open(), first.textContent)
 }
 
 async function dialogKeys(keys, opener = keys.one('.showcase__trigger')) {
@@ -109,18 +109,18 @@ function escapeDialog(dialog, from) {
   if (dialog.dispatchEvent(new window.Event('cancel', { cancelable: true }))) dialog.close()
 }
 
-async function dateSegments(keys) {
-  const [month, day] = keys.all('.date-input-segment')
-  await keys.moves('ArrowRight', month, day)
-  await keys.moves('ArrowLeft', day, month)
-  await keys.types('0–9', month, '5', () => Number(month.value), 5)
-  await keys.sets('ArrowUp', month, () => Number(month.value), 6)
-  await keys.sets('ArrowDown', month, () => Number(month.value), 5)
-  await keys.sets('End', month, () => Number(month.value), 12)
-  await keys.sets('Home', month, () => Number(month.value), 1)
-  await keys.sets('Backspace', month, () => /\d/.test(month.value), false)
-  await keys.types('0–9', month, '5', () => Number(month.value), 5)
-  await keys.sets('Delete', month, () => /\d/.test(month.value), false)
+async function dateSegments(keys, root = keys.root, on = '') {
+  const [month, day] = keys.all('.date-input-segment', root)
+  await keys.moves(`${on}ArrowRight`, month, day)
+  await keys.moves(`${on}ArrowLeft`, day, month)
+  await keys.types(`${on}0–9`, month, '5', () => Number(month.value), 5)
+  await keys.sets(`${on}ArrowUp`, month, () => Number(month.value), 6)
+  await keys.sets(`${on}ArrowDown`, month, () => Number(month.value), 5)
+  await keys.sets(`${on}End`, month, () => Number(month.value), 12)
+  await keys.sets(`${on}Home`, month, () => Number(month.value), 1)
+  await keys.sets(`${on}Backspace`, month, () => /\d/.test(month.value), false)
+  await keys.types(`${on}0–9`, month, '5', () => Number(month.value), 5)
+  await keys.sets(`${on}Delete`, month, () => /\d/.test(month.value), false)
 }
 
 /** `at` reads the ISO day that has focus. */
@@ -212,24 +212,25 @@ async function gridChartKeys(keys, path) {
   await hidesValue(keys, cursor)
 }
 
-/** Zooms in and back out with the keys, and moves a zoomed chart with Shift and each of `arrows`. */
-async function zoomKeys(keys, cursor, arrows) {
+/** `cursor` belongs to a chart with zoom on. A chart that only zooms from side to side ignores the up and down keys. */
+async function zoomKeys(keys, cursor, both = false) {
   const chart = cursor.closest('.chart')
   const zoom = () => chart.querySelector('.chart-badge')?.textContent ?? '100%'
-  const picture = () => chart.querySelector('.chart-image').innerHTML
+  // The shown value follows the part in view, so the marks of that value are left out.
+  const shown = ':not(.chart-highlight, [data-kind="outline"], [data-kind="marker"])'
+  const picture = () => keys.all(`.chart-image :is(path, text)${shown}`, chart).map(mark => mark.outerHTML).join()
   await keys.sets('+', cursor, zoom, '150%')
   await keys.sets('-', cursor, zoom, '100%')
   await keys.sets('=', cursor, zoom, '150%')
-  await keys.sets('0', cursor, zoom, '100%')
-  press(cursor, '+')
-  press(cursor, '+')
-  await settle()
-  for (const arrow of arrows) {
-    const before = picture()
-    await keys.sets(`Shift + ${arrow}`, cursor, () => picture() !== before, true)
+  for (const [there, back] of [['ArrowRight', 'ArrowLeft'], ...(both ? [['ArrowDown', 'ArrowUp']] : [])]) {
+    // From the edge, one step there and one step back end at the same picture.
+    for (let step = 0; step < 8; step++) press(cursor, `Shift + ${back}`)
+    await settle()
+    const edge = picture()
+    await keys.sets(`Shift + ${there}`, cursor, () => picture() === edge, false)
+    await keys.sets(`Shift + ${back}`, cursor, () => picture() === edge, true)
   }
-  press(cursor, '0')
-  await settle()
+  await keys.sets('0', cursor, zoom, '100%')
 }
 
 async function playerKeys(keys, kind) {
@@ -248,6 +249,146 @@ async function playerKeys(keys, kind) {
 }
 
 const seriesChartKeys = keys => hidesValue(keys, keys.one('.chart-cursor'))
+
+/** The arrow, Home and End keys of a row of buttons, from its first button. `wraps` also checks the step past the end. */
+async function rowKeys(keys, on, items, wraps = false) {
+  await keys.moves(`${on}ArrowRight`, items[0], items[1])
+  await keys.moves(`${on}ArrowLeft`, items[1], items[0])
+  await keys.moves(`${on}End`, items[0], items.at(-1))
+  await keys.moves(`${on}Home`, items.at(-1), items[0])
+  if (wraps) await keys.moves(`${on}ArrowLeft`, items[0], items.at(-1))
+}
+
+/** The keys of an open menu. */
+async function menuKeys(keys, { button, menu }) {
+  const items = () => enabled(keys.all('[role="menuitem"]', menu))
+  const shown = () => isOpen(menu) && items().length > 0
+  const show = async () => {
+    button.focus()
+    button.click()
+    await settle()
+    assert.ok(shown(), 'The menu is open')
+  }
+  await show()
+  const last = items().length - 1
+  await keys.moves('menu:ArrowDown', items()[0], items()[1])
+  await keys.moves('menu:ArrowUp', items()[1], items()[0])
+  await keys.moves('menu:ArrowUp', items()[0], items()[last])
+  await keys.moves('menu:Home', items()[last], items()[0])
+  await keys.moves('menu:End', items()[0], items()[last])
+  const letter = item => item.textContent.trim()[0].toLowerCase()
+  // When every item starts alike, the letter goes to the next one.
+  const other = items().find(item => letter(item) !== letter(items()[0])) ?? items()[1]
+  await keys.moves('menu:A–Z', items()[0], other, letter(other))
+  await keys.sets('menu:Escape', items()[0], () => !shown() && document.activeElement === button, true)
+  await show()
+  await keys.sets('menu:Tab', items()[0], shown, false)
+}
+
+/** Keeps Tab inside a dialog, in both directions. */
+async function trapsTab(keys, dialog, on = '') {
+  const stops = keys.all(':is(button:not(:disabled), input:not(:disabled), a[href], [tabindex="0"]):not([tabindex="-1"])', dialog)
+    .filter(item => item.getClientRects().length)
+  await keys.moves(`${on}Tab`, stops.at(-1), stops[0])
+  await keys.moves(`${on}Shift + Tab`, stops[0], stops.at(-1))
+  return stops
+}
+
+/** jsdom loads no pictures. */
+async function loadsPicture(picture) {
+  Object.defineProperties(picture, { naturalWidth: { value: 800 }, naturalHeight: { value: 500 }, complete: { value: true } })
+  picture.dispatchEvent(new window.Event('load'))
+  await settle()
+}
+
+async function catalogPickerKeys(keys) {
+  const button = keys.one('.catalog-picker-trigger')
+  const popup = keys.one('.catalog-picker-popup')
+  const search = keys.one('.catalog-picker-search', popup)
+  const options = () => keys.all('[role="option"]', popup)
+  const active = () => options().findIndex(option => option.id === search.getAttribute('aria-activedescendant'))
+  await keys.sets('button:ArrowDown', button, () => isOpen(popup), true)
+  await keys.sets('search:Escape', search, () => !isOpen(popup) && document.activeElement === button, true)
+  await keys.sets('button:ArrowUp', button, () => isOpen(popup), true)
+  press(search, 'ArrowDown')
+  await settle()
+  await keys.sets('search:Home', search, active, 0)
+  await keys.sets('search:ArrowDown', search, active, 1)
+  await keys.sets('search:ArrowUp', search, active, 0)
+  const last = Number(options()[0].getAttribute('aria-setsize') ?? options().length) - 1
+  await keys.sets('search:PageDown', search, active, Math.min(10, last))
+  await keys.sets('search:PageUp', search, active, 0)
+  const highlighted = () => options()[active()]
+  await keys.sets('search:End', search, () => Number(highlighted().getAttribute('aria-posinset') ?? active() + 1) - 1, last)
+  const name = highlighted().querySelector('.catalog-picker-option-label').textContent
+  await keys.sets('search:Enter', search, () => !isOpen(popup) && button.textContent.includes(name), true)
+  button.click()
+  await settle()
+  await keys.sets('search:Tab', search, () => isOpen(popup), false)
+}
+
+/** Charts whose arrows do not simply count up. `path` starts at the first value and names the number of the next one. */
+async function plotKeys(keys, path) {
+  const cursor = keys.one('.chart-cursor')
+  press(cursor, 'Home')
+  await settle()
+  for (const [id, expected] of path) await keys.sets(id, cursor, () => Number(cursor.value), expected)
+  await hidesValue(keys, cursor)
+}
+
+const scatterPath = [
+  ['ArrowRight', 1], ['ArrowRight', 2], ['ArrowDown', 1], ['ArrowUp', 2], ['ArrowLeft', 1], ['End', 7], ['Home', 0],
+]
+const funnelPath = [
+  ['ArrowDown', 1], ['ArrowRight', 2], ['ArrowUp', 1], ['ArrowLeft', 0], ['End', 3], ['Home', 0],
+]
+
+/**
+ * Planners share one controller. `walk` moves between the items, `drops` picks up `item`, presses one key and puts
+ * it down: the demo then writes the new place in its message. Both name the expected result.
+ */
+async function scheduleKeys(keys, { root, item, walk, drops, resizes = [] }) {
+  const stop = id => keys.one(`[data-schedule-stop="${id}"]`, root)
+  const part = (id, name) => (stop(id).dataset.schedulePart === name ? stop(id) : keys.one(`[data-schedule-part="${name}"]`, stop(id)))
+  // Day headings are stops without parts.
+  const open = id => (stop(id).matches('button') ? stop(id) : part(id, 'open'))
+  for (const [id, from, to] of walk) await keys.moves(id, open(from), open(to))
+
+  const current = () => keys.one(`[data-schedule-stop^="${item.split('@')[0]}"]`, root)
+  const handle = () => keys.one('[data-schedule-part="handle"]', current())
+  const lifted = () => handle().getAttribute('aria-pressed') === 'true'
+  const message = () => keys.all('[role="status"], [aria-live], output').map(line => line.textContent.match(/→ (.+)$/)?.[1]).find(Boolean)
+  const place = () => current().textContent
+  await keys.sets('handle:Enter', handle(), lifted, true)
+  await keys.sets('lifted:Escape', handle(), lifted, false)
+  await keys.sets('handle:Space', handle(), lifted, true)
+  press(handle(), 'Escape')
+  await settle()
+  const drop = async (label, key) => {
+    press(handle(), 'Space')
+    press(handle(), label)
+    await settle()
+    press(handle(), key)
+  }
+  for (const [id, expected] of drops) await keys.check(id, label => drop(label, 'Enter'), message, expected)
+  for (const [id, expected] of resizes) await keys.check(id, label => drop(label, 'Enter'), () => place().includes(expected), true)
+  keys.proven.add('lifted:Enter')
+  const [first, expected] = drops[0]
+  await keys.check('lifted:Space', () => drop(first.split(':')[1], 'Space'), message, expected)
+  assert.equal(lifted(), false, 'The item is put down')
+  const before = place()
+  await drop(first.split(':')[1], 'Escape')
+  await settle()
+  assert.equal(place(), before, 'Escape leaves the item where it was')
+
+  const button = part(item, 'menu')
+  button.click()
+  await settle()
+  const menu = keys.all('[role="menu"]', root).find(isOpen)
+  menu.hidePopover()
+  await settle()
+  await menuKeys(keys, { button: keys.one('[data-schedule-part="menu"]', current()), menu })
+}
 
 /** One entry for every component that handles keys itself. Components without an entry prove nothing. */
 export const keyboardProofs = {
@@ -507,7 +648,7 @@ export const keyboardProofs = {
     await keys.sets('search:Enter', search, () => !isOpen(popup) && button.getAttribute('aria-label').includes(name), true)
   },
 
-  'date-input': dateSegments,
+  'date-input': keys => dateSegments(keys),
 
   async 'date-picker'(keys) {
     await dateSegments(keys)
@@ -626,7 +767,7 @@ export const keyboardProofs = {
   'small-multiples': seriesChartKeys,
   'radar-chart': seriesChartKeys,
   async 'candlestick-chart'(keys) {
-    await zoomKeys(keys, keys.one('.chart-cursor'), ['ArrowRight', 'ArrowLeft'])
+    await zoomKeys(keys, keys.one('.chart-cursor'))
     await seriesChartKeys(keys)
   },
   async 'sankey-chart'(keys) {
@@ -638,7 +779,7 @@ export const keyboardProofs = {
       ['Home', 'Website'], ['ArrowDown', 'School visits'], ['ArrowUp', 'Website'], ['ArrowRight', 'From Website to Applied'],
       ['ArrowRight', 'Applied'], ['ArrowLeft', 'From Website to Applied'], ['End', 'From Interview to Rejected'],
     ]) await keys.sets(id, cursor, at, expected)
-    await zoomKeys(keys, cursor, ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'])
+    await zoomKeys(keys, cursor, true)
     await hidesValue(keys, cursor)
   },
   'sunburst-chart': keys => gridChartKeys(keys, [
@@ -678,7 +819,7 @@ export const keyboardProofs = {
     await keys.sets('0', stage, size, '100%')
   },
 
-  tabs: tabKeys,
+  tabs: keys => tabKeys(keys),
 
   async accordion(keys) {
     const triggers = keys.all('.accordion-trigger', keys.one('.accordion')).filter(item => item.getAttribute('aria-disabled') !== 'true')
@@ -829,7 +970,7 @@ export const keyboardProofs = {
     await keys.sets('menu:Space', items[1], () => clicks, 2)
   },
 
-  density: tabKeys,
+  density: keys => tabKeys(keys),
 
   async 'overflow-list'(keys) {
     // jsdom has no layout, so the list hides items by its `max-visible` limit.
@@ -981,6 +1122,700 @@ export const keyboardProofs = {
       await keys.check(id, async (label) => { press(holder, label); await settle(520) }, presses, index + 1)
       holder.dispatchEvent(new KeyboardEvent('keyup', { key: id.endsWith('Space') ? ' ' : 'Enter', bubbles: true }))
     }
+  },
+
+  'settings-showcase': keys => tabKeys(keys),
+  'dashboard-showcase': seriesChartKeys,
+
+  async 'data-workbench'(keys) {
+    const page = name => keys.all('.pagination-item').find(item => item.textContent.trim() === name)
+    const open = () => keys.one('.pagination-item[aria-current="page"]').textContent.trim()
+    const last = keys.all('.pagination-item').map(item => item.textContent.trim()).filter(name => /^\d+$/.test(name)).at(-1)
+    await keys.sets('ArrowRight', page('1'), open, '2')
+    await keys.sets('ArrowLeft', page('2'), open, '1')
+    await keys.sets('End', page('1'), open, last)
+    await keys.sets('Home', page(last), open, '1')
+  },
+
+  async 'month-picker'(keys) {
+    const month = name => keys.one(`.month-picker-cell[aria-label="${name}"]`)
+    const at = () => document.activeElement.getAttribute('aria-label')
+    await keys.moves('ArrowRight', month('February 2026'), month('March 2026'))
+    await keys.moves('ArrowLeft', month('March 2026'), month('February 2026'))
+    await keys.moves('ArrowDown', month('February 2026'), month('May 2026'))
+    await keys.moves('ArrowUp', month('May 2026'), month('February 2026'))
+    await keys.moves('End', month('February 2026'), month('December 2026'))
+    await keys.moves('Home', month('December 2026'), month('January 2026'))
+    await keys.sets('PageDown', month('January 2026'), at, 'January 2027')
+    await keys.sets('PageUp', month('January 2027'), at, 'January 2026')
+  },
+
+  async 'week-picker'(keys) {
+    const at = () => document.activeElement.getAttribute('aria-label').replace(/ \(W\d+\)$/, '')
+    // The second example has no first and last week.
+    keys.one('.week-picker-day[aria-label^="Wednesday, January 7, 2026"]', keys.all('um-week-picker')[1]).focus()
+    for (const [id, expected] of [
+      ['ArrowRight', 'Thursday, January 8, 2026'], ['ArrowLeft', 'Wednesday, January 7, 2026'],
+      ['ArrowDown', 'Wednesday, January 14, 2026'], ['ArrowUp', 'Wednesday, January 7, 2026'],
+      ['End', 'Sunday, January 11, 2026'], ['Home', 'Monday, January 5, 2026'],
+      ['PageDown', 'Thursday, February 5, 2026'], ['PageUp', 'Monday, January 5, 2026'],
+      ['Shift + PageDown', 'Tuesday, January 5, 2027'], ['Shift + PageUp', 'Monday, January 5, 2026'],
+    ]) await keys.check(id, label => press(document.activeElement, label), at, expected)
+  },
+
+  async 'duration-field'(keys) {
+    const [hours, minutes] = keys.all('.duration-field-part')
+    const total = () => Number(hours.value) * 60 + Number(minutes.value)
+    const start = total()
+    const step = 15
+    await keys.sets('ArrowUp', minutes, total, start + step)
+    await keys.sets('ArrowDown', minutes, total, start)
+    await keys.sets('ArrowUp', hours, total, start + 60)
+    await keys.sets('ArrowDown', hours, total, start)
+    await keys.sets('PageUp', minutes, total, start + 60)
+    await keys.sets('PageDown', minutes, total, start)
+    hours.setSelectionRange(hours.value.length, hours.value.length)
+    await keys.moves('ArrowRight', hours, minutes)
+    minutes.setSelectionRange(0, 0)
+    await keys.moves('ArrowLeft', minutes, hours)
+  },
+
+  async 'image-cropper'(keys) {
+    const root = keys.one('#demo-cropper')
+    await loadsPicture(keys.one('img', root))
+    const frame = () => keys.one('.image-cropper-frame', root)
+    const at = () => [frame().style.insetInlineStart, frame().style.insetBlockStart].map(side => Math.round(Number.parseFloat(side))).join()
+    // The picture starts with the largest frame. A smaller one has room to move in both directions.
+    const width = keys.one('.image-cropper-size', root)
+    width.value = '40'
+    width.dispatchEvent(new window.Event('input', { bubbles: true }))
+    await settle()
+    const [left, top] = at().split(',').map(Number)
+    await keys.sets('ArrowRight', frame(), at, `${left + 1},${top}`)
+    await keys.sets('ArrowLeft', frame(), at, `${left},${top}`)
+    await keys.sets('ArrowDown', frame(), at, `${left},${top + 1}`)
+    await keys.sets('ArrowUp', frame(), at, `${left},${top}`)
+    await keys.sets('Shift + ArrowRight', frame(), at, `${left + 10},${top}`)
+    await keys.sets('Shift + ArrowLeft', frame(), at, `${left},${top}`)
+    await keys.sets('Shift + ArrowDown', frame(), at, `${left},${top + 10}`)
+    await keys.sets('Shift + ArrowUp', frame(), at, `${left},${top}`)
+  },
+
+  async 'image-annotator'(keys) {
+    const root = keys.one('#demo-annotator')
+    await loadsPicture(keys.one('img', root))
+    const note = keys.one('.image-annotator-note-input', root)
+    const marks = () => keys.all('.image-annotator-item', root)
+    note.value = 'Scratch'
+    note.dispatchEvent(new window.InputEvent('input', { bubbles: true }))
+    await keys.sets('Enter', note, () => marks().some(mark => mark.textContent === 'Scratch'), true)
+    const picture = () => keys.one('svg', root).innerHTML
+    const arrow = () => marks()[0]
+    for (const modifier of ['', 'Shift + ']) {
+      for (const [there, back] of [['ArrowRight', 'ArrowLeft'], ['ArrowDown', 'ArrowUp']]) {
+        const start = picture()
+        await keys.sets(modifier + there, arrow(), () => picture() === start, false)
+        await keys.sets(modifier + back, arrow(), () => picture() === start, true)
+      }
+    }
+  },
+
+  async 'text-editor'(keys) {
+    const root = keys.one('#te-main')
+    const surface = keys.one('.text-editor-surface', root)
+    await rowKeys(keys, 'toolbar:', keys.all('.text-editor-tool', root), true)
+    const word = () => {
+      const text = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT).nextNode()
+      document.getSelection().setBaseAndExtent(text, 0, text, 7)
+      document.dispatchEvent(new window.Event('selectionchange'))
+    }
+    const has = selector => () => Boolean(surface.querySelector(selector))
+    const startsWith = tag => () => surface.querySelector(tag)?.textContent.startsWith('Welcome') ?? false
+    surface.focus()
+    word()
+    await keys.sets('Ctrl/Cmd + B', surface, startsWith('strong'), true)
+    await keys.sets('Ctrl/Cmd + Z', surface, startsWith('strong'), false)
+    await keys.sets('Ctrl/Cmd + Y', surface, startsWith('strong'), true)
+    press(surface, 'Ctrl/Cmd + Z')
+    await settle()
+    await keys.sets('Ctrl/Cmd + Shift + Z', surface, startsWith('strong'), true)
+    word()
+    await keys.sets('Ctrl/Cmd + I', surface, has('em'), true)
+    word()
+    const items = tag => () => keys.all(`${tag} > li`, surface).some(item => item.textContent.startsWith('Welcome'))
+    await keys.sets('Ctrl/Cmd + Shift + 8', surface, items('ul'), true)
+    word()
+    await keys.sets('Ctrl/Cmd + Shift + 7', surface, items('ol'), true)
+    word()
+    const bar = keys.one('.text-editor-link-bar', root)
+    await keys.sets('Ctrl/Cmd + K', surface, () => bar.hidden, false)
+    const address = keys.one('.text-editor-link-url', bar)
+    await keys.sets('link:Escape', address, () => bar.hidden && document.activeElement === surface, true)
+    word()
+    press(surface, 'Ctrl/Cmd + K')
+    await settle()
+    address.value = 'https://example.edu/start'
+    address.dispatchEvent(new window.InputEvent('input', { bubbles: true }))
+    await keys.sets('link:Enter', address, has('a[href="https://example.edu/start"]'), true)
+  },
+
+  async 'markdown-editor'(keys) {
+    const root = keys.one('#md-main')
+    await rowKeys(keys, 'toolbar:', keys.all('.markdown-editor-tool', root), true)
+    const field = keys.one('textarea', root)
+    const word = () => { const from = field.value.indexOf('Course'); field.focus(); field.setSelectionRange(from, from + 6) }
+    word()
+    await keys.sets('Ctrl/Cmd + B', field, () => field.value.includes('**Course**'), true)
+    word()
+    await keys.sets('Ctrl/Cmd + I', field, () => /(?:\*{3}|_)Course|\*\*[*_]Course/.test(field.value), true)
+    word()
+    await keys.sets('Ctrl/Cmd + K', field, () => field.value.includes('[Course]('), true)
+  },
+
+  async 'code-field'(keys) {
+    const long = keys.one('#cf-long textarea')
+    const line = () => long.value.slice(0, long.selectionStart).split('\n').length
+    const problems = keys.all('#cf-long .code-field-diagnostic-button').map(button => Number(button.getAttribute('aria-label').match(/line (\d+)/)[1]))
+    long.setSelectionRange(0, 0)
+    await keys.sets('F8', long, line, problems[0])
+    long.setSelectionRange(long.value.length, long.value.length)
+    document.dispatchEvent(new window.Event('selectionchange'))
+    await keys.sets('Shift + F8', long, line, problems.at(-1))
+
+    const field = keys.one('#cf-tab textarea')
+    const start = field.value
+    const from = start.indexOf('"course"')
+    field.focus()
+    field.setSelectionRange(from, from)
+    const indent = () => field.value.split('\n')[1].search(/\S/)
+    const width = indent()
+    await keys.sets('indent:Tab', field, () => indent() > width, true)
+    await keys.sets('indent:Shift + Tab', field, indent, width)
+    await keys.check('indent:Escape', () => press(field, 'Escape'), () => {
+      const taken = press(field, 'Tab').defaultPrevented
+      if (taken) press(field, 'Shift + Tab')
+      return taken
+    }, false)
+  },
+
+  async 'form-wizard'(keys) {
+    const root = keys.one('#fw-main')
+    for (const input of keys.all('input, select, textarea', root)) {
+      input.value = input.type === 'email' ? 'anna@edu.ua' : input.localName === 'select' ? input.options[0].value : 'CS-21'
+      input.dispatchEvent(new window.InputEvent('input', { bubbles: true }))
+    }
+    const next = () => keys.all('.form-wizard-button', root).at(-1)
+    next().click()
+    await settle(20)
+    next().click()
+    await settle(20)
+    const reached = keys.all('.form-wizard-step-trigger', root).filter(step => !step.disabled && step.getAttribute('aria-disabled') !== 'true')
+    assert.equal(reached.length, 3, 'Every step was opened once')
+    await rowKeys(keys, '', reached)
+  },
+
+  async 'tag-input'(keys) {
+    const root = keys.one('um-tag-input')
+    const input = keys.one('.tag-input-input', root)
+    const tags = () => keys.all('.tag-input-remove', root)
+    const count = () => tags().length
+    const add = async (id, address) => {
+      input.focus()
+      input.value = address
+      input.dispatchEvent(new window.InputEvent('input', { bubbles: true, data: 'a', inputType: 'insertText' }))
+      const before = count()
+      await keys.sets(id, input, count, before + 1)
+    }
+    await add('Enter', 'ivan@edu.ua')
+    await add('Enter', 'olha@edu.ua')
+    await keys.moves('ArrowLeft', input, tags().at(-1))
+    await keys.moves('tag:ArrowLeft', tags().at(-1), tags().at(-2))
+    await keys.moves('tag:ArrowRight', tags().at(-2), tags().at(-1))
+    await keys.moves('tag:ArrowRight', tags().at(-1), input)
+    const start = count()
+    await keys.sets('Backspace', input, count, start - 1)
+    await keys.sets('tag:Delete', tags().at(-1), count, start - 2)
+    await keys.sets('tag:Backspace', tags().at(-1), count, start - 3)
+  },
+
+  'country-picker': catalogPickerKeys,
+  'language-picker': catalogPickerKeys,
+  'time-zone-picker': catalogPickerKeys,
+  'currency-picker': catalogPickerKeys,
+
+  async 'emoji-picker'(keys) {
+    const host = keys.one('um-emoji-picker')
+    const button = keys.one('.emoji-picker-trigger', host)
+    const panel = keys.one('.emoji-picker-panel', host)
+    await keys.sets('button:ArrowDown', button, () => isOpen(panel), true)
+    await keys.sets('Escape', keys.one('.emoji-picker-search', panel), () => !isOpen(panel) && document.activeElement === button, true)
+    await keys.sets('button:ArrowUp', button, () => isOpen(panel), true)
+    const search = keys.one('.emoji-picker-search', panel)
+    const cells = () => keys.all('.emoji-picker-cell', panel)
+    await keys.sets('search:ArrowDown', search, () => document.activeElement.classList.contains('emoji-picker-cell'), true)
+    const at = () => cells().indexOf(document.activeElement)
+    const go = (id, expected) => keys.check(id, label => press(document.activeElement, label), at, expected)
+    cells()[0].focus()
+    await go('grid:ArrowRight', 1)
+    await go('grid:ArrowLeft', 0)
+    const columns = 8
+    await go('grid:End', columns - 1)
+    await go('grid:Home', 0)
+    await go('grid:ArrowDown', columns)
+    await go('grid:ArrowUp', 0)
+    await go('grid:Ctrl + End', cells().length - 1)
+    await go('grid:Ctrl + Home', 0)
+    const tabs = keys.all('.emoji-picker-tab', panel)
+    const opened = index => () => document.activeElement === tabs[index] && tabs[index].getAttribute('aria-selected')
+    await keys.sets('category:ArrowRight', tabs[0], opened(1), 'true')
+    await keys.sets('category:ArrowLeft', tabs[1], opened(0), 'true')
+    await keys.sets('category:End', tabs[0], opened(tabs.length - 1), 'true')
+    await keys.sets('category:Home', tabs.at(-1), opened(0), 'true')
+    search.focus()
+    search.value = 'heart'
+    search.dispatchEvent(new window.InputEvent('input', { bubbles: true }))
+    await settle()
+    const found = cells()[0].getAttribute('aria-label')
+    await keys.sets('search:Enter', search, () => !isOpen(panel) && button.textContent.includes(found), true)
+  },
+
+  async 'mention-field'(keys) {
+    const field = keys.one('.mention-field-input')
+    const popup = keys.one('.mention-field-popup')
+    const options = () => keys.all('.mention-field-option', popup)
+    const active = () => options().findIndex(option => option.id === field.getAttribute('aria-activedescendant'))
+    const isExpanded = () => field.getAttribute('aria-expanded')
+    const type = async () => {
+      field.focus()
+      // A mention that Escape dismissed stays closed until the text changes.
+      for (const text of ['', '@']) {
+        field.value = text
+        field.setSelectionRange(text.length, text.length)
+        field.dispatchEvent(new window.InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }))
+        await settle(60)
+      }
+      assert.equal(isExpanded(), 'true', 'The suggestions are open')
+    }
+    await type()
+    await keys.sets('ArrowDown', field, active, 1)
+    await keys.sets('ArrowUp', field, active, 0)
+    await keys.sets('Escape', field, () => `${isExpanded()} ${field.value}`, 'false @')
+    for (const key of ['Enter', 'Tab']) {
+      await type()
+      await keys.sets(key, field, () => isExpanded() === 'false' && field.value.length > 2, true)
+    }
+    // The key selects the whole mention, then the browser deletes the selection.
+    const mention = field.value.trimEnd()
+    const chosen = () => field.value.slice(field.selectionStart, field.selectionEnd)
+    for (const [key, caret] of [['Backspace', mention.length], ['Delete', 0]]) {
+      field.setSelectionRange(caret, caret)
+      await keys.sets(key, field, chosen, mention)
+      assert.equal(press(field, 'x').defaultPrevented, false)
+    }
+  },
+
+  async histogram(keys) { await zoomKeys(keys, keys.one('#hist-main .chart-cursor')); await seriesChartKeys(keys) },
+  async 'live-chart'(keys) { await zoomKeys(keys, keys.one('#live-main .chart-cursor')); await seriesChartKeys(keys) },
+  async 'interactive-chart'(keys) { await zoomKeys(keys, keys.one('#interactive-main .chart-cursor')); await seriesChartKeys(keys) },
+  gauge: seriesChartKeys,
+  async 'scatter-chart'(keys) { await zoomKeys(keys, keys.one('#scatter-main .chart-cursor'), true); await plotKeys(keys, scatterPath) },
+  async 'chart-zoom'(keys) { await zoomKeys(keys, keys.one('#zoom-scatter .chart-cursor'), true); await plotKeys(keys, scatterPath) },
+  'funnel-chart': keys => plotKeys(keys, funnelPath),
+  'chart-export': keys => plotKeys(keys, funnelPath),
+  async treemap(keys) {
+    await zoomKeys(keys, keys.one('#treemap-main .chart-cursor'), true)
+    await plotKeys(keys, [['ArrowRight', 3], ['ArrowRight', 6], ['ArrowDown', 7], ['ArrowUp', 6], ['ArrowLeft', 3], ['End', 7], ['Home', 0]])
+  },
+
+  async 'relative-time'(keys) {
+    const time = keys.one('time.relative-time')
+    time.focus()
+    await settle()
+    const hint = () => !time.parentElement.closest('[data-dismissed]')
+    assert.ok(keys.one('[role="tooltip"]', time.parentElement).textContent, 'The time has an exact date')
+    await keys.sets('Escape', time, hint, false)
+    assert.equal(document.activeElement, time)
+  },
+
+  async 'reaction-bar'(keys) {
+    const root = keys.one('#rb-main')
+    root.reactions = [{ id: 'thumbs-up', count: 2, names: ['Olena', 'Taras'] }, { id: 'heart', count: 1, names: ['Iryna'] }]
+      .map(item => ({ ...root.availableReactions.find(option => option.id === item.id), ...item }))
+    await settle()
+    await rowKeys(keys, '', keys.all('.reaction-chip, .reaction-bar-add', root), true)
+    const add = keys.one('.reaction-bar-add', root)
+    add.click()
+    await settle()
+    const options = keys.all('.reaction-picker-option', root)
+    await rowKeys(keys, 'picker:', options, true)
+    await keys.sets('picker:Escape', options[0], () => `${add.getAttribute('aria-expanded')} ${document.activeElement === add}`, 'false true')
+    const chip = keys.one('.reaction-chip-wrapper:has([role="tooltip"]) .reaction-chip', root)
+    chip.focus()
+    await keys.sets('Escape', chip, () => chip.closest('.reaction-chip-wrapper').hasAttribute('data-dismissed'), true)
+  },
+
+  async 'org-chart'(keys) {
+    const root = keys.one('um-org-chart')
+    const person = name => keys.all('.org-chart-node', root).find(node => node.textContent.includes(name))
+    const shown = () => keys.all('.org-chart-node', root).filter(node => node.getClientRects().length)
+    const isExpanded = name => () => person(name).getAttribute('aria-expanded')
+    await keys.moves('ArrowDown', shown()[0], shown()[1])
+    await keys.moves('ArrowUp', shown()[1], shown()[0])
+    await keys.sets('ArrowLeft', person('Taras Melnyk'), isExpanded('Taras Melnyk'), 'false')
+    await keys.sets('ArrowRight', person('Taras Melnyk'), isExpanded('Taras Melnyk'), 'true')
+    await keys.moves('ArrowRight', person('Taras Melnyk'), person('Iryna Bondar'))
+    await keys.moves('ArrowLeft', person('Iryna Bondar'), person('Taras Melnyk'))
+    await keys.moves('End', shown()[0], shown().at(-1))
+    await keys.moves('Home', shown().at(-1), shown()[0])
+    await keys.moves('A–Z', shown()[0], person('Maksym Savchenko'), 'm')
+    const chosen = name => () => person(name).getAttribute('aria-selected')
+    await keys.sets('Enter', person('Iryna Bondar'), chosen('Iryna Bondar'), 'true')
+    await keys.sets('Space', person('Maksym Savchenko'), chosen('Maksym Savchenko'), 'true')
+    press(person('Taras Melnyk'), 'ArrowLeft')
+    await settle()
+    await keys.sets('*', person('Taras Melnyk'), isExpanded('Taras Melnyk'), 'true')
+  },
+
+  async 'flow-diagram'(keys) {
+    const root = keys.one('um-flow-diagram')
+    const all = keys.all('.flow-diagram-node', root)
+    const step = title => all.find(node => keys.one('.flow-diagram-node-label', node).textContent === title)
+    await keys.moves('ArrowRight', step('Purchase request'), step('Department chair'))
+    await keys.moves('ArrowLeft', step('Department chair'), step('Purchase request'))
+    await keys.moves('ArrowDown', step('Legal review'), step('Budget control'))
+    await keys.moves('ArrowUp', step('Budget control'), step('Legal review'))
+    await keys.moves('End', all[0], all.at(-1))
+    await keys.moves('Home', all.at(-1), all[0])
+  },
+
+  async 'json-viewer'(keys) {
+    const root = keys.one('#demo-json-main')
+    const nodes = () => keys.all('.json-viewer-node', root)
+    const state = () => nodes()[0].getAttribute('aria-expanded')
+    await keys.moves('ArrowDown', nodes()[0], nodes()[1])
+    await keys.moves('ArrowUp', nodes()[1], nodes()[0])
+    await keys.moves('ArrowRight', nodes()[0], nodes()[1])
+    await keys.moves('ArrowLeft', nodes()[1], nodes()[0])
+    await keys.moves('End', nodes()[0], nodes().at(-1))
+    await keys.moves('Home', nodes().at(-1), nodes()[0])
+    await keys.sets('ArrowLeft', nodes()[0], state, 'false')
+    await keys.sets('ArrowRight', nodes()[0], state, 'true')
+    await keys.sets('Enter', nodes()[0], state, 'false')
+    await keys.sets('Space', nodes()[0], state, 'true')
+    const inner = () => nodes().filter(node => node.getAttribute('aria-level') === '2' && node.hasAttribute('aria-expanded'))
+    for (const node of inner()) if (node.getAttribute('aria-expanded') === 'true') press(node, 'ArrowLeft')
+    await settle()
+    await keys.sets('*', inner()[0], () => inner().every(node => node.getAttribute('aria-expanded') === 'true'), true)
+    // Space belongs to the typed letters for a moment after them.
+    await keys.moves('A–Z', nodes()[0], nodes()[2], 'v')
+  },
+
+  async 'comment-thread'(keys) {
+    const root = keys.one('um-comment-thread')
+    const comments = () => keys.all('.comment-thread-action[aria-label^="Reply"]', root).length
+    const write = (field, text) => {
+      field.focus()
+      field.value = text
+      field.dispatchEvent(new window.InputEvent('input', { bubbles: true }))
+    }
+    const field = keys.one('.comment-thread-input', root)
+    const before = comments()
+    write(field, 'See you on Monday')
+    await keys.sets('Ctrl/Cmd + Enter', field, comments, before + 1)
+    const reply = keys.one('.comment-thread-action[aria-label="Reply: Olena Kovalenko"]', root)
+    reply.click()
+    await settle()
+    const answer = () => keys.all('.comment-thread-input', root).find(input => input.getAttribute('aria-label').includes('Olena Kovalenko'))
+    await keys.sets('Escape', answer(), () => Boolean(answer()), false)
+  },
+
+  async 'seat-map'(keys) {
+    const root = keys.one('um-seat-map')
+    const seat = name => keys.one(`.seat-map-item[aria-label*=", ${name},"]`, root)
+    const all = keys.all('.seat-map-item', root)
+    await keys.moves('ArrowRight', seat('A1'), seat('A2'))
+    await keys.moves('ArrowLeft', seat('A2'), seat('A1'))
+    await keys.moves('ArrowDown', seat('A1'), seat('B1'))
+    await keys.moves('ArrowUp', seat('B1'), seat('A1'))
+    await keys.moves('End', all[0], all.at(-1))
+    await keys.moves('Home', all.at(-1), all[0])
+    const zoom = () => Number.parseInt(keys.one('.seat-map-zoom-label', root).textContent)
+    await keys.sets('+', all[0], () => zoom() > 100, true)
+    await keys.sets('-', all[0], zoom, 100)
+    await keys.sets('=', all[0], () => zoom() > 100, true)
+    await keys.sets('0', all[0], zoom, 100)
+  },
+
+  'event-calendar': keys => scheduleKeys(keys, {
+    root: keys.one('#ec-main'),
+    item: 'algebra@2026-09-15',
+    walk: [
+      ['ArrowDown', 'algebra@2026-09-15', 'seminar@2026-09-15'], ['ArrowUp', 'seminar@2026-09-15', 'algebra@2026-09-15'],
+      ['ArrowRight', 'algebra@2026-09-15', 'hackathon@2026-09-16'], ['ArrowLeft', 'algebra@2026-09-15', 'conf@2026-09-14'],
+      ['End', 'algebra@2026-09-15', 'hackathon@2026-09-15'], ['Home', 'algebra@2026-09-15', 'day:2026-09-15'],
+    ],
+    drops: [
+      ['lifted:ArrowDown', '2026-09-15T09:30'], ['lifted:ArrowUp', '2026-09-15T09:00'],
+      ['lifted:ArrowRight', '2026-09-16T09:00'], ['lifted:ArrowLeft', '2026-09-15T09:00'],
+    ],
+    resizes: [['lifted:Shift + ArrowDown', '09:00 AM–11:00 AM'], ['lifted:Shift + ArrowUp', '09:00 AM–10:30 AM']],
+  }),
+
+  timetable: keys => scheduleKeys(keys, {
+    root: keys.one('#tt-main'),
+    item: 'hist',
+    walk: [
+      ['ArrowDown', 'alg', 'phys'], ['ArrowUp', 'phys', 'alg'], ['ArrowRight', 'alg', 'prog'], ['ArrowLeft', 'prog', 'alg'],
+      ['End', 'alg', 'phys'], ['Home', 'phys', 'alg'],
+    ],
+    drops: [
+      ['lifted:ArrowDown', 'wed / p2'], ['lifted:ArrowUp', 'wed / p1'], ['lifted:ArrowRight', 'thu / p1'], ['lifted:ArrowLeft', 'wed / p1'],
+    ],
+  }),
+
+  'gantt-chart': keys => scheduleKeys(keys, {
+    root: keys.one('#gc-main'),
+    item: 'slides',
+    walk: [['ArrowDown', 'slides', 'review'], ['ArrowUp', 'slides', 'syllabus'], ['End', 'slides', 'launch'], ['Home', 'slides', 'syllabus']],
+    drops: [
+      ['lifted:ArrowRight', '2026-09-06..2026-09-11'], ['lifted:ArrowLeft', '2026-09-05..2026-09-10'],
+      ['lifted:Shift + ArrowRight', '2026-09-05..2026-09-11'], ['lifted:Shift + ArrowLeft', '2026-09-05..2026-09-10'],
+    ],
+  }),
+
+  'resource-planner': keys => scheduleKeys(keys, {
+    root: keys.one('#rp-main'),
+    item: 'al-3',
+    walk: [
+      ['ArrowRight', 'al-1', 'al-2'], ['ArrowLeft', 'al-2', 'al-1'], ['End', 'al-1', 'al-2'], ['Home', 'al-2', 'al-1'],
+      ['ArrowDown', 'al-3', 'al-4'], ['ArrowUp', 'al-3', 'al-1'],
+    ],
+    drops: [
+      ['lifted:ArrowDown', 'olena (2026-09-15T11:00)'], ['lifted:ArrowUp', 'lab-305 (2026-09-15T11:00)'],
+      ['lifted:ArrowRight', 'lab-305 (2026-09-15T11:30)'], ['lifted:ArrowLeft', 'lab-305 (2026-09-15T11:00)'],
+    ],
+  }),
+
+  async 'agenda-list'(keys) {
+    const events = keys.all('#ag-main .agenda-list-item-btn')
+    const day = event => event.getAttribute('aria-label').match(/\w+day, \w+ \d+/)[0]
+    const days = [...new Set(events.map(day))]
+    const [first, second] = days.map(name => events.filter(event => day(event) === name))
+    await keys.moves('ArrowDown', first.at(-1), second[0])
+    await keys.moves('ArrowUp', second[0], first.at(-1))
+    await keys.moves('ArrowRight', first[0], second[0])
+    await keys.moves('ArrowLeft', second[0], first[0])
+    await keys.moves('End', second[0], second.at(-1))
+    await keys.moves('Home', second.at(-1), second[0])
+  },
+
+  async 'app-frame'(keys) {
+    await rowKeys(keys, '', keys.all('#demo-app-frame .bottom-nav-item'))
+    const button = keys.one('#demo-app-frame .app-frame-menu-toggle')
+    const close = keys.one('#demo-app-frame .app-frame-drawer-close')
+    setPhoneWidth(true)
+    button.focus()
+    button.click()
+    await settle()
+    const last = keys.all('.nav-link', close.closest('.app-frame-sidebar')).at(-1)
+    await keys.moves('menu:Tab', last, close)
+    await keys.moves('menu:Shift + Tab', close, last)
+    await keys.sets('menu:Escape', close, () => `${button.getAttribute('aria-expanded')} ${document.activeElement === button}`, 'false true')
+  },
+
+  'bottom-nav': keys => rowKeys(keys, '', keys.all('#demo-bottom-nav .bottom-nav-item'), true),
+
+  async 'tab-bar'(keys) {
+    const root = keys.one('#demo-tab-bar')
+    const list = keys.one('.tab-bar-list', root)
+    // Without a layout every tab is as wide as the bar. Here four of them fit, the limit of this example.
+    const box = list.getBoundingClientRect()
+    list.getBoundingClientRect = () => ({ ...box, width: 900, right: 900 })
+    root.setAttribute('max-visible', '5')
+    await settle()
+    const tabs = () => keys.all('.tab-bar-tab', root).filter(tab => tab.getClientRects().length)
+    const names = () => tabs().map(tab => tab.dataset.value).join()
+    const open = () => document.activeElement.getAttribute('aria-selected') === 'true' && document.activeElement.dataset.value
+    const [first, second] = names().split(',')
+    const last = names().split(',').at(-1)
+    await keys.sets('ArrowRight', tabs()[0], open, second)
+    await keys.sets('ArrowLeft', tabs()[1], open, first)
+    await keys.sets('End', tabs()[0], open, last)
+    await keys.sets('Home', tabs().at(-1), open, first)
+    const order = names().split(',')
+    press(tabs()[0], 'ArrowRight')
+    await settle()
+    const moved = [order[0], order[2], order[1], ...order.slice(3)].join()
+    await keys.sets('Alt + ArrowRight', tabs()[1], names, moved)
+    await keys.sets('Alt + ArrowLeft', tabs()[2], names, order.join())
+    const has = value => () => keys.all('.tab-bar-tab', root).some(tab => tab.dataset.value === value)
+    await keys.sets('Delete', tabs()[1], has(order[1]), false)
+    await keys.sets('Backspace', tabs()[1], has(order[2]), false)
+
+    root.setAttribute('max-visible', '2')
+    await settle()
+    const button = keys.one('.tab-bar-more-trigger', root)
+    const items = () => keys.all('.tab-bar-more-item', root).filter(item => item.getClientRects().length)
+    const isExpanded = () => button.getAttribute('aria-expanded')
+    await keys.sets('button:ArrowDown', button, () => `${isExpanded()} ${document.activeElement === items()[0]}`, 'true true')
+    await keys.moves('menu:ArrowDown', items()[0], items()[1])
+    await keys.moves('menu:ArrowUp', items()[1], items()[0])
+    await keys.moves('menu:End', items()[0], items().at(-1))
+    await keys.moves('menu:Home', items().at(-1), items()[0])
+    await keys.sets('menu:Escape', items()[0], () => `${isExpanded()} ${document.activeElement === button}`, 'false true')
+    await keys.sets('button:ArrowUp', button, () => `${isExpanded()} ${document.activeElement === items().at(-1)}`, 'true true')
+    await keys.sets('menu:Tab', items()[0], isExpanded, 'false')
+    for (const key of ['Delete', 'Backspace']) {
+      if (isExpanded() !== 'true') button.click()
+      await settle()
+      const item = items().at(-1)
+      await keys.sets(`menu:${key}`, item, has(item.dataset.value), false)
+    }
+  },
+
+  async 'mega-menu'(keys) {
+    const root = keys.one('#demo-mega-menu')
+    const bar = keys.all('.mega-menu-trigger, .mega-menu-top-link', root)
+    await rowKeys(keys, '', bar, true)
+    const isExpanded = item => () => item.getAttribute('aria-expanded')
+    await keys.sets('ArrowDown', bar[0], () => `${isExpanded(bar[0])()} ${document.activeElement.classList.contains('mega-menu-link')}`, 'true true')
+    await keys.sets('Escape', document.activeElement, () => `${isExpanded(bar[0])()} ${document.activeElement === bar[0]}`, 'false true')
+    bar[0].click()
+    await settle()
+    await keys.sets('ArrowRight', bar[0], isExpanded(bar[1]), 'true')
+  },
+
+  async 'account-switcher'(keys) {
+    const root = keys.one('#demo-account-switcher')
+    const button = keys.one('.account-switcher-trigger', root)
+    const search = keys.one('.account-switcher-search', root)
+    const isExpanded = () => button.getAttribute('aria-expanded')
+    await keys.sets('button:ArrowDown', button, isExpanded, 'true')
+    await keys.sets('Escape', search, () => `${isExpanded()} ${document.activeElement === button}`, 'false true')
+    await keys.sets('button:ArrowUp', button, isExpanded, 'true')
+    const items = keys.all('.account-switcher-option, .account-switcher-action', root)
+    await keys.moves('search:ArrowDown', search, items[0])
+    await keys.moves('list:ArrowDown', items[0], items[1])
+    await keys.moves('list:ArrowUp', items[1], items[0])
+    await keys.moves('list:End', items[0], items.at(-1))
+    await keys.moves('list:ArrowUp', items.at(-1), items.at(-2))
+    const first = () => [search, items[0]].includes(document.activeElement)
+    await keys.sets('list:Home', items.at(-1), first, true)
+  },
+
+  async 'help-panel'(keys) {
+    const root = keys.one('#demo-help-panel')
+    const search = keys.one('.help-panel-search', root)
+    await keys.sets('Escape', search, () => search.isConnected && search.getClientRects().length > 0, false)
+  },
+
+  async 'notification-center'(keys) {
+    const button = keys.one('.notification-center-trigger')
+    button.focus()
+    button.click()
+    await settle()
+    const tabs = keys.all('.notification-center-tab')
+    const open = index => () => document.activeElement === tabs[index] && tabs[index].getAttribute('aria-selected')
+    await keys.sets('ArrowRight', tabs[0], open(1), 'true')
+    await keys.sets('ArrowLeft', tabs[1], open(0), 'true')
+    await keys.sets('End', tabs[0], open(1), 'true')
+    await keys.sets('Home', tabs[1], open(0), 'true')
+    await keys.sets('Escape', tabs[0], () => `${button.getAttribute('aria-expanded')} ${document.activeElement === button}`, 'false true')
+  },
+
+  async 'selection-bar'(keys) {
+    keys.one('#sb-add').click()
+    await settle()
+    const shown = () => Number(keys.one('#sb-web').getAttribute('count')) > 0
+    await keys.sets('Escape', keys.one('#sb-add'), shown, false)
+  },
+
+  async 'confirm-popover'(keys) {
+    const button = keys.one('#cp-web .showcase__trigger')
+    button.focus()
+    button.click()
+    await settle()
+    const [cancel, confirm] = [keys.one('.confirm-popover-cancel'), keys.one('.confirm-popover-confirm')]
+    await keys.moves('Tab', confirm, cancel)
+    await keys.moves('Shift + Tab', cancel, confirm)
+    await keys.sets('Escape', cancel, () => `${button.getAttribute('aria-expanded')} ${document.activeElement === button}`, 'false true')
+  },
+
+  async 'swipe-actions'(keys) {
+    const root = keys.one('.swipe-actions')
+    const button = keys.one('.swipe-actions-menu-trigger', root)
+    const menu = keys.one('.swipe-actions-menu', root)
+    await keys.sets('button:ArrowDown', button, () => isOpen(menu), true)
+    press(document.activeElement, 'Escape')
+    await settle()
+    await keys.sets('button:ArrowUp', button, () => isOpen(menu), true)
+    press(document.activeElement, 'Escape')
+    await settle()
+    await menuKeys(keys, { button, menu })
+    const host = keys.one('#sa-web')
+    const ran = []
+    host.addEventListener('um-action', event => ran.push(event.detail))
+    for (const [index, key] of ['Enter', 'Space'].entries()) {
+      if (!isOpen(menu)) button.click()
+      await settle()
+      await keys.sets(`menu:${key}`, keys.one('[role="menuitem"]', menu), () => ran.length > index && !isOpen(menu), true)
+    }
+    const surface = keys.one('.swipe-actions-surface', root)
+    for (const [type, clientX] of [['pointerdown', 200], ['pointermove', 150], ['pointermove', 60], ['pointerup', 60]]) {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY: 10 })
+      Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: 'touch' }, isPrimary: { value: true } })
+      surface.dispatchEvent(event)
+    }
+    await settle()
+    await keys.sets('swiped:Escape', button, () => root.dataset.revealed, 'none')
+  },
+
+  async 'shortcut-sheet'(keys) {
+    const opener = keys.one('#ss-open')
+    const dialog = keys.one('dialog.shortcut-sheet')
+    await keys.sets('?', opener, () => dialog.open, true)
+    await trapsTab(keys, dialog)
+    await keys.check('Escape', () => escapeDialog(dialog, keys.one('.modal-close-btn', dialog)), () => !dialog.open && document.activeElement === opener, true)
+  },
+
+  async 'session-warning'(keys) {
+    keys.one('#sw-open').click()
+    await settle()
+    const dialog = keys.one('dialog.session-warning')
+    const [first] = await trapsTab(keys, dialog)
+    escapeDialog(dialog, first)
+    await settle()
+    assert.equal(dialog.open, true, 'Escape leaves the choice to the person')
+  },
+
+  async 'cookie-consent'(keys) {
+    keys.one('#cc-open').click()
+    await settle()
+    const dialog = keys.one('dialog.cookie-consent')
+    const [first] = await trapsTab(keys, dialog)
+    await keys.check('Escape', () => escapeDialog(dialog, first), () => dialog.open, false)
+  },
+
+  async locale(keys) {
+    const root = keys.one('[data-own-text]')
+    const pages = keys.all('.pagination-item', root)
+    const open = () => keys.one('.pagination-item[aria-current="page"]', root).textContent.trim()
+    const page = name => pages.find(item => item.textContent.trim() === name)
+    const numbers = pages.map(item => item.textContent.trim()).filter(name => /^\d+$/.test(name))
+    const start = open()
+    const next = String(Number(start) + 1)
+    await keys.sets('pages:ArrowRight', page(start), open, next)
+    await keys.sets('pages:ArrowLeft', page(next), open, start)
+    await keys.sets('pages:End', page(start), open, numbers.at(-1))
+    await keys.sets('pages:Home', page(numbers.at(-1)), open, '1')
+    await dateSegments(keys, root, 'date:')
+  },
+
+  async 'testing-helpers'(keys) {
+    await tabKeys(keys, 'tabs:')
+    await calendarKeys(keys, keys.one('.calendar-day[tabindex="0"]'), 'calendar:', [
+      'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp', 'Shift + PageDown', 'Shift + PageUp',
+    ])
   },
 }
 

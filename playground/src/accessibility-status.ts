@@ -143,6 +143,20 @@ function keyboardResult(slug: string, proven: readonly string[]): Result {
 /** Components built on the browser's own slider, which people can also click or move with keys. */
 const nativeSliders = new Set(['slider', 'color-picker'])
 
+/** Components that are dragged by the code of another component. The button that replaces the drag is tested there. */
+const sharedDrag: Readonly<Record<string, string>> = {
+  timetable: 'EventCalendar',
+  'gantt-chart': 'EventCalendar',
+  'resource-planner': 'EventCalendar',
+  histogram: 'ChartZoom',
+  'scatter-chart': 'ChartZoom',
+  treemap: 'ChartZoom',
+  'live-chart': 'ChartZoom',
+  'interactive-chart': 'ChartZoom',
+  'sankey-chart': 'ChartZoom',
+  'candlestick-chart': 'ChartZoom',
+}
+
 function dragResult(slug: string, entry: ComponentEvidenceEntry | undefined): Result {
   if (!entry) return result('not-checked', 'Not checked yet.', 'Ще не перевірено.')
   if (entry.drag) {
@@ -152,19 +166,32 @@ function dragResult(slug: string, entry: ComponentEvidenceEntry | undefined): Re
       `${entry.drag.alternativeUk} Доведено модульним тестом спільного коду.`,
     )
   }
+  const source = sharedDrag[slug]
+  if (source) {
+    return result(
+      'not-checked',
+      `Has the same buttons instead of dragging as ${source}, but no test of its own.`,
+      `Має такі самі кнопки замість перетягування, як ${source}, але без власного тесту.`,
+    )
+  }
   return nativeSliders.has(slug)
     ? result('not-applicable', 'Uses the slider of the browser, which also works with clicks and keys.', 'Використовує повзунок браузера, який працює також від натискань і клавіш.')
     : result('not-applicable', 'Nothing in the component is dragged.', 'У компоненті нічого не перетягують.')
 }
 
 function structureResult(entry: ComponentEvidenceEntry | undefined): Result {
-  return entry?.structure.includes('en') && entry.structure.includes('uk')
+  if (!entry) return result('not-checked', 'No result for this page.', 'Для цієї сторінки немає результату.')
+  return entry.structure.includes('en') && entry.structure.includes('uk')
     ? result(
         'passed',
         'This page with its Web Components example passed in English and Ukrainian.',
         'Ця сторінка з прикладом Web Components пройшла перевірку англійською та українською.',
       )
-    : result('not-checked', 'No result for this page.', 'Для цієї сторінки немає результату.')
+    : result(
+        'issue',
+        'This page with its Web Components example does not pass the check yet.',
+        'Ця сторінка з прикладом Web Components ще не проходить перевірку.',
+      )
 }
 
 /** Build the accessibility status rows for any registry slug, including future ones. */
