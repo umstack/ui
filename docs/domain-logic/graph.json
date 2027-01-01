@@ -2,7 +2,7 @@
   "project": "library",
   "verifiedHead": "d2494ac",
   "verifiedDate": "2026-12-22",
-  "role": "Multi-framework UMStack UI component system (@umstack/*), light-DOM Web Components, layered CSS design tokens, Remix starter CLI (@umstack/cli), read-only MCP catalog server (@umstack/mcp), portable consumer skills, and interactive playground.",
+  "role": "Multi-framework UMStack UI component system (@umstack/*), light-DOM Web Components, layered CSS design tokens, starter-template CLI (@umstack/cli), read-only MCP catalog server (@umstack/mcp), portable consumer skills, and interactive playground.",
   "stack": "lib-ts",
   "domains": [
     {
@@ -184,8 +184,8 @@
         "scripts/generate-component-guides.mjs:19-120",
         "packages/mcp/src/server.ts:16-159",
         "packages/mcp/scripts/generate-catalog.ts:19-112",
-        "packages/cli/src/index.ts:37-109",
-        "packages/cli/src/registry.ts:8-93",
+        "packages/cli/src/add.ts:16-86",
+        "packages/cli/src/registry.ts:1-445",
         "playground/vite.config.ts:8-25",
         ".github/actions/verify/action.yml:1-40",
         ".github/workflows/ci.yml:1-58",

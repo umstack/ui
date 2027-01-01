@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { registry } from '../src/registry.ts'
+import { createProject, snapshot, write } from './support/project.mjs'
 
 const executable = fileURLToPath(new URL('../dist/index.js', import.meta.url))
 
@@ -12,6 +14,11 @@ function project(t) {
   const directory = mkdtempSync(join(tmpdir(), 'umstack-cli-test-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   return directory
+}
+
+/** Runs `add` for Remix, for the checks that do not depend on the framework. */
+function add(directory, ...args) {
+  return run(directory, 'add', '--framework', 'remix', ...args)
 }
 
 function run(directory, ...args) {
@@ -31,7 +38,7 @@ test('shows usage without writing files when invoked with no command or --help',
   for (const args of [[], ['--help']]) {
     const result = run(directory, ...args)
     assert.equal(result.status, 0, result.stderr)
-    assert.match(result.stdout, /add <component\.\.\.> \[-o dir\]/)
+    assert.match(result.stdout, /add <component\.\.\.>\s+Copy starter components/)
     assert.match(result.stdout, /list\s+Show available components/)
     assert.match(result.stdout, /--output <dir>\s+Output directory \(default: components\)/)
     assert.equal(result.stderr, '')
@@ -44,8 +51,9 @@ test('listing components succeeds without creating project files', (t) => {
   const result = run(directory, 'list')
 
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /counter —/)
-  assert.match(result.stdout, /toggle —/)
+  for (const name of ['counter', 'toggle']) {
+    assert.match(result.stdout, new RegExp(`${name} — .+\\n +web, react, remix, vue, svelte, solid, angular\\n`))
+  }
   assert.equal(result.stderr, '')
   assert.deepEqual(readdirSync(directory), [])
 })
@@ -86,7 +94,7 @@ test('help aliases print usage successfully', (t) => {
   for (const flag of ['help', '-h']) {
     const result = run(directory, flag)
     assert.equal(result.status, 0, result.stderr)
-    assert.match(result.stdout, /add <component\.\.\.> \[-o dir\]/)
+    assert.match(result.stdout, /add <component\.\.\.>\s+Copy starter components/)
     assert.match(result.stdout, /npx @umstack\/cli add counter/)
   }
   assert.deepEqual(readdirSync(directory), [])
@@ -117,7 +125,7 @@ for (const flag of ['-o', '--output', '--output=']) {
 
 test('--output=<dir> selects the output directory', (t) => {
   const directory = project(t)
-  const result = run(directory, 'add', '--output=src/ui', 'toggle')
+  const result = add(directory, '--output=src/ui', 'toggle')
 
   assert.equal(result.status, 0, result.stderr)
   assert.deepEqual(readdirSync(join(directory, 'src/ui')), ['toggle.tsx'])
@@ -128,7 +136,7 @@ test('copies multiple templates to the default directory without changing the co
   const manifest = '{"name":"consumer","private":true}\n'
   writeFileSync(join(directory, 'package.json'), manifest)
 
-  const result = run(directory, 'add', 'counter', 'toggle')
+  const result = add(directory, 'counter', 'toggle')
 
   assert.equal(result.status, 0, result.stderr)
   assert.deepEqual(readdirSync(join(directory, 'components')).sort(), ['counter.tsx', 'toggle.tsx'])
@@ -143,7 +151,7 @@ for (const flag of ['-o', '--output']) {
   test(`${flag} creates a nested output path containing spaces`, (t) => {
     const directory = project(t)
     const output = 'src/shared components'
-    const result = run(directory, 'add', flag, output, 'toggle')
+    const result = add(directory, flag, output, 'toggle')
 
     assert.equal(result.status, 0, result.stderr)
     assert.deepEqual(readdirSync(join(directory, output)), ['toggle.tsx'])
@@ -155,7 +163,7 @@ for (const flag of ['-o', '--output']) {
 test('accepts an absolute output path', (t) => {
   const directory = project(t)
   const destination = project(t)
-  const result = run(directory, 'add', 'counter', '--output', destination)
+  const result = add(directory, 'counter', '--output', destination)
 
   assert.equal(result.status, 0, result.stderr)
   assert.deepEqual(readdirSync(destination), ['counter.tsx'])
@@ -170,7 +178,7 @@ test('preserves existing component bytes while still creating missing components
   writeFileSync(join(output, 'counter.tsx'), custom)
   writeFileSync(join(output, 'unrelated.txt'), 'keep me')
 
-  const result = run(directory, 'add', 'counter', 'toggle')
+  const result = add(directory, 'counter', 'toggle')
 
   assert.equal(result.status, 0, result.stderr)
   assert.deepEqual(readFileSync(join(output, 'counter.tsx')), custom)
@@ -182,10 +190,10 @@ test('preserves existing component bytes while still creating missing components
 
 test('repeated requests and reruns skip copies and report each dependency once', (t) => {
   const directory = project(t)
-  const first = run(directory, 'add', 'counter', 'counter', 'toggle')
+  const first = add(directory, 'counter', 'counter', 'toggle')
   assert.equal(first.status, 0, first.stderr)
   const original = readFileSync(join(directory, 'components/counter.tsx'))
-  const repeated = run(directory, 'add', 'counter', 'toggle', 'counter')
+  const repeated = add(directory, 'counter', 'toggle', 'counter')
 
   assert.equal(repeated.status, 0, repeated.stderr)
   assert.deepEqual(readFileSync(join(directory, 'components/counter.tsx')), original)
@@ -203,10 +211,101 @@ test('an output path occupied by a file fails without altering that file', (t) =
   const directory = project(t)
   const content = 'existing consumer file\n'
   writeFileSync(join(directory, 'components'), content)
-  const result = run(directory, 'add', 'counter')
+  const result = add(directory, 'counter')
 
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /ENOTDIR/)
   assert.equal(readFileSync(join(directory, 'components'), 'utf8'), content)
   assert.deepEqual(readdirSync(directory), ['components'])
+})
+
+const frameworks = {
+  web: ['@umstack/web', ['counter.ts', 'toggle.ts']],
+  react: ['react', ['counter.tsx', 'toggle.tsx']],
+  remix: ['@remix-run/component', ['counter.tsx', 'toggle.tsx']],
+  vue: ['vue', ['Counter.vue', 'Toggle.vue']],
+  svelte: ['svelte', ['Counter.svelte', 'Toggle.svelte']],
+  solid: ['solid-js', ['counter.tsx', 'toggle.tsx']],
+  angular: ['@angular/core', ['counter.ts', 'toggle.ts']],
+}
+
+for (const [framework, [dependency, files]] of Object.entries(frameworks)) {
+  test(`add writes the ${framework} version in a ${framework} project, also from a folder below it`, (t) => {
+    const expected = registry.map(entry => entry.files.find(file => file.framework === framework).content)
+    for (const name of new Set([dependency, `@umstack/${framework}`])) {
+      const root = createProject(t, { 'package.json': { dependencies: { [name]: '1.0.0' } }, 'src/pages/keep.txt': '' })
+      for (const directory of [root, join(root, 'src/pages')]) {
+        const result = run(directory, 'add', 'counter', 'toggle')
+        assert.equal(result.status, 0, result.stderr)
+        assert.deepEqual(readdirSync(join(directory, 'components')).sort(), files)
+        assert.deepEqual(files.map(file => readFileSync(join(directory, 'components', file), 'utf8')), expected)
+        assert.match(result.stdout, new RegExp(`framework: ${framework}\\n`))
+        assert.equal(result.stdout.split(`\n  ${dependency}\n`).length - 1, 1)
+      }
+    }
+  })
+}
+
+test('the umstack adapter of a project decides when other frameworks are installed too', (t) => {
+  const root = createProject(t, { 'package.json': { dependencies: { '@umstack/vue': '1.0.0', vue: '3.5.0' }, devDependencies: { react: '19.0.0' } } })
+  const result = run(root, 'add', 'toggle')
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(readdirSync(join(root, 'components')), ['Toggle.vue'])
+})
+
+test('add stops before writing when the framework is not certain, and --framework decides', (t) => {
+  const cases = [
+    [{}, /no package\.json/],
+    [{ 'package.json': { dependencies: { express: '5.0.0' } } }, /names no framework/],
+    [{ 'package.json': { dependencies: { react: '19.0.0' }, devDependencies: { vue: '3.5.0' } } }, /more than one framework: react, vue/],
+    [{ 'package.json': { dependencies: { '@umstack/solid': '1.0.0', '@umstack/react': '1.0.0' } } }, /more than one framework: react, solid/],
+    [{ 'package.json': '{ "name": ' }, /package\.json cannot be read/],
+  ]
+  for (const [files, message] of cases) {
+    // Git marks the end of the repository, so a package.json above the test folder is never used.
+    const root = createProject(t, { '.git/HEAD': '', ...files })
+    const before = snapshot(root)
+    const result = run(root, 'add', 'counter')
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, message)
+    assert.match(result.stderr, /--framework <name>.*web, react, remix, vue, svelte, solid, angular/)
+    assert.equal(result.stdout, '')
+    assert.deepEqual(snapshot(root), before)
+
+    for (const option of [['--framework', 'svelte'], ['--framework=svelte']]) {
+      const chosen = run(root, 'add', 'counter', ...option, '-o', option.join(''))
+      assert.equal(chosen.status, 0, chosen.stderr)
+      assert.deepEqual(readdirSync(join(root, option.join(''))), ['Counter.svelte'])
+    }
+  }
+})
+
+test('add uses the closest package.json and does not look above the repository', (t) => {
+  const root = createProject(t, {
+    'package.json': { dependencies: { react: '19.0.0' } },
+    'apps/web/package.json': { name: 'web' },
+    'nested/.git/HEAD': '',
+  })
+  const inner = run(join(root, 'apps/web'), 'add', 'counter')
+  assert.equal(inner.status, 1)
+  assert.match(inner.stderr, /names no framework/)
+  write(root, { 'apps/web/package.json': { dependencies: { vue: '3.5.0' } } })
+  assert.equal(run(join(root, 'apps/web'), 'add', 'counter').status, 0)
+  assert.deepEqual(readdirSync(join(root, 'apps/web/components')), ['Counter.vue'])
+  assert.match(run(join(root, 'nested'), 'add', 'counter').stderr, /no package\.json/)
+})
+
+test('add refuses an unknown or missing framework without writing', (t) => {
+  const root = createProject(t, { 'package.json': { dependencies: { react: '19.0.0' } } })
+  const before = snapshot(root)
+  for (const [options, message] of [
+    [['--framework', 'jquery'], /Unknown framework: jquery\nAvailable: web, react, remix/],
+    [['--framework'], /Missing value for --framework/],
+    [['--framework='], /Missing value for --framework/],
+  ]) {
+    const result = run(root, 'add', 'counter', ...options)
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, message)
+    assert.deepEqual(snapshot(root), before)
+  }
 })

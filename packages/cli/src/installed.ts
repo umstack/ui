@@ -1,6 +1,6 @@
 import { existsSync, realpathSync, statSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
-import { dependenciesOf, readJsonObject, readTextFile } from './files'
+import { basename, join } from 'node:path'
+import { ancestors, dependenciesOf, readJsonObject, readTextFile } from './files'
 
 export interface InstalledPackage {
   name: string
@@ -8,11 +8,6 @@ export interface InstalledPackage {
   /** Real folder, so links to one copy count once. */
   directory: string
   manifest: Record<string, unknown>
-}
-
-function ancestors(directory: string): string[] {
-  const parent = dirname(directory)
-  return parent === directory ? [directory] : [directory, ...ancestors(parent)]
 }
 
 /** Finds a package the way Node does, so hoisted and linked packages of a workspace are found too. */

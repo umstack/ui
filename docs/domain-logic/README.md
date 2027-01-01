@@ -1,7 +1,7 @@
 # Domain Logic Atlas — `library` (UMStack)
 
 > **Role:** Multi-framework UI component system (`@umstack/*`), light-DOM Web Components,
-> layered plain-CSS design tokens, Remix starter CLI (`@umstack/cli`), read-only MCP catalog
+> layered plain-CSS design tokens, starter-template CLI (`@umstack/cli`), read-only MCP catalog
 > server (`@umstack/mcp`), portable agent skills, and interactive playground.
 > **Stack:** `lib-ts` — TypeScript (`tsc` + TS 6 compiler alias), plain layered CSS
 > (`@layer base` / `@layer components`), Vite 8, Vitest 5, pnpm `12.30.1` workspace
@@ -53,7 +53,7 @@ flowchart TD
   nativeAdapters["Native SFC/Runes Adapters (@umstack/vue, @umstack/svelte)"]
   moreNativeAdapters["Native Adapters (@umstack/react, @umstack/solid, @umstack/angular)"]
   playground["playground (Multi-Framework Vite Demos & Registry)"]
-  cli["@umstack/cli (Remix counter/toggle Templates)"]
+  cli["@umstack/cli (counter/toggle templates, 7 frameworks)"]
   icons["@umstack/icons (34 SVG Icons, One Entry per Framework)"]
   oxlintPlugin["@umstack/oxlint-plugin (Consumer Lint Rules)"]
   exportsCheck["Export & Guide Gates (check-package-exports, generate-component-guides)"]
