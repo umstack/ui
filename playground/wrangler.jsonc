@@ -1,0 +1,9 @@
+{
+  "name": "umstack-ui",
+  "compatibility_date": "2026-12-31",
+  // Only files, no script: Cloudflare does not charge for these requests. Pages are in the part of the address after `#`.
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "ui.umstack.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

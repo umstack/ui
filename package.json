@@ -23,6 +23,7 @@
     "css:scales": "node scripts/generate-css-scales.mjs",
     "css:themes": "node scripts/generate-theme-presets.mjs",
     "dev": "pnpm --filter playground dev",
+    "docs:deploy": "pnpm dlx wrangler@4.177.0 deploy --config playground/wrangler.jsonc",
     "docs:components": "node scripts/generate-component-guides.mjs",
     "eval:screens": "node evals/agent-screens/score.mjs",
     "figma:connect": "node scripts/export-figma-connect.mjs",

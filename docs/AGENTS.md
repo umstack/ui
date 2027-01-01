@@ -18,6 +18,7 @@ Read [repository instructions](../AGENTS.md) first. Files under `docs/` fall int
   - `strict-csp.md`: what works under a strict Content Security Policy, and what `pnpm check:csp` checks.
   - `hooks.md`: framework-native media-query and reduced-motion lifecycle examples.
   - `publishing.md` and `nightly-builds.md`: tagged and nightly release contracts, registries, and owner setup.
+  - `docs-site-hosting.md`: how to publish the playground at `ui.umstack.com`.
   - `visual-tests.md`: how to run, update, and extend the screenshot suite.
   - `verification.md`: dated historical verification checkpoints.
 
