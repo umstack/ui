@@ -1,10 +1,17 @@
 import type { ESTree, FixFn, Rule, SourceCode } from '@oxlint/plugins'
+import { hasTemplateProp } from '../catalog.js'
 import { attributeName, elementKind, findAttribute, hasSpread, setupObject, staticValue, unwrap, type Framework } from '../jsx.js'
 import { legacyProps, reactDialogAliases } from '../legacy-props.js'
 
+const jsxFrameworks: readonly Framework[] = ['react', 'remix', 'solid']
+
 function findLegacyProp(framework: Framework, component: string, name: string) {
-  return legacyProps.find(({ old, components, frameworks }) =>
-    old === name && components.includes(component) && (frameworks?.includes(framework) ?? true))
+  return legacyProps.find(({ old, current, components, frameworks }) => {
+    if (old !== name || !components.includes(component)) return false
+    // The table was written for JSX. The other adapters name some props differently, so their own lists decide.
+    if (!jsxFrameworks.includes(framework)) return hasTemplateProp(framework, component, current) && !hasTemplateProp(framework, component, old)
+    return frameworks === undefined || frameworks.includes(framework)
+  })
 }
 
 function findAlias(framework: Framework, component: string, name: string) {

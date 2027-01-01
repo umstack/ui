@@ -109,7 +109,7 @@ This was a preview. Run it again with --write to change the files.`,
     id: 'lint',
     en: {
       title: 'Oxlint rules',
-      summary: 'Find direct colors, a button inside a link, and old prop names in React, Remix and Solid code.',
+      summary: 'Find direct colors, a button inside a link, and old prop names, in all seven frameworks.',
       details: 'The rules are part of @umstack/oxlint-plugin and its recommended config. When a rule cannot be sure, it stays silent.',
       notes: [
         'no-raw-colors warns about colors such as #ffffff or red in styles and SVG, because they ignore the dark theme.',
@@ -119,7 +119,7 @@ This was a preview. Run it again with --write to change the files.`,
     },
     uk: {
       title: 'Правила Oxlint',
-      summary: 'Знаходять прямі кольори, кнопку всередині посилання та старі назви пропів у коді React, Remix і Solid.',
+      summary: 'Знаходять прямі кольори, кнопку всередині посилання та старі назви пропів у всіх семи фреймворках.',
       details: 'Правила входять до @umstack/oxlint-plugin і його рекомендованої конфігурації. Якщо правило не впевнене, воно мовчить.',
       notes: [
         'no-raw-colors попереджає про кольори на кшталт #ffffff чи red у стилях і SVG, бо вони не зважають на темну тему.',

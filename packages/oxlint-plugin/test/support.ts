@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
@@ -33,11 +33,19 @@ interface Report {
 const oxlint = join(dirname(fileURLToPath(import.meta.resolve('oxlint'))), '../bin/oxlint')
 const recommended = fileURLToPath(new URL('../recommended.json', import.meta.url))
 
+const packages = fileURLToPath(new URL('../../', import.meta.url))
+/** The compilers that an application with templates has. */
+const compilers = [['vue', 'vue/node_modules/vue'], ['svelte', 'svelte/node_modules/svelte'], ['@angular/compiler', 'angular/node_modules/@angular/compiler']] as const
+
 /** Runs the Oxlint command with only the recommended config on `files`, given as path and content. */
-export async function runOxlint(files: { path: string; content: string }[]) {
+export async function runOxlint(files: { path: string; content: string }[], { hasCompilers = true } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'umstack-oxlint-'))
   try {
-    await writeFile(join(directory, '.oxlintrc.json'), JSON.stringify({ extends: [recommended], categories: { correctness: 'off' } }))
+    await writeFile(join(directory, '.oxlintrc.json'), JSON.stringify({ extends: [recommended], categories: { correctness: 'off' }, ignorePatterns: ['node_modules'] }))
+    if (hasCompilers) {
+      await mkdir(join(directory, 'node_modules/@angular'), { recursive: true })
+      for (const [name, path] of compilers) await symlink(join(packages, path), join(directory, 'node_modules', name))
+    }
     for (const { path, content } of files) {
       await mkdir(dirname(join(directory, path)), { recursive: true })
       await writeFile(join(directory, path), content)
@@ -48,7 +56,7 @@ export async function runOxlint(files: { path: string; content: string }[]) {
     })
     assert.match(output, /^\s*\{/, output)
     const report = JSON.parse(output) as Report
-    assert.equal(report.number_of_files, files.length)
+    assert.equal(report.number_of_files, files.filter(({ path }) => !path.endsWith('.html')).length)
     return report.diagnostics
   } finally {
     await rm(directory, { recursive: true })
