@@ -1,3 +1,4 @@
+import { createIconElement, iconChevronDown, iconChevronLeft } from '@umstack/icons'
 import { getAllGuides, getGuideById, getGuideSearchIndex, getKnownGuideIds } from '../guide-loader'
 import { renderMarkdownToDom } from '../guide-markdown'
 import { componentSlugForDoc } from '../component-docs'
@@ -188,7 +189,12 @@ export function renderGuidesIndex(container: HTMLElement): void {
       el(
         'header',
         { className: 'guides__header' },
-        el('a', { className: 'getting-started-link', href: '#' }, `← ${msg('backHome')}`),
+        el(
+          'a',
+          { className: 'getting-started-link', href: '#' },
+          createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+          el('span', null, msg('backHome')),
+        ),
         el('h1', { className: 'guides__title' }, docsPageTitle('guides')),
         el('p', { className: 'guides__intro' }, msg('guidesIntro')),
         msg('guideLanguageNote') ? el('p', { className: 'guides__note' }, msg('guideLanguageNote')) : null,
@@ -215,7 +221,12 @@ export function renderGuidePage(container: HTMLElement, id: string, section?: st
       el(
         'article',
         { className: 'guides-page' },
-        el('a', { className: 'getting-started-link', href: '#guides' }, `← ${msg('backToGuides')}`),
+        el(
+          'a',
+          { className: 'getting-started-link', href: '#guides' },
+          createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+          el('span', null, msg('backToGuides')),
+        ),
         el('h1', { className: 'guides__title' }, msg('notFoundTitle')),
         el('p', { className: 'guides__intro' }, msg('notFoundBody')),
       ),
@@ -231,41 +242,55 @@ export function renderGuidePage(container: HTMLElement, id: string, section?: st
   })
   content.lang = 'en'
 
+  const isNarrowGuide = typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(max-width: 1079px)').matches
+
+  let tocDetailsEl: HTMLDetailsElement | null = null
   const tocNav =
     toc.length > 1
-      ? el(
-          'aside',
-          { className: 'guide__aside' },
-          el(
-            'nav',
-            { className: 'guide__toc', 'aria-label': msg('tocTitle') },
-            el('p', { className: 'guide__toc-title' }, msg('tocTitle')),
+      ? (() => {
+          tocDetailsEl = el(
+            'details',
+            { className: 'guide__toc-details', open: isNarrowGuide ? null : '' },
             el(
-              'ul',
-              { className: 'guide__toc-list' },
-              ...toc.map(item =>
-                el(
-                  'li',
-                  { className: item.level === 3 ? 'guide__toc-item guide__toc-item--sub' : 'guide__toc-item' },
+              'summary',
+              { className: 'guide__toc-summary' },
+              el('span', { className: 'guide__toc-title' }, msg('tocTitle')),
+              createIconElement(iconChevronDown, { size: 15, strokeWidth: 1.75, className: 'guide__toc-chevron' }),
+            ),
+            el(
+              'nav',
+              { className: 'guide__toc', 'aria-label': msg('tocTitle') },
+              el(
+                'ul',
+                { className: 'guide__toc-list' },
+                ...toc.map(item =>
                   el(
-                    'a',
-                    {
-                      className: 'guide__toc-link',
-                      href: `#guide/${doc.id}/${item.id}`,
-                      onClick(event: MouseEvent) {
-                        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
-                        event.preventDefault()
-                        history.replaceState(history.state, '', `#guide/${doc.id}/${item.id}`)
-                        focusHeading(item.id)
+                    'li',
+                    { className: item.level === 3 ? 'guide__toc-item guide__toc-item--sub' : 'guide__toc-item' },
+                    el(
+                      'a',
+                      {
+                        className: 'guide__toc-link',
+                        href: `#guide/${doc.id}/${item.id}`,
+                        onClick(event: MouseEvent) {
+                          if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+                          event.preventDefault()
+                          history.replaceState(history.state, '', `#guide/${doc.id}/${item.id}`)
+                          if (isNarrowGuide && tocDetailsEl) tocDetailsEl.open = false
+                          focusHeading(item.id)
+                        },
                       },
-                    },
-                    item.label,
+                      item.label,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        )
+          ) as HTMLDetailsElement
+          return el('aside', { className: 'guide__aside' }, tocDetailsEl)
+        })()
       : null
 
   container.append(
@@ -275,10 +300,15 @@ export function renderGuidePage(container: HTMLElement, id: string, section?: st
       el(
         'header',
         { className: 'guides__header' },
-        el('a', { className: 'getting-started-link', href: '#guides' }, `← ${msg('backToGuides')}`),
+        el(
+          'a',
+          { className: 'getting-started-link', href: '#guides' },
+          createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+          el('span', null, msg('backToGuides')),
+        ),
         el('h1', { className: 'guides__title', lang: 'en' }, doc.title),
       ),
-      el('div', { className: 'guide__layout' }, content, tocNav),
+      el('div', { className: 'guide__layout' }, tocNav, content),
     ),
   )
 

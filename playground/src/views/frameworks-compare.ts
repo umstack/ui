@@ -1,3 +1,4 @@
+import { createIconElement, iconCheck, iconChevronLeft, iconCopy } from '@umstack/icons'
 import { copyTextToClipboard } from '../clipboard'
 import { COMPARE_CODE } from '../compare-code'
 import { docsPageTitle } from '../docs-pages'
@@ -5,7 +6,6 @@ import {
   FRAMEWORK_IDS,
   FRAMEWORK_LABELS,
   getPreferredFramework,
-  nextTabIndex,
   setPreferredFramework,
   type FrameworkId,
 } from '../framework-preference'
@@ -144,6 +144,7 @@ function createFrameworkPane(fw: FrameworkId, dir: 'ltr' | 'rtl'): FrameworkPane
   }
 
   const copyStatus = el('span', { className: 'compare-pane__copy-status', role: 'status' })
+  const copyIcon = el('span', { className: 'compare-pane__btn-icon', 'aria-hidden': 'true' }, createIconElement(iconCopy, { size: 15, strokeWidth: 1.75 }))
   const element = el(
     'section',
     { className: 'compare-pane', 'data-framework': fw },
@@ -173,9 +174,11 @@ function createFrameworkPane(fw: FrameworkId, dir: 'ltr' | 'rtl'): FrameworkPane
             async onClick() {
               const ok = await copyTextToClipboard(code)
               copyStatus.textContent = msg(ok ? 'copied' : 'copyFailed')
+              if (ok) copyIcon.replaceChildren(createIconElement(iconCheck, { size: 15, strokeWidth: 1.75 }))
             },
           },
-          msg('copy'),
+          copyIcon,
+          el('span', null, msg('copy')),
         ),
       ),
       el(
@@ -194,7 +197,7 @@ function createFrameworkPane(fw: FrameworkId, dir: 'ltr' | 'rtl'): FrameworkPane
     },
     dispose() {
       disposed = true
-      unmountScreen?.()
+      if (unmountScreen) unmountScreen()
       element.remove()
     },
   }
@@ -206,13 +209,17 @@ export function renderFrameworksCompare(container: HTMLElement): () => void {
   let mode: 'single' | 'compare' = 'single'
   let dir: 'ltr' | 'rtl' = 'ltr'
   const shown: [FrameworkId, FrameworkId] = [preferred, preferred === 'react' ? 'vue' : 'react']
-  const panes: [FrameworkPane?, FrameworkPane?] = []
+  const panes: [FrameworkPane | undefined, FrameworkPane | undefined] = [undefined, undefined]
 
-  const slots = [el('div', { id: 'compare-pane-1' }), el('div', { id: 'compare-pane-2' })] as const
-  const stage = el('div', null, ...slots)
+  const slots: readonly [HTMLElement, HTMLElement] = [
+    el('div', { id: 'compare-pane-1' }),
+    el('div', { id: 'compare-pane-2' }),
+  ]
+  const stage = el('div', null, slots[0], slots[1])
 
   function closePane(index: 0 | 1) {
-    panes[index]?.dispose()
+    const existing = panes[index]
+    if (existing) existing.dispose()
     panes[index] = undefined
   }
 
@@ -224,29 +231,33 @@ export function renderFrameworksCompare(container: HTMLElement): () => void {
     slots[index].append(pane.element)
   }
 
-  const tabList = el('div', { className: 'compare__tabs', role: 'tablist', 'aria-label': msg('tabsLabel') })
-  const tabs = FRAMEWORK_IDS.map((fw, index) => el(
-    'button',
-    {
-      type: 'button',
-      role: 'tab',
+  const tabList = el(
+    'fieldset',
+    { className: 'compare__tabs' },
+    el('legend', { className: 'sr-only' }, msg('tabsLabel')),
+  )
+  const radioInputs = new Map<FrameworkId, HTMLInputElement>()
+  for (const fw of FRAMEWORK_IDS) {
+    const input = el('input', {
+      type: 'radio',
       id: `compare-tab-${fw}`,
-      className: 'compare__tab',
-      'aria-controls': slots[0].id,
-      onClick() {
-        openTab(fw)
+      name: 'compare-framework',
+      value: fw,
+      className: 'compare__tab-input',
+      checked: fw === shown[0] ? '' : null,
+      onChange() {
+        if (input.checked) openTab(fw)
       },
-      onKeyDown(event: KeyboardEvent) {
-        const next = nextTabIndex(index, FRAMEWORK_IDS.length, event.key, getComputedStyle(tabList).direction === 'rtl')
-        if (next === null) return
-        event.preventDefault()
-        openTab(FRAMEWORK_IDS[next]!)
-        tabs[next]!.focus()
-      },
-    },
-    FRAMEWORK_LABELS[fw],
-  ))
-  tabList.append(...tabs)
+    }) as HTMLInputElement
+    const label = el(
+      'label',
+      { className: 'compare__tab', for: input.id },
+      input,
+      el('span', null, FRAMEWORK_LABELS[fw]),
+    )
+    radioInputs.set(fw, input)
+    tabList.append(label)
+  }
 
   function openTab(fw: FrameworkId) {
     if (fw === shown[0]) return
@@ -255,7 +266,7 @@ export function renderFrameworksCompare(container: HTMLElement): () => void {
     showSelection()
   }
 
-  const pickers = ([0, 1] as const).map(index => {
+  const createPicker = (index: 0 | 1) => {
     const select = el(
       'select',
       {
@@ -267,12 +278,15 @@ export function renderFrameworksCompare(container: HTMLElement): () => void {
       ...FRAMEWORK_IDS.map(fw => el('option', { value: fw }, FRAMEWORK_LABELS[fw])),
     ) as HTMLSelectElement
     return select
-  })
+  }
+  const firstPicker = createPicker(0)
+  const secondPicker = createPicker(1)
+  const pickers: readonly [HTMLSelectElement, HTMLSelectElement] = [firstPicker, secondPicker]
   const pickerBox = el(
     'div',
     { className: 'compare__pair-pickers' },
-    el('label', { className: 'compare__picker-label' }, msg('leftFramework'), pickers[0]!),
-    el('label', { className: 'compare__picker-label' }, msg('rightFramework'), pickers[1]!),
+    el('label', { className: 'compare__picker-label' }, msg('leftFramework'), firstPicker),
+    el('label', { className: 'compare__picker-label' }, msg('rightFramework'), secondPicker),
   )
 
   const modeButton = (value: typeof mode, label: string) => el(
@@ -302,21 +316,11 @@ export function renderFrameworksCompare(container: HTMLElement): () => void {
     pickerBox.hidden = single
     stage.className = single ? 'compare__stage' : 'compare__stage compare__stage--split'
     slots[1].hidden = single
-    FRAMEWORK_IDS.forEach((fw, index) => {
-      const selected = fw === shown[0]
-      tabs[index]!.setAttribute('aria-selected', String(selected))
-      tabs[index]!.setAttribute('tabindex', selected ? '0' : '-1')
-    })
-    pickers.forEach((select, index) => {
-      select.value = shown[index]!
-    })
-    if (single) {
-      slots[0].setAttribute('role', 'tabpanel')
-      slots[0].setAttribute('aria-labelledby', `compare-tab-${shown[0]}`)
-    } else {
-      slots[0].removeAttribute('role')
-      slots[0].removeAttribute('aria-labelledby')
+    for (const [fw, input] of radioInputs) {
+      input.checked = fw === shown[0]
     }
+    pickers[0].value = shown[0]
+    pickers[1].value = shown[1]
   }
 
   const rtlButton = el(
@@ -328,7 +332,9 @@ export function renderFrameworksCompare(container: HTMLElement): () => void {
       onClick() {
         dir = dir === 'rtl' ? 'ltr' : 'rtl'
         rtlButton.setAttribute('aria-pressed', String(dir === 'rtl'))
-        for (const pane of panes) pane?.setDirection(dir)
+        for (const pane of panes) {
+          if (pane) pane.setDirection(dir)
+        }
       },
     },
     msg('rtlToggle'),
@@ -341,7 +347,12 @@ export function renderFrameworksCompare(container: HTMLElement): () => void {
       el(
         'header',
         { className: 'compare__header' },
-        el('a', { className: 'getting-started-link', href: '#' }, `← ${msg('backHome')}`),
+        el(
+          'a',
+          { className: 'getting-started-link', href: '#' },
+          createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+          el('span', null, msg('backHome')),
+        ),
         el('h1', { className: 'compare__title' }, docsPageTitle('frameworks-compare')),
         el('p', { className: 'compare__intro' }, msg('intro')),
       ),

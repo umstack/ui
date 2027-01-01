@@ -1,3 +1,4 @@
+import { createIconElement, iconSearch } from '@umstack/icons'
 import { registry } from '../registry'
 import {
   categoryLabel,
@@ -22,6 +23,12 @@ export function renderNotFound(container: HTMLElement, options: NotFoundOptions)
   const suggestions = suggestSimilarComponents(searchIndex, options.slug, 4)
   const translatedDescriptions = hasTranslatedDescriptions()
 
+  const searchIcon = createIconElement(iconSearch, {
+    size: 16,
+    strokeWidth: 1.75,
+    className: 'not-found__search-icon',
+  })
+
   const header = el(
     'header',
     { className: 'not-found__header' },
@@ -42,6 +49,7 @@ export function renderNotFound(container: HTMLElement, options: NotFoundOptions)
             options.onOpenSearch(options.slug.replace(/[-_]+/g, ' '))
           },
         },
+        searchIcon,
         t('notFound.openSearch'),
       ),
     ),
@@ -55,22 +63,22 @@ export function renderNotFound(container: HTMLElement, options: NotFoundOptions)
       grid.append(
         el(
           'a',
-          { className: 'home__card', href: `#${item.slug}` },
+          { className: 'not-found__card', href: `#${item.slug}` },
           el(
             'div',
-            { className: 'home__card-header' },
-            el('span', { className: 'home__card-name' }, item.name),
-            statusBadge(item.status),
+            { className: 'not-found__card-header' },
+            el('span', { className: 'not-found__card-name' }, item.name),
+            item.status !== 'stable' ? statusBadge(item.status) : null,
           ),
           el(
             'p',
             {
-              className: 'home__card-desc',
+              className: 'not-found__card-desc',
               ...(translatedDescriptions ? {} : { lang: 'en', dir: 'ltr' }),
             },
             translateDescription(item.description),
           ),
-          el('span', { className: 'home__card-availability' }, categoryLabel(item.category)),
+          el('span', { className: 'not-found__card-meta' }, categoryLabel(item.category)),
         ),
       )
     }

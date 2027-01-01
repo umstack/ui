@@ -36,21 +36,3 @@ export function statusBadge(status: 'stable' | 'beta' | 'planned'): HTMLElement 
 export function categoryTag(category: string): HTMLElement {
   return el('span', { className: 'category-tag' }, categoryLabel(category))
 }
-
-/** SVG chevron icon for sidebar categories. */
-export function chevron(): HTMLElement {
-  let svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute('width', '16')
-  svg.setAttribute('height', '16')
-  svg.setAttribute('viewBox', '0 0 16 16')
-  svg.setAttribute('fill', 'none')
-  svg.setAttribute('class', 'chevron')
-  let path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-  path.setAttribute('d', 'M6 4l4 4-4 4')
-  path.setAttribute('stroke', 'currentColor')
-  path.setAttribute('stroke-width', '1.5')
-  path.setAttribute('stroke-linecap', 'round')
-  path.setAttribute('stroke-linejoin', 'round')
-  svg.appendChild(path)
-  return svg as unknown as HTMLElement
-}

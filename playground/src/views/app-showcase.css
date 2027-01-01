@@ -91,6 +91,10 @@
 }
 
 .app-shot__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
   margin-block-start: auto;
   padding-block-start: 6px;
   color: var(--accent);

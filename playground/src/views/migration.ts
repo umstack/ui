@@ -1,6 +1,6 @@
+import { createIconElement, iconCheck, iconChevronLeft, iconCopy } from '@umstack/icons'
 import { copyTextToClipboard } from '../clipboard'
 import { docsPageTitle } from '../docs-pages'
-import { nextTabIndex } from '../framework-preference'
 import { getContentLocale } from '../i18n'
 import {
   filterMigrationMappings,
@@ -76,58 +76,51 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
   const entryBySlug = new Map(registry.map(entry => [entry.slug, entry]))
   let activeSource: MigrationSource = initialSource
 
-  const tabButtons = new Map<MigrationSource, HTMLButtonElement>()
-  const tabList = el('div', { className: 'migration__tabs', role: 'tablist', 'aria-label': msg('tabsLabel') })
-  const panel = el('div', { className: 'migration__panel', role: 'tabpanel', id: 'migration-panel' })
+  const radioInputs = new Map<MigrationSource, HTMLInputElement>()
+  const tabList = el(
+    'fieldset',
+    { className: 'migration__tabs' },
+    el('legend', { className: 'sr-only' }, msg('tabsLabel')),
+  )
+  const panel = el('div', { className: 'migration__panel', id: 'migration-panel' })
 
   /** A tab that the reader opens goes to the address, so a link or a change of language keeps it. */
   function openSource(next: MigrationSource) {
     history.replaceState(history.state, '', `#migration/${next}`)
     selectSource(next)
-    tabButtons.get(next)?.focus()
   }
 
   function selectSource(next: MigrationSource) {
     activeSource = next
-    for (const [src, btn] of tabButtons) {
-      const selected = src === next
-      btn.setAttribute('aria-selected', String(selected))
-      btn.setAttribute('tabindex', selected ? '0' : '-1')
+    for (const [src, input] of radioInputs) {
+      input.checked = src === next
     }
-    panel.setAttribute('aria-labelledby', `migration-tab-${next}`)
     renderPanel()
   }
 
-  SOURCES.forEach((src, index) => {
+  for (const src of SOURCES) {
     const selected = src === activeSource
     const label = locale === 'uk' ? MIGRATION_GUIDES[src].tabLabel.uk : MIGRATION_GUIDES[src].tabLabel.en
-    const btn = el(
-      'button',
-      {
-        type: 'button',
-        role: 'tab',
-        id: `migration-tab-${src}`,
-        className: 'migration__tab',
-        'aria-selected': String(selected),
-        'aria-controls': 'migration-panel',
-        tabindex: selected ? '0' : '-1',
-        onClick() {
-          openSource(src)
-        },
-        onKeyDown(event: KeyboardEvent) {
-          const isRtl = typeof getComputedStyle === 'function' && getComputedStyle(tabList).direction === 'rtl'
-          const nextIdx = nextTabIndex(index, SOURCES.length, event.key, isRtl)
-          if (nextIdx === null) return
-          event.preventDefault()
-          const target = SOURCES[nextIdx]
-          if (target) openSource(target)
-        },
+    const input = el('input', {
+      type: 'radio',
+      id: `migration-tab-${src}`,
+      name: 'migration-source',
+      value: src,
+      className: 'migration__tab-input',
+      checked: selected ? '' : null,
+      onChange() {
+        if (input.checked) openSource(src)
       },
-      label,
-    ) as HTMLButtonElement
-    tabButtons.set(src, btn)
-    tabList.append(btn)
-  })
+    }) as HTMLInputElement
+    const option = el(
+      'label',
+      { className: 'migration__tab', for: input.id },
+      input,
+      el('span', null, label),
+    )
+    radioInputs.set(src, input)
+    tabList.append(option)
+  }
 
   function renderPanel() {
     clear(panel)
@@ -164,7 +157,7 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
             return el(
               'a',
               { className: 'migration__comp-link', href: `#${slug}` },
-              entry?.name ?? slug,
+              entry ? entry.name : slug,
               entry ? statusBadge(entry.status) : null,
             )
           }),
@@ -260,6 +253,8 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
         const codeCard = (heading: string, code: string, isAfter: boolean) => {
           const name = `${title}. ${heading}`
           const status = el('span', { className: 'migration__copy-status', role: 'status' })
+          const iconSlot = el('span', { className: 'migration__copy-icon', 'aria-hidden': 'true' }, createIconElement(iconCopy, { size: 15, strokeWidth: 1.75 }))
+          const labelSlot = el('span', null, msg('copy'))
           return el('div', { className: isAfter ? 'migration__code-card migration__code-card--after' : 'migration__code-card' },
             el('div', { className: 'migration__code-head' },
               el('span', null, heading),
@@ -269,9 +264,11 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
                 className: 'migration__copy',
                 'aria-label': msg('copyLabel', { name }),
                 async onClick() {
-                  status.textContent = await copyTextToClipboard(code) ? msg('copied') : msg('copyFailed')
+                  const ok = await copyTextToClipboard(code)
+                  status.textContent = ok ? msg('copied') : msg('copyFailed')
+                  if (ok) iconSlot.replaceChildren(createIconElement(iconCheck, { size: 15, strokeWidth: 1.75 }))
                 },
-              }, msg('copy'))),
+              }, iconSlot, labelSlot)),
             el('pre', { className: 'migration__pre', dir: 'ltr', tabindex: '0', role: 'region', 'aria-label': name }, el('code', null, code)))
         }
         return el('div', { className: 'migration__example' },
@@ -324,7 +321,12 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
       el(
         'header',
         { className: 'migration__header' },
-        el('a', { className: 'getting-started-link', href: '#' }, `← ${msg('backHome')}`),
+        el(
+          'a',
+          { className: 'getting-started-link', href: '#' },
+          createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+          el('span', null, msg('backHome')),
+        ),
         el('h1', { className: 'migration__title' }, docsPageTitle('migration')),
         el('p', { className: 'migration__intro' }, msg('intro')),
       ),

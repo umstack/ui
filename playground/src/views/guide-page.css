@@ -184,13 +184,50 @@
     gap: 36px;
   }
 
+  .guide__prose {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
   .guide__aside {
+    grid-column: 2;
+    grid-row: 1;
     position: sticky;
     inset-block-start: 0;
-    max-block-size: calc(100dvh - 136px);
+    max-block-size: calc(100dvh - 108px);
     overflow-y: auto;
     padding-inline-start: 16px;
     border-inline-start: 1px solid var(--border-subtle);
+  }
+
+  .guide__toc-summary {
+    margin-block-end: 8px;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .guide__toc-chevron {
+    display: none;
+  }
+}
+
+@media (max-width: 1079px) {
+  .guide__aside {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-surface);
+  }
+
+  .guide__toc-summary {
+    min-block-size: 44px;
+    padding-block: 10px;
+    padding-inline: 14px;
+  }
+
+  .guide__toc {
+    padding-block: 6px 12px;
+    padding-inline: 12px;
+    border-block-start: 1px solid var(--border-subtle);
   }
 }
 
@@ -309,9 +346,29 @@
 
 .guide__table th {
   font-size: 0.74rem;
+  text-align: start;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-3);
+}
+
+.guide__toc-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.guide__toc-summary::-webkit-details-marker {
+  display: none;
+}
+
+.guide__toc-summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .guide__toc-title {
@@ -321,7 +378,17 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-3);
-  margin-block-end: 8px;
+}
+
+.guide__toc-chevron {
+  display: block;
+  flex-shrink: 0;
+  color: var(--text-3);
+  transition: transform 0.15s;
+}
+
+.guide__toc-details[open] > .guide__toc-summary .guide__toc-chevron {
+  transform: rotate(180deg);
 }
 
 .guide__toc-list {
@@ -337,12 +404,19 @@
 .guide__toc-link {
   display: flex;
   align-items: center;
-  min-block-size: 38px;
-  padding: 4px 8px;
+  min-block-size: 30px;
+  padding-block: 4px;
+  padding-inline: 8px;
   border-radius: 6px;
   color: var(--text-2);
   font-size: 0.8rem;
   text-decoration: none;
+}
+
+@media (pointer: coarse) {
+  .guide__toc-link {
+    min-block-size: 44px;
+  }
 }
 
 .guide__toc-link:hover {

@@ -1,112 +1,8 @@
 import { t } from './i18n'
-import { getResolvedTheme, subscribeTheme, toggleTheme, type ResolvedTheme } from './theme'
 import { el } from './ui'
 
 export const PREVIEW_THEMES = ['inherit', 'light', 'dark'] as const
 export type PreviewTheme = (typeof PREVIEW_THEMES)[number]
-
-const SVG_NS = 'http://www.w3.org/2000/svg'
-
-function createSvgIcon(className: string, shapes: Array<[string, Record<string, string>]>): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg')
-  svg.setAttribute('class', className)
-  svg.setAttribute('width', '18')
-  svg.setAttribute('height', '18')
-  svg.setAttribute('viewBox', '0 0 24 24')
-  svg.setAttribute('fill', 'none')
-  svg.setAttribute('stroke', 'currentColor')
-  svg.setAttribute('stroke-width', '1.8')
-  svg.setAttribute('stroke-linecap', 'round')
-  svg.setAttribute('stroke-linejoin', 'round')
-  svg.setAttribute('aria-hidden', 'true')
-  svg.setAttribute('focusable', 'false')
-  for (const [tag, attrs] of shapes) {
-    const node = document.createElementNS(SVG_NS, tag)
-    for (const [key, value] of Object.entries(attrs)) {
-      node.setAttribute(key, value)
-    }
-    svg.appendChild(node)
-  }
-  return svg
-}
-
-function createSunIcon(): SVGSVGElement {
-  return createSvgIcon('playground-theme-toggle__icon playground-theme-toggle__icon--sun', [
-    ['circle', { cx: '12', cy: '12', r: '4' }],
-    ['path', { d: 'M12 2v2' }],
-    ['path', { d: 'M12 20v2' }],
-    ['path', { d: 'm4.93 4.93 1.41 1.41' }],
-    ['path', { d: 'm17.66 17.66 1.41 1.41' }],
-    ['path', { d: 'M2 12h2' }],
-    ['path', { d: 'M20 12h2' }],
-    ['path', { d: 'm6.34 17.66-1.41 1.41' }],
-    ['path', { d: 'm19.07 4.93-1.41 1.41' }],
-  ])
-}
-
-function createMoonIcon(): SVGSVGElement {
-  return createSvgIcon('playground-theme-toggle__icon playground-theme-toggle__icon--moon', [
-    ['path', { d: 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z' }],
-  ])
-}
-
-export interface ThemeToggleControl {
-  readonly element: HTMLButtonElement
-  sync: () => void
-  dispose: () => void
-}
-
-export function createThemeToggleButton(options: {
-  id?: string
-  getResolved?: () => ResolvedTheme
-  onToggle?: () => void
-  subscribe?: (listener: () => void) => () => void
-} = {}): ThemeToggleControl {
-  const id = options.id ?? 'playground-theme-toggle'
-  const getResolved = options.getResolved ?? getResolvedTheme
-  const onToggle = options.onToggle ?? (() => { toggleTheme() })
-  const subscribe = options.subscribe ?? subscribeTheme
-
-  const icons = el(
-    'span',
-    { className: 'playground-theme-toggle__icons', 'aria-hidden': 'true' },
-    createSunIcon(),
-    createMoonIcon(),
-  )
-
-  const button = el(
-    'button',
-    {
-      id,
-      type: 'button',
-      className: 'playground-theme-toggle',
-      onClick() {
-        onToggle()
-      },
-    },
-    icons,
-  ) as HTMLButtonElement
-
-  const sync = () => {
-    const resolved = getResolved()
-    const isDark = resolved === 'dark'
-    button.setAttribute('aria-pressed', String(isDark))
-    button.setAttribute('aria-label', t('theme.toggleLabel'))
-    button.setAttribute('title', isDark ? t('theme.switchToLight') : t('theme.switchToDark'))
-    button.dataset.resolvedTheme = resolved
-  }
-
-  sync()
-  const unsubscribe = subscribe(sync)
-
-  return {
-    element: button,
-    sync,
-    dispose() {
-      unsubscribe()
-    },
-  }
-}
 
 export function applyPreviewTheme(target: HTMLElement, mode: PreviewTheme): void {
   if (mode === 'inherit') {
@@ -133,29 +29,6 @@ function previewThemeOptionLabel(mode: PreviewTheme): string {
   return t('preview.themeInherit')
 }
 
-function isElementRtl(element: Element): boolean {
-  if (typeof getComputedStyle === 'function') {
-    const direction = getComputedStyle(element).direction
-    if (direction === 'rtl') return true
-    if (direction === 'ltr') return false
-  }
-  const nearestDir = element.closest('[dir]')?.getAttribute('dir')?.toLowerCase()
-  return nearestDir === 'rtl'
-}
-
-function nextPreviewThemeIndex(current: number, key: string, rtl: boolean): number | null {
-  const count = PREVIEW_THEMES.length
-  if (key === 'Home') return 0
-  if (key === 'End') return count - 1
-  if (key === 'ArrowDown') return (current + 1) % count
-  if (key === 'ArrowUp') return (current - 1 + count) % count
-  const forward = rtl ? 'ArrowLeft' : 'ArrowRight'
-  const backward = rtl ? 'ArrowRight' : 'ArrowLeft'
-  if (key === forward) return (current + 1) % count
-  if (key === backward) return (current - 1 + count) % count
-  return null
-}
-
 export interface PreviewThemeSwitchControl {
   readonly element: HTMLElement
   getValue: () => PreviewTheme
@@ -170,66 +43,59 @@ export function createPreviewThemeSwitch(options: {
 }): PreviewThemeSwitchControl {
   const idPrefix = options.idPrefix ?? 'preview-theme'
   let current: PreviewTheme = options.value
-  const buttons = new Map<PreviewTheme, HTMLButtonElement>()
+  const inputs = new Map<PreviewTheme, HTMLInputElement>()
+  const labels = new Map<PreviewTheme, HTMLElement>()
 
-  const group = el('div', {
+  const legend = el('legend', { className: 'sr-only' }, t('preview.themeLabel'))
+  const group = el('fieldset', {
     className: 'preview__theme-switch',
-    role: 'radiogroup',
-    'aria-label': t('preview.themeLabel'),
-  })
+  }, legend)
 
-  const updateCheckedState = () => {
-    for (const [mode, button] of buttons) {
-      const checked = mode === current
-      button.setAttribute('aria-checked', String(checked))
-      button.setAttribute('tabindex', checked ? '0' : '-1')
+  const syncCheckedState = () => {
+    for (const [mode, input] of inputs) {
+      input.checked = mode === current
     }
   }
 
   const selectMode = (next: PreviewTheme, { focus = false, notify = true } = {}) => {
     const changed = next !== current
     current = next
-    updateCheckedState()
-    if (focus) buttons.get(next)?.focus()
+    syncCheckedState()
+    if (focus) {
+      const targetInput = inputs.get(next)
+      if (targetInput) targetInput.focus()
+    }
     if (changed && notify) options.onChange(next)
   }
 
-  PREVIEW_THEMES.forEach((mode, index) => {
-    const button = el(
-      'button',
-      {
-        type: 'button',
-        role: 'radio',
-        id: `${idPrefix}-${mode}`,
-        className: 'preview__theme-option',
-        'data-preview-theme': mode,
-        'aria-checked': String(mode === current),
-        tabindex: mode === current ? '0' : '-1',
-        onClick() {
-          selectMode(mode)
-        },
-        onKeyDown(event: KeyboardEvent) {
-          const nextIndex = nextPreviewThemeIndex(index, event.key, isElementRtl(group))
-          if (nextIndex === null) return
-          event.preventDefault()
-          const targetMode = PREVIEW_THEMES[nextIndex]
-          if (targetMode) selectMode(targetMode, { focus: true })
-        },
+  for (const mode of PREVIEW_THEMES) {
+    const input = el('input', {
+      type: 'radio',
+      id: `${idPrefix}-${mode}`,
+      name: idPrefix,
+      value: mode,
+      className: 'preview__theme-input',
+      'data-preview-theme': mode,
+      checked: mode === current ? '' : null,
+      onChange() {
+        if (input.checked) selectMode(mode)
       },
-      previewThemeOptionLabel(mode),
-    ) as HTMLButtonElement
-    buttons.set(mode, button)
-    group.appendChild(button)
-  })
+    }) as HTMLInputElement
+    const textSpan = el('span', { className: 'preview__theme-text' }, previewThemeOptionLabel(mode))
+    const optionLabel = el('label', { className: 'preview__theme-option', for: input.id }, input, textSpan)
+    inputs.set(mode, input)
+    labels.set(mode, textSpan)
+    group.appendChild(optionLabel)
+  }
 
   return {
     element: group,
     getValue: () => current,
     setValue: selectMode,
     syncLocale() {
-      group.setAttribute('aria-label', t('preview.themeLabel'))
-      for (const [mode, button] of buttons) {
-        button.textContent = previewThemeOptionLabel(mode)
+      legend.textContent = t('preview.themeLabel')
+      for (const [mode, textSpan] of labels) {
+        textSpan.textContent = previewThemeOptionLabel(mode)
       }
     },
   }

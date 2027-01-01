@@ -64,12 +64,6 @@ export function setTheme(next: ThemePreference) {
   notify()
 }
 
-export function toggleTheme(): ResolvedTheme {
-  const next: ResolvedTheme = getResolvedTheme() === 'dark' ? 'light' : 'dark'
-  setTheme(next)
-  return next
-}
-
 export function subscribeTheme(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)

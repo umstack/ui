@@ -10,9 +10,9 @@ function IconsDemo(handle: Handle) {
   }
   return () => (
     <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
-      <span><UmIcon icon={iconCheck} size={size} /> Saved</span>
+      <span style="display:inline-flex;align-items:center;gap:0.375rem"><UmIcon icon={iconCheck} size={size} /> Saved</span>
       <UmIcon icon={iconInfo} size={size} label="Remix information" />
-      <span dir="rtl"><UmIcon icon={iconChevronRight} size={size} /></span>
+      <span dir="rtl" style="display:inline-flex"><UmIcon icon={iconChevronRight} size={size} /></span>
       <button type="button" mix={[on('click', resize)]}>Change icon size</button>
     </div>
   )

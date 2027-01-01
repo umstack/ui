@@ -7,22 +7,23 @@
 .getting-started > header,
 .getting-started > section,
 .getting-started > footer {
-  margin-bottom: 32px;
+  margin-block-end: 32px;
 }
 
 .getting-started h1 {
-  margin: 16px 0 12px;
+  margin-block: 16px 12px;
   font: 700 clamp(1.8rem, 4vw, 2.5rem) / 1.2 var(--font-display);
   letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 .getting-started h2 {
-  margin-bottom: 12px;
+  margin-block-end: 12px;
   font: 600 1.2rem / 1.4 var(--font-display);
 }
 
 .getting-started h3 {
-  margin: 20px 0 10px;
+  margin-block: 20px 10px;
   font-size: 1rem;
 }
 
@@ -52,15 +53,17 @@
 }
 
 .getting-started table {
-  width: 100%;
+  inline-size: 100%;
   border-collapse: collapse;
   text-align: start;
 }
 
 .getting-started th,
 .getting-started td {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
+  padding-block: 10px;
+  padding-inline: 12px;
+  border-block-end: 1px solid var(--border);
+  text-align: start;
 }
 
 .getting-started tbody th {
@@ -83,8 +86,9 @@
 .getting-started-link {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  margin-top: 12px;
+  gap: 5px;
+  min-block-size: 44px;
+  margin-block-start: 12px;
   color: var(--accent);
   font-weight: 600;
   text-underline-offset: 4px;

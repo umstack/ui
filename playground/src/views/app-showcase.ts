@@ -1,3 +1,4 @@
+import { createIconElement, iconChevronLeft, iconChevronRight } from '@umstack/icons'
 import { appPictures, renderAppPictures } from '../app-pictures'
 import { exampleScreens, type ExampleScreen, type MockupKind } from '../app-showcase-model'
 import { docsPageTitle } from '../docs-pages'
@@ -134,6 +135,8 @@ function renderInventedMockupSvg(kind: MockupKind, title: string): SVGElement {
 function renderScreen(screen: ExampleScreen): HTMLElement {
   const locale = getContentLocale()
   const title = screen.screenTitle[locale]
+  const entry = getBySlug(screen.slug)
+  const componentName = entry ? entry.name : screen.slug
   return el('figure', { className: 'app-shot__card' },
     el('div', { className: 'app-shot__media' },
       renderInventedMockupSvg(screen.mockupKind, msg('drawing', { title }))),
@@ -143,8 +146,12 @@ function renderScreen(screen: ExampleScreen): HTMLElement {
         el('span', { className: 'app-shot__badge' }, msg('badge'))),
       el('p', { className: 'app-shot__title' }, title),
       el('p', { className: 'app-shot__caption' }, screen.caption[locale]),
-      el('a', { className: 'app-shot__link', href: `#${screen.slug}` },
-        `${msg('openComponent', { name: getBySlug(screen.slug)?.name ?? screen.slug })} →`)))
+      el(
+        'a',
+        { className: 'app-shot__link', href: `#${screen.slug}` },
+        el('span', null, msg('openComponent', { name: componentName })),
+        createIconElement(iconChevronRight, { size: 14, strokeWidth: 1.75 }),
+      )))
 }
 
 /** Page `#real-apps`: invented screens, and pictures of real applications once there are some. */
@@ -153,7 +160,12 @@ export function renderRealAppsPage(container: HTMLElement): void {
   const pictures = Object.values(appPictures).flat()
   container.append(el('article', { className: 'real-apps-page' },
     el('header', { className: 'real-apps__header' },
-      el('a', { className: 'getting-started-link', href: '#' }, `← ${msg('backHome')}`),
+      el(
+        'a',
+        { className: 'getting-started-link', href: '#' },
+        createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+        el('span', null, msg('backHome')),
+      ),
       el('h1', { className: 'real-apps__title' }, docsPageTitle('real-apps')),
       el('p', { className: 'real-apps__intro' }, msg('intro'))),
     el('div', { className: 'app-shot__grid' }, ...exampleScreens.map(renderScreen)),

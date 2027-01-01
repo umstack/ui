@@ -1,3 +1,4 @@
+import { createIconElement, iconCheck, iconChevronDown, iconChevronLeft, iconCopy, iconDownload } from '@umstack/icons'
 import propsManifestRaw from '../../../docs/props-manifest.json?raw'
 import {
   frameworkIds,
@@ -58,17 +59,23 @@ export function renderPropsManifest(container: HTMLElement): () => void {
   const listEl = el('div', { className: 'props-manifest__list', role: 'group', 'aria-label': t('statComponents') })
   const detailEl = el('div', { className: 'props-manifest__detail' })
 
+  const copyAllIcon = el('span', { className: 'props-manifest__btn-icon', 'aria-hidden': 'true' }, createIconElement(iconCopy, { size: 15, strokeWidth: 1.75 }))
+  const copyAllText = el('span', null, t('copyAll'))
   const copyAllBtn = el('button', {
     type: 'button',
     className: 'props-manifest__btn',
     async onClick() {
       const ok = await copyTextToClipboard(propsManifestRaw)
       if (ok) {
-        copyAllBtn.textContent = t('copied')
-        window.setTimeout(() => { copyAllBtn.textContent = t('copyAll') }, 1400)
+        copyAllText.textContent = t('copied')
+        copyAllIcon.replaceChildren(createIconElement(iconCheck, { size: 15, strokeWidth: 1.75 }))
+        window.setTimeout(() => {
+          copyAllText.textContent = t('copyAll')
+          copyAllIcon.replaceChildren(createIconElement(iconCopy, { size: 15, strokeWidth: 1.75 }))
+        }, 1400)
       }
     },
-  }, t('copyAll')) as HTMLButtonElement
+  }, copyAllIcon, copyAllText) as HTMLButtonElement
 
   const downloadBtn = el('button', {
     type: 'button',
@@ -82,7 +89,7 @@ export function renderPropsManifest(container: HTMLElement): () => void {
       link.click()
       URL.revokeObjectURL(url)
     },
-  }, t('downloadAll')) as HTMLButtonElement
+  }, createIconElement(iconDownload, { size: 15, strokeWidth: 1.75 }), el('span', null, t('downloadAll'))) as HTMLButtonElement
 
   function renderDetail(comp: ComponentPropsEntry | undefined, fw: FrameworkId, query: string, unionsOnly: boolean) {
     clear(detailEl)
@@ -99,17 +106,23 @@ export function renderPropsManifest(container: HTMLElement): () => void {
     )
 
     const sliceJson = JSON.stringify({ slug: comp.slug, name: comp.name, framework: fw, ...info }, null, 2)
+    const copySliceIcon = el('span', { className: 'props-manifest__btn-icon', 'aria-hidden': 'true' }, createIconElement(iconCopy, { size: 15, strokeWidth: 1.75 }))
+    const copySliceText = el('span', null, t('copySlice'))
     const copySliceBtn = el('button', {
       type: 'button',
       className: 'props-manifest__btn',
       async onClick() {
         const ok = await copyTextToClipboard(sliceJson)
         if (ok) {
-          copySliceBtn.textContent = t('copied')
-          window.setTimeout(() => { copySliceBtn.textContent = t('copySlice') }, 1400)
+          copySliceText.textContent = t('copied')
+          copySliceIcon.replaceChildren(createIconElement(iconCheck, { size: 15, strokeWidth: 1.75 }))
+          window.setTimeout(() => {
+            copySliceText.textContent = t('copySlice')
+            copySliceIcon.replaceChildren(createIconElement(iconCopy, { size: 15, strokeWidth: 1.75 }))
+          }, 1400)
         }
       },
-    }, t('copySlice')) as HTMLButtonElement
+    }, copySliceIcon, copySliceText) as HTMLButtonElement
 
     const metaList = el('dl', { className: 'props-manifest__meta' },
       el('div', null, el('dt', null, t('importPath')), el('dd', null, el('code', null, `import { ${info.exportName} } from '${info.importPath}'`))),
@@ -246,19 +259,25 @@ export function renderPropsManifest(container: HTMLElement): () => void {
     statCard(String(manifest.stats.sharedTypeCount), t('statTypes')),
   )
 
+  const sharedTypeEntries = Object.entries(manifest.types)
   const sharedTypesTable = el('section', { className: 'props-manifest__types' },
-    el('h2', null, t('sharedTypesTitle')),
-    el('p', { className: 'props-manifest__lead' }, t('sharedTypesLead')),
-    el('div', { className: 'props-manifest__table-wrap' },
-      el('table', { className: 'props-manifest__table' },
-        el('thead', null, el('tr', null,
-          el('th', { scope: 'col' }, t('colTypeName')),
-          el('th', { scope: 'col' }, t('colTypeValues')),
-        )),
-        el('tbody', null, ...Object.entries(manifest.types).map(([typeName, values]) => el('tr', null,
-          el('th', { scope: 'row' }, el('code', null, typeName)),
-          el('td', null, el('div', { className: 'props-manifest__pills' }, ...values.map(v => el('code', { className: 'props-manifest__pill' }, v)))),
-        ))),
+    el('details', { className: 'props-manifest__types-details' },
+      el('summary', { className: 'props-manifest__types-summary' },
+        el('h2', null, `${t('sharedTypesTitle')} (${sharedTypeEntries.length})`),
+        createIconElement(iconChevronDown, { size: 16, strokeWidth: 1.75, className: 'props-manifest__types-chevron' }),
+      ),
+      el('p', { className: 'props-manifest__lead' }, t('sharedTypesLead')),
+      el('div', { className: 'props-manifest__table-wrap' },
+        el('table', { className: 'props-manifest__table' },
+          el('thead', null, el('tr', null,
+            el('th', { scope: 'col' }, t('colTypeName')),
+            el('th', { scope: 'col' }, t('colTypeValues')),
+          )),
+          el('tbody', null, ...sharedTypeEntries.map(([typeName, values]) => el('tr', null,
+            el('th', { scope: 'row' }, el('code', null, typeName)),
+            el('td', null, el('div', { className: 'props-manifest__pills' }, ...values.map(v => el('code', { className: 'props-manifest__pill' }, v)))),
+          ))),
+        ),
       ),
     ),
   )
@@ -266,7 +285,9 @@ export function renderPropsManifest(container: HTMLElement): () => void {
   container.append(el('article', { className: 'props-manifest' },
     el('header', { className: 'props-manifest__header' },
       el('div', { className: 'props-manifest__top-links' },
-        el('a', { href: '#', className: 'getting-started-link' }, t('back')),
+        el('a', { href: '#', className: 'getting-started-link' },
+          createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+          el('span', null, t('back'))),
         el('a', { href: '#agent-tools', className: 'getting-started-link' }, t('openTools')),
       ),
       el('p', { className: 'home__eyebrow' }, t('eyebrow')),

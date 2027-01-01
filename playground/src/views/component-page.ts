@@ -1,3 +1,15 @@
+import {
+  createIconElement,
+  iconCheck,
+  iconChevronDown,
+  iconChevronLeft,
+  iconChevronRight,
+  iconCopy,
+  iconExternalLink,
+  iconInfo,
+  iconRotateCw,
+  type IconDefinition,
+} from '@umstack/icons'
 import type { UmLocale } from '@umstack/web'
 import { categories, registry, type ComponentEntry, type PropEntry } from '../registry'
 import { el, clear, statusBadge, categoryTag } from '../ui'
@@ -29,7 +41,6 @@ import {
   FRAMEWORK_IDS,
   FRAMEWORK_LABELS,
   getPreferredFramework,
-  nextTabIndex,
   setPreferredFramework,
   type FrameworkId,
 } from '../framework-preference'
@@ -40,6 +51,7 @@ import {
   shouldShowPropsFilter,
   splitWrappableType,
 } from '../props-model'
+import { screenFromSlug } from '../ready-screens-names'
 import {
   buildSectionHref,
   createSectionSlugger,
@@ -52,6 +64,9 @@ import {
 } from '../theme-switch'
 import './component-page.css'
 
+const GITHUB_REPO_URL = 'https://github.com/umstack/ui'
+const ICON_STROKE = 1.75
+
 interface TocItem {
   readonly id: string
   readonly label: string
@@ -63,10 +78,44 @@ let activePageCleanup: (() => void) | undefined
 /** Kept while browsing, so every component can be checked in a fixed light/dark canvas. */
 let previewTheme: PreviewTheme = 'inherit'
 
+function uiIcon(icon: IconDefinition, size = 15, className = 'page__icon'): SVGSVGElement {
+  return createIconElement(icon, { size, strokeWidth: ICON_STROKE, className })
+}
+
+export function componentGithubUrl(slug: string): { readonly url: string; readonly repoPath: string | null } {
+  const screenName = screenFromSlug(slug)
+  if (screenName !== undefined) {
+    const repoPath = `playground/src/screens/${screenName}`
+    return { url: `${GITHUB_REPO_URL}/tree/main/${repoPath}`, repoPath }
+  }
+  if (slug === 'icons') {
+    const repoPath = 'packages/icons'
+    return { url: `${GITHUB_REPO_URL}/tree/main/${repoPath}`, repoPath }
+  }
+  const docSlug = resolveDocSlug(slug)
+  if (docSlug !== null) {
+    const repoPath = `docs/components/${docSlug}`
+    return { url: `${GITHUB_REPO_URL}/tree/main/${repoPath}`, repoPath }
+  }
+  return { url: GITHUB_REPO_URL, repoPath: null }
+}
+
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function isPhoneViewport(): boolean {
+  return typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(max-width: 767px)').matches
+}
+
+function isNarrowTocViewport(): boolean {
+  return typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(max-width: 1119px)').matches
 }
 
 function createCopyButton(options: {
@@ -81,6 +130,8 @@ function createCopyButton(options: {
 }): HTMLButtonElement {
   const idleText = options.idleText ?? t('page.copy')
   let resetTimer: ReturnType<typeof setTimeout> | undefined
+  const iconSlot = el('span', { className: 'copy-btn__icon', 'aria-hidden': 'true' }, uiIcon(iconCopy))
+  const textSlot = el('span', { className: 'copy-btn__label' }, idleText)
 
   const button = el(
     'button',
@@ -96,7 +147,8 @@ function createCopyButton(options: {
           options.unregisterTimer(resetTimer)
         }
         button.dataset.state = ok ? 'copied' : 'error'
-        button.textContent = ok ? t('page.copied') : t('page.copyFailed')
+        iconSlot.replaceChildren(uiIcon(ok ? iconCheck : iconCopy))
+        textSlot.textContent = ok ? t('page.copied') : t('page.copyFailed')
         options.liveRegion.textContent = ok
           ? t('page.copiedAnnouncement', { label: options.announcementLabel })
           : t('page.copyFailedAnnouncement', { label: options.announcementLabel })
@@ -105,13 +157,15 @@ function createCopyButton(options: {
           options.unregisterTimer(timerId)
           if (!button.isConnected) return
           delete button.dataset.state
-          button.textContent = idleText
+          iconSlot.replaceChildren(uiIcon(iconCopy))
+          textSlot.textContent = idleText
         }, COPY_FEEDBACK_MS)
         resetTimer = timerId
         options.registerTimer(timerId)
       },
     },
-    idleText,
+    iconSlot,
+    textSlot,
   ) as HTMLButtonElement
 
   return button
@@ -129,6 +183,7 @@ function createSectionAnchorLink(options: {
 }): HTMLAnchorElement {
   let resetTimer: ReturnType<typeof setTimeout> | undefined
   const href = buildSectionHref(options.componentSlug, options.sectionId)
+  const glyphSlot = el('span', { className: 'section-anchor__icon', 'aria-hidden': 'true' }, '#')
   const link = el(
     'a',
     {
@@ -145,7 +200,7 @@ function createSectionAnchorLink(options: {
         } catch {
           // Ignore history errors in restricted contexts.
         }
-        options.onActivate?.()
+        if (options.onActivate) options.onActivate()
         const absoluteUrl = new URL(href, location.href).href
         const ok = await copyTextToClipboard(absoluteUrl)
         if (!link.isConnected) return
@@ -154,18 +209,21 @@ function createSectionAnchorLink(options: {
           options.unregisterTimer(resetTimer)
         }
         link.dataset.state = ok ? 'copied' : 'error'
+        if (ok) glyphSlot.replaceChildren(uiIcon(iconCheck, 14))
+        else glyphSlot.textContent = '#'
         options.liveRegion.textContent = ok ? t('page.linkCopied') : t('page.linkCopyFailed')
         const timerId = setTimeout(() => {
           resetTimer = undefined
           options.unregisterTimer(timerId)
           if (!link.isConnected) return
           delete link.dataset.state
+          glyphSlot.textContent = '#'
         }, COPY_FEEDBACK_MS)
         resetTimer = timerId
         options.registerTimer(timerId)
       },
     },
-    '#',
+    glyphSlot,
   ) as HTMLAnchorElement
 
   return link
@@ -212,9 +270,21 @@ function renderPropRow(prop: PropEntry, translatedDescriptions: boolean): HTMLEl
   return el('tr', null, nameCell, typeCell, defaultCell, descCell)
 }
 
+function openContainingDetails(node: HTMLElement): void {
+  let cursor: HTMLElement | null = node
+  while (cursor) {
+    if (cursor instanceof HTMLDetailsElement) cursor.open = true
+    cursor = cursor.parentElement
+  }
+  const innerDetails = node.querySelector(':scope > details.page__section-details')
+  if (innerDetails instanceof HTMLDetailsElement) innerDetails.open = true
+}
+
 export function renderComponentPage(container: HTMLElement, entry: ComponentEntry, section?: string) {
-  activePageCleanup?.()
-  activePageCleanup = undefined
+  if (activePageCleanup) {
+    activePageCleanup()
+    activePageCleanup = undefined
+  }
   clear(container)
 
   const pageAbort = new AbortController()
@@ -234,10 +304,14 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     if (disposed) return
     disposed = true
     pageAbort.abort()
-    tocObserver?.disconnect()
-    tocObserver = undefined
-    liveSandbox?.dispose()
-    liveSandbox = undefined
+    if (tocObserver) {
+      tocObserver.disconnect()
+      tocObserver = undefined
+    }
+    if (liveSandbox) {
+      liveSandbox.dispose()
+      liveSandbox = undefined
+    }
     for (const id of timers) clearTimeout(id)
     timers.clear()
   }
@@ -252,18 +326,39 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
   })
 
   const pageContent = el('div', { className: 'page__content' })
+  const tocDetails = el(
+    'details',
+    { className: 'page__toc-details', open: isNarrowTocViewport() ? null : '' },
+    el(
+      'summary',
+      { className: 'page__toc-summary' },
+      el('span', { className: 'page__toc-summary-label' }, t('page.onThisPage')),
+      uiIcon(iconChevronDown, 15, 'page__toc-chevron'),
+    ),
+  ) as HTMLDetailsElement
   const tocNav = el('nav', {
     className: 'page__toc',
     'aria-label': t('page.onThisPage'),
   })
-  const pageAside = el('aside', { className: 'page__aside' }, tocNav)
-  const pageLayout = el('div', { className: 'page__layout' }, pageContent, pageAside)
-  const article = el('article', { className: 'component-page' }, pageLayout, pageLiveRegion)
+  tocDetails.append(tocNav)
+  const pageAside = el('aside', { className: 'page__aside' }, tocDetails)
 
   const translatedDescriptions = hasTranslatedDescriptions()
+  const githubLink = componentGithubUrl(entry.slug)
+  const sourceLink = el(
+    'a',
+    {
+      className: 'page__source-link',
+      href: githubLink.url,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    },
+    uiIcon(iconExternalLink, 14),
+    el('span', null, t('page.viewSource')),
+  )
 
   // Header
-  const headerTop = el('div', { className: 'page__header-top' }, categoryTag(entry.category), statusBadge(entry.status))
+  const headerTop = el('div', { className: 'page__header-top' }, categoryTag(entry.category), statusBadge(entry.status), sourceLink)
   const header = el(
     'header',
     { className: 'page__header' },
@@ -281,14 +376,19 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       ? null
       : el('p', { className: 'catalog__english-note', role: 'note' }, t('catalog.englishDescriptionsNote')),
   )
-  pageContent.appendChild(header)
+
+  const pageLayout = el('div', { className: 'page__layout' }, header, pageAside, pageContent)
+  const article = el('article', { className: 'component-page' }, pageLayout, pageLiveRegion)
 
   // The release notes load after the page; without them the page only misses this link.
   void import('../changelog-loader').then(({ countChangesForComponent }) => {
     const count = countChangesForComponent(entry.slug)
     if (disposed || count === 0) return
-    headerTop.append(el('a', { className: 'page__changelog-pill', href: `#changelog/${entry.slug}` },
-      `${t('page.changelogLink', { name: entry.name })} (${count})`))
+    headerTop.insertBefore(
+      el('a', { className: 'page__changelog-pill', href: `#changelog/${entry.slug}` },
+        `${t('page.changelogLink', { name: entry.name })} (${count})`),
+      sourceLink,
+    )
   }, (error: unknown) => console.error(error))
 
   let previewMount: HTMLElement | null = null
@@ -298,10 +398,12 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
   let hasGoodBadSection = true
   const appPictures = getAppPictures(entry.slug)
   const hasPropsSection = Boolean(entry.props && entry.props.length > 0)
+  const collapseSecondary = isPhoneViewport()
 
   const focusSection = (sectionId: string, instant = false) => {
     const target = document.getElementById(sectionId)
     if (!target) return
+    openContainingDetails(target)
     const behavior: ScrollBehavior = instant || prefersReducedMotion() ? 'auto' : 'smooth'
     target.scrollIntoView({ behavior, block: 'start' })
     const heading = target.matches('h2, h3') ? target : target.querySelector<HTMLElement>('h2, h3')
@@ -309,6 +411,41 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       heading.setAttribute('tabindex', '-1')
       heading.focus({ preventScroll: true })
     }
+  }
+
+  const createCollapsibleSection = (options: {
+    id: string
+    className: string
+    title: string
+    openByDefault: boolean
+    bodyChildren: (Node | string | null | undefined)[]
+  }): HTMLElement => {
+    const detailsEl = el(
+      'details',
+      { className: 'page__section-details', open: options.openByDefault ? '' : null },
+      el(
+        'summary',
+        { className: 'page__section-summary' },
+        el('h2', { className: 'section__title' }, options.title),
+        uiIcon(iconChevronDown, 16, 'page__section-chevron'),
+      ),
+      el('div', { className: 'page__section-body' }, ...options.bodyChildren),
+    ) as HTMLDetailsElement
+
+    const anchor = createSectionAnchorLink({
+      componentSlug: entry.slug,
+      sectionId: options.id,
+      sectionLabel: options.title,
+      liveRegion: pageLiveRegion,
+      registerTimer,
+      unregisterTimer,
+      onActivate() {
+        detailsEl.open = true
+      },
+      className: 'section-anchor--collapsible',
+    })
+
+    return el('section', { className: `page__section page__section--collapsible ${options.className}`, id: options.id }, detailsEl, anchor)
   }
 
   const updateToc = () => {
@@ -358,6 +495,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
             } catch {
               // Ignore history errors in restricted contexts.
             }
+            if (isNarrowTocViewport()) tocDetails.open = false
             setActiveLink(item.id)
             focusSection(item.id)
           },
@@ -387,10 +525,12 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       return
     }
     pageAside.hidden = false
-    tocNav.append(el('p', { className: 'page__toc-title', 'aria-hidden': 'true' }, t('page.onThisPage')), list)
+    tocNav.append(list)
 
-    tocObserver?.disconnect()
-    tocObserver = undefined
+    if (tocObserver) {
+      tocObserver.disconnect()
+      tocObserver = undefined
+    }
     if (typeof IntersectionObserver !== 'undefined') {
       const observedIds = [...linkMap.keys()]
       const visible = new Set<string>()
@@ -422,18 +562,20 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     if (!previewMount) return
     const slugger = createSectionSlugger()
     const sections = previewMount.querySelectorAll<HTMLElement>('.showcase__section')
-    for (const section of sections) {
-      const heading = section.querySelector<HTMLElement>(':scope > h3.showcase__label, :scope > .showcase__head > h3.showcase__label')
-      const label = heading?.textContent?.trim()
-      if (!heading || !label) continue
+    for (const sectionNode of sections) {
+      const heading = sectionNode.querySelector<HTMLElement>(':scope > h3.showcase__label, :scope > .showcase__head > h3.showcase__label')
+      if (!heading) continue
+      const label = heading.textContent ? heading.textContent.trim() : ''
+      if (!label) continue
 
       const sectionId = slugger(label, 'demo')
-      section.id = sectionId
+      sectionNode.id = sectionId
       previewSubsections.push({ id: sectionId, label })
 
-      if (!heading.parentElement?.classList.contains('showcase__head')) {
+      const parent = heading.parentElement
+      if (!parent || !parent.classList.contains('showcase__head')) {
         const head = el('div', { className: 'showcase__head' })
-        section.insertBefore(head, heading)
+        sectionNode.insertBefore(head, heading)
         head.append(
           heading,
           createSectionAnchorLink({
@@ -508,7 +650,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
           viewport.dir = nextDir
           localeScope.setAttribute('dir', nextDir)
           remountPreview()
-          liveSandbox?.syncEnvironment()
+          if (liveSandbox) liveSandbox.syncEnvironment()
           feedback.textContent = nextDir === 'rtl' ? t('preview.dirRtlDone') : t('preview.dirLtrDone')
         },
       },
@@ -553,7 +695,8 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
             feedback.textContent = t('preview.resetDone')
           },
         },
-        t('preview.reset'),
+        uiIcon(iconRotateCw, 15),
+        el('span', null, t('preview.reset')),
       ),
     )
 
@@ -574,7 +717,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       el(
         'div',
         { className: 'planned__card' },
-        el('div', { className: 'planned__icon', 'aria-hidden': 'true' }, '\u25CB'),
+        el('div', { className: 'planned__icon', 'aria-hidden': 'true' }, uiIcon(iconInfo, 22)),
         el('p', { className: 'planned__text' }, t('page.planned')),
       ),
     )
@@ -583,7 +726,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     pageContent.appendChild(el('p', { className: 'planned__text' }, t('page.previewUnavailable')))
   }
 
-  // Code example section with WAI-ARIA framework tabs, install/import lines, and copy controls
+  // Code example section with native radio group in fieldset, install/import lines, and copy controls
   if (entry.example) {
     let activeFramework: FrameworkId = getPreferredFramework()
     let parsedGuides: Partial<Record<FrameworkId, ParsedFrameworkGuide>> | null = getCachedComponentGuide(entry.slug)
@@ -598,28 +741,25 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     })
 
     const panelId = `code-panel-${entry.slug}`
-    const tabButtons = new Map<FrameworkId, HTMLButtonElement>()
-    const tabList = el('div', {
-      className: 'code-tabs',
-      role: 'tablist',
-      'aria-label': t('page.frameworks'),
-    })
+    const radioName = `code-framework-${entry.slug}`
+    const radioInputs = new Map<FrameworkId, HTMLInputElement>()
+    const frameworkFieldset = el(
+      'fieldset',
+      { className: 'code-tabs' },
+      el('legend', { className: 'sr-only' }, t('page.frameworks')),
+    )
 
     const panel = el('div', {
       className: 'code-panel',
-      role: 'tabpanel',
       id: panelId,
-      'aria-labelledby': `code-tab-${activeFramework}`,
     })
 
     const renderCodePanel = () => {
       const fw = activeFramework
       const pkg = frameworkPackages[fw]
-      const parsed = parsedGuides?.[fw]
+      const parsed = parsedGuides ? parsedGuides[fw] : undefined
       const importSnippet = buildImportSnippet(entry.slug, fw, pkg.name, pkg.exports, parsed)
       const subpath = getVerifiedSubpath(entry.slug, pkg.name, pkg.exports)
-
-      panel.setAttribute('aria-labelledby', `code-tab-${fw}`)
 
       // Install & import strip
       const installCode = el('code', { className: 'install-strip__code', dir: 'ltr' }, pkg.installCommand)
@@ -672,15 +812,15 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
 
       // Example snippet body
       const notes: string[] = []
-      if (parsed?.fallback) {
+      if (parsed && parsed.fallback) {
         notes.push(t('page.exampleWebFallbackNote', { framework: FRAMEWORK_LABELS[fw] }))
-      } else if (parsed?.registerWeb) {
+      } else if (parsed && parsed.registerWeb) {
         notes.push(t('page.exampleRegisterWebNote'))
       }
-      if (parsed?.vueCustomElement) {
+      if (parsed && parsed.vueCustomElement) {
         notes.push(t('page.exampleVueCustomElementNote'))
       }
-      if (parsed?.files) {
+      if (parsed && parsed.files) {
         notes.push(t('page.exampleFilesNote', { count: String(parsed.files.length) }))
       }
       if (entry.slug === 'umsystem-workflow' && fw !== 'web') {
@@ -689,7 +829,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
 
       let codeBody: HTMLElement
       let copyableCode: string | null = null
-      let language = parsed?.language ?? 'ts'
+      const language = parsed ? parsed.language : 'ts'
 
       // The registry holds the Web example of a component, but not of a ready screen.
       const isShown = fw === 'web' && resolveDocSlug(entry.slug) !== null
@@ -718,7 +858,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
           ),
         )
       } else {
-        copyableCode = parsed?.code ?? entry.example ?? ''
+        copyableCode = parsed ? parsed.code : (entry.example ?? '')
         const codeEl = el('code', null, copyableCode)
         codeBody = el(
           'pre',
@@ -750,7 +890,8 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
 
       const noteNodes = notes.map(note => el('p', { className: 'code-card__note' }, note))
       const codeCard = el('div', { className: 'code-card' }, codeHeader, ...noteNodes, codeBody)
-      const fileCards = (parsed?.files ?? []).map((file, index) => el(
+      const files = parsed && parsed.files ? parsed.files : []
+      const fileCards = files.map((file, index) => el(
         'details',
         { className: 'code-card code-file', open: index === 0 ? '' : null },
         el(
@@ -780,47 +921,37 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       panel.replaceChildren(setupStrip, codeCard, ...fileCards)
     }
 
-    const selectFramework = (next: FrameworkId, focusTab = false) => {
+    const selectFramework = (next: FrameworkId) => {
       activeFramework = next
       setPreferredFramework(next)
-      for (const [fw, btn] of tabButtons) {
-        const selected = fw === next
-        btn.setAttribute('aria-selected', String(selected))
-        btn.setAttribute('tabindex', selected ? '0' : '-1')
+      for (const [fw, input] of radioInputs) {
+        input.checked = fw === next
       }
-      if (focusTab) tabButtons.get(next)?.focus()
       renderCodePanel()
     }
 
-    FRAMEWORK_IDS.forEach((fw, index) => {
+    for (const fw of FRAMEWORK_IDS) {
       const selected = fw === activeFramework
-      const tab = el(
-        'button',
-        {
-          type: 'button',
-          role: 'tab',
-          id: `code-tab-${fw}`,
-          className: 'code-tabs__tab',
-          'aria-selected': String(selected),
-          'aria-controls': panelId,
-          tabindex: selected ? '0' : '-1',
-          onClick() {
-            selectFramework(fw)
-          },
-          onKeyDown(event: KeyboardEvent) {
-            const isRtlDir = typeof getComputedStyle === 'function' && getComputedStyle(tabList).direction === 'rtl'
-            const nextIndex = nextTabIndex(index, FRAMEWORK_IDS.length, event.key, isRtlDir)
-            if (nextIndex === null) return
-            event.preventDefault()
-            const targetFw = FRAMEWORK_IDS[nextIndex]
-            if (targetFw) selectFramework(targetFw, true)
-          },
+      const input = el('input', {
+        type: 'radio',
+        id: `code-tab-${fw}`,
+        name: radioName,
+        value: fw,
+        className: 'code-tabs__input',
+        checked: selected ? '' : null,
+        onChange() {
+          if (input.checked) selectFramework(fw)
         },
-        FRAMEWORK_LABELS[fw],
-      ) as HTMLButtonElement
-      tabButtons.set(fw, tab)
-      tabList.appendChild(tab)
-    })
+      }) as HTMLInputElement
+      const label = el(
+        'label',
+        { className: 'code-tabs__tab', for: input.id },
+        input,
+        el('span', { className: 'code-tabs__label' }, FRAMEWORK_LABELS[fw]),
+      )
+      radioInputs.set(fw, input)
+      frameworkFieldset.appendChild(label)
+    }
 
     const fetchGuide = async () => {
       const current = ++guideLoadGeneration
@@ -832,8 +963,8 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
         parsedGuides = loaded
         guideState = 'loaded'
         renderCodePanel()
-        if (loaded?.web?.code) {
-          liveSandbox?.setSourceFromGuide(loaded.web.code)
+        if (loaded && loaded.web && loaded.web.code && liveSandbox) {
+          liveSandbox.setSourceFromGuide(loaded.web.code)
         }
       } catch {
         if (disposed || current !== guideLoadGeneration) return
@@ -859,7 +990,11 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     // The editor loads every component, so it waits for a visitor who wants it.
     const editorStatus = el('p', { className: 'live-editor__status', role: 'status' })
     const editor = el('details', { className: 'live-editor' },
-      el('summary', { className: 'live-editor__summary' }, t('page.liveEditor')), editorStatus) as HTMLDetailsElement
+      el('summary', { className: 'live-editor__summary' },
+        el('span', null, t('page.liveEditor')),
+        uiIcon(iconChevronDown, 15, 'page__section-chevron'),
+      ),
+      editorStatus) as HTMLDetailsElement
     let editorLoading = false
     editor.addEventListener('toggle', async () => {
       if (!editor.open || liveSandbox || editorLoading || disposed) return
@@ -868,9 +1003,10 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       try {
         const { createLiveSandbox } = await import('./live-sandbox')
         if (disposed) return
+        const webCode = parsedGuides && parsedGuides.web ? parsedGuides.web.code : entry.example
         liveSandbox = createLiveSandbox({
           componentName: entry.name,
-          initialWebCode: parsedGuides?.web?.code ?? entry.example,
+          initialWebCode: webCode,
           getDir: () => getPreviewDirection(),
         })
         editorStatus.replaceWith(liveSandbox.element)
@@ -887,7 +1023,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       'section',
       { className: 'page__section page__example', id: 'section-example' },
       exampleHeading,
-      tabList,
+      frameworkFieldset,
       panel,
       // Pages without a guide show code that has no markup to change.
       resolveDocSlug(entry.slug) === null ? null : editor,
@@ -898,14 +1034,15 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     if (hasRemoteGuide) void fetchGuide()
   }
 
-  const sectionHeading = (sectionId: string, label: string) => el('div', { className: 'section__head' },
-    el('h2', { className: 'section__title' }, label),
-    createSectionAnchorLink({ componentSlug: entry.slug, sectionId, sectionLabel: label, liveRegion: pageLiveRegion, registerTimer, unregisterTimer }))
-
   // The section keeps its place while the examples load, so a link to it works at once.
   const goodBadBody = el('div', { className: 'good-bad__grid' })
-  const goodBadSection = el('section', { className: 'page__section page__good-bad', id: 'section-good-bad' },
-    sectionHeading('section-good-bad', t('page.goodBad')), goodBadBody)
+  const goodBadSection = createCollapsibleSection({
+    id: 'section-good-bad',
+    className: 'page__good-bad',
+    title: t('page.goodBad'),
+    openByDefault: !collapseSecondary,
+    bodyChildren: [goodBadBody],
+  })
   pageContent.appendChild(goodBadSection)
   void import('./good-bad').then(({ renderGoodBadCards }) => {
     if (disposed) return
@@ -923,8 +1060,15 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
   })
 
   if (appPictures.length > 0) {
-    pageContent.appendChild(el('section', { className: 'page__section page__in-apps', id: 'section-in-apps' },
-      sectionHeading('section-in-apps', t('page.inRealApps')), renderAppPictures(appPictures)))
+    pageContent.appendChild(
+      createCollapsibleSection({
+        id: 'section-in-apps',
+        className: 'page__in-apps',
+        title: t('page.inRealApps'),
+        openByDefault: !collapseSecondary,
+        bodyChildren: [renderAppPictures(appPictures)],
+      }),
+    )
   }
 
   // Props table
@@ -998,54 +1142,30 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     }
 
     const table = el('table', { className: 'props__table' }, thead, tbody)
-    const propsHeading = el(
-      'div',
-      { className: 'section__head' },
-      el('h2', { className: 'section__title' }, t('page.props')),
-      createSectionAnchorLink({
-        componentSlug: entry.slug,
-        sectionId: 'section-props',
-        sectionLabel: t('page.props'),
-        liveRegion: pageLiveRegion,
-        registerTimer,
-        unregisterTimer,
-      }),
-    )
-
-    const propsSection = el(
-      'section',
-      { className: 'page__section page__props', id: 'section-props' },
-      propsHeading,
-      filterBar,
-      el(
-        'div',
-        {
-          className: 'props__wrapper',
-          tabindex: '0',
-          role: 'region',
-          'aria-label': t('page.properties', { name: entry.name }),
-        },
-        table,
-      ),
-    )
+    const propsSection = createCollapsibleSection({
+      id: 'section-props',
+      className: 'page__props',
+      title: t('page.props'),
+      openByDefault: !collapseSecondary,
+      bodyChildren: [
+        filterBar,
+        el(
+          'div',
+          {
+            className: 'props__wrapper',
+            tabindex: '0',
+            role: 'region',
+            'aria-label': t('page.properties', { name: entry.name }),
+          },
+          table,
+        ),
+      ],
+    })
     pageContent.appendChild(propsSection)
   }
 
   const locale = getLocale()
   const keyboardSpec = getComponentKeyboardSpec(entry.slug)
-  const keyboardHeading = el(
-    'div',
-    { className: 'section__head' },
-    el('h2', { className: 'section__title' }, t('page.keyboard')),
-    createSectionAnchorLink({
-      componentSlug: entry.slug,
-      sectionId: 'section-keyboard',
-      sectionLabel: t('page.keyboard'),
-      liveRegion: pageLiveRegion,
-      registerTimer,
-      unregisterTimer,
-    }),
-  )
   const keyboardSummaryText = locale === 'uk'
     ? (keyboardSpec.summaryUk ?? keyboardSpec.summary)
     : keyboardSpec.summary
@@ -1105,31 +1225,16 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     )
   }
 
-  const keyboardSection = el(
-    'section',
-    { className: 'page__section page__keyboard', id: 'section-keyboard' },
-    keyboardHeading,
-    keyboardSummary,
-    keyboardRtlNote,
-    keyboardNativeNote,
-    keyboardBody,
-  )
+  const keyboardSection = createCollapsibleSection({
+    id: 'section-keyboard',
+    className: 'page__keyboard',
+    title: t('page.keyboard'),
+    openByDefault: !collapseSecondary,
+    bodyChildren: [keyboardSummary, keyboardRtlNote, keyboardNativeNote, keyboardBody],
+  })
   pageContent.appendChild(keyboardSection)
 
   const statusItems = getComponentAccessibilityStatus(entry.slug)
-  const a11yHeading = el(
-    'div',
-    { className: 'section__head' },
-    el('h2', { className: 'section__title' }, t('page.accessibility')),
-    createSectionAnchorLink({
-      componentSlug: entry.slug,
-      sectionId: 'section-accessibility',
-      sectionLabel: t('page.accessibility'),
-      liveRegion: pageLiveRegion,
-      registerTimer,
-      unregisterTimer,
-    }),
-  )
   const stateLabel = (state: AccessibilityCheckState) => t(`a11y.state.${state}`)
   const a11yThead = el(
     'thead',
@@ -1158,22 +1263,25 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       ),
     )
   }
-  const a11ySection = el(
-    'section',
-    { className: 'page__section page__accessibility', id: 'section-accessibility' },
-    a11yHeading,
-    el('p', { className: 'a11y-section__note' }, t('page.accessibilityIntro')),
-    el(
-      'div',
-      {
-        className: 'props__wrapper',
-        tabindex: '0',
-        role: 'region',
-        'aria-label': t('page.accessibilityRegion', { name: entry.name }),
-      },
-      el('table', { className: 'props__table a11y-table a11y-status__table' }, a11yThead, a11yTbody),
-    ),
-  )
+  const a11ySection = createCollapsibleSection({
+    id: 'section-accessibility',
+    className: 'page__accessibility',
+    title: t('page.accessibility'),
+    openByDefault: !collapseSecondary,
+    bodyChildren: [
+      el('p', { className: 'a11y-section__note' }, t('page.accessibilityIntro')),
+      el(
+        'div',
+        {
+          className: 'props__wrapper',
+          tabindex: '0',
+          role: 'region',
+          'aria-label': t('page.accessibilityRegion', { name: entry.name }),
+        },
+        el('table', { className: 'props__table a11y-table a11y-status__table' }, a11yThead, a11yTbody),
+      ),
+    ],
+  })
   pageContent.appendChild(a11ySection)
 
   // Previous / Next component links
@@ -1186,7 +1294,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
         ? el(
             'a',
             { className: 'page__pager-link page__pager-link--prev', href: `#${previous.slug}` },
-            el('span', { className: 'page__pager-dir' }, `\u2190 ${t('page.previous')}`),
+            el('span', { className: 'page__pager-dir' }, uiIcon(iconChevronLeft, 14), el('span', null, t('page.previous'))),
             el('span', { className: 'page__pager-name' }, previous.name),
             el('span', { className: 'page__pager-category' }, categoryLabel(previous.category)),
           )
@@ -1195,7 +1303,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
         ? el(
             'a',
             { className: 'page__pager-link page__pager-link--next', href: `#${next.slug}` },
-            el('span', { className: 'page__pager-dir' }, `${t('page.next')} \u2192`),
+            el('span', { className: 'page__pager-dir' }, el('span', null, t('page.next')), uiIcon(iconChevronRight, 14)),
             el('span', { className: 'page__pager-name' }, next.name),
             el('span', { className: 'page__pager-category' }, categoryLabel(next.category)),
           )

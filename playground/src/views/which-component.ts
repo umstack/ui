@@ -1,3 +1,4 @@
+import { createIconElement, iconChevronLeft, iconRotateCw } from '@umstack/icons'
 import { docsPageTitle } from '../docs-pages'
 import { getContentLocale, translateDescription } from '../i18n'
 import { registry } from '../registry'
@@ -108,8 +109,12 @@ export function renderWhichComponent(container: HTMLElement): void {
           return el('li', { className: 'chooser__crumb' }, crumb)
         })),
         el('div', { className: 'chooser__trail-actions' },
-          button('chooser__secondary-btn', () => update(history.slice(0, -1)), msg('goBack')),
-          button('chooser__secondary-btn', () => update([]), msg('restart'))),
+          button('chooser__secondary-btn', () => update(history.slice(0, -1)),
+            createIconElement(iconChevronLeft, { size: 14, strokeWidth: 1.75 }),
+            el('span', null, msg('goBack'))),
+          button('chooser__secondary-btn', () => update([]),
+            createIconElement(iconRotateCw, { size: 14, strokeWidth: 1.75 }),
+            el('span', null, msg('restart')))),
       )
     }
     if (recommendation) stage.append(resultView(recommendation))
@@ -118,7 +123,9 @@ export function renderWhichComponent(container: HTMLElement): void {
 
   container.append(el('article', { className: 'chooser-page' },
     el('header', { className: 'chooser__header' },
-      el('a', { className: 'getting-started-link', href: '#' }, `← ${msg('backHome')}`),
+      el('a', { className: 'getting-started-link', href: '#' },
+        createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+        el('span', null, msg('backHome'))),
       el('h1', { className: 'chooser__title' }, docsPageTitle('which-component')),
       el('p', { className: 'chooser__intro' }, msg('intro'))),
     trail,

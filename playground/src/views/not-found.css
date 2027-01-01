@@ -1,6 +1,6 @@
 .not-found {
-  max-width: 54rem;
-  min-width: 0;
+  max-inline-size: 54rem;
+  min-inline-size: 0;
 }
 
 .not-found__header {
@@ -23,13 +23,14 @@
   letter-spacing: -0.03em;
   color: var(--text-1);
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .not-found__description {
   margin-block-start: 10px;
   color: var(--text-2);
   font-size: 0.95rem;
-  max-width: 60ch;
+  max-inline-size: 60ch;
 }
 
 .not-found__slug-wrap {
@@ -38,7 +39,7 @@
 
 .not-found__slug {
   display: inline-block;
-  max-width: 100%;
+  max-inline-size: 100%;
   padding-block: 4px;
   padding-inline: 10px;
   border: 1px solid var(--border);
@@ -61,13 +62,19 @@
 .not-found__secondary {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  gap: 8px;
+  min-block-size: 44px;
   padding-block: 10px;
   padding-inline: 16px;
   border-radius: 6px;
   font: 600 0.84rem var(--font-body);
   text-decoration: none;
   cursor: pointer;
+}
+
+.not-found__search-icon {
+  display: block;
+  flex-shrink: 0;
 }
 
 .not-found__primary {
@@ -87,9 +94,9 @@
   background: var(--bg-hover);
 }
 
-:is(.not-found__primary, .not-found__secondary):focus-visible {
+:is(.not-found__primary, .not-found__secondary, .not-found__card):focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 .not-found__suggestions {
@@ -98,6 +105,71 @@
 
 .not-found__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+}
+
+@media (min-width: 600px) {
+  .not-found__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.not-found__card {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  text-align: start;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  color: var(--text-1);
+  text-decoration: none;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.not-found__card:hover {
+  border-color: var(--accent);
+  background: var(--bg-raised);
+}
+
+.not-found__card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block-end: 6px;
+}
+
+.not-found__card-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.not-found__card-desc {
+  font-size: 0.78rem;
+  color: var(--text-2);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.not-found__card-meta {
+  display: block;
+  margin-block-start: auto;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--border-subtle);
+  color: var(--text-3);
+  font: 500 0.68rem var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .not-found__card {
+    transition: none;
+  }
 }

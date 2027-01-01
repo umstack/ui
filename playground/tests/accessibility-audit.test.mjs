@@ -143,7 +143,7 @@ test('auditLabelInName compares a field with its visible label and ignores the v
 
 test('playground shell views (home, getting-started, theme-builder, not-found) pass heading, landmark, and label-in-name checks', async () => {
   const screens = [
-    ['home', () => renderHome(main, { onOpenSearch() {} })],
+    ['home', () => { disposeView = renderHome(main, { onOpenSearch() {} }) }],
     ['getting-started', () => renderGettingStarted(main)],
     ['theme-builder', () => { disposeView = renderThemeBuilder(main) }],
     ['not-found', () => renderNotFound(main, { slug: 'unknown-control' })],

@@ -1,3 +1,4 @@
+import { createIconElement, iconCheck, iconChevronLeft, iconCopy } from '@umstack/icons'
 import { getContentLocale } from '../i18n'
 import { clear, el } from '../ui'
 import { developerToolGuides, type DeveloperToolGuide } from './developer-tools-data'
@@ -39,13 +40,14 @@ export function renderDeveloperTools(container: HTMLElement, activeSection?: str
   const normalizedSection = activeSection?.toLowerCase()
   const announcer = el('div', { className: 'dev-tools__status', role: 'status', 'aria-live': 'polite' })
 
-  async function copyText(text: string, button: HTMLButtonElement) {
+  async function copyText(text: string, iconSlot: HTMLElement, labelSlot: HTMLElement) {
     try {
       await navigator.clipboard.writeText(text)
-      button.textContent = labels.copied
+      labelSlot.textContent = labels.copied
+      iconSlot.replaceChildren(createIconElement(iconCheck, { size: 15, strokeWidth: 1.75 }))
       announcer.textContent = labels.copied
     } catch {
-      button.textContent = labels.notCopied
+      labelSlot.textContent = labels.notCopied
       announcer.textContent = labels.copyFailed
     }
   }
@@ -80,12 +82,14 @@ export function renderDeveloperTools(container: HTMLElement, activeSection?: str
   function renderGuideSection(guide: DeveloperToolGuide): HTMLElement {
     const text = guide[locale]
     const commandsText = guide.commands.join('\n')
+    const copyIcon = el('span', { className: 'dev-tools__copy-icon', 'aria-hidden': 'true' }, createIconElement(iconCopy, { size: 15, strokeWidth: 1.75 }))
+    const copyLabel = el('span', null, labels.copy)
     const copyBtn = el('button', {
       type: 'button',
       className: 'dev-tools__copy',
       'aria-label': labels.copyCommands(text.title),
-      onClick: () => { void copyText(commandsText, copyBtn) },
-    }, labels.copy) as HTMLButtonElement
+      onClick: () => { void copyText(commandsText, copyIcon, copyLabel) },
+    }, copyIcon, copyLabel) as HTMLButtonElement
 
     const children = [
       el('h2', null, text.title),
@@ -123,7 +127,9 @@ export function renderDeveloperTools(container: HTMLElement, activeSection?: str
     el(
       'header',
       null,
-      el('a', { href: '#', className: 'getting-started-link' }, labels.back),
+      el('a', { href: '#', className: 'getting-started-link' },
+        createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+        el('span', null, labels.back)),
       el('h1', null, labels.title),
       el('p', { className: 'dev-tools__intro' }, labels.intro),
       nav,

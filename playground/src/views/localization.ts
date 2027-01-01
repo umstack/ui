@@ -19,6 +19,7 @@ import { fr } from '../locales/fr'
 import { es } from '../locales/es'
 import { ar } from '../locales/ar'
 import { getActiveDemoI18n, getContentLocale, getLocaleDirection, subscribeLocale } from '../i18n'
+import { createIconElement, iconChevronLeft } from '@umstack/icons'
 import { clear, el } from '../ui'
 import { docsPageTitle } from '../docs-pages'
 import { normalizeSearchText } from '../shell-search'
@@ -324,7 +325,12 @@ export function renderLocalizationPage(container: HTMLElement): () => void {
   const header = el(
     'header',
     { className: 'localization-page__header' },
-    el('a', { className: 'localization-page__back', href: '#' }, `← ${c.back}`),
+    el(
+      'a',
+      { className: 'localization-page__back', href: '#' },
+      createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+      el('span', null, c.back),
+    ),
     el('h1', null, docsPageTitle('localization')),
     el('p', { className: 'localization-page__intro' }, c.intro),
   )

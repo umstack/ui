@@ -101,11 +101,12 @@
 }
 
 .live-sandbox__error {
-  padding: 8px 10px;
-  border: 1px solid var(--page-danger-border, #fecdca);
+  padding-block: 8px;
+  padding-inline: 10px;
+  border: 1px solid var(--page-danger-border, light-dark(#fecdca, #69302c));
   border-radius: 6px;
-  background: var(--page-danger-bg, #fef3f2);
-  color: var(--page-danger, #b42318);
+  background: var(--page-danger-bg, light-dark(#fef3f2, #351b1a));
+  color: var(--page-danger, light-dark(#b42318, #fda29b));
   font-family: var(--font-mono);
   font-size: 0.76rem;
 }

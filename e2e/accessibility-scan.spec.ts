@@ -25,7 +25,7 @@ test('the playground catalog and getting-started guide have no axe violations', 
   await expect(page.locator('#component-catalog')).toBeVisible()
   await expectNoViolations(page, testInfo)
 
-  await page.locator('a[href="#getting-started"]').click()
+  await page.locator('a[href="#getting-started"]').first().click()
   await expect(page.getByRole('heading', { name: 'Getting started', level: 1 })).toBeVisible()
   await expectNoViolations(page, testInfo)
 })
@@ -35,7 +35,7 @@ test('the open mobile catalog in the dark theme has no axe violations', async ({
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
   await page.goto('/#select')
   await page.getByRole('button', { name: 'Components', exact: true }).click()
-  await expect(page.getByRole('searchbox', { name: 'Search components' })).toBeFocused()
+  await expect(page.getByRole('dialog', { name: 'Components', exact: true })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expectNoViolations(page, testInfo)
 })

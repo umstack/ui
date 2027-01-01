@@ -1,3 +1,4 @@
+import { createIconElement, iconChevronDown, iconChevronLeft, iconChevronRight } from '@umstack/icons'
 import { getAllChanges, getAvailableReleases } from '../changelog-loader'
 import {
   ALL_PACKAGES,
@@ -193,7 +194,7 @@ export function renderChangelog(container: HTMLElement, initialSlug?: string): v
             { className: 'changelog__links' },
             ...record.componentSlugs.map(slug => {
               const entry = entryBySlug.get(slug)
-              return el('a', { className: 'changelog__chip', href: `#${slug}` }, entry?.name ?? slug)
+              return el('a', { className: 'changelog__chip', href: `#${slug}` }, entry ? entry.name : slug)
             }),
           )
         : null
@@ -231,33 +232,61 @@ export function renderChangelog(container: HTMLElement, initialSlug?: string): v
       return
     }
 
+    const hasActiveFilter = selectedSlug !== 'all' || selectedRelease !== 'all' || searchQuery.trim().length > 0 || breakingOnly
+    const renderGroupBox = (options: {
+      title: string
+      categoryText?: string
+      linkHref?: string
+      items: readonly ChangeRecord[]
+      openByDefault: boolean
+    }) => {
+      const detailsEl = el(
+        'details',
+        { className: 'changelog__group-details', open: options.openByDefault ? '' : null },
+        el(
+          'summary',
+          { className: 'changelog__group-head' },
+          el('h2', { className: 'changelog__group-title' }, options.title),
+          options.categoryText ? el('span', { className: 'changelog__group-cat' }, options.categoryText) : null,
+          el('span', { className: 'changelog__group-count' }, String(options.items.length)),
+          createIconElement(iconChevronDown, { size: 15, strokeWidth: 1.75, className: 'changelog__group-chevron' }),
+        ),
+        el('ul', { className: 'changelog__items' }, ...options.items.map(renderRecordCard)),
+      )
+      const compLink = options.linkHref
+        ? el(
+            'a',
+            { className: 'changelog__group-link', href: options.linkHref },
+            el('span', null, msg('openComponent')),
+            createIconElement(iconChevronRight, { size: 14, strokeWidth: 1.75 }),
+          )
+        : null
+      return el('section', { className: 'changelog__group' }, detailsEl, compLink)
+    }
+
     if (viewMode === 'component') {
       const grouped = groupChangesByComponent(filtered, registry)
+      let shownIndex = 0
       for (const group of grouped.components) {
         if (selectedSlug !== 'all' && selectedSlug !== group.slug) continue
         listEl.append(
-          el(
-            'section',
-            { className: 'changelog__group' },
-            el(
-              'div',
-              { className: 'changelog__group-head' },
-              el('h2', { className: 'changelog__group-title' }, group.name),
-              el('span', { className: 'changelog__group-cat' }, categoryLabel(group.category)),
-              el('a', { className: 'changelog__group-link', href: `#${group.slug}` }, `${msg('openComponent')} →`),
-            ),
-            el('ul', { className: 'changelog__items' }, ...group.changes.map(renderRecordCard)),
-          ),
+          renderGroupBox({
+            title: group.name,
+            categoryText: categoryLabel(group.category),
+            linkHref: `#${group.slug}`,
+            items: group.changes,
+            openByDefault: hasActiveFilter || shownIndex < 3,
+          }),
         )
+        shownIndex++
       }
       if (grouped.workspace.length > 0 && (selectedSlug === 'all' || selectedSlug === '_workspace')) {
         listEl.append(
-          el(
-            'section',
-            { className: 'changelog__group' },
-            el('div', { className: 'changelog__group-head' }, el('h2', { className: 'changelog__group-title' }, msg('workspaceHeading'))),
-            el('ul', { className: 'changelog__items' }, ...grouped.workspace.map(renderRecordCard)),
-          ),
+          renderGroupBox({
+            title: msg('workspaceHeading'),
+            items: grouped.workspace,
+            openByDefault: hasActiveFilter || shownIndex < 3,
+          }),
         )
       }
       return
@@ -270,19 +299,16 @@ export function renderChangelog(container: HTMLElement, initialSlug?: string): v
       if (list) list.push(record)
       else byRelease.set(record.release, [record])
     }
+    let releaseIndex = 0
     for (const [rel, items] of byRelease) {
       listEl.append(
-        el(
-          'section',
-          { className: 'changelog__group' },
-          el(
-            'div',
-            { className: 'changelog__group-head' },
-            el('h2', { className: 'changelog__group-title' }, rel === 'unreleased' ? msg('unreleased') : `v${rel}`),
-          ),
-          el('ul', { className: 'changelog__items' }, ...items.map(renderRecordCard)),
-        ),
+        renderGroupBox({
+          title: rel === 'unreleased' ? msg('unreleased') : `v${rel}`,
+          items,
+          openByDefault: hasActiveFilter || releaseIndex < 2,
+        }),
       )
+      releaseIndex++
     }
   }
 
@@ -293,7 +319,12 @@ export function renderChangelog(container: HTMLElement, initialSlug?: string): v
       el(
         'header',
         { className: 'changelog__header' },
-        el('a', { className: 'getting-started-link', href: '#' }, `← ${msg('backHome')}`),
+        el(
+          'a',
+          { className: 'getting-started-link', href: '#' },
+          createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+          el('span', null, msg('backHome')),
+        ),
         el('h1', { className: 'changelog__title' }, docsPageTitle('changelog')),
         el('p', { className: 'changelog__intro' }, msg('intro')),
       ),

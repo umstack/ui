@@ -250,20 +250,27 @@ test('lazy preview manager recovers from a rejected loader on retry', async () =
 
 test('renderHome computes stats and category groups consistently in a single pass', () => {
   const main = document.querySelector('main')
-  renderHome(main)
+  const dispose = renderHome(main)
+  try {
+    const cards = main.querySelectorAll('.home__card')
+    assert.equal(cards.length, registry.length)
 
-  const cards = main.querySelectorAll('.home__card')
-  assert.equal(cards.length, registry.length)
+    const catalog = main.querySelector('#component-catalog')
+    assert.ok(catalog)
+    const expectedLive = registry.filter((entry) => hasPreview(entry.slug)).length
+    const expectedStable = registry.filter((entry) => entry.status === 'stable').length
+    assert.equal(Number(catalog.getAttribute('data-total-count')), registry.length)
+    assert.equal(Number(catalog.getAttribute('data-live-count')), expectedLive)
+    assert.equal(Number(catalog.getAttribute('data-stable-count')), expectedStable)
 
-  const statValues = [...main.querySelectorAll('.home__stat-value')].map((el) => Number(el.textContent))
-  const expectedLive = registry.filter((entry) => hasPreview(entry.slug)).length
-  const expectedStable = registry.filter((entry) => entry.status === 'stable').length
-  assert.equal(statValues[0], registry.length)
-  assert.equal(statValues[1], expectedLive)
-  assert.equal(statValues[2], expectedStable)
-
-  const expectedPopulated = categories.filter((cat) => registry.some((entry) => entry.category === cat))
-  assert.equal(main.querySelectorAll('.home__category').length, expectedPopulated.length)
-  assert.equal(hasPreview('button'), true)
-  assert.equal(hasPreview('toString'), false)
+    const expectedPopulated = categories.filter((cat) => registry.some((entry) => entry.category === cat))
+    const detailGroups = [...main.querySelectorAll('details.home__category')]
+    assert.equal(detailGroups.length, expectedPopulated.length)
+    assert.equal(detailGroups[0].open, true)
+    assert.equal(detailGroups.slice(1).every((group) => !group.open), true)
+    assert.equal(hasPreview('button'), true)
+    assert.equal(hasPreview('toString'), false)
+  } finally {
+    dispose()
+  }
 })

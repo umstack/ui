@@ -284,6 +284,17 @@
   }
 }
 
+@container theme-builder (max-width: 32rem) {
+  .theme-builder__controls .tabs-list {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .theme-builder__controls .tabs[data-full-width] .tabs-list .tab {
+    flex: 1 1 auto;
+  }
+}
+
 .theme-builder__swatch {
   inline-size: 0.875rem;
   block-size: 0.875rem;

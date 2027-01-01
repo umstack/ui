@@ -1,3 +1,4 @@
+import { createIconElement, iconCheck, iconChevronLeft, iconChevronRight, iconCopy, type IconDefinition } from '@umstack/icons'
 import propsManifestRaw from '../../../docs/props-manifest.json?raw'
 import evalTasksRaw from '../../../evals/agent-screens/tasks.json?raw'
 import {
@@ -87,18 +88,28 @@ function componentLink(slug: string, text: string, className: string): HTMLEleme
   return getBySlug(slug) ? el('a', { href: `#${slug}`, className }, text) : el('span', { className }, text)
 }
 
+function uiIcon(icon: IconDefinition): SVGSVGElement {
+  return createIconElement(icon, { size: 15, strokeWidth: 1.75 })
+}
+
 function copyBlock(text: string): HTMLElement {
+  const icon = el('span', { className: 'agent-tools__btn-icon', 'aria-hidden': 'true' }, uiIcon(iconCopy))
+  const label = el('span', null, t('copy'))
   const btn = el('button', {
     type: 'button',
     className: 'agent-tools__copy-btn',
     async onClick() {
       const ok = await copyTextToClipboard(text)
       if (ok) {
-        btn.textContent = t('copied')
-        window.setTimeout(() => { btn.textContent = t('copy') }, 1400)
+        icon.replaceChildren(uiIcon(iconCheck))
+        label.textContent = t('copied')
+        window.setTimeout(() => {
+          icon.replaceChildren(uiIcon(iconCopy))
+          label.textContent = t('copy')
+        }, 1400)
       }
     },
-  }, t('copy')) as HTMLButtonElement
+  }, icon, label)
   return el('div', { className: 'agent-tools__code-wrap' },
     el('pre', { tabindex: '0' }, el('code', null, text)),
     btn,
@@ -136,7 +147,7 @@ export function renderAgentTools(container: HTMLElement): () => void {
     for (const match of matches) {
       const card = el('article', { className: 'agent-tools__match-card' },
         el('div', { className: 'agent-tools__match-head' },
-          el('div', null,
+          el('div', { className: 'agent-tools__match-name' },
             componentLink(match.slug, match.name, 'agent-tools__match-title'),
             el('span', { className: 'agent-tools__pill' }, match.category),
           ),
@@ -358,8 +369,8 @@ pnpm eval:screens /tmp/umstack-eval-with-mcp --json`
 
   const header = el('header', { className: 'agent-tools__header' },
     el('div', { className: 'agent-tools__top-links' },
-      el('a', { href: '#', className: 'getting-started-link' }, t('back')),
-      el('a', { href: '#props-manifest', className: 'getting-started-link' }, t('openManifest')),
+      el('a', { href: '#', className: 'getting-started-link' }, uiIcon(iconChevronLeft), el('span', null, t('back'))),
+      el('a', { href: '#props-manifest', className: 'getting-started-link' }, el('span', null, t('openManifest')), uiIcon(iconChevronRight)),
     ),
     el('p', { className: 'home__eyebrow' }, t('eyebrow')),
     el('h1', null, docsPageTitle('agent-tools')),

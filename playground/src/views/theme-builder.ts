@@ -1,3 +1,4 @@
+import { createIconElement, iconChevronLeft } from '@umstack/icons'
 import {
   applyRuntimeTheme,
   applyTextSize,
@@ -610,7 +611,9 @@ export function renderThemeBuilder(container: HTMLElement, encoded?: string): ()
 
   container.append(el('article', { className: 'theme-builder' },
     el('header', null,
-      el('a', { href: '#', className: 'getting-started-link' }, t('back')),
+      el('a', { href: '#', className: 'getting-started-link' },
+        createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+        el('span', null, t('back'))),
       el('h1', null, t('title')), el('p', null, t('intro'))),
     el('div', { className: 'theme-builder__layout' },
       el('div', { className: 'theme-builder__preview' },

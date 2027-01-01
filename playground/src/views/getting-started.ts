@@ -1,3 +1,4 @@
+import { createIconElement, iconChevronLeft } from '@umstack/icons'
 import { docsPageTitle } from '../docs-pages'
 import { clear, el } from '../ui'
 import { frameworkSupport } from '../framework-support'
@@ -118,7 +119,9 @@ export function renderGettingStarted(container: HTMLElement): void {
   ] as const
   container.append(el('article', { className: 'getting-started' },
     el('header', null,
-      el('a', { href: '#', className: 'getting-started-link' }, t.back),
+      el('a', { href: '#', className: 'getting-started-link' },
+        createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+        el('span', null, t.back)),
       el('h1', null, t.title), paragraph(t.intro)),
     section(t.workspace, paragraph(t.workspaceBody), code('pnpm install\npnpm build\npnpm dev')),
     section(t.choose, paragraph(t.chooseBody),
@@ -157,6 +160,9 @@ document.documentElement.dataset.theme = 'dark'
     section(t.cli, paragraph(t.cliBody), paragraph(t.cliCommands), code('pnpm --filter @umstack/cli build'),
       code('node /absolute/path/to/umstack/packages/cli/dist/index.js list\nnode /absolute/path/to/umstack/packages/cli/dist/index.js add counter toggle -o src/components\nnode /absolute/path/to/umstack/packages/cli/dist/index.js doctor\nnode /absolute/path/to/umstack/packages/cli/dist/index.js init --write'),
       el('a', { href: '#developer-tools', className: 'getting-started-link' }, docsPageTitle('developer-tools'))),
-    el('footer', null, paragraph(t.next), el('a', { href: '#', className: 'getting-started-link' }, t.back)),
+    el('footer', null, paragraph(t.next),
+      el('a', { href: '#', className: 'getting-started-link' },
+        createIconElement(iconChevronLeft, { size: 15, strokeWidth: 1.75 }),
+        el('span', null, t.back))),
   ))
 }

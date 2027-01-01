@@ -1,0 +1,36 @@
+.icons-preview__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+}
+
+.icons-preview__item {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  min-block-size: 88px;
+  padding: 12px 8px;
+  border: 1px solid var(--um-divider);
+  border-radius: var(--um-radius-small);
+  background: var(--um-content1);
+  color: var(--um-foreground);
+  font-family: inherit;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.icons-preview__item svg {
+  display: block;
+}
+
+.icons-preview__item:hover {
+  border-color: var(--um-primary);
+}
+
+.icons-preview__item:focus-visible {
+  outline: 2px solid var(--um-focus);
+  outline-offset: 2px;
+}

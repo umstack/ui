@@ -112,23 +112,36 @@
 .dev-tools__copy {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  gap: 5px;
+  min-block-size: 34px;
   padding-inline: 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: transparent;
+  background: var(--bg-raised);
   color: var(--text-1);
   font-size: 0.8125rem;
+  font-weight: 600;
   cursor: pointer;
+}
+
+.dev-tools__copy:hover {
+  border-color: var(--accent);
+}
+
+.dev-tools__copy-icon {
+  display: inline-flex;
+  align-items: center;
 }
 
 .dev-tools pre {
   margin: 0;
-  padding: 14px 16px;
+  padding-block: 14px;
+  padding-inline: 16px;
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--bg-canvas, transparent);
+  background: var(--bg-raised);
+  color: var(--text-1);
   tab-size: 2;
 }
 

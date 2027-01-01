@@ -17,6 +17,7 @@ import {
   type Density,
 } from '@umstack/core'
 import {
+  createIconElement,
   iconAlertCircle,
   iconAlertTriangle,
   iconArrowDown,
@@ -51,7 +52,6 @@ import {
   iconX,
   iconZoomIn,
   iconZoomOut,
-  renderIconSvg,
   type IconDefinition,
 } from '@umstack/icons'
 import swiftTokensRaw from '../../docs/native/UmstackTokens.swift?raw'
@@ -59,6 +59,7 @@ import kotlinTokensRaw from '../../docs/native/UmstackTokens.kt?raw'
 import { copyTextToClipboard } from './clipboard'
 import { section, showcase } from './showcase'
 import { el } from './ui'
+import './icons-preview.css'
 
 const allIcons: readonly IconDefinition[] = [
   iconX, iconCheck, iconCopy, iconSearch, iconChevronUp, iconChevronDown, iconChevronLeft, iconChevronRight,
@@ -331,7 +332,7 @@ export function iconsPreview(container: HTMLElement) {
 
   const snippet = el('pre', { style: 'margin:0;padding:0.75rem;border:1px solid var(--um-divider);border-radius:var(--um-radius-small);background:var(--um-content2);overflow:auto;font-size:0.8rem;' })
   const status = el('output', { 'aria-live': 'polite', style: 'font-size:0.8rem;color:var(--um-default-600);' })
-  const grid = el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:0.5rem;' })
+  const grid = el('div', { className: 'icons-preview__grid' })
 
   let selected: IconDefinition = iconCheck
 
@@ -358,7 +359,7 @@ export function iconsPreview(container: HTMLElement) {
     grid.replaceChildren(...matches.map(icon => {
       const btn = el('button', {
         type: 'button',
-        style: 'display:grid;place-items:center;gap:0.35rem;padding:0.6rem 0.4rem;border:1px solid var(--um-divider);border-radius:var(--um-radius-small);background:var(--um-content1);color:var(--um-foreground);cursor:pointer;font-size:0.75rem;',
+        className: 'icons-preview__item',
         onClick: async () => {
           updateSnippet(icon)
           const copied = await copyTextToClipboard(snippet.textContent ?? '')
@@ -367,9 +368,7 @@ export function iconsPreview(container: HTMLElement) {
             : `Selected ${icon.name} (${icon.license.spdx}).`
         },
       })
-      const preview = el('span')
-      preview.innerHTML = renderIconSvg(icon, { size })
-      btn.append(preview, el('span', null, icon.name))
+      btn.append(createIconElement(icon, { size, strokeWidth: 1.75 }), el('span', { dir: 'ltr' }, icon.name))
       return btn
     }))
   }

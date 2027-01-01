@@ -74,12 +74,12 @@ test('changes can be narrowed to one component', async ({ page }) => {
 
 test('the migration guide opens its second part with the keyboard and keeps it in the address', async ({ page }) => {
   await page.goto('/#migration')
-  const tabs = page.locator('.migration__tab')
-  await expect(tabs).toHaveCount(2)
-  await tabs.nth(0).focus()
+  const sources = page.locator('input[name="migration-source"]')
+  await expect(sources).toHaveCount(2)
+  await sources.nth(0).focus()
   await page.keyboard.press('ArrowRight')
-  await expect(tabs.nth(1)).toBeFocused()
-  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+  await expect(sources.nth(1)).toBeFocused()
+  await expect(sources.nth(1)).toBeChecked()
   await expect(page).toHaveURL(/#migration\/react-aria$/)
 })
 

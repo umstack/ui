@@ -18,12 +18,12 @@ export type PlaygroundCategory =
 export interface PlaygroundUiMessages {
   readonly 'app.title': string
   readonly 'nav.components': string
-  readonly 'nav.search': string
-  readonly 'nav.searchPlaceholder': string
-  readonly 'nav.noResults': string
-  readonly 'nav.searchHint': string
+  readonly 'nav.main': string
+  readonly 'nav.docs': string
+  readonly 'nav.close': string
   readonly 'nav.skipToContent': string
   readonly 'nav.routeChanged': string
+  readonly 'settings.title': string
   readonly 'settings.language': string
   readonly 'settings.theme': string
   readonly 'locale.loading': string
@@ -32,32 +32,75 @@ export interface PlaygroundUiMessages {
   readonly 'theme.system': string
   readonly 'theme.light': string
   readonly 'theme.dark': string
-  readonly 'theme.toggleLabel': string
-  readonly 'theme.switchToDark': string
-  readonly 'theme.switchToLight': string
   readonly 'status.stable': string
   readonly 'status.beta': string
   readonly 'status.planned': string
   readonly 'home.eyebrow': string
   readonly 'home.title': string
   readonly 'home.intro': string
-  readonly 'home.openWorkflow': string
+  readonly 'home.getStarted': string
   readonly 'home.browseComponents': string
-  readonly 'home.catalog': string
-  readonly 'home.liveDemos': string
-  readonly 'home.quickstart': string
-  readonly 'home.tryTitle': string
-  readonly 'home.tryDescription': string
-  readonly 'home.resizeTitle': string
-  readonly 'home.resizeDescription': string
-  readonly 'home.inspectTitle': string
-  readonly 'home.inspectDescription': string
-  readonly 'home.liveDemo': string
-  readonly 'home.referenceOnly': string
-  readonly 'home.categories': string
+  readonly 'home.viewOnGithub': string
+  readonly 'home.sizeProof': string
+  readonly 'home.demoCaption': string
+  readonly 'home.demoBadge': string
+  readonly 'home.demoHeading': string
+  readonly 'home.demoNameLabel': string
+  readonly 'home.demoNamePlaceholder': string
+  readonly 'home.demoNameError': string
+  readonly 'home.demoDateLabel': string
+  readonly 'home.demoTimeLabel': string
+  readonly 'home.demoRoleLabel': string
+  readonly 'home.demoRoleDev': string
+  readonly 'home.demoRoleDesign': string
+  readonly 'home.demoRoleMaintainer': string
+  readonly 'home.demoSwitchLabel': string
+  readonly 'home.demoSubmit': string
+  readonly 'home.demoReset': string
+  readonly 'home.demoSavedTitle': string
+  readonly 'home.demoSavedBody': string
+  readonly 'home.demoSavedWithEmail': string
+  readonly 'home.frameworksTitle': string
+  readonly 'home.frameworksIntro': string
+  readonly 'home.frameworksLegend': string
+  readonly 'home.frameworksCodeLabel': string
+  readonly 'home.frameworksCompareLink': string
+  readonly 'home.sizeTitle': string
+  readonly 'home.sizeIntro': string
+  readonly 'home.sizeColLibrary': string
+  readonly 'home.sizeColSize': string
+  readonly 'home.sizeColScale': string
+  readonly 'home.sizeCaveat': string
+  readonly 'home.sizeRowNative': string
+  readonly 'home.sizeRowRich': string
+  readonly 'home.sizeRowRadix': string
+  readonly 'home.sizeRowArk': string
+  readonly 'home.whyTitle': string
+  readonly 'home.whyNativeTitle': string
+  readonly 'home.whyNativeDesc': string
+  readonly 'home.whyNativeLink': string
+  readonly 'home.whyThemeTitle': string
+  readonly 'home.whyThemeDesc': string
+  readonly 'home.whyThemeLink': string
+  readonly 'home.whyI18nTitle': string
+  readonly 'home.whyI18nDesc': string
+  readonly 'home.whyI18nLink': string
+  readonly 'home.whyToolsTitle': string
+  readonly 'home.whyToolsDesc': string
+  readonly 'home.whyToolsLink': string
+  readonly 'home.catalogTitle': string
+  readonly 'home.catalogSummary': string
+  readonly 'home.categoryCount': string
   readonly 'home.allCategories': string
   readonly 'home.categoryFilter': string
-  readonly 'home.searchComponents': string
+  readonly 'home.expandAll': string
+  readonly 'home.collapseAll': string
+  readonly 'home.exploreTitle': string
+  readonly 'home.groupLearn': string
+  readonly 'home.groupTools': string
+  readonly 'home.groupMove': string
+  readonly 'home.closingTitle': string
+  readonly 'home.closingDesc': string
   readonly 'catalog.englishDescriptionsNote': string
   readonly 'preview.title': string
   readonly 'preview.reset': string
@@ -165,6 +208,7 @@ export interface PlaygroundUiMessages {
   readonly 'page.goodBadError': string
   readonly 'page.inRealApps': string
   readonly 'page.changelogLink': string
+  readonly 'page.viewSource': string
   readonly 'docs.getting-started.title': string
   readonly 'docs.getting-started.summary': string
   readonly 'docs.theme-builder.title': string

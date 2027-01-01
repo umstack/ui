@@ -108,15 +108,15 @@ test('the filter finds old names, new names and words of a note in both language
   assert.deepEqual(sources('heroui', 'діапазону дат'), ['DateRangePicker, RangeCalendar'])
 })
 
-test('the page changes the library with the keyboard, keeps it in the address and says how many rows were found', () => {
+test('the page changes the library with native radio buttons, keeps it in the address and says how many rows were found', () => {
   renderMigrationPage(main, 'heroui')
-  const [heroui, reactAria] = main.querySelectorAll('[role="tab"]')
-  assert.equal(heroui.getAttribute('aria-selected'), 'true')
+  const [heroui, reactAria] = main.querySelectorAll('fieldset input[name="migration-source"]')
+  assert.equal(heroui.checked, true)
 
-  heroui.focus()
-  heroui.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
-  assert.equal(document.activeElement, reactAria)
-  assert.equal(reactAria.getAttribute('aria-selected'), 'true')
+  // The browser turns arrow keys into this choice; docs-site.spec.ts proves the keys.
+  reactAria.click()
+  assert.equal(reactAria.checked, true)
+  assert.equal(heroui.checked, false)
   assert.equal(location.hash, '#migration/react-aria')
   assert.match(main.querySelector('.migration__summary').textContent, /React Aria Components/)
 

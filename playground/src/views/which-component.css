@@ -32,6 +32,10 @@
   background: var(--bg-raised);
 }
 
+.chooser__trail[hidden] {
+  display: none;
+}
+
 .chooser__crumbs {
   list-style: none;
   display: flex;
@@ -43,8 +47,12 @@
 
 .chooser__crumb-btn,
 .chooser__secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   min-block-size: 40px;
-  padding: 6px 12px;
+  padding-block: 6px;
+  padding-inline: 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg-surface);

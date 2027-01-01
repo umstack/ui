@@ -8,15 +8,12 @@
 .localization-page__back {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  color: var(--text-2);
-  text-decoration: none;
+  gap: 5px;
+  min-block-size: 44px;
   margin-block-end: 8px;
-}
-
-.localization-page__back:hover {
   color: var(--accent);
+  font-weight: 600;
+  text-underline-offset: 4px;
 }
 
 .localization-page__header h1 {
@@ -192,7 +189,8 @@
 }
 
 .localization-catalog__table-wrap {
-  overflow-x: auto;
+  max-block-size: min(65dvh, 600px);
+  overflow: auto;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--bg-surface);
@@ -254,21 +252,13 @@
 }
 
 .localization-badge--gap {
-  background: rgba(217, 45, 32, 0.14);
-  color: #b42318;
-}
-
-:root[data-theme="dark"] .localization-badge--gap {
-  color: #fda29b;
+  background: color-mix(in srgb, light-dark(#b42318, #fda29b) 14%, transparent);
+  color: light-dark(#b42318, #fda29b);
 }
 
 .localization-badge--fallback {
-  background: rgba(217, 119, 6, 0.14);
-  color: #b45309;
-}
-
-:root[data-theme="dark"] .localization-badge--fallback {
-  color: #fcd34d;
+  background: color-mix(in srgb, light-dark(#b45309, #fcd34d) 14%, transparent);
+  color: light-dark(#b45309, #fcd34d);
 }
 
 .localization-guide__code {
@@ -281,4 +271,8 @@
   font-family: var(--font-mono);
   font-size: 0.8rem;
   line-height: 1.5;
+}
+
+.localization-demo__stage > .localization-catalog__search {
+  flex: none;
 }

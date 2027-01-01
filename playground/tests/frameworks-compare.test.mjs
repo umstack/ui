@@ -186,10 +186,10 @@ for (const fw of FRAMEWORK_IDS.toSorted((a, b) => Number(a === 'web') - Number(b
 for (const fw of FRAMEWORK_IDS) {
   test(`the page runs the ${FRAMEWORK_LABELS[fw]} form in English and Ukrainian`, async () => {
     cleanup = renderFrameworksCompare(main)
-    const tab = main.querySelector(`#compare-tab-${fw}`)
-    tab.click()
-    assert.equal(tab.getAttribute('aria-selected'), 'true')
-    assert.equal(main.querySelector('[role="tabpanel"]').getAttribute('aria-labelledby'), tab.id)
+    const choice = main.querySelector(`input[name="compare-framework"][value="${fw}"]`)
+    choice.click()
+    assert.equal(choice.checked, true)
+    assert.equal(main.querySelector('.compare-pane').dataset.framework, fw)
     await until(() => form() && buttons().length === 2, 'no form')
     press('submit')
     await until(() => form().textContent.includes('Check the highlighted fields'), 'an empty form gives no error')
@@ -214,8 +214,7 @@ test('two frameworks side by side: a new choice keeps the focus and the other fo
   const compare = [...main.querySelectorAll('button')].find(button => button.textContent === 'Two side by side')
   compare.click()
   assert.equal(compare.getAttribute('aria-pressed'), 'true')
-  assert.equal(main.querySelector('[role="tablist"]').hidden, true)
-  assert.equal(main.querySelector('[role="tabpanel"]'), null)
+  assert.equal(main.querySelector('.compare__tabs').hidden, true)
   const pane = index => main.querySelectorAll('.compare-pane')[index]
   await until(() => main.querySelectorAll('form').length === 2, 'no two forms')
 
@@ -236,15 +235,14 @@ test('two frameworks side by side: a new choice keeps the focus and the other fo
   assert.equal(main.querySelector('pre').dir, 'ltr')
 })
 
-test('arrow keys open the next framework, and leaving the page removes the form', async () => {
+test('a new choice replaces the form, and leaving the page removes it', async () => {
   cleanup = renderFrameworksCompare(main)
-  const selected = main.querySelector('[role="tab"][aria-selected="true"]')
-  const index = FRAMEWORK_IDS.findIndex(fw => selected.id === `compare-tab-${fw}`)
-  selected.focus()
-  selected.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
-  assert.equal(document.activeElement.id, `compare-tab-${FRAMEWORK_IDS[(index + 1) % 7]}`)
-  assert.equal(document.activeElement.getAttribute('tabindex'), '0')
-  assert.equal(main.querySelectorAll('.compare-pane').length, 1)
+  const choices = [...main.querySelectorAll('input[name="compare-framework"]')]
+  assert.equal(choices.length, 7)
+  assert.equal(new Set(choices.map(choice => choice.closest('fieldset'))).size, 1)
+  const next = choices.find(choice => !choice.checked)
+  next.click()
+  assert.deepEqual([...main.querySelectorAll('.compare-pane')].map(pane => pane.dataset.framework), [next.value])
   cleanup()
   cleanup = undefined
   assert.equal(main.querySelector('.compare-pane'), null)
