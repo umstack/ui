@@ -27,6 +27,9 @@
 
 .screen-text { font-size: 0.875rem; color: var(--um-foreground-600); }
 
+/* The default grey of this line has too little contrast for small text. */
+.screen .user-description { color: var(--um-foreground-600); }
+
 .screen-message {
   font-size: 0.875rem;
 

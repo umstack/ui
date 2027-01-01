@@ -31,7 +31,7 @@ test.describe('Agent tools and props manifest playground pages', () => {
     await page.goto('/#props-manifest')
     await expect(page.getByRole('heading', { name: 'Props manifest', level: 1 })).toBeVisible()
 
-    const fwSelect = page.getByLabel('Framework')
+    const fwSelect = page.getByRole('combobox', { name: 'Framework', exact: true })
     await fwSelect.selectOption('angular')
     await expect(page.locator('.props-manifest__meta')).toContainText('um-btn')
 

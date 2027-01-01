@@ -266,8 +266,7 @@ test('renderHome computes stats and category groups consistently in a single pas
     const expectedPopulated = categories.filter((cat) => registry.some((entry) => entry.category === cat))
     const detailGroups = [...main.querySelectorAll('details.home__category')]
     assert.equal(detailGroups.length, expectedPopulated.length)
-    assert.equal(detailGroups[0].open, true)
-    assert.equal(detailGroups.slice(1).every((group) => !group.open), true)
+    assert.deepEqual([...detailGroups].filter((group) => group.open).map((group) => group.dataset.category), ['Actions'])
     assert.equal(hasPreview('button'), true)
     assert.equal(hasPreview('toString'), false)
   } finally {

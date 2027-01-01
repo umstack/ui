@@ -33,6 +33,9 @@ import {
 import { createHomeHeroDemo, renderTokenizedText, withSiteLocale } from './home-demo'
 import './home.css'
 
+/** Most visitors look for a button or a field first. */
+const OPEN_CATEGORY = 'Actions'
+
 export interface HomeOptions {
   onOpenSearch?: () => void
 }
@@ -352,13 +355,13 @@ export function renderHome(container: HTMLElement, _options: HomeOptions = {}): 
       item.button.setAttribute('aria-pressed', String(pressed))
       item.button.classList.toggle('is-active', pressed)
     }
-    for (const [index, item] of categoryDetails.entries()) {
+    for (const item of categoryDetails) {
       const visible = activeCategory === null || item.category === activeCategory
       item.details.hidden = !visible
       if (activeCategory !== null && visible) {
         item.details.open = true
       } else if (activeCategory === null) {
-        item.details.open = index === 0
+        item.details.open = item.category === OPEN_CATEGORY
       }
     }
   }
@@ -450,8 +453,7 @@ export function renderHome(container: HTMLElement, _options: HomeOptions = {}): 
   }
 
   const catalogList = el('div', { className: 'home__catalog-list' })
-  for (const [index, group] of populatedCategories.entries()) {
-    const { category, items } = group
+  for (const { category, items } of populatedCategories) {
     const grid = el('div', { className: 'home__grid' })
     for (const item of items) {
       grid.append(
@@ -488,7 +490,7 @@ export function renderHome(container: HTMLElement, _options: HomeOptions = {}): 
       ),
       grid,
     ) as HTMLDetailsElement
-    if (index === 0) details.open = true
+    if (category === OPEN_CATEGORY) details.open = true
     categoryDetails.push({ category, details })
     catalogList.append(details)
   }

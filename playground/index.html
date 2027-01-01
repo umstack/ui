@@ -72,6 +72,15 @@
           font-family: inherit;
         }
 
+        /* A file field is as wide as its text, which is wider in this font. */
+        input {
+          max-inline-size: 100%;
+        }
+
+        input[type="file"] {
+          min-inline-size: 0;
+        }
+
         /* `um-button href` is a link, and browsers underline links. */
         a.btn {
           text-decoration: none;
@@ -419,6 +428,10 @@
         flex-wrap: wrap;
         gap: 10px;
         align-items: center;
+      }
+      /* A badge hangs over the edge of its control. */
+      .showcase__row:has(.badge-wrapper) {
+        padding-inline: 8px;
       }
       .showcase__grid {
         display: grid;

@@ -150,8 +150,7 @@ test('renderHome mounts size proof, GitHub links, mono tokens, radio switcher, s
 
     const categoryDetails = [...main.querySelectorAll('details.home__category')]
     assert.ok(categoryDetails.length > 1)
-    assert.equal(categoryDetails[0].open, true)
-    assert.equal(categoryDetails[1].open, false)
+    assert.deepEqual(categoryDetails.filter(item => item.open).map(item => item.dataset.category), ['Actions'])
 
     const secondPill = main.querySelectorAll('.home__category-pill')[2]
     assert.ok(secondPill)
