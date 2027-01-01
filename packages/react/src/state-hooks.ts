@@ -91,18 +91,19 @@ export function useUnsavedChanges(options: UnsavedChangesOptions = {}): UseUnsav
     promptActive: false,
   }))
   const controllerRef = useRef<UnsavedChangesController | null>(null)
-  const optionsRef = useRef(options)
+  const localized = { ...options, i18n: options.i18n ?? i18n }
+  const optionsRef = useRef(localized)
 
   useEffect(() => {
-    optionsRef.current = options
-    controllerRef.current?.setI18n(options.i18n ?? i18n)
+    optionsRef.current = localized
+    controllerRef.current?.setI18n(localized.i18n)
     if (options.message !== undefined) controllerRef.current?.setMessage(options.message)
     if (options.dirty !== undefined) controllerRef.current?.setDirty(options.dirty)
   })
 
   useEffect(() => {
     const controller = new UnsavedChangesController({
-      i18n: optionsRef.current.i18n ?? i18n,
+      i18n: optionsRef.current.i18n,
       dirty: optionsRef.current.dirty,
       message: optionsRef.current.message,
       confirm: optionsRef.current.confirm ? (msg) => optionsRef.current.confirm!(msg) : undefined,
