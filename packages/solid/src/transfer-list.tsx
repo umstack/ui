@@ -1,5 +1,5 @@
 import '@umstack/core/css/transfer-list'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { TransferListController, TransferListState } from '@umstack/core'
 import type {
@@ -11,6 +11,7 @@ import type {
   TransferListView,
 } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { TransferListItem, TransferListLabels } from '@umstack/core'
 
@@ -68,13 +69,13 @@ export function TransferList(props: TransferListProps) {
   })
 
   createEffect(() => [view(), props.name], () => { controller?.update() })
-  onSettled(() => {
+  onConnected(flushChanges => {
     controller = new TransferListController(root!, state, {
       name: () => untrack(() => props.name),
       onValueChange: value => props.onValueChange?.(value),
       render: () => {
         setVersion(value => value + 1)
-        flush()
+        flushChanges()
       },
     })
     return () => {

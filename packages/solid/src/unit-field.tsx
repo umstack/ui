@@ -1,9 +1,10 @@
 import '@umstack/core/css/unit-field'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectUnitField, syncUnitField, UnitFieldState } from '@umstack/core'
 import type { I18nContextValue, InputVariant, UnitFieldOptions } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { UnitFieldLabels, UnitOption } from '@umstack/core'
 
@@ -70,12 +71,12 @@ export function UnitField(props: UnitFieldProps) {
   })
 
   createEffect(view, current => { if (root) syncUnitField(root, current) })
-  onSettled(() => connectUnitField(root!, state, {
+  onConnected(flushChanges => connectUnitField(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     onUnitChange: unit => props.onUnitChange?.(unit),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

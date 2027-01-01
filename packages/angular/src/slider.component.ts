@@ -7,6 +7,12 @@ import {
   model,
   type OutputRef,
   computed,
+  afterNextRender,
+  DestroyRef,
+  type ElementRef,
+  inject,
+  type OnInit,
+  viewChild,
 } from '@angular/core'
 import type { SemanticColor, Size } from '@umstack/core'
 
@@ -37,6 +43,7 @@ let nextFieldId = 0
         </div>
       }
       <input
+        #input
         [id]="fieldId()"
         [attr.aria-label]="ariaLabel()"
         [attr.aria-labelledby]="ariaLabelledby()"
@@ -55,7 +62,7 @@ let nextFieldId = 0
     </div>
   `,
 })
-export class UmSlider {
+export class UmSlider implements OnInit {
   readonly fieldId = input('um-slider-' + nextFieldId++)
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' })
   readonly ariaLabelledby = input<string | undefined>(undefined, { alias: 'aria-labelledby' })
@@ -79,6 +86,32 @@ export class UmSlider {
   })
 
   protected readonly pct = computed(() => progressPercent(this.resolvedValue(), this.min(), this.max()))
+
+  private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>('input')
+  private initialValue = 0
+
+  constructor() {
+    const destroyRef = inject(DestroyRef)
+    afterNextRender(() => {
+      const input = this.inputEl()?.nativeElement
+      const form = input?.form
+      if (!input || !form) return
+      const onReset = (event: Event) => {
+        // Wait for later listeners, which may cancel, and for the browser's own reset.
+        setTimeout(() => {
+          if (event.defaultPrevented || destroyRef.destroyed) return
+          this.value.set(this.initialValue)
+          input.value = String(this.resolvedValue())
+        })
+      }
+      form.addEventListener('reset', onReset)
+      destroyRef.onDestroy(() => form.removeEventListener('reset', onReset))
+    })
+  }
+
+  ngOnInit(): void {
+    this.initialValue = this.value()
+  }
 
   onInput(event: Event): void {
     const val = Number((event.target as HTMLInputElement).value)

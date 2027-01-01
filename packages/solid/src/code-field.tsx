@@ -1,8 +1,9 @@
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { CodeFieldState, connectCodeField, syncCodeField } from '@umstack/core'
 import type { CodeFieldDiagnostic, CodeFieldLabels, CodeFieldOptions, I18nContextValue } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 import '@umstack/core/css/code-field'
 
 export type { CodeFieldDiagnostic, CodeFieldLabels }
@@ -61,11 +62,11 @@ export function CodeField(props: CodeFieldProps) {
   })
 
   createEffect(view, current => { if (root) syncCodeField(root, current, state) })
-  onSettled(() => connectCodeField(root!, state, {
+  onConnected(flushChanges => connectCodeField(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

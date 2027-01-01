@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UmNumberInput } from '../elements/um-number-input.js'
+import { resetForm } from '../../../core/test-support/reset-form.js'
 
 customElements.define('um-number-input-regressions', UmNumberInput)
 afterEach(() => document.body.replaceChildren())
@@ -69,8 +70,7 @@ describe('number input editing regressions', () => {
     input.value = '8'
     input.dispatchEvent(new Event('input', { bubbles: true }))
     el.setAttribute('size', 'lg')
-    form.reset()
-    await Promise.resolve()
+    await resetForm(form)
     expect(el.querySelector('input')!.value).toBe('3')
     expect(new FormData(form).get('quantity')).toBe('3')
   })

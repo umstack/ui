@@ -1,9 +1,10 @@
 import '@umstack/core/css/address-field'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { AddressFieldState, connectAddressField, syncAddressField } from '@umstack/core'
 import type { AddressFieldOptions, AddressValue, I18nContextValue } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { AddressFieldLabels, AddressValue } from '@umstack/core'
 
@@ -57,11 +58,11 @@ export function AddressField(props: AddressFieldProps) {
   })
 
   createEffect(view, current => { if (root) syncAddressField(root, current) })
-  onSettled(() => connectAddressField(root!, state, {
+  onConnected(flushChanges => connectAddressField(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

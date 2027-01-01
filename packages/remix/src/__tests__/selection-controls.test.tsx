@@ -6,6 +6,7 @@ import type { RadioGroupProps } from '../radio.js'
 import { Slider } from '../slider.js'
 import { Switch } from '../switch.js'
 import { ToggleButton, ToggleButtonGroup } from '../toggle-button.js'
+import { resetForm } from '../../../core/test-support/reset-form.js'
 
 let root: ReturnType<typeof createRoot>
 afterEach(() => { root?.dispose(); document.body.replaceChildren() })
@@ -22,7 +23,6 @@ function inputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
   root.flush()
 }
-async function flushReset() { await new Promise(resolve => setTimeout(resolve)); root.flush() }
 function radios(props: RadioGroupProps = {}) {
   return <form><RadioGroup name="option" {...props}>
     <Radio value="a" description="First option">Alpha</Radio>
@@ -102,15 +102,15 @@ describe('Switch', () => {
     const form = container.querySelector('form')!
     input.click()
     root.flush()
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     root.render(<form><Switch defaultChecked onValueChange={change}>Enabled</Switch></form>)
     root.flush()
     expect(input.checked).toBe(true)
     expect(change).toHaveBeenCalledOnce()
     root.render(<form><Switch checked={false} defaultChecked>Enabled</Switch></form>)
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     expect(input.checked).toBe(false)
   })
 
@@ -201,8 +201,8 @@ describe('RadioGroup', () => {
     const form = container.querySelector('form')!
     inputs[1]!.click()
     root.flush()
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     root.render(radios({ defaultValue: 'a', onValueChange: change }))
     root.flush()
     expect(inputs.map(input => input.checked)).toEqual([true, false, false])
@@ -210,12 +210,12 @@ describe('RadioGroup', () => {
     inputs[1]!.click()
     root.flush()
     form.addEventListener('reset', event => event.preventDefault(), { once: true })
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     expect(inputs.map(input => input.checked)).toEqual([false, true, false])
     root.render(radios({ value: 'b', defaultValue: 'a' }))
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     expect(inputs.map(input => input.checked)).toEqual([false, true, false])
   })
 })
@@ -306,15 +306,15 @@ describe('Slider', () => {
     const input = container.querySelector<HTMLInputElement>('input')!
     const form = container.querySelector('form')!
     inputValue(input, '30')
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     root.render(<form><Slider defaultValue={10} onValueChange={change} /></form>)
     root.flush()
     expect(input.value).toBe('10')
     expect(change).toHaveBeenCalledOnce()
     root.render(<form><Slider value={20} defaultValue={10} /></form>)
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     expect(input.value).toBe('20')
   })
 

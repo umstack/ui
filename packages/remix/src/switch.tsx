@@ -105,7 +105,7 @@ export function Switch(handle: Handle<SwitchProps & { setup?: SwitchSetup }>) {
               inputElement = node
               sync()
               node.form?.addEventListener('reset', event => {
-                // After a click, a microtask runs before the browser's own reset.
+                // Wait for later listeners, which may cancel, and for the browser's own reset.
                 setTimeout(() => {
                   if (signal.aborted || event.defaultPrevented) return
                   selected = initialChecked

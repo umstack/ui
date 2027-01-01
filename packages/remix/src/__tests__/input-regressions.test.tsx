@@ -2,6 +2,7 @@ import { createRoot } from '@remix-run/component'
 import type { RemixNode } from '@remix-run/component'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Input } from '../input.js'
+import { resetForm } from '../../../core/test-support/reset-form.js'
 
 let root: ReturnType<typeof createRoot>
 afterEach(() => { root?.dispose(); document.body.replaceChildren() })
@@ -21,7 +22,6 @@ function enter(input: HTMLInputElement, value: string) {
   root.flush()
 }
 
-const flushReset = () => new Promise(resolve => setTimeout(resolve))
 
 describe('Input lifecycle regressions', () => {
   it('supports uncontrolled defaultValue, preserves edits on rerender and honors native reset', () => {
@@ -52,8 +52,7 @@ describe('Input lifecycle regressions', () => {
     root.render(<form><Input name="query" value="Accepted" defaultValue="Initial" onValueChange={change} /></form>)
     root.flush()
     expect(input.value).toBe('Accepted')
-    form.reset()
-    await flushReset()
+    await resetForm(form)
     expect(input.value).toBe('Accepted')
     expect(new FormData(form).get('query')).toBe('Accepted')
   })

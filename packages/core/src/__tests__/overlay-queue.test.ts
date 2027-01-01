@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createOverlayQueue, type OverlayPriority } from '../overlay-queue.js'
+import { forAll } from './property-test.js'
 
 function setup() {
   const queue = createOverlayQueue()
@@ -119,5 +120,45 @@ describe('createOverlayQueue', () => {
     expect(deactivate).toHaveBeenCalledOnce()
     expect(queue.has('open')).toBe(false)
     expect(queue.has('waiting')).toBe(false)
+  })
+
+  it('opens and closes each dialog once, and never leaves one waiting behind nothing', () => {
+    const ids = ['a', 'b', 'c', 'd']
+    forAll('dialogs take turns', rng => Array.from({ length: 20 }, () => ({
+      action: rng.pick(['enqueue', 'enqueue', 'release', 'clear'] as const),
+      id: rng.pick(ids),
+      priority: rng.pick(['normal', 'high', 'immediate'] as const),
+      // A dialog may close itself at once, or open another one while it opens.
+      onOpen: rng.pick(['stay', 'stay', 'release', 'enqueue'] as const),
+      other: rng.pick(ids),
+    })), steps => {
+      const queue = createOverlayQueue()
+      const shown = new Set<string>()
+      const enqueue = (id: string, options: Partial<Parameters<typeof queue.enqueue>[0]>, onOpen?: () => void) => queue.enqueue({
+        ...options,
+        id,
+        activate: () => {
+          expect(shown.has(id), `${id} opened twice`).toBe(false)
+          shown.add(id)
+          onOpen?.()
+        },
+        deactivate: () => { expect(shown.delete(id), `${id} closed but was not open`).toBe(true) },
+      })
+      for (const { action, id, priority, onOpen, other } of steps) {
+        if (action === 'clear') queue.clear()
+        else if (action === 'release') queue.release(id)
+        else enqueue(id, { priority }, () => {
+          if (onOpen === 'release') queue.release(id)
+          if (onOpen === 'enqueue') enqueue(other, {})
+        })
+        const { active, queued } = queue.getSnapshot()
+        const waiting = queued.map(entry => entry.id)
+        expect(active === undefined && waiting.length > 0, 'someone waits for nobody').toBe(false)
+        expect(new Set(waiting).size).toBe(waiting.length)
+        expect(waiting.filter(entry => shown.has(entry))).toEqual([])
+        expect(active === undefined || shown.has(active.id), 'the active dialog is open').toBe(true)
+        expect([...shown].filter(entry => !queue.has(entry))).toEqual([])
+      }
+    }, { iterations: 500 })
   })
 })

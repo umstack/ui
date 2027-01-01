@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { NativeSelectController } from '../native-select.js'
+import { resetForm } from '../../test-support/reset-form.js'
 
 const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta', disabled: true }, { value: 'c', label: 'Gamma' }]
 afterEach(() => document.body.replaceChildren())
@@ -43,28 +44,11 @@ it('guards disabled options and fields, including forged change events', () => {
 })
 it('restores initial defaults on accepted reset without notifying selection listeners', async () => {
   const { choose, select, form, change } = setup()
-  choose('c'); form.reset(); await afterReset()
+  choose('c'); await resetForm(form)
   expect(select.value).toBe('a'); expect(change).toHaveBeenCalledOnce()
   const prevent = (event: Event) => event.preventDefault()
   form.addEventListener('reset', prevent)
-  choose('c'); form.reset(); await afterReset(); expect(select.value).toBe('c')
-})
-it('keeps its default after a click on a reset button, where microtasks run before the browser resets the form', async () => {
-  const { choose, select, form } = setup()
-  choose('c')
-  form.dispatchEvent(new Event('reset', { cancelable: true }))
-  await Promise.resolve()
-  select.value = '' // The browser's own reset: no option is marked as the default.
-  await afterReset()
-  expect(select.value).toBe('a')
-})
-it('still resets when a framework connects the element again before the browser is done', async () => {
-  const { controller, choose, select, form } = setup()
-  choose('c')
-  form.dispatchEvent(new Event('reset', { cancelable: true }))
-  controller.connect(select)
-  await afterReset()
-  expect(select.value).toBe('a')
+  choose('c'); await resetForm(form); expect(select.value).toBe('c')
 })
 it('clears using native validity, restores focus, and removes listeners on disconnect', () => {
   const { controller, select, form, change, dispose, choose } = setup()

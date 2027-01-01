@@ -175,7 +175,7 @@ export class UmInput {
       if (!form) return
       let active = true
       const onReset = (event: Event) => {
-        // After a click, a microtask runs before the browser's own reset.
+        // Wait for later listeners, which may cancel, and for the browser's own reset.
         setTimeout(() => {
           if (!active || event.defaultPrevented) return
           this.composing = false

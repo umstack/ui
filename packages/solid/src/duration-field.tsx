@@ -1,8 +1,9 @@
-import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectDurationField, DurationFieldState, syncDurationField } from '@umstack/core'
 import type { DurationFieldOptions, I18nContextValue, InputVariant, LabelPlacement, Radius, SemanticColor, Size } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 import '@umstack/core/css/number-input'
 import '@umstack/core/css/duration-field'
 
@@ -72,10 +73,10 @@ export function DurationField(props: DurationFieldProps) {
   const inside = () => props.labelPlacement === 'inside'
 
   createEffect(view, current => { if (root) syncDurationField(root, current) })
-  onSettled(() => connectDurationField(root!, state, {
+  onConnected(flushChanges => connectDurationField(root!, state, {
     onValueChange: (value, minutes) => props.onValueChange?.(value, minutes),
     onMinutesChange: minutes => props.onMinutesChange?.(minutes),
-    render: () => { setVersion(v => v + 1); flush() },
+    render: () => { setVersion(v => v + 1); flushChanges() },
   }))
 
   const FieldLabel = () => <label for={`${id}-hours`} class="number-input-label">{props.label}</label>

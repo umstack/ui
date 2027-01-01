@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { UmSelect } from '../elements/um-select.js'
+import { resetForm } from '../../../core/test-support/reset-form.js'
 
 const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta', disabled: true }, { value: 'c', label: 'Gamma' }]
 beforeAll(() => { if (!customElements.get('um-select')) customElements.define('um-select', UmSelect) })
@@ -76,9 +77,9 @@ it('supports clear, required validation, disabled submission, and cancelled rese
   const button = element.querySelector<HTMLButtonElement>('.select-clear-btn')!
   expect(button.type).toBe('button'); button.click(); expect(select.value).toBe('')
   expect(form.checkValidity()).toBe(false); expect(document.activeElement).toBe(select)
-  form.reset(); await new Promise(resolve => setTimeout(resolve)); expect(select.value).toBe('a')
+  await resetForm(form); expect(select.value).toBe('a')
   choose(select, 'c'); form.addEventListener('reset', event => event.preventDefault(), { once: true })
-  form.reset(); await new Promise(resolve => setTimeout(resolve)); expect(select.value).toBe('c')
+  await resetForm(form); expect(select.value).toBe('c')
   element.setAttribute('disabled', ''); expect(select.disabled).toBe(true)
   expect(new FormData(form).has('choice')).toBe(false); expect(button.hidden).toBe(true)
 })

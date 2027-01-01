@@ -1,8 +1,9 @@
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectMoneyField, MoneyFieldState, syncMoneyField } from '@umstack/core'
 import type { I18nContextValue, InputVariant, LabelPlacement, MoneyFieldOptions, Radius, SemanticColor, Size } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 import '@umstack/core/css/number-input'
 import '@umstack/core/css/money-field'
 
@@ -80,12 +81,12 @@ export function MoneyField(props: MoneyFieldProps) {
   const inside = () => props.labelPlacement === 'inside'
 
   createEffect(view, current => { if (root) syncMoneyField(root, current) })
-  onSettled(() => connectMoneyField(root!, state, {
+  onConnected(flushChanges => connectMoneyField(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     onCurrencyChange: currency => props.onCurrencyChange?.(currency),
     render: () => {
       setVersion(value => value + 1)
-      flush()
+      flushChanges()
     },
   }))
 

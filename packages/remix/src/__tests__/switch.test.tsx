@@ -1,6 +1,7 @@
 import { createRoot } from '@remix-run/component'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Switch } from '../switch.js'
+import { resetForm } from '../../../core/test-support/reset-form.js'
 
 let root: ReturnType<typeof createRoot> | undefined
 afterEach(() => { root?.dispose(); root = undefined; document.body.replaceChildren() })
@@ -41,8 +42,7 @@ describe('Switch native form contract', () => {
     input.click()
     root!.flush()
     expect(input.checked).toBe(false)
-    form.reset()
-    await Promise.resolve()
+    await resetForm(form)
     root!.flush()
     expect(input.checked).toBe(true)
     expect(new FormData(form).get('setting')).toBe('on')
@@ -50,8 +50,7 @@ describe('Switch native form contract', () => {
     form.addEventListener('reset', event => event.preventDefault(), { once: true })
     input.click()
     root!.flush()
-    form.reset()
-    await Promise.resolve()
+    await resetForm(form)
     root!.flush()
     expect(input.checked).toBe(false)
   })

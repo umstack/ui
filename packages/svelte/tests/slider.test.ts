@@ -1,6 +1,7 @@
 import { flushSync, mount, tick, unmount } from 'svelte'
 import { expect, it } from 'vitest'
 import Slider from '../src/Slider.svelte'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 it('fills ranges narrower than one unit proportionally', async () => {
   const container = document.createElement('div'); document.body.append(container)
@@ -31,16 +32,14 @@ it('restores default value, fill, and label on native form reset unless cancelle
     // Cancelled reset keeps current state.
     const cancel = (e: Event) => e.preventDefault()
     form.addEventListener('reset', cancel, { once: true })
-    form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(form)
     await tick()
     flushSync()
     expect(input.style.getPropertyValue('--slider-percent')).toBe('80%')
     expect(label()).toBe('80')
 
     // Accepted reset restores default value, fill, and label.
-    form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(form)
     await tick()
     flushSync()
     expect(input.value).toBe('40')

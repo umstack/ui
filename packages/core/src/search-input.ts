@@ -113,8 +113,9 @@ export class SearchInputController {
     this.formListeners = new AbortController()
     this.form?.addEventListener(
       'reset',
+      // Wait for later listeners, which may cancel, and for the browser's own reset.
       (event) =>
-        queueMicrotask(() => {
+        setTimeout(() => {
           if (this.disposed || event.defaultPrevented) return
           this.cancel()
           this.draft = this.options().defaultValue ?? ''

@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect, beforeAll, vi } from 'vitest'
 import { UmUpload } from '../elements/um-upload.js'
+import { resetForm } from '../../../core/test-support/reset-form.js'
 
 beforeAll(() => {
   if (!customElements.get('um-upload')) {
@@ -98,13 +99,11 @@ describe('UmUpload', () => {
     expect(u.rows()).toEqual(rows.slice(0, 2))
     const cancel = (event: Event) => event.preventDefault()
     u.form.addEventListener('reset', cancel)
-    u.form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(u.form)
     expect(u.rows()).toEqual(rows.slice(0, 2))
     u.form.removeEventListener('reset', cancel)
     const stale = u.buttons()[0]!
-    u.form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(u.form)
     expect(u.rows()).toEqual([])
     expect(u.upload.files).toEqual([])
     expect(u.upload.querySelector<HTMLElement>('.upload-file-list')!.style.display).toBe('none')
@@ -147,8 +146,7 @@ describe('UmUpload', () => {
     expect(input.checkValidity()).toBe(false)
     expect(input.getAttribute('aria-invalid')).toBe('true')
     expect(el.querySelector('.upload-error-message')!.textContent).toBe('Please select a file.')
-    form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(form)
     expect(input.getAttribute('aria-invalid')).toBe('false')
     expect(input.required).toBe(true)
     form.remove()

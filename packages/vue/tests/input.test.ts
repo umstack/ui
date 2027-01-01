@@ -1,6 +1,7 @@
 import { createApp, h, nextTick, shallowReactive } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Input from '../src/Input.vue'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 type InputProps = { -readonly [K in keyof InstanceType<typeof Input>['$props']]: InstanceType<typeof Input>['$props'][K] } & Record<string, unknown>
 
@@ -232,14 +233,12 @@ describe('Vue Input', () => {
 
     // Cancelled reset keeps current value
     form.addEventListener('reset', event => event.preventDefault(), { once: true })
-    form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(form)
     await nextTick()
     expect(input.value).toBe('7')
 
     // Accepted reset restores initial empty value
-    form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(form)
     await nextTick()
     expect(input.value).toBe('')
     expect(new FormData(form).get('quantity')).toBe('')

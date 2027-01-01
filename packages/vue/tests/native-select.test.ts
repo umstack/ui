@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest'
 import Select from '../src/Select.vue'
 import Progress from '../src/Progress.vue'
 import ProgressCircle from '../src/ProgressCircle.vue'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 it('mounts native controls and preserves select submission, model updates, and reset', async () => {
   const container = document.createElement('div'); document.body.append(container)
@@ -19,7 +20,7 @@ it('mounts native controls and preserves select submission, model updates, and r
     select.value = 'b'; select.dispatchEvent(new Event('change', { bubbles: true })); await nextTick()
     expect(change).toHaveBeenCalledExactlyOnceWith('b', 'Beta')
     expect(new FormData(form).get('choice')).toBe('b')
-    props.defaultValue = 'b'; await nextTick(); form.reset(); await new Promise(resolve => setTimeout(resolve)); await nextTick()
+    props.defaultValue = 'b'; await nextTick(); await resetForm(form); await nextTick()
     expect(select.value).toBe('a')
     const wrapper = container.querySelector<HTMLElement>('.select-wrapper')!
     expect(wrapper.dataset.styledPicker).toBeUndefined()

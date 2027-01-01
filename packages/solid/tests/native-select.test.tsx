@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest'
 import { Select } from '../src/select.js'
 import { Progress } from '../src/progress.js'
 import { ProgressCircle } from '../src/progress-circle.js'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 it('uses native controls and synchronizes selection before callbacks and on reset', async () => {
   const container = document.createElement('div'); document.body.append(container)
@@ -18,7 +19,7 @@ it('uses native controls and synchronizes selection before callbacks and on rese
     select.value = 'b'; select.dispatchEvent(new Event('change', { bubbles: true }))
     expect(change).toHaveBeenCalledExactlyOnceWith('b', 'Beta')
     expect(change.mock.results[0]?.value).toBe('b')
-    form.reset(); await new Promise(resolve => setTimeout(resolve)); expect(select.value).toBe('a')
+    await resetForm(form); expect(select.value).toBe('a')
   } finally { dispose(); container.remove() }
 })
 

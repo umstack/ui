@@ -36,7 +36,6 @@ let nextDateInputId = 0
 
 type PendingFocus =
   | { kind: 'first' }
-  | { kind: 'move'; from: HTMLInputElement; direction: number }
   | { kind: 'select' }
 
 @Component({
@@ -257,7 +256,7 @@ export class UmDateInput {
         this.noValidate.set(form.noValidate)
       }
       const onReset = (event: Event) => {
-        // After a click, a microtask runs before the browser's own reset.
+        // Wait for later listeners, which may cancel, and for the browser's own reset.
         setTimeout(() => {
           if (!active || event.defaultPrevented) return
           this.editing = undefined
@@ -307,8 +306,8 @@ export class UmDateInput {
     this.editing = { type: segment.type, text: input.value }
     this.showValidation.set(true)
     const result = state.input(segment.type as DateSegmentType, this.editing.text)
-    if (result.advance) this.pendingFocus = { kind: 'move', from: input, direction: 1 }
     this.commitChange(result.value)
+    if (result.advance) this.moveFocus(input, 1)
   }
 
   protected onSegmentKeydown(segment: DateSegment, event: KeyboardEvent): void {
@@ -321,9 +320,9 @@ export class UmDateInput {
     event.preventDefault()
     this.editing = undefined
     this.showValidation.set(true)
-    if (result.move) this.pendingFocus = { kind: 'move', from: input, direction: result.move }
-    else this.pendingFocus = { kind: 'select' }
+    if (!result.move) this.pendingFocus = { kind: 'select' }
     this.commitChange(result.value)
+    if (result.move) this.moveFocus(input, result.move)
   }
 
   protected onSegmentPaste(event: ClipboardEvent): void {
@@ -378,6 +377,15 @@ export class UmDateInput {
     proxy.setCustomValidity(behavior === 'native' ? validation : '')
   }
 
+  /** At once and not after the render: the next key may come sooner, and it belongs to the next segment. */
+  private moveFocus(from: HTMLInputElement, direction: number): void {
+    this.pendingFocus = undefined
+    const root = this.rootEl()
+    if (!root) return
+    const fields = [...root.nativeElement.querySelectorAll<HTMLInputElement>('[data-segment]')]
+    fields[fields.indexOf(from) + direction]?.focus()
+  }
+
   private flushPendingFocus(): void {
     const pending = this.pendingFocus
     if (!pending) return
@@ -386,9 +394,6 @@ export class UmDateInput {
     if (!root) return
     if (pending.kind === 'first') {
       root.querySelector<HTMLInputElement>('[data-segment]')?.focus()
-    } else if (pending.kind === 'move') {
-      const fields = [...root.querySelectorAll<HTMLInputElement>('[data-segment]')]
-      fields[fields.indexOf(pending.from) + pending.direction]?.focus()
     } else if (pending.kind === 'select') {
       ;(document.activeElement as HTMLInputElement | null)?.select?.()
     }

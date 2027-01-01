@@ -2,6 +2,7 @@ import { createRoot } from '@remix-run/component'
 import type { RemixNode } from '@remix-run/component'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Upload } from '../upload.js'
+import { resetForm } from '../../../core/test-support/reset-form.js'
 
 let root: ReturnType<typeof createRoot>
 
@@ -128,8 +129,7 @@ describe('Upload lifecycle and interaction regressions', () => {
     select(file('invalid.png'))
     const form = container.querySelector('form')!
     form.addEventListener('reset', event => event.preventDefault(), { once: true })
-    form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(form)
     root.flush()
 
     expect(Array.from(input.files!)).toEqual([accepted])
@@ -147,8 +147,7 @@ describe('Upload lifecycle and interaction regressions', () => {
     expect(input.getAttribute('aria-invalid')).toBe('true')
     expect(container.querySelector('.upload-error-message')!.textContent).toBe('Please select a file.')
 
-    container.querySelector('form')!.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(container.querySelector('form')!)
     root.flush()
     expect(input.getAttribute('aria-invalid')).toBe('false')
     expect(container.querySelector('.upload-error-message')!.hasAttribute('hidden')).toBe(true)
@@ -267,7 +266,7 @@ describe('Upload lifecycle and interaction regressions', () => {
     const zone = container.querySelector<HTMLElement>('.upload-dropzone')!
     container.querySelector('form')!.reset()
     root.dispose()
-    await Promise.resolve()
+    await new Promise<void>(resolve => { setTimeout(resolve, 0) })
 
     select(file('ignored.png'))
     expect(drag(zone, 'drop', [file('ignored.txt')]).defaultPrevented).toBe(false)

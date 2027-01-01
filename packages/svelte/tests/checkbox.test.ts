@@ -2,6 +2,7 @@ import { flushSync, mount, tick, unmount } from 'svelte'
 import { afterEach, expect, it } from 'vitest'
 import Harness from './CheckboxHarness.svelte'
 import type { CheckboxProps } from '../src/checkbox.js'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 let cleanup = async () => {}
 const flush = async () => { flushSync(); await tick(); flushSync(); await tick() }
@@ -29,7 +30,7 @@ it('preserves selection through prop changes and resets both the input and its b
   input.click(); await flush()
   app.update({ color: 'success', defaultChecked: false }); await flush()
   expect(input.checked).toBe(false)
-  container.querySelector('form')!.reset(); await new Promise(resolve => setTimeout(resolve)); await flush()
+  await resetForm(container.querySelector('form')!); await flush()
   expect(input.checked).toBe(true)
   expect(app.getChecked()).toBe(true)
   expect(container.querySelector('output')?.textContent).toBe('true')

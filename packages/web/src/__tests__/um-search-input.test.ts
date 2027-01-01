@@ -19,8 +19,7 @@ function values(listener: ReturnType<typeof vi.fn>) {
 }
 async function reset(form: HTMLFormElement) {
   form.reset()
-  if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(0)
-  else await new Promise(resolve => setTimeout(resolve))
+  await vi.advanceTimersByTimeAsync(0)
 }
 
 describe('UmSearchInput', () => {

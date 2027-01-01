@@ -98,7 +98,7 @@ export class UploadController {
     }, { signal })
     this.input.addEventListener('invalid', () => { this.invalid = true; this.options.onUpdate() }, { signal })
     this.input.form?.addEventListener('reset', event => {
-      // After a click, a microtask runs before the browser's own reset.
+      // Wait for later listeners, which may cancel, and for the browser's own reset.
       setTimeout(() => {
         if (!event.defaultPrevented && !signal.aborted) this.clear(false)
       })

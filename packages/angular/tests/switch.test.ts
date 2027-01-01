@@ -3,6 +3,7 @@ import { createComponent, provideZonelessChangeDetection, reflectComponentType }
 import { createApplication } from '@angular/platform-browser'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UmSwitch } from '../dist/switch.js'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 const cleanups: Array<() => void> = []
 
@@ -67,15 +68,13 @@ describe('Angular Switch compiled runtime', () => {
     await view.flush()
     view.input.click()
     await view.flush()
-    view.form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(view.form)
     await view.flush()
     expect(view.input.checked).toBe(true)
     expect(view.ref.instance.checked()).toBe(true)
     expect(view.values).toEqual([true, false, true])
     expect(view.submitted).toEqual([['enabled'], [], ['enabled']])
-    view.form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(view.form)
     await view.flush()
     expect(view.values).toEqual([true, false, true])
   })
@@ -88,8 +87,7 @@ describe('Angular Switch compiled runtime', () => {
     await view.flush()
     expect(view.input.checked).toBe(true)
     expect(view.values).toEqual([])
-    view.form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(view.form)
     await view.flush()
     expect(view.input.checked).toBe(false)
     expect(view.ref.instance.checked()).toBe(false)
@@ -138,8 +136,7 @@ describe('Angular Switch compiled runtime', () => {
     view.input.click()
     await view.flush()
     view.form.addEventListener('reset', event => event.preventDefault(), { once: true })
-    view.form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(view.form)
     await view.flush()
     expect(view.input.checked).toBe(false)
     expect(view.ref.instance.checked()).toBe(false)
@@ -154,7 +151,7 @@ describe('Angular Switch compiled runtime', () => {
     view.form.reset()
     view.destroy()
     cleanups.pop()
-    await Promise.resolve()
+    await new Promise<void>(resolve => { setTimeout(resolve, 0) })
     expect(remove).toHaveBeenCalledWith('reset', expect.any(Function))
     expect(view.values).toEqual([true])
   })

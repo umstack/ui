@@ -176,6 +176,20 @@ export function dateCollectionContract(
       expect(onValueChange).toHaveBeenCalledExactlyOnceWith('2024-02-29')
     })
 
+    it('puts every digit of a date typed without a pause into the right part', async () => {
+      await start('date-input', { name: 'date', locale: 'uk-UA' })
+      host.querySelector<HTMLInputElement>('[data-segment]')!.focus()
+      for (const digit of '15092026') {
+        const input = document.activeElement as HTMLInputElement
+        input.setRangeText(digit, input.selectionStart!, input.selectionEnd!, 'end')
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, data: digit, inputType: 'insertText' }))
+        // The next key may come before the framework paints, but not before its microtasks.
+        for (let turn = 0; turn < 5; turn++) await Promise.resolve()
+      }
+      await settle()
+      expect(new FormData(form()).get('date')).toBe('2026-09-15')
+    })
+
     it('DateInput steps a segment by keyboard and restores its default on form reset', async () => {
       await start('date-input', { name: 'date', locale: 'en-US', defaultValue: '2026-09-15' })
       segment('day').focus()

@@ -59,7 +59,7 @@
     const form = inputRef?.form
     if (!form) return
     let active = true
-    // After a click, a microtask runs before the browser's own reset.
+    // Wait for later listeners, which may cancel, and for the browser's own reset.
     const onReset = (event: Event) => setTimeout(() => {
       if (!active || event.defaultPrevented) return
       value = Math.min(max, Math.max(min, initial))

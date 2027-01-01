@@ -8,6 +8,7 @@ import {
 import { createApplication } from '@angular/platform-browser'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UmInput } from '../dist/input.js'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 const cleanups: Array<() => void> = []
 
@@ -350,15 +351,13 @@ describe('Angular UmInput without @umstack/web', () => {
     // Cancelled reset keeps current value
     const prevent = (event: Event) => event.preventDefault()
     form.addEventListener('reset', prevent)
-    form.reset()
-    await Promise.resolve()
+    await resetForm(form)
     app.tick()
     expect(input.value).toBe('7')
 
     // Accepted reset restores initial value
     form.removeEventListener('reset', prevent)
-    form.reset()
-    await Promise.resolve()
+    await resetForm(form)
     app.tick()
     expect(input.value).toBe('2')
 

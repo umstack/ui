@@ -1,9 +1,10 @@
 import '@umstack/core/css/password-field'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectPasswordField, PasswordFieldState, syncPasswordField } from '@umstack/core'
 import type { I18nContextValue, InputVariant, PasswordFieldOptions } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { PasswordFieldLabels, PasswordPurpose, PasswordRule } from '@umstack/core'
 
@@ -62,11 +63,11 @@ export function PasswordField(props: PasswordFieldProps) {
   })
 
   createEffect(view, current => { if (root) syncPasswordField(root, current) })
-  onSettled(() => connectPasswordField(root!, state, {
+  onConnected(flushChanges => connectPasswordField(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

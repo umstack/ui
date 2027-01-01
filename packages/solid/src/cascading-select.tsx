@@ -1,9 +1,10 @@
 import '@umstack/core/css/cascading-select'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { CascadingSelectState, connectCascadingSelect, syncCascadingSelect } from '@umstack/core'
 import type { CascadingSelectOptions, I18nContextValue } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { CascadingSelectLabels, CascadingSelectLevel, CascadingSelectOption } from '@umstack/core'
 
@@ -57,11 +58,11 @@ export function CascadingSelect(props: CascadingSelectProps) {
   })
 
   createEffect(view, current => { if (root) syncCascadingSelect(root, current) })
-  onSettled(() => connectCascadingSelect(root!, state, {
+  onConnected(flushChanges => connectCascadingSelect(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

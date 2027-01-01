@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { UmCheckbox } from '../elements/um-checkbox.js'
 import { UmCheckboxGroup } from '../elements/um-checkbox-group.js'
 import { UmForm } from '../elements/um-form.js'
+import { resetForm } from '../../../core/test-support/reset-form.js'
 
 beforeAll(() => {
   if (!customElements.get('um-checkbox')) customElements.define('um-checkbox', UmCheckbox)
@@ -73,15 +74,15 @@ describe('UmCheckboxGroup', () => {
     inputs[0]!.click()
     form.checkValidity()
     expect(group.state.invalid).toBe(true)
-    form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(form)
+    await flush()
     expect(inputs.map(input => input.checked)).toEqual([true, false])
     expect(group.state.invalid).toBe(false)
     expect(change).toHaveBeenCalledOnce()
     group.value = ['b']
     form.addEventListener('reset', event => event.preventDefault(), { once: true })
-    form.reset()
-    await new Promise(resolve => setTimeout(resolve))
+    await resetForm(form)
+    await flush()
     expect(group.value).toEqual(['b'])
     expect(inputs.map(input => input.checked)).toEqual([false, true])
   })

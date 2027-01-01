@@ -37,10 +37,9 @@ export class NativeSelectController {
     }
     this.element = element
     const change = () => this.select(element.value)
-    // After a click, a microtask runs before the browser's own reset.
+    // Wait for later listeners, which may cancel, and for the browser's own reset.
     const reset = (event: Event) => setTimeout(() => {
-      // A framework may connect the same element again in between.
-      if (this.element !== element || event.defaultPrevented) return
+      if (!active || event.defaultPrevented) return
       this.options.onValueRequest?.(this.initialValue)
       this.internalValue = this.initialValue
       this.sync()

@@ -107,7 +107,7 @@ export function RadioGroup(handle: Handle<RadioGroupProps & { setup?: RadioGroup
         aria-required={required ? 'true' : undefined}
         mix={[ref((node: HTMLDivElement, signal) => {
           node.closest('form')?.addEventListener('reset', event => {
-            // After a click, a microtask runs before the browser's own reset.
+            // Wait for later listeners, which may cancel, and for the browser's own reset.
             setTimeout(() => {
               if (signal.aborted || event.defaultPrevented) return
               selectedValue = initialValue
