@@ -134,6 +134,8 @@ jobs:
   publish-github-packages:
     name: Publish to GitHub Packages
     needs: prepare-and-verify
+    # Off by default: GitHub Packages has no approval step (docs/publishing.md).
+    if: vars.PUBLISH_GITHUB_PACKAGES == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

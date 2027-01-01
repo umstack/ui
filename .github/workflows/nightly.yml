@@ -1,8 +1,9 @@
 name: Nightly builds
 
 on:
-  schedule:
-    - cron: '17 2 * * *'
+  # Started by hand until the first stable release, because a nightly goes live without approval. To run it every night, add:
+  #   schedule:
+  #     - cron: '17 2 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -142,6 +143,8 @@ jobs:
   publish-github-packages:
     name: Publish nightly to GitHub Packages
     needs: prepare-and-verify
+    # Off by default: GitHub Packages has no approval step (docs/publishing.md).
+    if: vars.PUBLISH_GITHUB_PACKAGES == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

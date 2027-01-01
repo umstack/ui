@@ -15,12 +15,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/andrew-shpak/umstack.git",
+    "url": "git+https://github.com/umstack/ui.git",
     "directory": "packages/oxlint-plugin"
   },
-  "homepage": "https://github.com/andrew-shpak/umstack#readme",
+  "homepage": "https://github.com/umstack/ui#readme",
   "bugs": {
-    "url": "https://github.com/andrew-shpak/umstack/issues"
+    "url": "https://github.com/umstack/ui/issues"
   },
   "publishConfig": {
     "access": "public"

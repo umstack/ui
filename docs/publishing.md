@@ -12,7 +12,7 @@ keeps the notes and calculates the next version. It does not publish: do not use
 | Registry | Status | Packages | Auth & Provenance |
 | --- | --- | --- | --- |
 | **npm** (`https://registry.npmjs.org`) | Supported; tagged releases need approval | All 12 `@umstack/*` packages | npm OIDC Trusted Publishing (`id-token: write` scoped only to `publish-npm`) + `--provenance` |
-| **GitHub Packages** (`https://npm.pkg.github.com`) | Skipped while the repository owner is `andrew-shpak` | None now; all 12 if the owner becomes `umstack` (see [Repository owner](#repository-owner)) | `secrets.GITHUB_TOKEN` (`packages: write` scoped only to `publish-github-packages`); no provenance (unsupported by GitHub Packages) |
+| **GitHub Packages** (`https://npm.pkg.github.com`) | Off | None now; all 12 when `PUBLISH_GITHUB_PACKAGES` is `true` (see [Repository owner](#repository-owner)) | `secrets.GITHUB_TOKEN` (`packages: write` scoped only to `publish-github-packages`); no provenance (unsupported by GitHub Packages) |
 | **JSR** (`https://jsr.io`) | Not supported | None | Does not fit this distribution (see [JSR assessment](#jsr-assessment)) |
 
 ## Workflows
@@ -24,7 +24,7 @@ keeps the notes and calculates the next version. It does not publish: do not use
   `vMAJOR.MINOR.PATCH` -> `latest`, prerelease `vMAJOR.MINOR.PATCH-rc.1` -> `next`) or
   manual `workflow_dispatch` (defaults to `dry_run: true`). On npm these versions are only
   **staged**: users cannot install them until a maintainer [approves them](#approve-a-release).
-- **Nightly Builds (`.github/workflows/nightly.yml`):** Triggered daily at `02:17 UTC` or
+- **Nightly Builds (`.github/workflows/nightly.yml`):** Triggered
   manual `workflow_dispatch` (optional `dry_run: true`) on the default branch. Nightlies go
   live without approval. See [Nightly builds](nightly-builds.md).
 
@@ -131,7 +131,7 @@ the older version.
 
 ## Owner setup steps (required before first real release)
 
-The repository is public at <https://github.com/andrew-shpak/umstack>, and all twelve manifests point
+The repository is public at <https://github.com/umstack/ui>, and all twelve manifests point
 to it. npm compares `repository.url` with the repository that runs the workflow, including letter
 case. `scripts/check-release.mjs` stops a real release when a manifest has no repository links, so
 add them to every new public package.
@@ -176,9 +176,9 @@ Do steps 4 to 7 within two days: a trusted publisher expires if it has not compl
 
    ```sh
    for name in "${packages[@]}"; do
-     npm trust github "@umstack/$name" --repo andrew-shpak/umstack --file publish.yml --allow-stage-publish --yes
+     npm trust github "@umstack/$name" --repo umstack/ui --file publish.yml --allow-stage-publish --yes
      sleep 2
-     npm trust github "@umstack/$name" --repo andrew-shpak/umstack --file nightly.yml --env npm-nightly --allow-publish --yes
+     npm trust github "@umstack/$name" --repo umstack/ui --file nightly.yml --env npm-nightly --allow-publish --yes
      sleep 2
    done
    ```
@@ -202,22 +202,15 @@ or nightly. Otherwise the publish job stops and names it.
 
 ### Repository owner
 
-The GitHub owner is the personal account `andrew-shpak`, not `umstack`:
+The repository is `umstack/ui`, in the GitHub organization `umstack`. npm trusted publishers must name `umstack/ui`.
 
-- **npm** does not mind. The npm organization and the GitHub owner may have different names; the
-  trusted publishers must name `andrew-shpak/umstack`.
-- **GitHub Packages** requires the package scope to equal the GitHub owner. `@umstack/*` packages
-  therefore cannot be published there from this repository, and `publish-github-packages` says so
-  in its summary and finishes without an error.
-
-Moving the repository to a GitHub organization named `umstack` would turn GitHub Packages on. Before
-that, change the links in every manifest and add all the trusted publishers again, because npm does
-not let you edit them. Also decide what to do about approval: GitHub Packages has no staging, so a
-tagged release would be installable there before you approve it on npm.
+GitHub Packages needs the same name for the scope and the owner, so it would work, but it is **off**. It has no approval
+step: a tagged release would be installable there before you approve it on npm. To turn it on, set the repository variable
+`PUBLISH_GITHUB_PACKAGES` to `true`.
 
 ## Installing from GitHub Packages
 
-Not available while the repository belongs to `andrew-shpak` (see [Repository owner](#repository-owner)).
+Not available while publishing there is off (see [Repository owner](#repository-owner)).
 
 Consumers installing `@umstack/*` from GitHub Packages configure the scope registry in
 their project `.npmrc` (GitHub Packages requires authentication even for public packages):

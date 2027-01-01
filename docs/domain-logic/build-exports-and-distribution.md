@@ -78,7 +78,7 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
   `scripts/publish-tarballs.mjs`, which skips versions already published or staged. On npm, stable
   and `next` versions are staged and become installable only when a maintainer approves them with
   2FA ([2026-12-24-staged-npm-publishing.md](../decisions/2026-12-24-staged-npm-publishing.md)).
-- **Nightly Builds (`.github/workflows/nightly.yml`):** Daily `02:17 UTC` cron +
+- **Nightly Builds (`.github/workflows/nightly.yml`):** No schedule until the first stable release;
   `workflow_dispatch` on the default branch only; same three jobs and concurrency group;
   `prepare-nightly.mjs` sets the version after the frozen install, tarballs are kept for 14 days as
   `umstack-nightly-<version>`, then published under `--tag nightly` without approval, from the
