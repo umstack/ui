@@ -669,6 +669,16 @@ export const enMessages: LocalizedMessages = {
   'durationField.zero': 'Enter a duration longer than zero.',
   'durationField.min': 'Duration must be at least {min}.',
   'durationField.max': 'Duration must be at most {max}.',
+  'editableText.field': 'Text',
+  'editableText.edit': '{value}, edit',
+  'editableText.editNamed': '{value}, edit {label}',
+  'editableText.save': 'Save',
+  'editableText.cancel': 'Cancel',
+  'editableText.empty': 'Empty',
+  'editableText.saving': 'Saving…',
+  'editableText.saved': 'Saved',
+  'editableText.failed': 'Not saved. Try again.',
+  'editableText.required': 'Enter a text.',
 
   // Event calendar
   'eventCalendar.previous': 'Previous period',

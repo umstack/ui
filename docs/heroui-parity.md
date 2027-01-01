@@ -97,6 +97,7 @@ Names present only in Umstack relative to that local reference:
 - `progress-circle`
 - `rich-select`, `virtual-table` (exported by all seven adapters; [decision](decisions/2026-12-31-rich-select-and-virtual-table.md))
 - `context-menu`, `hover-card`, `range-slider`, `splitter` (exported by all seven adapters; [decision](decisions/2026-12-31-area-controls.md))
+- `editable-text` (exported by all seven adapters; [decision](decisions/2027-01-01-editable-text.md))
 - `menubar` (exported by all seven adapters; [decision](decisions/2026-12-31-menubar.md))
 - `signature-pad`
 - `image-cropper` (exported by all seven adapters)

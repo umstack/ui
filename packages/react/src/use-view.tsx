@@ -6,7 +6,7 @@ import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 const reactNames: Readonly<Record<string, string>> = {
-  autocomplete: 'autoComplete', checked: 'defaultChecked', class: 'className', colspan: 'colSpan', datetime: 'dateTime', novalidate: 'noValidate',
+  autocomplete: 'autoComplete', checked: 'defaultChecked', class: 'className', colspan: 'colSpan', datetime: 'dateTime', enterkeyhint: 'enterKeyHint', maxlength: 'maxLength', novalidate: 'noValidate',
   readonly: 'readOnly', referrerpolicy: 'referrerPolicy', rowspan: 'rowSpan', 'stroke-linecap': 'strokeLinecap', 'stroke-linejoin': 'strokeLinejoin', 'stroke-width': 'strokeWidth',
   tabindex: 'tabIndex', value: 'defaultValue',
 }

@@ -183,6 +183,14 @@ export const examples = [
     },
   },
   {
+    components: ['editable-text'],
+    notes: 'Use it for one short text that people mostly read and sometimes change, such as a title. For a form use Input. A press, Enter, or Space opens the input. Enter and leaving the field save, Escape drops the change, and an unchanged text is not saved. Return the promise of your request from onSave: the input stays open and busy, and a rejected promise or { error } keeps what was typed. Angular names this input saveAction, and in Web Components onSave is a property. onValueChange runs after a successful save. See the [editable text contract](../editable-text.md).',
+    markup: `<EditableText label="Course name" name="course" defaultValue="Linear Algebra" required></EditableText>`,
+    variants: {
+      web: `<EditableText label="Course name" name="course" default-value="Linear Algebra" required></EditableText>`,
+    },
+  },
+  {
     components: ['rich-select'],
     notes: 'Use it when a picture, a second line, or groups help to tell options apart, or when several options can be chosen. For a short plain list use Select, which opens the system list. The picture is decoration, so the label has to say the same. With selectionMode="multiple" the form gets one entry per value. A stored value that is not in options stays and is submitted. errorMessage also stops the form. Search covers names, second lines, and keywords. There is no slot for custom content: options are data. Built-in texts follow the localization provider; labels replace single texts. See the [rich select contract](../rich-select.md).',
     markup: `<RichSelect label="Course teacher" name="teacher" searchable required

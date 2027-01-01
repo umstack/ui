@@ -1746,6 +1746,15 @@
     &.range-slider-input {
       block-size: 100%;
     }
+    /* editable-text.css */
+    &.editable-text-display, &.editable-text-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.editable-text-display, &.editable-text-input {
+        min-block-size: 2.75rem;
+      }
+    }
     /* comment-thread.css */
     &.comment-thread-btn {
       min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));

@@ -13,12 +13,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/andrew-shpak/umstack.git",
+    "url": "git+https://github.com/umstack/ui.git",
     "directory": "packages/core"
   },
-  "homepage": "https://github.com/andrew-shpak/umstack#readme",
+  "homepage": "https://github.com/umstack/ui#readme",
   "bugs": {
-    "url": "https://github.com/andrew-shpak/umstack/issues"
+    "url": "https://github.com/umstack/ui/issues"
   },
   "publishConfig": {
     "access": "public"
@@ -255,6 +255,7 @@
     "./css/menubar": "./dist/menubar.css",
     "./css/hover-card": "./dist/hover-card.css",
     "./css/range-slider": "./dist/range-slider.css",
+    "./css/editable-text": "./dist/editable-text.css",
     "./css/splitter": "./dist/splitter.css",
     "./css/rich-select": "./dist/rich-select.css",
     "./css/virtual-table": "./dist/virtual-table.css",

@@ -185,6 +185,11 @@
     "uk": ["додаткові дії за трьома крапками", "випадаюче меню з кнопки", "дії для рядка", "меню облікового запису", "редагувати, дублювати чи архівувати запис", "експортувати як", "кнопка з трьома крапками"],
     "note": "Use Dropdown for actions and Select for choosing a form value."
   },
+  "editable-text": {
+    "en": ["rename a title in place", "click text to edit it", "inline edit", "change one value without a form", "text that turns into an input"],
+    "uk": ["перейменувати на місці", "натиснути текст і змінити його", "редагувати прямо на сторінці", "змінити одне значення без форми", "текст перетворюється на поле"],
+    "note": "For one short value that people mostly read. For a form with several fields use Input."
+  },
   "empty-state": {
     "en": ["no results", "nothing here yet", "list is empty", "first use of a page", "nothing matches the filter", "no messages or orders so far", "invite to create the first item"],
     "uk": ["нічого не знайдено", "порожній список", "ще немає записів", "за фільтром немає результатів", "поки що немає повідомлень чи замовлень", "запросити створити перший запис", "порожньо"]

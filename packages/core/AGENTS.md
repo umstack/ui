@@ -62,6 +62,7 @@ the Web Components and framework adapters.
   language. See the [decision](../../docs/decisions/2026-12-25-localization.md).
 - `src/direction.ts`: `isRtl()` and `inlineArrowStep()`, the only places that read
   the text direction. Use them for every horizontal arrow key.
+- `src/editable-text.ts`: text that turns into an input in place: when it saves, pending and failed saves, and focus.
 - `src/signature.ts` and `src/signature-pad.ts`: the signature value (reading,
   writing, smoothing, PNG), and the SignaturePad state, render model, and DOM
   wiring that every adapter binds.

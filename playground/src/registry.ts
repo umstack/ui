@@ -435,6 +435,35 @@ pagination.addEventListener('um-change', event => {
 />`,
   },
   {
+    name: 'EditableText',
+    slug: 'editable-text',
+    category: 'Forms',
+    description: 'Text that turns into an input in place, for renaming a title or changing one value without a form.',
+    status: 'stable',
+    props: [
+      { name: 'value / defaultValue', type: 'string', default: "''", description: 'The saved text, controlled or initial. Web: read or assign value.' },
+      { name: 'onSave', type: '(value: string) => void | { error: string } | Promise<void | { error: string }>', description: 'Stores the text. A promise keeps the input open and busy. A rejected promise or { error } keeps what was typed (Angular: saveAction, Web: the onSave property).' },
+      { name: 'onValueChange / onEditingChange', type: '(value: string) => void / (editing: boolean) => void', description: 'After a save, and when the input opens or closes (Web: um-value-change, um-editing-change).' },
+      { name: 'editing', type: 'boolean', description: 'Opens the input from outside, for example from a “Rename” command.' },
+      { name: 'blurBehavior', type: "'save' | 'cancel'", default: "'save'", description: 'What happens to a changed text when the focus leaves.' },
+      { name: 'label / description / placeholder', type: 'string', description: 'Name, help below, and what stands in place of an empty text. aria-label gives a name without showing it.' },
+      { name: 'name / required / maxLength / errorMessage', type: 'string / boolean / number / string', description: 'The saved text in a form, its limits, and an error from the server.' },
+      { name: 'disabled / readOnly', type: 'boolean', default: 'false', description: 'A button that cannot be pressed, or plain text without a button.' },
+    ],
+    example: `import { EditableText } from '@umstack/react/editable-text'
+
+<EditableText
+  label="Course name"
+  value={name}
+  required
+  onSave={async value => {
+    const answer = await api.rename(course.id, value)
+    return answer.ok ? undefined : { error: answer.message }
+  }}
+  onValueChange={setName}
+/>`,
+  },
+  {
     name: 'CheckboxGroup',
     slug: 'checkbox-group',
     category: 'Forms',

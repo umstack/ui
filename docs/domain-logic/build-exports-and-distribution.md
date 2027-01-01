@@ -78,7 +78,7 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
   `scripts/publish-tarballs.mjs`, which skips versions already published or staged. On npm, stable
   and `next` versions are staged and become installable only when a maintainer approves them with
   2FA ([2026-12-24-staged-npm-publishing.md](../decisions/2026-12-24-staged-npm-publishing.md)).
-- **Nightly Builds (`.github/workflows/nightly.yml`):** Daily `02:17 UTC` cron +
+- **Nightly Builds (`.github/workflows/nightly.yml`):** No schedule until the first stable release;
   `workflow_dispatch` on the default branch only; same three jobs and concurrency group;
   `prepare-nightly.mjs` sets the version after the frozen install, tarballs are kept for 14 days as
   `umstack-nightly-<version>`, then published under `--tag nightly` without approval, from the
@@ -111,9 +111,13 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
 ### `@umstack/cli` (`packages/cli/`)
 - Exposes binary `library` (`packages/cli/package.json:7-8`), bundling a Node ESM
   executable that externalizes `node:` imports and its one dependency, `oxc-parser`.
-- Scoped strictly to **2 Remix 3 starter templates** (`counter`, `toggle`;
-  `packages/cli/src/registry.ts:8-93`) — **not** an installer for the full component catalog.
-- **Atomic & non-destructive `add` (`packages/cli/src/index.ts:37-109`):** Resolves and
+- Scoped strictly to **2 starter templates in 7 framework versions** (`counter`, `toggle`;
+  `packages/cli/src/registry.ts:1-445`) — **not** an installer for the full component catalog.
+- **Framework of `add` (`packages/cli/src/adapters.ts`):** `--framework`, or the one that the
+  closest `package.json` names, up to the root of the repository. An `@umstack/*` adapter counts
+  before a framework. With none, several, or no `package.json` it stops before writing. `init`
+  shares the detection, but takes the first match and falls back to `web`.
+- **Atomic & non-destructive `add` (`packages/cli/src/add.ts:16-86`):** Resolves and
   validates *all* requested component names before creating directories or writing files (so one
   typo leaves output untouched), skips existing files, deduplicates repeated names and printed
   peer dependencies, and exits non-zero on unknown commands or missing `-o`/`--output` values.

@@ -409,6 +409,12 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
     browser(['PageUp', 'PageDown'], 'Raise or lower the value by a larger step.', 'Збільшити або зменшити значення на більший крок.'),
     browser(['Home', 'End'], 'Move the handle as far as the other handle or the end of the scale allows.', 'Посунути ручку так далеко, як дозволяє інша ручка або кінець шкали.'),
   ),
+  'editable-text': keys(
+    tab('Move to the text. While it is edited, move between the input, Save and Cancel. A changed text is saved when the focus leaves them.', 'Перейти до тексту. Під час редагування переходити між полем і кнопками «Зберегти» та «Скасувати». Змінений текст зберігається, коли фокус виходить за їхні межі.'),
+    browser(['Enter', 'Space'], 'Open the input from the text.', 'Відкрити поле з тексту.'),
+    own(['Enter'], 'Save the text and return to it. An Enter that confirms the word of an input method does not save.', 'Зберегти текст і повернутися до нього. Enter, який підтверджує слово в методі введення, не зберігає.', 'input'),
+    own(['Escape'], 'Drop the change and return to the text. A dialog around it stays open.', 'Скасувати зміну й повернутися до тексту. Діалог навколо залишається відкритим.', 'input'),
+  ),
   'rich-select': keys(
     own(['ArrowDown', 'ArrowUp'], 'Open the list from the button.', 'Відкрити список із кнопки.', 'button'),
     browser(['Enter', 'Space'], 'Open or close the list from the button.', 'Відкрити або закрити список кнопкою.'),

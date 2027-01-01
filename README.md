@@ -44,7 +44,7 @@ the playground; `pnpm dev` alone does not build them.
 | `@umstack/solid` | Solid adapter | [Solid](packages/solid/AGENTS.md) |
 | `@umstack/angular` | Angular adapter | [Angular](packages/angular/AGENTS.md) |
 | `@umstack/icons` | 24x24 icon set for every framework, with recorded licenses | [Icons](packages/icons/README.md) |
-| `@umstack/cli` | Copies the Remix `counter` and `toggle` starter templates and migrates application code | [CLI](packages/cli/AGENTS.md) |
+| `@umstack/cli` | Copies the `counter` and `toggle` starter templates for your framework and migrates application code | [CLI](packages/cli/AGENTS.md) |
 | `@umstack/mcp` | Read-only component discovery, source, and integration guidance for agents | [MCP](packages/mcp/README.md) |
 | `@umstack/oxlint-plugin` | Oxlint rules for umstack mistakes TypeScript accepts, in React, Remix and Solid | [Oxlint plugin](packages/oxlint-plugin/README.md) |
 | `playground` | Interactive component catalog and usage guide | [Playground](playground/AGENTS.md) |
@@ -150,18 +150,20 @@ modes. See the [Figma import guide](docs/figma/README.md).
 
 ## CLI templates
 
-The CLI copies two Remix starter templates, `counter` and `toggle`. It is not an
-installer for the entire component catalog.
+The CLI copies two starter templates, `counter` and `toggle`, written for your
+framework: all seven adapters are supported. It is not an installer for the
+entire component catalog.
 
 ```sh
 # In this repository
 pnpm --filter @umstack/cli build
 node packages/cli/dist/index.js list
-node packages/cli/dist/index.js add counter toggle --output /tmp/umstack-example
+node packages/cli/dist/index.js add counter toggle --framework react --output /tmp/umstack-example
 ```
 
 For your app, run the built executable by absolute path from that project's
-directory and choose its output directory. Existing files are skipped. The CLI
+directory and choose its output directory. It finds the framework in
+`package.json`; `--framework <name>` chooses it. Existing files are skipped. The CLI
 prints required dependencies; install them separately.
 
 `migrate` updates an application for breaking changes in `@umstack/*`. It previews by

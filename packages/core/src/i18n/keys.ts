@@ -657,6 +657,16 @@ export interface LocalizedMessages {
   readonly 'durationField.zero': string
   readonly 'durationField.min': string
   readonly 'durationField.max': string
+  readonly 'editableText.field': string
+  readonly 'editableText.edit': string
+  readonly 'editableText.editNamed': string
+  readonly 'editableText.save': string
+  readonly 'editableText.cancel': string
+  readonly 'editableText.empty': string
+  readonly 'editableText.saving': string
+  readonly 'editableText.saved': string
+  readonly 'editableText.failed': string
+  readonly 'editableText.required': string
 
   // Event calendar
   readonly 'eventCalendar.previous': string

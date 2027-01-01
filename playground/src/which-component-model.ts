@@ -257,6 +257,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('masked-input', 'The value is always written in the same way, such as an IBAN.', 'Значення завжди пишеться однаково, наприклад IBAN.'),
             choice('input-otp', 'It is a short one-time code from a message.', 'Це короткий одноразовий код із повідомлення.'),
+            choice('editable-text', 'The value is already on the page, and people change it in place, such as a title.', 'Значення вже є на сторінці, і його змінюють на місці, наприклад назву.'),
             choice('slug-field', 'It is the web address of a page, made from its title.', 'Це вебадреса сторінки, утворена з її назви.'),
           ],
         },

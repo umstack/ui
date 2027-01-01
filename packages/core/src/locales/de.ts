@@ -670,6 +670,16 @@ export const deMessages: LocalizedMessages = {
   'durationField.zero': 'Geben Sie eine Dauer größer als null ein.',
   'durationField.min': 'Die Dauer muss mindestens {min} betragen.',
   'durationField.max': 'Die Dauer darf höchstens {max} betragen.',
+  'editableText.field': 'Text',
+  'editableText.edit': '{value}, bearbeiten',
+  'editableText.editNamed': '{value}, bearbeiten: {label}',
+  'editableText.save': 'Speichern',
+  'editableText.cancel': 'Abbrechen',
+  'editableText.empty': 'Leer',
+  'editableText.saving': 'Wird gespeichert…',
+  'editableText.saved': 'Gespeichert',
+  'editableText.failed': 'Nicht gespeichert. Versuchen Sie es erneut.',
+  'editableText.required': 'Geben Sie einen Text ein.',
 
   // Event calendar
   'eventCalendar.previous': 'Vorheriger Zeitraum',

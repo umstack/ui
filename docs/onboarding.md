@@ -18,7 +18,7 @@ How the packages fit together:
    └─ playground        live catalog of all components
 @umstack/icons     icon set for every framework, no umstack dependency
 @umstack/mcp       read-only component catalog for coding agents
-@umstack/cli       copies two Remix starter templates
+@umstack/cli       copies two starter templates for any of the seven targets
 @umstack/oxlint-plugin     lint rules for applications that use the React, Remix or Solid adapter
 ```
 

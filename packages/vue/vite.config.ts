@@ -99,6 +99,7 @@ export default defineConfig({
         'context-menu': resolve(import.meta.dirname, 'src/context-menu.ts'),
         'menubar': resolve(import.meta.dirname, 'src/menubar.ts'),
         'range-slider': resolve(import.meta.dirname, 'src/range-slider.ts'),
+        'editable-text': resolve(import.meta.dirname, 'src/editable-text.ts'),
         'rich-select': resolve(import.meta.dirname, 'src/rich-select.ts'),
         'virtual-table': resolve(import.meta.dirname, 'src/virtual-table.ts'),
         'comment-thread': resolve(import.meta.dirname, 'src/comment-thread.ts'),

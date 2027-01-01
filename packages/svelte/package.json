@@ -13,12 +13,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/andrew-shpak/umstack.git",
+    "url": "git+https://github.com/umstack/ui.git",
     "directory": "packages/svelte"
   },
-  "homepage": "https://github.com/andrew-shpak/umstack#readme",
+  "homepage": "https://github.com/umstack/ui#readme",
   "bugs": {
-    "url": "https://github.com/andrew-shpak/umstack/issues"
+    "url": "https://github.com/umstack/ui/issues"
   },
   "publishConfig": {
     "access": "public"
@@ -707,6 +707,11 @@
       "types": "./dist/range-slider.d.ts",
       "svelte": "./dist/range-slider.js",
       "import": "./dist/range-slider.js"
+    },
+    "./editable-text": {
+      "types": "./dist/editable-text.d.ts",
+      "svelte": "./dist/editable-text.js",
+      "import": "./dist/editable-text.js"
     },
     "./rich-select": {
       "types": "./dist/rich-select.d.ts",

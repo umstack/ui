@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import { transformSync } from '@babel/core'
 import babelPluginReactCompiler from 'babel-plugin-react-compiler'
 import { defineConfig } from 'vitest/config'
+import { cliTemplates } from '../../scripts/cli-templates.mjs'
 import { htmlParityCases } from '../../scripts/component-examples/parity-cases.mjs'
 
 const reactSrcDir = resolve(import.meta.dirname, 'src')
@@ -9,6 +10,7 @@ const reactSrcDir = resolve(import.meta.dirname, 'src')
 export default defineConfig({
   plugins: [
     htmlParityCases('react', 'src/index.ts'),
+    cliTemplates('react'),
     {
       name: 'umstack-react-compiler',
       enforce: 'pre',

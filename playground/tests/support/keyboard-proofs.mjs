@@ -554,6 +554,21 @@ export const keyboardProofs = {
     await keys.sets('bar:Space', bar('file'), isExpanded('file'), 'true')
   },
 
+  async 'editable-text'(keys) {
+    const root = keys.one('um-editable-text')
+    const shown = () => root.querySelector('.editable-text-display')?.textContent
+    const type = async text => {
+      keys.one('.editable-text-display', root).click()
+      await settle()
+      const input = keys.one('.editable-text-input', root)
+      input.value = text
+      input.dispatchEvent(new window.InputEvent('input', { bubbles: true }))
+      return input
+    }
+    await keys.sets('input:Enter', await type('Physics'), shown, 'Physics')
+    await keys.sets('input:Escape', await type('Chemistry'), shown, 'Physics')
+  },
+
   async 'rich-select'(keys) {
     // The second example has no search field, so the list itself has the focus.
     const field = keys.one('[data-slot="several"]')

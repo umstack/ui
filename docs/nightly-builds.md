@@ -1,9 +1,9 @@
 # Nightly builds
 
-The **Nightly builds** workflow builds the default branch every day at 02:17 UTC.
-Maintainers can also select **Run workflow** in GitHub Actions using the default
+The **Nightly builds** workflow builds the default branch. It has no schedule until the first stable release,
+because nightlies go live without approval. Maintainers select **Run workflow** in GitHub Actions using the default
 branch (optionally with `dry_run: true` to verify and pack without uploading); runs on
-other branches are skipped. GitHub may delay scheduled runs.
+other branches are skipped.
 
 Every run validates release metadata, installs the committed lockfile with strict peer
 checks, prepares a unique prerelease, then runs the package build/export checks,
@@ -49,8 +49,8 @@ Publishing uses the same isolated three-job pipeline as tagged releases (see
   which must allow only `main`; npm trusts the workflow only from that environment.
 - `publish-github-packages` (`permissions: contents: read, packages: write`) downloads
   the same tarballs and publishes all `@umstack/*` packages to GitHub Packages under
-  `--tag nightly` using `GITHUB_TOKEN` when `github.repository_owner` matches `umstack`. The
-  owner is `andrew-shpak`, so this job currently skips every package.
+  `--tag nightly` using `GITHUB_TOKEN` when the repository variable
+  `PUBLISH_GITHUB_PACKAGES` is `true`. It is not set, so this job is skipped.
 
 Download `umstack-nightly-<version>` from the workflow run to inspect or install a build
 without the registry (supply both the core and adapter tarballs when installing locally).

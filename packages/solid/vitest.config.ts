@@ -1,10 +1,11 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 import solid from '@solidjs/vite-plugin'
+import { cliTemplates } from '../../scripts/cli-templates.mjs'
 import { htmlParityCases } from '../../scripts/component-examples/parity-cases.mjs'
 
 export default defineConfig({
-  plugins: [htmlParityCases('solid', 'src/index.ts'), solid()],
+  plugins: [htmlParityCases('solid', 'src/index.ts'), cliTemplates('solid'), solid()],
   resolve: {
     conditions: ['browser'],
     alias: [

@@ -416,6 +416,8 @@ export type { ContextMenuAction, ContextMenuItem, ContextMenuLabels, ContextMenu
 export type { MenubarItem, MenubarLabels, MenubarOptions } from './elements/um-menubar.js'
 export { UmRangeSlider } from './elements/um-range-slider.js'
 export type { RangeSliderLabels, RangeSliderOptions, RangeSliderValue } from './elements/um-range-slider.js'
+export { UmEditableText } from './elements/um-editable-text.js'
+export type { EditableTextLabels, EditableTextOptions, EditableTextRefusal, EditableTextSaveResult } from './elements/um-editable-text.js'
 export { UmRichSelect } from './elements/um-rich-select.js'
 export type { RichSelectLabels, RichSelectOption, RichSelectOptions } from './elements/um-rich-select.js'
 export { UmVirtualTable } from './elements/um-virtual-table.js'

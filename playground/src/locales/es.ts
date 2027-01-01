@@ -669,6 +669,16 @@ export const esMessages: LocalizedMessages = {
   'durationField.zero': 'Introduce una duración mayor que cero.',
   'durationField.min': 'Duración mínima: {min}.',
   'durationField.max': 'Duración máxima: {max}.',
+  'editableText.field': 'Texto',
+  'editableText.edit': '{value}, editar',
+  'editableText.editNamed': '{value}, editar: {label}',
+  'editableText.save': 'Guardar',
+  'editableText.cancel': 'Cancelar',
+  'editableText.empty': 'Vacío',
+  'editableText.saving': 'Guardando…',
+  'editableText.saved': 'Guardado',
+  'editableText.failed': 'No se ha guardado. Inténtelo de nuevo.',
+  'editableText.required': 'Escriba un texto.',
 
   // Event calendar
   'eventCalendar.previous': 'Periodo anterior',

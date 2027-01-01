@@ -669,6 +669,16 @@ export const frMessages: LocalizedMessages = {
   'durationField.zero': 'Saisissez une durée supérieure à zéro.',
   'durationField.min': 'Durée minimale : {min}.',
   'durationField.max': 'Durée maximale : {max}.',
+  'editableText.field': 'Texte',
+  'editableText.edit': '{value}, modifier',
+  'editableText.editNamed': '{value}, modifier : {label}',
+  'editableText.save': 'Enregistrer',
+  'editableText.cancel': 'Annuler',
+  'editableText.empty': 'Vide',
+  'editableText.saving': 'Enregistrement…',
+  'editableText.saved': 'Enregistré',
+  'editableText.failed': 'Non enregistré. Réessayez.',
+  'editableText.required': 'Saisissez un texte.',
 
   // Event calendar
   'eventCalendar.previous': 'Période précédente',

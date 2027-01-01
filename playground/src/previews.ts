@@ -366,6 +366,7 @@ const previewLoaders: Record<string, PreviewLoader> = {
   menubar: lazyCatalog(loadAreaControls, (m) => m.menubarPreview, 'menubar'),
   'hover-card': lazyCatalog(loadAreaControls, (m) => m.hoverCardPreview, 'hover-card'),
   'range-slider': lazyCatalog(loadAreaControls, (m) => m.rangeSliderPreview, 'range-slider'),
+  'editable-text': lazyCatalog(loadAreaControls, (m) => m.editableTextPreview, 'editable-text'),
   splitter: lazyCatalog(loadAreaControls, (m) => m.splitterPreview, 'splitter'),
   'virtual-table': lazyCatalog(loadRichSelectAndVirtualTable, (m) => m.virtualTablePreview, 'virtual-table'),
   'rich-select': lazyCatalog(loadRichSelectAndVirtualTable, (m) => m.richSelectPreview, 'rich-select'),

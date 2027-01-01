@@ -1,8 +1,9 @@
-import type { ContextMenuItem, MenubarItem } from '@umstack/core'
+import type { ContextMenuItem, EditableTextRefusal, MenubarItem } from '@umstack/core'
 
-/** Sample content of the range slider, splitter, hover card, context menu, and menubar. */
+/** Sample content of the range slider, splitter, hover card, context menu, menubar, and editable text. */
 export const areaControlsData = {
   en: {
+    editable: { label: 'Course name', value: 'Linear Algebra', description: 'Students see this name in the timetable.', taken: 'Another course is called “Geometry”. Choose another name.' },
     range: { label: 'Tuition fee per year', description: 'The list below shows matching courses.' },
     splitter: { label: 'Size of the course list', courses: ['Algorithms', 'Databases', 'Geometry'], title: 'Algorithms', text: 'Sorting, graphs, and dynamic programming. Lectures on Monday at 9:00.' },
     card: { before: 'The course is taught by', name: 'Olena Kovalenko', label: 'About Olena Kovalenko', role: 'Professor, Computer Science', place: 'Room 214, Monday to Thursday', write: 'Write a message' },
@@ -35,6 +36,7 @@ export const areaControlsData = {
     },
   },
   uk: {
+    editable: { label: 'Назва курсу', value: 'Лінійна алгебра', description: 'Студенти бачать цю назву в розкладі.', taken: 'Інший курс уже називається «Геометрія». Виберіть іншу назву.' },
     range: { label: 'Вартість навчання за рік', description: 'Нижче показано відповідні курси.' },
     splitter: { label: 'Розмір списку курсів', courses: ['Алгоритми', 'Бази даних', 'Геометрія'], title: 'Алгоритми', text: 'Сортування, графи й динамічне програмування. Лекції в понеділок о 9:00.' },
     card: { before: 'Курс викладає', name: 'Олена Коваленко', label: 'Про Олену Коваленко', role: 'Професорка, комп’ютерні науки', place: 'Кабінет 214, з понеділка до четверга', write: 'Написати повідомлення' },
@@ -66,4 +68,10 @@ export const areaControlsData = {
       ] as MenubarItem[],
     },
   },
+}
+
+/** A pretend server that needs a moment and refuses one name. */
+export function saveCourseName(locale: keyof typeof areaControlsData, value: string): Promise<EditableTextRefusal | undefined> {
+  const isTaken = /^(geometry|геометрія)$/i.test(value)
+  return new Promise(resolve => { setTimeout(() => resolve(isTaken ? { error: areaControlsData[locale].editable.taken } : undefined), 800) })
 }

@@ -572,6 +572,8 @@ export type { ContextMenuProps, ContextMenuAction, ContextMenuItem, ContextMenuL
 export type { MenubarProps, MenubarItem, MenubarLabels, MenubarOptions } from './menubar.js'
 export { RangeSlider } from './range-slider.js'
 export type { RangeSliderProps, RangeSliderLabels, RangeSliderOptions, RangeSliderValue } from './range-slider.js'
+export { EditableText } from './editable-text.js'
+export type { EditableTextProps, EditableTextLabels, EditableTextOptions, EditableTextRefusal, EditableTextSaveResult } from './editable-text.js'
 export { RichSelect } from './rich-select.js'
 export type { RichSelectProps, RichSelectLabels, RichSelectOption, RichSelectOptions } from './rich-select.js'
 export { VirtualTable } from './virtual-table.js'
