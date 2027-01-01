@@ -79,6 +79,7 @@ export function mountRemixOverlayDemo(container: HTMLElement, kind: OverlayDemoK
           <div style="display:grid;gap:0.75rem">
             <button type="button" class="showcase__trigger" mix={[on('click', () => { dirty = true; status = 'Edited draft'; render() })]}>Mark dirty</button>
             <UnsavedChangesBar
+              label="Remix: unsaved changes"
               dirty={dirty}
               placement="inline"
               onSave={() => { dirty = false; status = 'Saved changes'; render() }}

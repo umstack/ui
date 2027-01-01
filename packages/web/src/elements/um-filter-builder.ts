@@ -60,6 +60,8 @@ export class UmFilterBuilder extends HTMLElement {
   private fieldList: readonly FilterFieldDefinition[] | undefined
   private initialValue: FilterGroup | undefined
   private initialDefaultValue: FilterGroup | undefined
+  /** Like a native field, the filter follows its default until someone edits it or assigns a value. */
+  private followsDefault = true
   private stopI18n: (() => void) | undefined
   private customLabels: FilterBuilderOptions['labels']
 
@@ -79,6 +81,7 @@ export class UmFilterBuilder extends HTMLElement {
   get value(): FilterGroup { return this.state?.group ?? this.initialValue ?? this.defaultValue ?? createFilterGroup('and', [], 'grp-root') }
   set value(next: FilterGroup | undefined) {
     this.initialValue ??= next
+    this.followsDefault = false
     this.state?.setValue(next)
     this.syncView()
   }
@@ -86,6 +89,7 @@ export class UmFilterBuilder extends HTMLElement {
   get defaultValue(): FilterGroup | undefined { return this.initialDefaultValue ?? parseFilterGroup(this.getAttribute('default-value') ?? '') }
   set defaultValue(next: FilterGroup | undefined) {
     this.initialDefaultValue = next
+    this.applyDefault()
     this.syncView()
   }
 
@@ -144,6 +148,7 @@ export class UmFilterBuilder extends HTMLElement {
       this.append(root)
       this.controller = new FilterBuilderController(root, this.state, {
         onValueChange: group => {
+          this.followsDefault = false
           this.dispatchEvent(new CustomEvent('um-value-change', { detail: { value: group }, bubbles: true, composed: true }))
         },
         render: () => {
@@ -164,8 +169,13 @@ export class UmFilterBuilder extends HTMLElement {
     this.controller?.disconnect()
   }
 
-  attributeChangedCallback(): void {
+  attributeChangedCallback(name: string): void {
+    if (name === 'default-value') this.applyDefault()
     this.syncView()
+  }
+
+  private applyDefault(): void {
+    if (this.followsDefault) this.state?.setValue(this.defaultValue)
   }
 
   private syncView(): void {

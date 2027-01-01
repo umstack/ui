@@ -40,7 +40,8 @@ repository used ESLint.
   the alpha API changes, the rules and the `oxlint ^1.98.0` peer range need an update.
 - **Biome was not tried.** Oxlint already ran these rules, and umsystem-ui has moved from Biome to Oxfmt.
 - **Oxlint 1.98.0 is locked here** although 1.99.0 exists, because 1.99.0 was three days old.
-- **Vue, Svelte and Angular** are left out. Oxlint plugins cannot read their templates.
+- **Vue, Svelte and Angular** are left out. Oxlint plugins cannot read their templates. _Changed on 2027-01-01: the plugin
+  reads them itself ([record](2027-01-01-lint-templates.md))._
 
 The plugin joins the lockstep version. The build, export check, packing and publish scripts find packages in
 `packages/*`, so they needed no change. The publish rehearsal now installs `oxlint` as the plugin's peer and

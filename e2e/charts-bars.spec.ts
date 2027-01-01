@@ -29,6 +29,7 @@ test.describe('Charts (bars, area, combo, annotations, small multiples, period c
 
     const single = preview.section('Single area with gap, target line, and marked range')
     const svg = single.locator('.chart-image')
+    await svg.scrollIntoViewIfNeeded()
     const box = await svg.boundingBox()
     expect(box).not.toBeNull()
     await page.mouse.move(box!.x + box!.width * 0.5, box!.y + box!.height * 0.5)

@@ -6,6 +6,8 @@
   import { useI18n } from './i18n.svelte.js'
 
   interface Props extends BreadcrumbsCollapseOptions {
+    /** Name of the navigation for screen readers. Set it when a page has more than one path. Default: "Breadcrumb". */
+    'aria-label'?: string
     size?: Size
     radius?: Radius
     color?: string
@@ -15,6 +17,7 @@
   }
 
   let {
+    'aria-label': ariaLabel,
     size,
     radius,
     color,
@@ -50,7 +53,7 @@
   })
 </script>
 
-<nav aria-label={i18n.t('breadcrumbs.label', 'Breadcrumb')}>
+<nav aria-label={ariaLabel ?? i18n.t('breadcrumbs.label', 'Breadcrumb')}>
   <ol
     bind:this={listEl}
     class="breadcrumbs"

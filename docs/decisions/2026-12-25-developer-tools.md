@@ -50,4 +50,5 @@ Both packages take the result in when they are built, so a new component needs n
 
 - The codemods read one file at a time and convert the components listed in the CLI README.
 - `report` does not see a version that is installed above the given folder.
-- The lint rules do not read stylesheets, `className`, or Vue, Svelte and Angular templates.
+- The lint rules do not read stylesheets or `className`. Since 2027-01-01 they read Vue, Svelte and Angular templates
+  ([record](2027-01-01-lint-templates.md)).

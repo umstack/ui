@@ -27,7 +27,7 @@ Read `AGENTS.md` and the relevant package's `AGENTS.md` before changing code. Fo
 - [`@umstack/angular`](packages/angular/AGENTS.md): Angular 22 standalone signal adapter.
 - [`@umstack/cli`](packages/cli/AGENTS.md): CLI that copies starter templates (`counter`, `toggle`) for all seven frameworks, and codemods for breaking changes (`migrate`).
 - [`@umstack/mcp`](packages/mcp/AGENTS.md): Read-only stdio MCP server and bundled catalog generator.
-- [`@umstack/oxlint-plugin`](packages/oxlint-plugin/AGENTS.md): Oxlint rules for applications using the React, Remix and Solid adapters.
+- [`@umstack/oxlint-plugin`](packages/oxlint-plugin/AGENTS.md): Oxlint rules for applications that use any umstack adapter.
 - [Playground](playground/AGENTS.md): Multi-framework live catalog and API reference site.
 
 ## Subsystem guides

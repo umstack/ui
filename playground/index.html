@@ -363,6 +363,11 @@
         display: flex;
         flex-direction: column;
       }
+      /* A grid column is as wide as its widest word or field by default. On a phone a demo has to shrink instead. */
+      .preview__mount :is(form, um-form, div):is([style*="display:grid"], [style*="display: grid"]):not([style*="grid-template"]) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .preview__mount output { overflow-wrap: anywhere; }
       .preview__mount button:not([class]), .preview__mount .showcase__trigger {
         background: var(--bg-raised);
         border: 1px solid var(--border);

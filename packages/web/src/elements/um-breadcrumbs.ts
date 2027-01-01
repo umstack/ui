@@ -138,6 +138,9 @@ export class UmBreadcrumbItem extends HTMLElement {
     }
     const li = document.createElement('li')
     li.className = 'breadcrumb-item'
+    // The host stands between the list and its `li`, so the host is the item for a screen reader.
+    li.setAttribute('role', 'none')
+    if (!this.hasAttribute('role')) this.setAttribute('role', 'listitem')
     this._li = li
     this.replaceChildren(li)
   }
@@ -151,10 +154,10 @@ export class UmBreadcrumbItem extends HTMLElement {
 
     if (isCurrent) {
       if (li.dataset.current !== '') li.dataset.current = ''
-      if (li.getAttribute('aria-current') !== 'page') li.setAttribute('aria-current', 'page')
+      this.setAttribute('aria-current', 'page')
     } else {
       if ('current' in li.dataset) delete li.dataset.current
-      if (li.hasAttribute('aria-current')) li.removeAttribute('aria-current')
+      this.removeAttribute('aria-current')
     }
     if (isDisabled) {
       if (li.dataset.disabled !== 'true') li.dataset.disabled = 'true'

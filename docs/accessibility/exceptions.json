@@ -1,6 +1,11 @@
 {
   "$schema": "Exceptions for automated accessibility checks. Never weaken a check to pass; fix clear defects or document a concrete reason here.",
-  "targetSize": [],
+  "targetSize": [
+    {
+      "target": ".number-input-stepper",
+      "reason": "WCAG 2.5.8 exception for an equivalent control: typing in the field, which is large enough, changes the same value. Touch screens get 44px buttons."
+    }
+  ],
   "reflow": [
     {
       "target": "table",
@@ -15,7 +20,16 @@
       "reason": "WCAG 1.4.10 2D board exception: multi-column Kanban lanes scroll horizontally inside the board container while staying reachable by keyboard."
     }
   ],
-  "textSpacing": [],
+  "textSpacing": [
+    {
+      "target": "expandable-text:expandable-text-content",
+      "reason": "Cut to a number of lines on purpose, at any text spacing. The button below it shows the whole text."
+    },
+    {
+      "target": "text:typography-text",
+      "reason": "The application asks for a fixed number of lines with the `lines` prop. Without the prop nothing is cut."
+    }
+  ],
   "labelInName": [],
   "dragAlternatives": [
     {

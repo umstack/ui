@@ -54,7 +54,7 @@ test('chart colour-blind palette switches colours while preserving textures and 
   const preview = new ComponentPreview(page, 'chart-colorblind')
   await preview.goto()
   await expect(preview.preview.locator('[data-chart-palette="colorblind"]')).toBeVisible()
-  await expect(preview.preview.locator('.chart-texture').first()).toBeVisible()
+  await expect(preview.preview.locator('.chart-image [fill^="url(#"]').first()).toBeVisible()
   await preview.preview.getByLabel('Simulated colour vision').selectOption('deuteranopia')
   await expect(preview.preview.getByText(/PASS >= 0\.10/)).toBeVisible()
 })

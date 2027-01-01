@@ -234,6 +234,7 @@ export const uiLocale: PlaygroundUiBundle<'one' | 'other'> = {
     },
   },
   categories: {
+    Icons: 'Icons',
     Actions: 'Aktionen',
     Forms: 'Formulare',
     Layout: 'Layout',

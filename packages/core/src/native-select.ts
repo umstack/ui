@@ -36,11 +36,11 @@ export class NativeSelectController {
       this.initialized = true
     }
     this.element = element
-    let active = true
     const change = () => this.select(element.value)
     // Wait for later listeners, which may cancel, and for the browser's own reset.
     const reset = (event: Event) => setTimeout(() => {
-      if (!active || event.defaultPrevented) return
+      // A framework may connect the same element again in between.
+      if (this.element !== element || event.defaultPrevented) return
       this.options.onValueRequest?.(this.initialValue)
       this.internalValue = this.initialValue
       this.sync()
@@ -51,7 +51,6 @@ export class NativeSelectController {
     form?.addEventListener('reset', reset)
     this.sync()
     const disconnect = () => {
-      active = false
       element.removeEventListener('change', change)
       form?.removeEventListener('reset', reset)
       if (this.element === element) this.element = undefined

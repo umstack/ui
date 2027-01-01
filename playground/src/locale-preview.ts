@@ -9,6 +9,7 @@ const texts = {
     messages: 'One text replaced: the next page is “More courses”',
     next: 'More courses',
     date: 'Date',
+    pages: 'Course pages',
     failed: 'The language packs did not load. Reload the page to try again.',
     more: 'Languages, formats and guides',
   },
@@ -18,6 +19,7 @@ const texts = {
     messages: 'Один текст замінено: наступна сторінка — «Більше курсів»',
     next: 'Більше курсів',
     date: 'Дата',
+    pages: 'Сторінки курсів',
     failed: 'Словники не завантажилися. Перезавантажте сторінку, щоб спробувати ще раз.',
     more: 'Мови, формати й посібники',
   },
@@ -25,14 +27,15 @@ const texts = {
 
 export function localePreview(container: HTMLElement): () => void {
   const text = texts[getContentLocale()]
-  const demo = (label: string) => `<div class="stack" data-gap="sm">
-    <um-pagination total="8" page="2" show-controls></um-pagination>
+  // The names differ, so that a list of page regions tells the three examples apart.
+  const demo = (label: string, pages: string) => `<div class="stack" data-gap="sm">
+    <um-pagination label="${pages}" total="8" page="2" show-controls></um-pagination>
     <um-date-input label="${label}" value="2026-03-15" clearable></um-date-input>
   </div>`
   container.innerHTML = showcase(
-    section(text.ukrainian, `<um-locale lang="uk">${demo('Дата')}</um-locale>`),
-    section(text.arabic, `<um-locale lang="ar">${demo('التاريخ')}</um-locale>`),
-    section(text.messages, `<um-locale data-own-text>${demo(text.date)}</um-locale>`),
+    section(text.ukrainian, `<um-locale lang="uk">${demo('Дата', 'Сторінки')}</um-locale>`),
+    section(text.arabic, `<um-locale lang="ar">${demo('التاريخ', 'الصفحات')}</um-locale>`),
+    section(text.messages, `<um-locale data-own-text>${demo(text.date, text.pages)}</um-locale>`),
   ) + `<p role="status"></p><p><a class="link" href="#localization">${text.more}</a></p>`
 
   const own = container.querySelector<UmLocale>('um-locale[data-own-text]')!

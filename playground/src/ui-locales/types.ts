@@ -4,6 +4,7 @@ export type PlaygroundPluralForms<RequiredForms extends PluralCategory = 'one' |
   Record<RequiredForms, string> & Partial<Record<PluralCategory, string>>
 
 export type PlaygroundCategory =
+  | 'Icons'
   | 'Actions'
   | 'Forms'
   | 'Layout'

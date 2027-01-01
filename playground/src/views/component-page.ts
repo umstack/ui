@@ -568,7 +568,8 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       const label = heading.textContent ? heading.textContent.trim() : ''
       if (!label) continue
 
-      const sectionId = slugger(label, 'demo')
+      // A demo that names its own section also looks it up by that id.
+      const sectionId = sectionNode.id || slugger(label, 'demo')
       sectionNode.id = sectionId
       previewSubsections.push({ id: sectionId, label })
 

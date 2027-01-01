@@ -87,6 +87,7 @@ function bridge(id: string, firstLine: number, lineCount: number, limit: number,
 
   let startedAt = 0
   let stopped = false
+  let stoppedLine: number | undefined
   Object.defineProperty(window, guard, {
     value() {
       const now = performance.now()
@@ -100,18 +101,20 @@ function bridge(id: string, firstLine: number, lineCount: number, limit: number,
       }
       if (now - startedAt < limit) return true
       stopped = true
-      throw new Error('Endless loop')
+      // The error starts here, in the bridge. The loop is the first caller in the code of the visitor.
+      const error = new Error('Endless loop')
+      stoppedLine = [...String(error.stack).matchAll(/:(\d+):\d+\)?$/gm)].map(match => lineOf(Number(match[1]))).find(line => line !== undefined)
+      throw error
     },
   })
 
   const text = (value: unknown) => String(value instanceof Error ? `${value.name}: ${value.message}` : value ?? 'Error').replace(/^Uncaught (?:\(in promise\) )?/, '')
   window.addEventListener('error', event => {
-    const line = lineOf(event.lineno)
-    if (stopped) send({ kind: 'timeout', line })
-    else send({ kind: 'error', detail: text(event.message || event.error), line })
+    if (stopped) send({ kind: 'timeout', line: stoppedLine })
+    else send({ kind: 'error', detail: text(event.message || event.error), line: lineOf(event.lineno) })
   })
   window.addEventListener('unhandledrejection', event => {
-    if (stopped) send({ kind: 'timeout' })
+    if (stopped) send({ kind: 'timeout', line: stoppedLine })
     else send({ kind: 'error', detail: text(event.reason) })
   })
   document.addEventListener('securitypolicyviolation', event => {

@@ -19,7 +19,7 @@ Read `docs/components/<slug>/AGENTS.md` before working on a public component. Th
 | `packages/angular/` | [Angular adapter](packages/angular/AGENTS.md) |
 | `packages/cli/` | [CLI with `counter` and `toggle` starter templates for all seven adapters, checks, and consumer codemods](packages/cli/AGENTS.md) |
 | `packages/mcp/` | [Read-only MCP server and component catalog](packages/mcp/AGENTS.md) |
-| `packages/oxlint-plugin/` | [Oxlint rules for applications using the React, Remix and Solid adapters](packages/oxlint-plugin/AGENTS.md) |
+| `packages/oxlint-plugin/` | [Oxlint rules for applications that use any umstack adapter](packages/oxlint-plugin/AGENTS.md) |
 | `skills/` | [Distributable consumer skills](skills/AGENTS.md) (`umstack-components`, `umstack-react`, `umstack-vue`, `umstack-svelte`, `umstack-angular`, `umstack-remix`, `umstack-solid`) |
 | `playground/` | [Live examples and API reference](playground/AGENTS.md) |
 | `packages/core/src/css/` | [Shared CSS layers and `--um-*` tokens](packages/core/src/css/AGENTS.md) |

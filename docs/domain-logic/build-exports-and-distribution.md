@@ -127,8 +127,11 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
   second pass over the result would still change it.
 
 ### `@umstack/oxlint-plugin` (`packages/oxlint-plugin/`)
-- Seven rules for applications that import `@umstack/react`, `@umstack/remix` or `@umstack/solid`; no
-  Vue, Svelte, Angular or `um-*` coverage. Rules stay silent when a file does not show enough.
+- Ten rules, two of them only for Remix. They check JSX, Vue and Svelte files, Angular templates and `um-*` elements in
+  any of these, but no plain HTML files. Rules stay silent when a file does not show enough.
+- Templates are read from disk with the compiler of the application (`vue/compiler-sfc`, `svelte/compiler`,
+  `@angular/compiler`). Without the compiler, or with unfinished code, a template gives no findings
+  ([2027-01-01-lint-templates.md](../decisions/2027-01-01-lint-templates.md)).
 - Depends on adapter contracts: dialog title parts, close callbacks, `Button`'s default type and Remix
   construction-time `setup`. Change the matching rule when one of them changes
   ([2026-12-24-oxlint-plugin.md](../decisions/2026-12-24-oxlint-plugin.md)).

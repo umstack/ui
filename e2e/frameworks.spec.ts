@@ -19,7 +19,7 @@ test('all 10 framework integration pages render live interactive demos', async (
     const preview = new ComponentPreview(page, slug)
     await preview.goto()
     await expect(page.locator('#main h1')).toBeVisible()
-    await expect(page.locator('.preview-stage')).toBeVisible()
+    await expect(page.locator('.preview__mount')).toBeVisible()
   }
 })
 
@@ -27,7 +27,7 @@ test('plain HTML form participation demo validates, submits FormData, and suppor
   const preview = new ComponentPreview(page, 'html-form-participation')
   await preview.goto()
 
-  const stage = page.locator('.preview-stage')
+  const stage = page.locator('.preview__mount')
   await stage.getByRole('button', { name: 'Inspect FormData' }).click()
   await expect(stage.locator('#inspector-output')).toContainText('"intent": "save"')
   await expect(stage.locator('#inspector-output')).toContainText('"readonlyCode": "CS-2026"')
@@ -46,7 +46,7 @@ test('ASP.NET Razor Pages simulator round-trips ModelState errors and accepts va
   const preview = new ComponentPreview(page, 'aspnet-razor-guide')
   await preview.goto()
 
-  const stage = page.locator('.preview-stage')
+  const stage = page.locator('.preview__mount')
   await stage.getByRole('button', { name: 'Submit POST' }).click()
   await expect(stage).toContainText('Full name is required (ModelState).')
 

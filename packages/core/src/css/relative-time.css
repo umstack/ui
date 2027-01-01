@@ -46,6 +46,24 @@
     transition: opacity var(--um-motion-fast) ease, visibility var(--um-motion-fast) ease;
   }
 
+  /* Near the edge of a phone, an absolute tooltip makes the page scroll sideways, also while it is hidden. */
+  @supports (anchor-scope: --um-relative-time) and (position-area: block-start center) {
+    .relative-time-wrapper {
+      anchor-name: --um-relative-time;
+      anchor-scope: --um-relative-time;
+    }
+
+    .relative-time-tooltip {
+      position: fixed;
+      position-anchor: --um-relative-time;
+      position-area: block-start center;
+      position-try-fallbacks: flip-block;
+      inset: auto;
+      translate: none;
+      margin-block: 0.375rem;
+    }
+  }
+
   .relative-time-wrapper:not([data-dismissed]):is(:hover, :focus-within) > .relative-time-tooltip {
     opacity: 1;
     visibility: visible;

@@ -80,8 +80,8 @@ function RemixFormWizardDemo(handle: Handle) {
     <div style={{ display: 'grid', gap: '0.75rem' }}>
       <FormWizard
         label={`Remix: ${ex.label}`}
-        steps={ex.steps}
-        labels={ex.labels}
+        steps={ex.steps.map(step => ({ ...step, title: `Remix: ${step.title}` }))}
+        labels={{ ...ex.labels, stepsNav: `Remix: ${ex.label}` }}
         validateStep={ex.validateStep}
         draftKey="playground-remix-wizard"
         onComplete={values => {

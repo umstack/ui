@@ -47,7 +47,7 @@ test.describe('TextEditor', () => {
     await page.keyboard.press('Enter')
     await page.keyboard.type('Другий')
     await expect.poll(html).toBe('<p>Перший</p><p>Другий</p>')
-    await page.keyboard.press('Home')
+    await placeCaret(surface, 'Другий', 0) // The Home key scrolls the page on a Mac.
     await page.keyboard.press('Backspace')
     await page.keyboard.type(', ')
     await expect.poll(html).toBe('<p>Перший, Другий</p>')
@@ -116,14 +116,15 @@ test.describe('TextEditor', () => {
   test('cleans HTML from Google Docs, from Word, and from an attacker', async ({ page }) => {
     let dialogs = 0
     page.on('dialog', dialog => { dialogs++; void dialog.dismiss() })
-    const { surface, html } = await open(page, '')
+    const { editor, surface, html } = await open(page, '')
     await surface.click()
     await paste(surface, '<meta charset="utf-8"><b style="font-weight:normal" id="docs-internal-guid-1"><p dir="ltr"><span style="font-weight:400">Звичайний </span><span style="font-weight:700">жирний</span></p></b>')
     await expect.poll(html).toBe('<p>Звичайний <strong>жирний</strong></p>')
     await page.keyboard.press('ControlOrMeta+a')
-    await paste(surface, `<p class=MsoListParagraph style='mso-list:l0 level1 lfo1'><!--[if !supportLists]--><span>·</span><!--[endif]-->Перший</p><p class=MsoListParagraph style='mso-list:l0 level1 lfo1'><!--[if !supportLists]--><span>·</span><!--[endif]-->Другий</p>`)
+    await paste(surface, `<p class=MsoListParagraph style='mso-list:l0 level1 lfo1'><!--[if !supportLists]--><span style='mso-list:Ignore'>·</span><!--[endif]-->Перший</p><p class=MsoListParagraph style='mso-list:l0 level1 lfo1'><!--[if !supportLists]--><span style='mso-list:Ignore'>·</span><!--[endif]-->Другий</p>`)
     await expect.poll(html).toBe('<ul><li>Перший</li><li>Другий</li></ul>')
-    await page.keyboard.press('ControlOrMeta+a')
+    await editor.evaluate(node => { (node as HTMLElement & { value: string }).value = '' }) // Text pasted over a list stays in the list.
+    await surface.click()
     await paste(surface, '<img src=x onerror=alert(1)><svg onload=alert(2)></svg><a href="java&#10;script:alert(3)">x</a><iframe srcdoc="<script>parent.alert(4)</script>"></iframe>')
     await expect.poll(html).toBe('<p>x</p>')
     expect(await surface.locator('img, svg, iframe, a').count()).toBe(0)

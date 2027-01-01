@@ -66,7 +66,7 @@ test.describe('Overlays 250 browser contracts', () => {
     await expect(page.locator('#page-out')).toHaveText('1')
 
     await page.locator('#confirm-trigger').click()
-    const popover = page.locator('#inner-confirm [role="dialog"]')
+    const popover = page.locator('#inner-confirm [role="alertdialog"]')
     await expect(popover).toBeVisible()
 
     await page.keyboard.press('Escape')
@@ -143,6 +143,7 @@ test.describe('Overlays 250 browser contracts', () => {
 
   test('shortcut sheet opens with ? and filters shortcuts', async ({ page }) => {
     await page.goto('/#shortcut-sheet')
+    await expect(page.locator('#ss-open')).toBeVisible()
     await page.locator('body').click({ position: { x: 10, y: 10 } })
     await page.keyboard.press('Shift+?')
 

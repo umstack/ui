@@ -206,6 +206,23 @@ it('takes an assigned filter, keeps later edits, and gives two builders their ow
   expect(onChange).toHaveBeenCalledOnce()
 })
 
+it('shows a default filter that is assigned while the builder is on the page, until someone edits the filter', () => {
+  const builder = document.createElement('um-filter-builder') as UmFilterBuilder
+  document.body.append(builder)
+  builder.fields = [{ name: 'title', label: 'Title', type: 'text' }]
+  const rule = (id: string) => ({ id, kind: 'rule', field: 'title', operator: 'contains', value: id } as const)
+  const onChange = vi.fn()
+  builder.addEventListener('um-value-change', onChange)
+
+  builder.defaultValue = createFilterGroup('and', [rule('a'), rule('b')], 'root')
+  expect(builder.querySelectorAll('.filter-builder-rule')).toHaveLength(2)
+  expect(onChange).not.toHaveBeenCalled()
+
+  builder.querySelector<HTMLButtonElement>('[data-fb-action="add-rule"]')!.click()
+  builder.defaultValue = createFilterGroup('and', [], 'root')
+  expect(builder.querySelectorAll('.filter-builder-rule')).toHaveLength(3)
+})
+
 it('takes an assigned code, keeps a later choice, and names cities from a table', () => {
   const form = document.createElement('form')
   document.body.append(form)

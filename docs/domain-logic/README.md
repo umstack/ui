@@ -38,7 +38,7 @@
 | `@umstack/angular` | `packages/angular/` | `@angular/core ^22.3.3`, `@angular/common ^22.3.3` | 67 exports (137 targets, 112 comps) | `vitest run` (`dist/`) |
 | `@umstack/cli` | `packages/cli/` | Node ESM (`bin: library`) | 0 subpath exports (1 bin target) | `node --test` |
 | `@umstack/mcp` | `packages/mcp/` | `@modelcontextprotocol/server@2.6.0`, `zod@4.6.7` | 1 export + `bin` + `dist/skills/` (3 targets) | `node --test` + `tsc` |
-| `@umstack/oxlint-plugin` | `packages/oxlint-plugin/` | `oxlint ^1.98.0` | 1 export (4 targets), 7 rules for React, Remix and Solid JSX | `node --test` (`dist/`) |
+| `@umstack/oxlint-plugin` | `packages/oxlint-plugin/` | `oxlint ^1.98.0` | 1 export (4 targets), 10 rules for JSX and for Vue, Svelte and Angular templates | `node --test` (`dist/`) |
 | `@umstack/icons` | `packages/icons/` | Optional `react`, `vue`, `@remix-run/component` | 8 exports (16 targets), 34 icons | `vitest run` |
 | `playground` | `playground/` | Private Vite 8 demo site (port `3000`) | Private (not published) | `node --test` |
 

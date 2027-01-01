@@ -6,6 +6,8 @@ import type { JSX } from '@solidjs/web'
 import { useI18n } from './i18n.js'
 
 export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions, ParentProps {
+  /** Name of the navigation for screen readers. Set it when a page has more than one path. Default: "Breadcrumb". */
+  'aria-label'?: string
   size?: Size
   radius?: Radius
   color?: SemanticColor | 'foreground'
@@ -19,7 +21,7 @@ export function Breadcrumbs(props: BreadcrumbsProps) {
   const i18n = () => props.i18n ?? contextI18n()
   const others = omit(
     props,
-    'size', 'radius', 'color', 'underline', 'disabled', 'class', 'children',
+    'aria-label', 'size', 'radius', 'color', 'underline', 'disabled', 'class', 'children',
     'maxItems', 'itemsBeforeCollapse', 'itemsAfterCollapse', 'expandLabel', 'collapsedMenuLabel', 'i18n',
   )
   let listEl: HTMLOListElement | undefined
@@ -65,7 +67,7 @@ export function Breadcrumbs(props: BreadcrumbsProps) {
   )
 
   return (
-    <nav aria-label={i18n().t('breadcrumbs.label', 'Breadcrumb')}>
+    <nav aria-label={props['aria-label'] ?? i18n().t('breadcrumbs.label', 'Breadcrumb')}>
       <ol
         ref={el => { listEl = el }}
         class={cls('breadcrumbs', props.class)}

@@ -10,7 +10,6 @@
 		box-sizing: border-box;
 		background-color: var(--um-content1);
 		border: 1px solid color-mix(in oklch, var(--um-divider) 70%, transparent);
-		container-type: inline-size;
 		min-inline-size: 0;
 		max-inline-size: 100%;
 

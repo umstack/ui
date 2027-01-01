@@ -83,7 +83,20 @@ describe('UmBreadcrumbItem', () => {
 
     const li = el.querySelector('.breadcrumb-item') as HTMLElement
     expect(li.dataset.current).toBe('')
-    expect(li.getAttribute('aria-current')).toBe('page')
+    expect(el.getAttribute('aria-current')).toBe('page')
+    el.removeAttribute('current')
+    expect(el.hasAttribute('aria-current')).toBe(false)
+
+    el.remove()
+  })
+
+  it('is one list item for a screen reader: the host element, without the inner li', () => {
+    const el = document.createElement('um-breadcrumb-item') as UmBreadcrumbItem
+    el.textContent = 'Home'
+    document.body.appendChild(el)
+
+    expect(el.getAttribute('role')).toBe('listitem')
+    expect(el.querySelector('li')!.getAttribute('role')).toBe('none')
 
     el.remove()
   })

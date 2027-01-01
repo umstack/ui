@@ -13,10 +13,10 @@ test.describe('InputOtp', () => {
     await expect(inputOtp.cells).toHaveCount(6)
   })
 
-  test('each cell has maxlength of 1', async () => {
+  test('the first cell takes a pasted code, and the others one digit', async () => {
     const count = await inputOtp.cells.count()
     for (let i = 0; i < count; i++) {
-      await expect(inputOtp.cells.nth(i)).toHaveAttribute('maxlength', '1')
+      await expect(inputOtp.cells.nth(i)).toHaveAttribute('maxlength', i === 0 ? String(count) : '1')
     }
   })
 

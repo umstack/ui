@@ -127,7 +127,7 @@ test('Stepper keeps active progress, keyboard selection and disabled validation 
   const preview = new ComponentPreview(page, 'stepper')
   await preview.goto()
   const demo = preview.section('Interactive course setup')
-  const nav = demo.getByRole('navigation', { name: 'Course setup', exact: true })
+  const nav = demo.getByRole('navigation', { name: 'Interactive course setup', exact: true })
   const details = nav.getByRole('button', { name: 'Step 1: Course details', exact: true })
   const students = nav.getByRole('button', { name: 'Step 2: Students', exact: true })
   const review = nav.getByRole('button', { name: 'Step 3: Review', exact: true })

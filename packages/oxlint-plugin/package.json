@@ -10,7 +10,11 @@
     "accessibility",
     "react",
     "remix",
-    "solid"
+    "solid",
+    "vue",
+    "svelte",
+    "angular",
+    "web-components"
   ],
   "license": "MIT",
   "repository": {

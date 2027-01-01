@@ -371,7 +371,7 @@ test.describe('Layout group (610-618) real browser geometry and accessibility', 
   test('618 VisuallyHidden focusable skip link expands to visible box on focus', async ({ page }) => {
     await page.goto('/#visually-hidden')
     const skipLink = page.getByRole('link', { name: 'Skip to course summary' })
-    const hiddenBox = await skipLink.boundingBox()
+    const hiddenBox = await page.locator('.visually-hidden').filter({ has: skipLink }).boundingBox()
     expect(hiddenBox!.width).toBeLessThanOrEqual(2)
     await skipLink.focus()
     const visibleBox = await skipLink.boundingBox()

@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/warm-up.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -16,7 +17,11 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        // The headless shell ends the page when it asks for on-device speech recognition, which the shell does not have.
+        launchOptions: { args: ['--disable-features=OnDeviceWebSpeech,OnDeviceWebSpeechAvailable'] },
+      },
     },
   ],
   webServer: {

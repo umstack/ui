@@ -68,7 +68,7 @@
     onUpdate: () => { revision++ },
   })
   let resolvedValue = $derived.by(() => { revision; return controller.value })
-  $effect(() => controller.connect(field))
+  $effect(() => untrack(() => controller.connect(field)))
   $effect(() => { resolvedValue; options; controller.sync() })
 </script>
 

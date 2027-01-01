@@ -67,7 +67,8 @@ export function containerVisibilityPreview(c: HTMLElement) {
           <label for="cv-width-range" style="font-size:0.875rem">Card width: <strong id="cv-width-val">540px</strong></label>
           <input id="cv-width-range" type="range" min="260" max="760" value="540" step="20" />
         </div>
-        <div id="cv-stage" style="inline-size:540px;max-inline-size:100%;${frameStyle};display:grid;gap:0.5rem">
+        <div role="group" aria-label="Resizable card" tabindex="0" style="overflow-x:auto">
+        <div id="cv-stage" style="inline-size:540px;box-sizing:border-box;${frameStyle};display:grid;gap:0.5rem">
           <um-container-visibility above="sm">
             <div style="${cardStyle}"><strong>Visible at &ge; 480px (above=&quot;sm&quot;)</strong><span>Full course summary, instructor office hours, and prerequisites.</span></div>
           </um-container-visibility>
@@ -77,6 +78,7 @@ export function containerVisibilityPreview(c: HTMLElement) {
           <um-container-visibility min-width="600">
             <div style="${cardStyle}"><strong>Custom pixel rule (min-width=&quot;600&quot;)</strong><span>Hidden content uses the HTML hidden attribute so it leaves the accessibility tree.</span></div>
           </um-container-visibility>
+        </div>
         </div>
       </div>
     `),
@@ -166,7 +168,8 @@ export function splitTabsPreview(c: HTMLElement) {
           <label for="split-width-range" style="font-size:0.875rem">Workspace width: <strong id="split-width-val">420px</strong></label>
           <input id="split-width-range" type="range" min="320" max="820" value="420" step="20" />
         </div>
-        <div id="split-stage" style="inline-size:420px;max-inline-size:100%;${frameStyle}">
+        <div style="overflow-x:auto">
+        <div id="split-stage" style="inline-size:420px;${frameStyle}">
           <um-split-tabs id="split-demo" start-label="Notes" end-label="Checklist" label="Lesson workspace" breakpoint="md">
             <div style="${cardStyle}">
               <label for="split-demo-note" style="font-size:0.875rem;font-weight:600">Lecture note (stays mounted)</label>
@@ -177,6 +180,7 @@ export function splitTabsPreview(c: HTMLElement) {
               <input id="split-demo-check" type="text" value="Ready for review" style="inline-size:100%;padding:0.5rem;border-radius:6px;border:1px solid var(--um-default-300);background:var(--um-background);color:var(--um-foreground)" />
             </div>
           </um-split-tabs>
+        </div>
         </div>
         <output id="split-status" aria-live="polite" style="font-size:0.875rem">Active side: start</output>
       </div>

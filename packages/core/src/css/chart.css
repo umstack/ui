@@ -266,6 +266,7 @@
 
   .chart-data-toggle {
     width: fit-content;
+    min-block-size: 1.5rem;
     border-radius: var(--um-radius-small);
     color: var(--um-default-600);
     cursor: pointer;

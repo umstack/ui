@@ -22,6 +22,9 @@
     list-style: none;
   }
 
+  /* A fixed number of columns shares whatever width there is, so a phone gets no sideways scroll. */
+  .image-gallery[style*="--image-gallery-columns"] { --image-gallery-thumb-min: 0px; }
+
   .image-gallery-item {
     min-inline-size: 0;
   }

@@ -224,8 +224,8 @@ export function tabBarPreview(c: HTMLElement) {
 export function tableOfContentsPreview(c: HTMLElement) {
   c.innerHTML = showcase(
     section(text('Interactive page contents with current section marker', 'Зміст сторінки з позначенням поточного розділу'), `
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) 15rem;gap:1.25rem;inline-size:100%;align-items:start">
-        <div style="display:grid;gap:0.75rem">
+      <div style="display:flex;flex-wrap:wrap;gap:1.25rem;inline-size:100%;align-items:start">
+        <div style="display:grid;gap:0.75rem;flex:999 1 15rem;min-inline-size:0">
           ${sampleTocItems.map(item => `
             <section id="${item.id}" style="padding:0.75rem;border:1px solid var(--um-divider);border-radius:var(--um-radius-md)">
               <h${item.level} style="margin:0 0 0.25rem">${item.label}</h${item.level}>
@@ -233,7 +233,7 @@ export function tableOfContentsPreview(c: HTMLElement) {
             </section>
           `).join('')}
         </div>
-        <div style="position:sticky;top:1rem">
+        <div style="position:sticky;top:1rem;flex:1 1 15rem;min-inline-size:0">
           <um-table-of-contents id="demo-toc" title="On this page" default-active-id="toc-overview"></um-table-of-contents>
           <output id="toc-status" aria-live="polite" style="display:block;margin-top:0.5rem;font-size:0.875rem">Active: toc-overview</output>
         </div>

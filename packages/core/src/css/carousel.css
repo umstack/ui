@@ -25,6 +25,8 @@
     /* Room for focus rings, but never enough to show the next slide's edge. */
     padding: 0.25rem min(0.25rem, var(--carousel-gap));
     scroll-padding-inline: min(0.25rem, var(--carousel-gap));
+    /* Holds hidden text and badges of the slides, which would widen the page otherwise. */
+    position: relative;
     overflow-x: auto;
     overscroll-behavior-inline: contain;
     scroll-behavior: smooth;

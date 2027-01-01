@@ -36,13 +36,13 @@ test.describe('Agent tools and props manifest playground pages', () => {
     await expect(page.locator('.props-manifest__meta')).toContainText('um-btn')
 
     const search = page.getByRole('searchbox', { name: 'Filter components or props' })
-    await search.fill('currencies')
+    await search.fill('MoneyField')
     await expect(page.locator('.props-manifest__detail h2')).toHaveText('MoneyField')
   })
 
   test('command palette discovers Agent tools and Props manifest pages', async ({ page }) => {
     await page.goto('/#')
-    await page.getByRole('button', { name: /Search/ }).click()
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
     const input = page.locator('#site-search input')
     await input.fill('props manifest')
     await page.locator('#site-search').getByText('Props manifest').click()

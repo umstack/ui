@@ -98,12 +98,12 @@ export async function mountCompareAngular(container: HTMLElement, locale: Locale
   const submitBtn = make(
     UmButton,
     { type: 'submit', color: 'primary' },
-    [[document.createTextNode(copy.submitLabel)]],
+    [[], [document.createTextNode(copy.submitLabel)]], // The first place is for a spinner.
   )
   const resetBtn = make(
     UmButton,
     { type: 'reset', variant: 'bordered' },
-    [[document.createTextNode(copy.resetLabel)]],
+    [[], [document.createTextNode(copy.resetLabel)]],
   )
 
   const actions = document.createElement('div')

@@ -67,6 +67,16 @@ export function lengthInPixels(value: string, element: Element, fallback: number
   return amount * (Number.isFinite(size) ? size : 16)
 }
 
+/** Sticky bars stop at the padding of their scroll container, not at its outer edge. */
+function visibleArea(scroller: HTMLElement | Window): { top: number; bottom: number } {
+  if (!(scroller instanceof Element)) return { top: 0, bottom: window.innerHeight }
+  const rect = scroller.getBoundingClientRect()
+  const style = getComputedStyle(scroller)
+  const inset = (edge: 'Top' | 'Bottom') =>
+    (Number.parseFloat(style[`border${edge}Width`]) || 0) + (Number.parseFloat(style[`padding${edge}`]) || 0)
+  return { top: rect.top + inset('Top'), bottom: rect.bottom - inset('Bottom') }
+}
+
 /**
  * Keep keyboard focus clear of sticky bars in one scroll container.
  * `covered` returns the space the bars take, or undefined when they cannot cover the element.
@@ -86,7 +96,7 @@ export function guardCoveredFocus(
     const bars = covered(target)
     const rect = target.getBoundingClientRect()
     if (!bars || rect.height <= 0) return
-    const view = scroller instanceof Element ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight }
+    const view = visibleArea(scroller)
     const top = computeStickyFocusScroll({
       containerTop: view.top,
       containerBottom: view.bottom,
