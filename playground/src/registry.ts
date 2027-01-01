@@ -16,6 +16,7 @@ export interface ComponentEntry {
 }
 
 export const categories = [
+  'Icons',
   'Actions',
   'Forms',
   'Layout',
@@ -4301,7 +4302,7 @@ const report = auditChartPalette(cvdSafeChartPalettes.light, ['#ffffff'])
   {
     name: 'Icons (@umstack/icons)',
     slug: 'icons',
-    category: 'Data Display',
+    category: 'Icons',
     description: 'Curated, tree-shakeable 24x24 icon package usable across all seven frameworks with recorded icon licenses.',
     status: 'stable',
     props: [

@@ -191,6 +191,7 @@ export const uiLocale: PlaygroundUiBundle<'one' | 'other'> = {
     },
   },
   categories: {
+    Icons: 'Icônes',
     Actions: 'Actions',
     Forms: 'Formulaires',
     Layout: 'Mise en page',
