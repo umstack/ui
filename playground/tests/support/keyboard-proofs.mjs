@@ -201,7 +201,7 @@ async function suggestionKeys(keys) {
 async function hidesValue(keys, cursor) {
   cursor.focus()
   await settle()
-  await keys.sets('Escape', cursor, () => Boolean(cursor.closest('.chart').querySelector('.chart-highlight')), false)
+  await keys.sets('Escape', cursor, () => Boolean(cursor.closest('.chart').querySelector('.chart-highlight, .chart-tooltip')), false)
 }
 
 /** `path` lists keys from the first value on, each with the value it must reach. */
@@ -210,6 +210,26 @@ async function gridChartKeys(keys, path) {
   press(cursor, 'Ctrl + Home')
   for (const [id, expected] of path) await keys.sets(id, cursor, () => cursor.getAttribute('aria-valuetext').split(':').slice(0, -1).join(':'), expected)
   await hidesValue(keys, cursor)
+}
+
+/** Zooms in and back out with the keys, and moves a zoomed chart with Shift and each of `arrows`. */
+async function zoomKeys(keys, cursor, arrows) {
+  const chart = cursor.closest('.chart')
+  const zoom = () => chart.querySelector('.chart-badge')?.textContent ?? '100%'
+  const picture = () => chart.querySelector('.chart-image').innerHTML
+  await keys.sets('+', cursor, zoom, '150%')
+  await keys.sets('-', cursor, zoom, '100%')
+  await keys.sets('=', cursor, zoom, '150%')
+  await keys.sets('0', cursor, zoom, '100%')
+  press(cursor, '+')
+  press(cursor, '+')
+  await settle()
+  for (const arrow of arrows) {
+    const before = picture()
+    await keys.sets(`Shift + ${arrow}`, cursor, () => picture() !== before, true)
+  }
+  press(cursor, '0')
+  await settle()
 }
 
 async function playerKeys(keys, kind) {
@@ -589,6 +609,28 @@ export const keyboardProofs = {
   'area-chart': seriesChartKeys,
   'combo-chart': seriesChartKeys,
   'small-multiples': seriesChartKeys,
+  'radar-chart': seriesChartKeys,
+  async 'candlestick-chart'(keys) {
+    await zoomKeys(keys, keys.one('.chart-cursor'), ['ArrowRight', 'ArrowLeft'])
+    await seriesChartKeys(keys)
+  },
+  async 'sankey-chart'(keys) {
+    const cursor = keys.one('.chart-cursor')
+    press(cursor, 'End')
+    await settle()
+    const at = () => cursor.getAttribute('aria-valuetext').split(':')[0]
+    for (const [id, expected] of [
+      ['Home', 'Website'], ['ArrowDown', 'School visits'], ['ArrowUp', 'Website'], ['ArrowRight', 'From Website to Applied'],
+      ['ArrowRight', 'Applied'], ['ArrowLeft', 'From Website to Applied'], ['End', 'From Interview to Rejected'],
+    ]) await keys.sets(id, cursor, at, expected)
+    await zoomKeys(keys, cursor, ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'])
+    await hidesValue(keys, cursor)
+  },
+  'sunburst-chart': keys => gridChartKeys(keys, [
+    ['ArrowDown', 'Teaching / Salaries'], ['ArrowRight', 'Teaching / Materials'], ['ArrowLeft', 'Teaching / Salaries'],
+    ['End', 'Research / Travel'], ['Home', 'Teaching / Salaries'],
+    ['ArrowUp', 'Teaching'], ['Ctrl + End', 'Research / Travel'], ['Ctrl + Home', 'Teaching'],
+  ]),
   'chart-colorblind': seriesChartKeys,
 
   heatmap: keys => gridChartKeys(keys, [

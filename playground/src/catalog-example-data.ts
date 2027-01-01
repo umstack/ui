@@ -3,6 +3,7 @@ import type {
   AutocompleteItem,
   BarChartOptions,
   CalendarHeatmapItem,
+  CandlestickChartOptions,
   ComboChartOptions,
   CommandItem,
   DonutChartItem,
@@ -12,6 +13,9 @@ import type {
   FilterFieldDefinition,
   FilterGroup,
   LineChartOptions,
+  RadarChartOptions,
+  SankeyChartOptions,
+  SunburstChartOptions,
   ScatterSeries,
   OverflowListItem,
   SelectOption,
@@ -32,7 +36,7 @@ export type CatalogKind =
   | 'product-tour' | 'feature-hint'
   | 'sparkline' | 'heatmap' | 'calendar-heatmap' | 'chat-message' | 'diff-viewer' | 'file-viewer' | 'natural-date-input'
   | 'app-frame' | 'bottom-nav' | 'tab-bar' | 'table-of-contents' | 'page-header' | 'account-switcher' | 'navigation-progress' | 'mega-menu' | 'help-panel' | 'breadcrumb'
-  | 'histogram' | 'scatter-chart' | 'gauge' | 'funnel-chart' | 'treemap' | 'live-chart' | 'interactive-chart'
+  | 'histogram' | 'scatter-chart' | 'gauge' | 'funnel-chart' | 'treemap' | 'radar-chart' | 'sankey-chart' | 'candlestick-chart' | 'sunburst-chart' | 'live-chart' | 'interactive-chart'
   | 'tag-input' | 'repeatable-rows' | 'cascading-select' | 'password-field' | 'choice-cards'
   | 'survey-grid' | 'rating' | 'unit-field' | 'ukrainian-name-field' | 'address-field'
   | 'consent-field' | 'slug-field'
@@ -363,6 +367,77 @@ export const budgetTreemapData: {
       ],
     },
   ],
+}
+
+export const supplierRadarData: RadarChartOptions = {
+  label: 'Supplier scores',
+  description: 'Points from 0 to 100 in six criteria. The delivery score of Orion is missing.',
+  categories: ['Price', 'Quality', 'Delivery', 'Support', 'Warranty', 'Documentation'],
+  series: [
+    { name: 'Nova', values: [82, 64, 91, 70, 58, 76] },
+    { name: 'Orion', values: [61, 88, null, 79, 84, 66] },
+  ],
+  max: 100,
+  exportable: true,
+}
+
+export const applicantFlowData: SankeyChartOptions = {
+  label: 'From first contact to enrolment',
+  description: 'Applicants of the autumn intake. Twelve of them returned to an earlier step.',
+  links: [
+    { source: 'Website', target: 'Applied', value: 420 },
+    { source: 'School visits', target: 'Applied', value: 260 },
+    { source: 'Friends', target: 'Applied', value: 120 },
+    { source: 'Applied', target: 'Interview', value: 520 },
+    { source: 'Applied', target: 'Rejected', value: 280 },
+    { source: 'Interview', target: 'Enrolled', value: 390 },
+    { source: 'Interview', target: 'Rejected', value: 130 },
+    { source: 'Interview', target: 'Applied', value: 12 },
+  ],
+  zoomable: true,
+  exportable: true,
+}
+
+export const sharePriceData: CandlestickChartOptions = {
+  label: 'Share price',
+  description: 'Hryvnias for each trading day. The exchange was closed on 9 March.',
+  items: [
+    { label: '2 Mar', open: 142, high: 149, low: 140, close: 147 },
+    { label: '3 Mar', open: 147, high: 151, low: 145, close: 150 },
+    { label: '4 Mar', open: 150, high: 152, low: 143, close: 144 },
+    { label: '5 Mar', open: 144, high: 148, low: 141, close: 144 },
+    { label: '6 Mar', open: 145, high: 156, low: 144, close: 155 },
+    { label: '9 Mar', open: null, high: null, low: null, close: null },
+    { label: '10 Mar', open: 156, high: 161, low: 153, close: 159 },
+    { label: '11 Mar', open: 159, high: 160, low: 151, close: 152 },
+    { label: '12 Mar', open: 152, high: 155, low: 146, close: 148 },
+    { label: '13 Mar', open: 148, high: 158, low: 147, close: 157 },
+  ],
+  zoomable: true,
+  exportable: true,
+}
+
+export const universitySpendingData: SunburstChartOptions = {
+  label: 'University spending',
+  description: 'Millions of hryvnias by area, unit, and purpose',
+  items: [
+    {
+      label: 'Teaching',
+      children: [
+        { label: 'Salaries', children: [{ label: 'Professors', value: 42 }, { label: 'Assistants', value: 18 }] },
+        { label: 'Materials', value: 12 },
+      ],
+    },
+    { label: 'Campus', children: [{ label: 'Heating', value: 14 }, { label: 'Repairs', value: 9 }] },
+    {
+      label: 'Research',
+      children: [
+        { label: 'Laboratories', children: [{ label: 'Physics', value: 12 }, { label: 'Biology', value: 8 }] },
+        { label: 'Travel', value: 5 },
+      ],
+    },
+  ],
+  exportable: true,
 }
 
 export const apiLatencyLiveData = {

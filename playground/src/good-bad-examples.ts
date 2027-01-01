@@ -1098,6 +1098,49 @@ article.innerHTML = announcement`,
     `<um-treemap label="Average grade" items='[{"label":"Algorithms","value":4.2},{"label":"Physics","value":4.1}]'></um-treemap>`,
   ),
 
+  'radar-chart': pair(
+    'Compare the shape of two or three profiles', 'Порівнюйте форму двох-трьох профілів',
+    'All criteria use one scale, so a dent in the shape shows a weak side at once.', 'Усі критерії мають одну шкалу, тому западина одразу показує слабке місце.',
+    `<um-radar-chart label="Supplier scores" description="Points from 0 to 100" max="100"
+  categories='["Price","Quality","Delivery","Support","Warranty"]'
+  series='[{"name":"Nova","values":[82,64,91,70,58]},{"name":"Orion","values":[61,88,73,79,84]}]'></um-radar-chart>`,
+    'Put different units on the spokes', 'Ставити на промені різні одиниці',
+    'Hryvnias, days, and points share one scale here, so the small numbers disappear in the center.', 'Гривні, дні й бали мають тут одну шкалу, тому малі числа зникають у центрі.',
+    `<um-radar-chart label="Suppliers" categories='["Price, UAH","Delivery, days","Rating"]'
+  series='[{"name":"Nova","values":[12400,3,4.6]}]'></um-radar-chart>`,
+  ),
+
+  'sankey-chart': pair(
+    'Show where a whole goes, step by step', 'Показуйте, куди крок за кроком розходиться ціле',
+    'What enters a node leaves it again, so the widths tell the story.', 'Те, що входить у вузол, з нього й виходить, тому ширина все пояснює.',
+    `<um-sankey-chart label="Applicants" zoomable
+  links='[{"source":"Website","target":"Applied","value":420},{"source":"School visits","target":"Applied","value":260},{"source":"Applied","target":"Enrolled","value":390},{"source":"Applied","target":"Rejected","value":290}]'></um-sankey-chart>`,
+    'Draw a process that goes in circles', 'Малювати процес, який ходить колом',
+    'A flow that leads back is only listed in the table. Use FlowDiagram for steps that repeat.', 'Потік, що веде назад, є лише в таблиці. Для кроків, які повторюються, візьміть FlowDiagram.',
+    `<um-sankey-chart label="Review"
+  links='[{"source":"Draft","target":"Review","value":9},{"source":"Review","target":"Draft","value":7}]'></um-sankey-chart>`,
+  ),
+
+  'candlestick-chart': pair(
+    'Show how a price moved inside each period', 'Показуйте, як ціна рухалася в межах кожного періоду',
+    'People who trade read the range and the direction of a day at a glance.', 'Ті, хто торгує, одразу бачать діапазон і напрямок дня.',
+    `<um-candlestick-chart label="Share price" description="Hryvnias" zoomable
+  items='[{"label":"2 Mar","open":142,"high":149,"low":140,"close":147},{"label":"3 Mar","open":147,"high":151,"low":143,"close":144}]'></um-candlestick-chart>`,
+    'Use it when there is one value a day', 'Використовувати, коли на день є одне значення',
+    'Four equal values give a row of dashes. Use LineChart.', 'Чотири однакові значення дають ряд рисок. Краще LineChart.',
+    `<um-candlestick-chart label="Visitors" items='[{"label":"Mon","open":120,"high":120,"low":120,"close":120}]'></um-candlestick-chart>`,
+  ),
+
+  'sunburst-chart': pair(
+    'Show parts and the parts inside them', 'Показуйте частини та їхні складові',
+    'The inner ring answers first, and the outer rings say what it is made of.', 'Внутрішнє кільце дає головну відповідь, а зовнішні показують, з чого вона складається.',
+    `<um-sunburst-chart label="University spending" description="Millions of hryvnias"
+  items='[{"label":"Teaching","children":[{"label":"Salaries","value":60},{"label":"Materials","value":12}]},{"label":"Campus","children":[{"label":"Heating","value":14},{"label":"Repairs","value":9}]}]'></um-sunburst-chart>`,
+    'Use it for one level of parts', 'Використовувати для одного рівня частин',
+    'A single ring is a donut with more code. Use DonutChart, or BarChart to compare sizes.', 'Одне кільце — це звичайна кільцева діаграма. Краще DonutChart, а для порівняння величин BarChart.',
+    `<um-sunburst-chart label="Students" items='[{"label":"Day","value":820},{"label":"Evening","value":310}]'></um-sunburst-chart>`,
+  ),
+
   'live-chart': pair(
     'Keep a fixed number of samples and let people pause', 'Тримайте сталу кількість вимірів і дозвольте паузу',
     'New samples push old ones out, the axis stays calm, and the pause gives time to read.', 'Нові виміри витісняють старі, вісь не стрибає, а пауза дає час прочитати.',
