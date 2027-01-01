@@ -70,6 +70,7 @@ export function htmlParityCases(id, entry) {
         return [
           ...names.map((name, index) => `import * as case${index} from ${JSON.stringify(`${directory}/${name}.${extensions[id]}`)}`),
           `export default {${names.map((name, index) => `${JSON.stringify(name)}: case${index}`).join(', ')}}`,
+          `export const sources = ${JSON.stringify(Object.fromEntries(await load()))}`,
         ].join('\n')
       }
       const [file, query] = source.split('?')

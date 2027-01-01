@@ -31,6 +31,10 @@ Read [core package instructions](../AGENTS.md) first. This directory holds frame
 - The suites compare the first render, with closed popups. Icons are compared by place and class, not by drawing.
 - Angular is compared from `dist/`, so build `@umstack/angular` first.
 
+## Translated examples
+
+`translated-examples-contract.ts` renders the same examples inside a provider. It fails for an English text on a Ukrainian page that the example did not pass itself, and when a page that changes from English to Ukrainian differs from one that started Ukrainian. A new component is checked as soon as it has an example. A failure names the text: pass `i18n` to core in that adapter, or give the text a key. Extend `SAME_IN_UKRAINIAN` only for names that stay in Latin letters, and `PAST_MESSAGES` only for a hidden live region that speaks while the example starts.
+
 ## Overlays opened 100 times
 
 `overlay-memory-contract.ts` opens and closes every documented overlay 100 times and compares what the page holds: elements, listeners, observers, intervals and animation frames (`page-resources.ts`). Add a new overlay to its `overlays` list with one way to open it and, if there are several, more ways to close it. The contract fails when nothing opens. `e2e/overlay-memory.spec.ts` does the same in Chromium with the memory of the page.
