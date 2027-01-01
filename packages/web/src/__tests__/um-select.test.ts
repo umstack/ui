@@ -76,9 +76,9 @@ it('supports clear, required validation, disabled submission, and cancelled rese
   const button = element.querySelector<HTMLButtonElement>('.select-clear-btn')!
   expect(button.type).toBe('button'); button.click(); expect(select.value).toBe('')
   expect(form.checkValidity()).toBe(false); expect(document.activeElement).toBe(select)
-  form.reset(); await Promise.resolve(); expect(select.value).toBe('a')
+  form.reset(); await new Promise(resolve => setTimeout(resolve)); expect(select.value).toBe('a')
   choose(select, 'c'); form.addEventListener('reset', event => event.preventDefault(), { once: true })
-  form.reset(); await Promise.resolve(); expect(select.value).toBe('c')
+  form.reset(); await new Promise(resolve => setTimeout(resolve)); expect(select.value).toBe('c')
   element.setAttribute('disabled', ''); expect(select.disabled).toBe(true)
   expect(new FormData(form).has('choice')).toBe(false); expect(button.hidden).toBe(true)
 })

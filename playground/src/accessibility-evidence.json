@@ -646,7 +646,10 @@
         "Home",
         "End"
       ],
-      "structure": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
       "drag": null,
       "reflowException": false
     },
@@ -2614,7 +2617,8 @@
         "date:Delete"
       ],
       "structure": [
-        "en"
+        "en",
+        "uk"
       ],
       "drag": null,
       "reflowException": false

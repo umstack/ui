@@ -47,7 +47,8 @@ onMounted(() => {
   const form = inputRef.value?.form
   if (!form) return
   let active = true
-  const reset = (event: Event) => queueMicrotask(() => {
+  // After a click, a microtask runs before the browser's own reset.
+  const reset = (event: Event) => setTimeout(() => {
     if (!active || event.defaultPrevented) return
     value.value = initial; sync()
   })

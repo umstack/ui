@@ -160,7 +160,8 @@ export class UmCheckbox {
       if (!form) return
       let active = true
       const onReset = (event: Event) => {
-        queueMicrotask(() => {
+        // After a click, a microtask runs before the browser's own reset.
+        setTimeout(() => {
           if (!active || event.defaultPrevented) return
           this.checked.set(this.initialChecked)
           this.sync()

@@ -21,7 +21,7 @@ function enter(input: HTMLInputElement, value: string) {
   root.flush()
 }
 
-const flushReset = () => Promise.resolve()
+const flushReset = () => new Promise(resolve => setTimeout(resolve))
 
 describe('Input lifecycle regressions', () => {
   it('supports uncontrolled defaultValue, preserves edits on rerender and honors native reset', () => {

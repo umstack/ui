@@ -59,7 +59,7 @@ it('resets selection without a user change event and exposes field labels and er
   expect(container.querySelector('label')!.htmlFor).toBe(input.id)
   expect(input.getAttribute('aria-describedby')).toContain(container.querySelector('.upload-description')!.id)
   container.querySelector('form')!.reset()
-  await Promise.resolve()
+  await new Promise(resolve => setTimeout(resolve))
   root.flush()
   expect(container.querySelector('.upload-file-list')).toBeNull()
   expect(Array.from(input.files!)).toEqual([])

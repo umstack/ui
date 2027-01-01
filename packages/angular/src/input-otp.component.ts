@@ -136,7 +136,8 @@ export class UmInputOtp {
       if (!form) return
       let active = true
       const onReset = (event: Event) => {
-        queueMicrotask(() => {
+        // After a click, a microtask runs before the browser's own reset.
+        setTimeout(() => {
           if (!active || event.defaultPrevented) return
           const len = untracked(this.resolvedLength)
           const resetCells = buildCells(untracked(this.initialValue), len)

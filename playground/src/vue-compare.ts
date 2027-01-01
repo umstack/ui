@@ -83,6 +83,7 @@ export function mountCompareVue(container: HTMLElement, locale: Locale): () => v
             {
               name: 'reminders',
               modelValue: reminders.value,
+              defaultChecked: true,
               'onUpdate:modelValue': (next: boolean) => {
                 reminders.value = next
               },

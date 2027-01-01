@@ -257,7 +257,8 @@ export class UmDateInput {
         this.noValidate.set(form.noValidate)
       }
       const onReset = (event: Event) => {
-        queueMicrotask(() => {
+        // After a click, a microtask runs before the browser's own reset.
+        setTimeout(() => {
           if (!active || event.defaultPrevented) return
           this.editing = undefined
           this.state?.reset()

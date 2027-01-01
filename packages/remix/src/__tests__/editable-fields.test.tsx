@@ -39,7 +39,7 @@ function key(input: HTMLInputElement, value: string) {
 }
 
 async function flushReset() {
-  await new Promise<void>(resolve => queueMicrotask(resolve))
+  await new Promise(resolve => setTimeout(resolve))
   root.flush()
 }
 

@@ -18,7 +18,7 @@ it('uses native controls and synchronizes selection before callbacks and on rese
     select.value = 'b'; select.dispatchEvent(new Event('change', { bubbles: true }))
     expect(change).toHaveBeenCalledExactlyOnceWith('b', 'Beta')
     expect(change.mock.results[0]?.value).toBe('b')
-    form.reset(); await Promise.resolve(); expect(select.value).toBe('a')
+    form.reset(); await new Promise(resolve => setTimeout(resolve)); expect(select.value).toBe('a')
   } finally { dispose(); container.remove() }
 })
 

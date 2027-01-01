@@ -63,7 +63,8 @@ export function Switch({
     const form = input?.form
     if (!input || !form) return
     let active = true
-    const reset = (event: Event) => queueMicrotask(() => {
+    // After a click, a microtask runs before the browser's own reset.
+    const reset = (event: Event) => setTimeout(() => {
       if (active && !event.defaultPrevented && checkedRef.current !== undefined) input.checked = checkedRef.current
     })
     form.addEventListener('reset', reset)

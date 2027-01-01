@@ -102,7 +102,8 @@ export function Slider(handle: Handle<SliderProps & { setup?: SliderSetup }>) {
               inputElement = node
               sync()
               node.form?.addEventListener('reset', event => {
-                queueMicrotask(() => {
+                // After a click, a microtask runs before the browser's own reset.
+                setTimeout(() => {
                   if (signal.aborted || event.defaultPrevented) return
                   currentValue = controlledValue ?? initialValue
                   handle.update()

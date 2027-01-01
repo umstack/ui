@@ -382,6 +382,7 @@ export class FormWizardState {
       const completed = !errors.length && this.completedSteps.has(step.id)
       const disabled = Boolean(this.options.disabled || step.disabled)
       const parts = [labels.stepPosition(index + 1, total, step.title)]
+      if (step.description) parts.push(step.description)
       if (step.optional) parts.push(labels.optional)
       if (errors.length > 0) parts.push(labels.stepErrorBadge(errors.length))
       else if (completed) parts.push(labels.stepCompleted)

@@ -177,7 +177,8 @@ export function NumberInput(handle: Handle<NumberInputProps & { setup?: NumberIn
                 ref((node: HTMLInputElement, signal: AbortSignal) => {
                   inputEl = node
                   node.form?.addEventListener('reset', event => {
-                    queueMicrotask(() => {
+                    // After a click, a microtask runs before the browser's own reset.
+                    setTimeout(() => {
                       if (!signal.aborted && !event.defaultPrevented) syncControlledValue()
                     })
                   }, { signal })

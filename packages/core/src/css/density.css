@@ -218,7 +218,7 @@
       gap: calc(0.5rem * var(--um-density-scale));
     }
     &.autocomplete-clear-btn {
-      padding: 0;
+      padding: var(--autocomplete-clear-space, unset);
       height: 1em;
     }
     &.autocomplete-listbox {
@@ -258,6 +258,9 @@
       &.autocomplete-clear-btn, &.autocomplete-icon, .autocomplete-tag &:is(button) {
         min-inline-size: 2.75rem;
         min-block-size: 2.75rem;
+      }
+      &.autocomplete-clear-btn {
+        padding: 0;
       }
     }
     /* avatar.css */

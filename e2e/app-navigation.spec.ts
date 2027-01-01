@@ -10,6 +10,8 @@ test.describe('App navigation suite', () => {
     await preview.preview.locator('#af-fold-btn').click()
     await expect(frame).toHaveAttribute('data-sidebar-collapsed', 'true')
 
+    // The menu is a drawer only on a phone.
+    await page.setViewportSize({ width: 390, height: 844 })
     const mobileBtn = preview.preview.locator('#af-mobile-btn')
     await mobileBtn.click()
     await expect(frame).toHaveAttribute('data-mobile-open', 'true')

@@ -145,7 +145,8 @@ export function Input(handle: Handle<InputProps & { setup?: InputSetup }>) {
                 ref((node: HTMLInputElement, signal: AbortSignal) => {
                   inputEl = node
                   node.form?.addEventListener('reset', event => {
-                    queueMicrotask(() => {
+                    // After a click, a microtask runs before the browser's own reset.
+                    setTimeout(() => {
                       if (!signal.aborted && !event.defaultPrevented) syncControlledValue()
                     })
                   }, { signal })

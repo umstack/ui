@@ -240,6 +240,21 @@
       ]
     }
   },
+  "breadcrumbs": {
+    "web": {
+      "reason": "The element stands between the list and its `li`, so the element itself is the list item for a screen reader and carries `aria-current`.",
+      "lines": [
+        "- <li class=\"breadcrumb-item\">",
+        "+ <um-host role=\"listitem\">",
+        "+ <li class=\"breadcrumb-item\" role=\"none\">",
+        "- <li aria-current=\"page\" class=\"breadcrumb-item\" data-current>",
+        "+ </um-host>",
+        "+ <um-host aria-current=\"page\" role=\"listitem\">",
+        "+ <li class=\"breadcrumb-item\" data-current role=\"none\">",
+        "+ </um-host>"
+      ]
+    }
+  },
   "cascading-select": {
     "web": {
       "reason": "Keeps a disabled hidden input for each level, which submits nothing, and turns it on only while the select itself cannot submit its value.",

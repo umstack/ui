@@ -22,7 +22,7 @@ function inputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
   root.flush()
 }
-async function flushReset() { await new Promise<void>(resolve => queueMicrotask(resolve)); root.flush() }
+async function flushReset() { await new Promise(resolve => setTimeout(resolve)); root.flush() }
 function radios(props: RadioGroupProps = {}) {
   return <form><RadioGroup name="option" {...props}>
     <Radio value="a" description="First option">Alpha</Radio>

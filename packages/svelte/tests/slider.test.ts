@@ -32,7 +32,7 @@ it('restores default value, fill, and label on native form reset unless cancelle
     const cancel = (e: Event) => e.preventDefault()
     form.addEventListener('reset', cancel, { once: true })
     form.reset()
-    await Promise.resolve()
+    await new Promise(resolve => setTimeout(resolve))
     await tick()
     flushSync()
     expect(input.style.getPropertyValue('--slider-percent')).toBe('80%')
@@ -40,7 +40,7 @@ it('restores default value, fill, and label on native form reset unless cancelle
 
     // Accepted reset restores default value, fill, and label.
     form.reset()
-    await Promise.resolve()
+    await new Promise(resolve => setTimeout(resolve))
     await tick()
     flushSync()
     expect(input.value).toBe('40')

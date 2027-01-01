@@ -129,7 +129,7 @@ describe('Upload lifecycle and interaction regressions', () => {
     const form = container.querySelector('form')!
     form.addEventListener('reset', event => event.preventDefault(), { once: true })
     form.reset()
-    await Promise.resolve()
+    await new Promise(resolve => setTimeout(resolve))
     root.flush()
 
     expect(Array.from(input.files!)).toEqual([accepted])
@@ -148,7 +148,7 @@ describe('Upload lifecycle and interaction regressions', () => {
     expect(container.querySelector('.upload-error-message')!.textContent).toBe('Please select a file.')
 
     container.querySelector('form')!.reset()
-    await Promise.resolve()
+    await new Promise(resolve => setTimeout(resolve))
     root.flush()
     expect(input.getAttribute('aria-invalid')).toBe('false')
     expect(container.querySelector('.upload-error-message')!.hasAttribute('hidden')).toBe(true)

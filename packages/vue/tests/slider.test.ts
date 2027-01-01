@@ -44,6 +44,7 @@ it('restores default value, fill, and label on native form reset unless cancelle
     const cancel = (e: Event) => e.preventDefault()
     form.addEventListener('reset', cancel, { once: true })
     form.reset()
+    await new Promise(resolve => setTimeout(resolve))
     await nextTick()
     await Promise.resolve()
     await nextTick()
@@ -53,6 +54,7 @@ it('restores default value, fill, and label on native form reset unless cancelle
 
     // Accepted reset restores initial default value, fill, and label.
     form.reset()
+    await new Promise(resolve => setTimeout(resolve))
     await nextTick()
     await Promise.resolve()
     await nextTick()

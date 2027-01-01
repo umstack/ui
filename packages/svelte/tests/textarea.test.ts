@@ -133,12 +133,14 @@ describe('Svelte Textarea', () => {
     // Cancelled reset keeps current value
     form.addEventListener('reset', event => event.preventDefault(), { once: true })
     form.reset()
+    await new Promise(resolve => setTimeout(resolve))
     await flush()
     expect(textarea.value).toBe('Edited summary')
     expect(view.app.getValue()).toBe('Edited summary')
 
     // Accepted reset restores initial value
     form.reset()
+    await new Promise(resolve => setTimeout(resolve))
     await flush()
     expect(textarea.value).toBe('Initial summary')
     expect(view.app.getValue()).toBe('Initial summary')

@@ -154,7 +154,8 @@ onMounted(() => {
   const form = groupRef.value?.closest('form')
   if (!form) return
   let active = true
-  const onReset = (event: Event) => queueMicrotask(() => {
+  // After a click, a microtask runs before the browser's own reset.
+  const onReset = (event: Event) => setTimeout(() => {
     if (!active || event.defaultPrevented) return
     const resetCells = fromValue(initialValue, resolvedLength.value)
     const resetJoined = resetCells.join('')

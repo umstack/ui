@@ -233,13 +233,13 @@ describe('Vue Input', () => {
     // Cancelled reset keeps current value
     form.addEventListener('reset', event => event.preventDefault(), { once: true })
     form.reset()
-    await Promise.resolve()
+    await new Promise(resolve => setTimeout(resolve))
     await nextTick()
     expect(input.value).toBe('7')
 
     // Accepted reset restores initial empty value
     form.reset()
-    await Promise.resolve()
+    await new Promise(resolve => setTimeout(resolve))
     await nextTick()
     expect(input.value).toBe('')
     expect(new FormData(form).get('quantity')).toBe('')

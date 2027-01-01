@@ -16,7 +16,11 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        // The headless shell ends the page when it asks for on-device speech recognition, which the shell does not have.
+        launchOptions: { args: ['--disable-features=OnDeviceWebSpeech,OnDeviceWebSpeechAvailable'] },
+      },
     },
   ],
   webServer: {

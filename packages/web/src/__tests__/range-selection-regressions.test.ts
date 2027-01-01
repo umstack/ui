@@ -59,7 +59,7 @@ describe('native range and selection state', () => {
     input.value = '70'
     input.dispatchEvent(new Event('input', { bubbles: true }))
     form.reset()
-    await Promise.resolve()
+    await new Promise(resolve => setTimeout(resolve))
     expect(input.value).toBe('25')
     expect(input.style.getPropertyValue('--slider-percent')).toBe('25%')
     expect(form.querySelector('.slider-value')?.textContent).toBe('25')

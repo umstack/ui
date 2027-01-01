@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CheckboxGroupConfiguration } from '../src/checkbox-group.js'
 
+/** Fields reset in a new task, after the browser has reset the form. */
+const afterReset = () => vi.isFakeTimers() ? vi.advanceTimersByTimeAsync(0) : new Promise(resolve => setTimeout(resolve))
+
 export interface CheckboxTestItem {
   value: string
   label?: string
@@ -76,7 +79,7 @@ export function checkboxGroupContract(adapter: string, mount: (options: Checkbox
       await view.update({ group: { name: 'choices', value: ['b'], onValueChange: change } })
       expect(values()).toEqual(['b'])
       expect(change).toHaveBeenCalledOnce()
-      form().reset(); await view.flush()
+      form().reset(); await afterReset(); await view.flush()
       expect(values()).toEqual(['b'])
       expect(change).toHaveBeenCalledOnce()
     })
@@ -185,7 +188,7 @@ export function checkboxGroupContract(adapter: string, mount: (options: Checkbox
       await view.flush()
       expect(helper()?.textContent).toBe('Select at least one option.')
       await view.update({ group: { name: 'choices', defaultValue: ['b'], required: true, description: 'Help', onValueChange: change } })
-      form().reset(); await view.flush()
+      form().reset(); await afterReset(); await view.flush()
       expect(values()).toEqual(['a'])
       expect(helper()?.textContent).toBe('Help')
       expect(form().checkValidity()).toBe(true)
@@ -196,7 +199,7 @@ export function checkboxGroupContract(adapter: string, mount: (options: Checkbox
       await setup({ group: { name: 'choices', defaultValue: ['a'] } })
       await click('b')
       form().addEventListener('reset', event => event.preventDefault())
-      form().reset(); await view.flush()
+      form().reset(); await afterReset(); await view.flush()
       expect(values()).toEqual(['a', 'b'])
     })
 

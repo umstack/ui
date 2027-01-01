@@ -97,7 +97,8 @@ export function CheckboxGroup(handle: Handle<CheckboxGroupProps & { setup?: Chec
         form = owner
         if (!form) return
         form.addEventListener('reset', event => {
-          queueMicrotask(() => {
+          // After a click, a microtask runs before the browser's own reset.
+          setTimeout(() => {
             if (signal.aborted || event.defaultPrevented) return
             state.reset()
             handle.update()

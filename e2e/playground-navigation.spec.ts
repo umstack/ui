@@ -6,6 +6,7 @@ test.describe('Playground navigation and settings', () => {
   test('mobile navigation opens by keyboard and restores focus when dismissed', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     const toggle = page.getByRole('button', { name: 'Components', exact: true })
     const sidebar = page.locator('#sidebar')
 
@@ -29,6 +30,7 @@ test.describe('Playground navigation and settings', () => {
   test('mobile search navigates, closes the disclosure and keeps slash typing in the field', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     const sidebar = page.locator('#sidebar')
     const toggle = page.getByRole('button', { name: 'Components', exact: true })
     await page.keyboard.press('/')
@@ -52,6 +54,7 @@ test.describe('Playground navigation and settings', () => {
   test('resizing to mobile moves focus out of the now-inert sidebar', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     const sidebar = page.locator('#sidebar')
     const search = sidebar.getByRole('searchbox', { name: 'Search components' })
     await search.focus()
@@ -70,6 +73,7 @@ test.describe('Playground navigation and settings', () => {
 
   test('the first keyboard stop skips navigation without changing the component route', async ({ page }) => {
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     await page.keyboard.press('Tab')
     const skip = page.getByRole('link', { name: 'Skip to content', exact: true })
     await expect(skip).toBeFocused()
@@ -81,6 +85,7 @@ test.describe('Playground navigation and settings', () => {
 
   test('desktop sidebar links preserve new tabs and enter the new page with the keyboard', async ({ page, context }) => {
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     const sidebar = page.getByRole('navigation', { name: 'Components', exact: true })
     const inputLink = sidebar.getByRole('link', { name: 'Input', exact: true })
 
@@ -96,6 +101,8 @@ test.describe('Playground navigation and settings', () => {
     await expect(page.getByRole('heading', { name: 'Input', exact: true, level: 1 })).toBeVisible()
     await expect(inputLink).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('main')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', { name: /^Changes in Input/ })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(page.getByRole('combobox', { name: 'Preview width' })).toBeFocused()
   })
@@ -113,6 +120,7 @@ test.describe('Playground navigation and settings', () => {
 
   test('search hides unmatched links and Escape restores the catalog', async ({ page }) => {
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     const sidebar = page.getByRole('navigation', { name: 'Components', exact: true })
     await page.keyboard.press('/')
     const search = sidebar.getByRole('searchbox', { name: 'Search components' })
@@ -160,6 +168,7 @@ test.describe('Playground navigation and settings', () => {
 
   test('locale changes preserve the filter and current route and persist across reloads', async ({ page }) => {
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     await page.getByRole('searchbox', { name: 'Search components' }).fill('button')
     const language = page.getByRole('combobox', { name: 'Language', exact: true })
     await language.focus()
@@ -183,6 +192,7 @@ test.describe('Playground navigation and settings', () => {
   test('system theme follows media changes while an explicit preference persists', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     const root = page.locator('html')
     const theme = page.getByRole('combobox', { name: 'Theme', exact: true })
     await expect(theme).toHaveValue('system')

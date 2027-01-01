@@ -44,7 +44,7 @@ For the euro the helper writes `один євро`. Dictionaries disagree on the
 
 ### Long-word pseudo-locale in the playground (670)
 
-`playground/src/i18n.ts` adds `'pseudo'` to the topbar language selector (`lang="qps-ploc"`), stretching all playground UI strings with accented characters and boundary brackets (`⟪…⟫`) while preserving `{placeholder}` tokens. Bilingual demo fixtures read `getContentLocale()` so `Intl` formatters continue receiving valid BCP 47 locales while the shell stresses layout containment.
+`playground/src/i18n.ts` adds `'pseudo'` to the topbar language selector (`lang="en-XA"`), stretching all playground UI strings with accented characters and boundary brackets (`⟪…⟫`) while preserving `{placeholder}` tokens. Bilingual demo fixtures read `getContentLocale()` so `Intl` formatters continue receiving valid BCP 47 locales while the shell stresses layout containment.
 
 ### NaturalDateInput component (673)
 

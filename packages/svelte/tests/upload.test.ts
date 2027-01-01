@@ -167,6 +167,7 @@ describe('Svelte Upload', () => {
 
     delete (input as unknown as Record<string, unknown>).files
     view.form().reset()
+    await new Promise(resolve => setTimeout(resolve))
     await flush()
     expect(input.value).toBe('')
     expect(view.error()).toBeNull()

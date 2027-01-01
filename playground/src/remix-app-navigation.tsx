@@ -47,9 +47,9 @@ function AppFrameExample(handle: Handle) {
         onSidebarCollapsedChange={next => { folded = next; void handle.update() }}
         onMobileMenuOpenChange={next => { mobileOpen = next; void handle.update() }}
         header={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', inlineSize: '100%', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem', inlineSize: '100%', justifyContent: 'space-between' }}>
             <strong>Remix Portal</strong>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               <button type="button" mix={on('click', () => { folded = !folded; void handle.update() })}>
                 {folded ? 'Expand sidebar' : 'Fold sidebar'}
               </button>

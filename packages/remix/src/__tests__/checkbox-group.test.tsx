@@ -22,7 +22,7 @@ function mount(node: RemixNode) {
   root.flush()
   return { container, inputs: [...container.querySelectorAll('input')], form: container.querySelector('form')! }
 }
-async function flushReset() { await new Promise<void>(resolve => queueMicrotask(resolve)); root.flush() }
+async function flushReset() { await new Promise(resolve => setTimeout(resolve)); root.flush() }
 
 describe('CheckboxGroup', () => {
   it('selects multiple values and submits native form data using the latest callback', () => {
