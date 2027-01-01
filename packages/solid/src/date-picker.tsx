@@ -2,6 +2,7 @@ import '@umstack/core/css/date-picker'
 import { createSignal, createUniqueId, onSettled, createMemo, untrack } from 'solid-js'
 import {
   addDatePickerMonths,
+  connectDatePickerField,
   datePickerKeyAction,
   formatDatePickerValue,
   getDatePickerDays,
@@ -62,7 +63,9 @@ export function DatePicker(props: DatePickerProps) {
   const selectedDate = createMemo(() => parseDatePickerValue(resolvedValue()))
   const minDate = createMemo(() => parseDatePickerValue(props.min))
   const maxDate = createMemo(() => parseDatePickerValue(props.max))
-  const isInvalid = () => props.errorMessage != null && props.errorMessage !== ''
+  const [showRequired, setShowRequired] = createSignal(false)
+  const error = () => props.errorMessage
+    || (showRequired() && props.required && !props.disabled && !resolvedValue() ? i18n().t('date.required', 'Please select a date.') : '')
   const isInside = () => props.labelPlacement === 'inside'
 
   let wrapperEl!: HTMLDivElement
@@ -123,6 +126,15 @@ export function DatePicker(props: DatePickerProps) {
         }
       })
     })
+    return connectDatePickerField(wrapperEl, {
+      invalid: () => { setShowRequired(true) },
+      reset: () => {
+        const start = props.value ?? props.defaultValue ?? ''
+        setShowRequired(false)
+        setInternalValue(start)
+        return start
+      },
+    })
   })
 
   const weekdayLabels = createMemo(() => isOpen() ? getDatePickerWeekdayLabels(locale()) : [])
@@ -145,7 +157,7 @@ export function DatePicker(props: DatePickerProps) {
       data-open={isOpen() ? 'true' : undefined}
       data-disabled={props.disabled ? 'true' : undefined}
       data-required={props.required ? 'true' : undefined}
-      data-invalid={isInvalid() ? 'true' : undefined}
+      data-invalid={error() ? 'true' : undefined}
       data-has-value={resolvedValue() ? 'true' : undefined}
       data-full-width={props.fullWidth ? 'true' : undefined}
       onKeyDown={handleKeyDown}
@@ -169,8 +181,8 @@ export function DatePicker(props: DatePickerProps) {
               autocomplete="off"
               aria-label={props['aria-label']}
               aria-labelledby={props['aria-labelledby']}
-              aria-describedby={mergeAriaIds(props['aria-describedby'], (props.errorMessage || props.description) ? helperId : undefined)}
-              aria-invalid={isInvalid() ? 'true' : undefined}
+              aria-describedby={mergeAriaIds(props['aria-describedby'], (error() || props.description) ? helperId : undefined)}
+              aria-invalid={error() ? 'true' : undefined}
               onClick={toggleOpen}
             />
             {props.clearable && !props.disabled && (
@@ -209,6 +221,9 @@ export function DatePicker(props: DatePickerProps) {
             </button>
           </div>
         </div>
+        {props.required && (
+          <input type="text" class="date-picker-proxy" tabindex={-1} aria-hidden="true" autocomplete="off" value={resolvedValue()} disabled={props.disabled} required />
+        )}
 
         <div
           ref={popoverEl!}
@@ -268,13 +283,10 @@ export function DatePicker(props: DatePickerProps) {
           </div>
         </div>
 
-        {(props.errorMessage || props.description) && (
+        {(props.required || error() || props.description) && (
           <div id={helperId} class="date-picker-helper">
-            {props.errorMessage ? (
-              <span class="date-picker-error">{props.errorMessage}</span>
-            ) : props.description ? (
-              <span class="date-picker-description">{props.description}</span>
-            ) : null}
+            {(props.required || error()) && <span class="date-picker-error" aria-live="polite" hidden={!error()}>{error()}</span>}
+            {!error() && props.description && <span class="date-picker-description">{props.description}</span>}
           </div>
         )}
       </div>

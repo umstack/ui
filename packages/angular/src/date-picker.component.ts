@@ -8,12 +8,15 @@ import {
   computed,
   viewChild,
   afterNextRender,
+  DestroyRef,
   ElementRef,
+  inject,
   ChangeDetectionStrategy,
 } from '@angular/core'
 
 import {
   addDatePickerMonths,
+  connectDatePickerField,
   datePickerKeyAction,
   formatDatePickerValue,
   getDatePickerDays,
@@ -34,6 +37,7 @@ let datePickerCounter = 0
   host: { style: 'display: contents' },
   template: `
     <div
+      #wrapperEl
       class="date-picker-wrapper"
       [attr.data-variant]="variant()"
       [attr.data-color]="color()"
@@ -43,7 +47,7 @@ let datePickerCounter = 0
       [attr.data-open]="isOpen() ? 'true' : null"
       [attr.data-disabled]="disabled() ? 'true' : null"
       [attr.data-required]="required() ? 'true' : null"
-      [attr.data-invalid]="errorMessage() ? 'true' : null"
+      [attr.data-invalid]="error() ? 'true' : null"
       [attr.data-has-value]="value() ? 'true' : null"
       [attr.data-full-width]="fullWidth() ? 'true' : null"
       (focusout)="handleFocusOut($event)"
@@ -70,8 +74,8 @@ let datePickerCounter = 0
               readonly
               [required]="required()"
               autocomplete="off"
-              [attr.aria-describedby]="(errorMessage() || description()) ? helperId : null"
-              [attr.aria-invalid]="errorMessage() ? true : null"
+              [attr.aria-describedby]="(error() || description()) ? helperId : null"
+              [attr.aria-invalid]="error() ? true : null"
               (click)="toggleOpen()"
             />
             @if (clearable() && !disabled()) {
@@ -111,6 +115,9 @@ let datePickerCounter = 0
             </button>
           </div>
         </div>
+        @if (required()) {
+          <input type="text" class="date-picker-proxy" tabindex="-1" aria-hidden="true" autocomplete="off" [value]="value()" [disabled]="disabled()" required />
+        }
 
         <div
           #popoverEl
@@ -155,11 +162,12 @@ let datePickerCounter = 0
           </div>
         </div>
 
-        @if (errorMessage() || description()) {
+        @if (required() || error() || description()) {
           <div class="date-picker-helper" [id]="helperId">
-            @if (errorMessage()) {
-              <span class="date-picker-error">{{ errorMessage() }}</span>
-            } @else if (description()) {
+            @if (required() || error()) {
+              <span class="date-picker-error" aria-live="polite" [hidden]="!error()">{{ error() }}</span>
+            }
+            @if (!error() && description()) {
               <span class="date-picker-description">{{ description() }}</span>
             }
           </div>
@@ -191,6 +199,7 @@ export class UmDatePicker {
 
   readonly valueChange: OutputRef<string> = this.value
 
+  private wrapperElRef = viewChild<ElementRef<HTMLElement>>('wrapperEl')
   private popoverElRef = viewChild<ElementRef<HTMLElement>>('popoverEl')
   private inputElRef = viewChild<ElementRef<HTMLInputElement>>('inputEl')
 
@@ -205,6 +214,10 @@ export class UmDatePicker {
   protected readonly i18n = injectI18n()
   protected readonly resolvedLocale = computed(() => this.locale() ?? this.i18n().locale)
 
+  private readonly showRequired = signal(false)
+  protected readonly error = computed(() => this.errorMessage()
+    || (this.showRequired() && this.required() && !this.disabled() && !this.value() ? this.i18n().t('date.required', 'Please select a date.') : ''))
+
   selectedDate = computed(() => parseDatePickerValue(this.value()))
   minDate = computed(() => parseDatePickerValue(this.min()))
   maxDate = computed(() => parseDatePickerValue(this.max()))
@@ -215,6 +228,7 @@ export class UmDatePicker {
   )
 
   constructor() {
+    const destroyRef = inject(DestroyRef)
     const count = datePickerCounter++
     this.inputId = `um-date-picker-input-${count}`
     this.helperId = `um-date-picker-helper-${count}`
@@ -228,6 +242,17 @@ export class UmDatePicker {
         const p = parseDatePickerValue(dv)
         if (p) this.displayedMonth.set(getMonthStart(p))
       }
+      const wrapper = this.wrapperElRef()?.nativeElement
+      if (!wrapper) return
+      const startValue = this.value()
+      destroyRef.onDestroy(connectDatePickerField(wrapper, {
+        invalid: () => this.showRequired.set(true),
+        reset: () => {
+          this.showRequired.set(false)
+          this.value.set(startValue)
+          return startValue
+        },
+      }))
     })
   }
 

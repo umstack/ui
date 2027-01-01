@@ -1,14 +1,16 @@
 import { act, StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { calendarMultiContract } from '../../core/test-support/calendar-multi-contract.js'
+import { datePickerContract } from '../../core/test-support/date-picker-contract.js'
 import { durationFieldContract } from '../../core/test-support/duration-field-contract.js'
 import { monthPickerContract } from '../../core/test-support/month-picker-contract.js'
 import { repeatRuleContract } from '../../core/test-support/repeat-rule-contract.js'
 import { weekPickerContract } from '../../core/test-support/week-picker-contract.js'
 import { workingHoursContract } from '../../core/test-support/working-hours-contract.js'
 import { Calendar } from '../src/calendar.js'
+import { DatePicker } from '../src/date-picker.js'
 import { DurationField } from '../src/duration-field.js'
 import { MonthPicker } from '../src/month-picker.js'
 import { RepeatRule } from '../src/repeat-rule.js'
@@ -46,6 +48,14 @@ weekPickerContract('React', mountInForm(props => <WeekPicker {...props} />))
 durationFieldContract('React', mountInForm(props => <DurationField {...props} />))
 workingHoursContract('React', mountInForm(props => <WorkingHours {...props} />))
 repeatRuleContract('React', mountInForm(props => <RepeatRule {...props} />))
+datePickerContract('React', mountInForm(props => <DatePicker {...props} />), {
+  render: props => renderToString(<form><DatePicker {...props} /></form>),
+  async hydrate(host, props) {
+    let root!: ReturnType<typeof hydrateRoot>
+    await runAct(async () => { root = hydrateRoot(host, <form><DatePicker {...props} /></form>) })
+    return { destroy: () => runAct(async () => { root.unmount() }) }
+  },
+})
 
 it('server-renders date-fields components with canonical form values', () => {
   expect(renderToString(<MonthPicker name="m" defaultValue="2026-09" locale="en-US" />)).toContain('value="2026-09"')

@@ -2,12 +2,14 @@ import { createApp, createSSRApp, h, nextTick, ref, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { expect, it } from 'vitest'
 import { calendarMultiContract } from '../../core/test-support/calendar-multi-contract.js'
+import { datePickerContract } from '../../core/test-support/date-picker-contract.js'
 import { durationFieldContract } from '../../core/test-support/duration-field-contract.js'
 import { monthPickerContract } from '../../core/test-support/month-picker-contract.js'
 import { repeatRuleContract } from '../../core/test-support/repeat-rule-contract.js'
 import { weekPickerContract } from '../../core/test-support/week-picker-contract.js'
 import { workingHoursContract } from '../../core/test-support/working-hours-contract.js'
 import { Calendar } from '../src/calendar.js'
+import { DatePicker } from '../src/date-picker.js'
 import { DurationField } from '../src/duration-field.js'
 import { MonthPicker } from '../src/month-picker.js'
 import { RepeatRule } from '../src/repeat-rule.js'
@@ -39,6 +41,15 @@ weekPickerContract('Vue', mountInForm(WeekPicker))
 durationFieldContract('Vue', mountInForm(DurationField))
 workingHoursContract('Vue', mountInForm(WorkingHours))
 repeatRuleContract('Vue', mountInForm(RepeatRule))
+datePickerContract('Vue', mountInForm(DatePicker), {
+  render: props => renderToString(createSSRApp({ render: () => h('form', [h(DatePicker, { ...props })]) })),
+  async hydrate(host, props) {
+    const app = createSSRApp({ render: () => h('form', [h(DatePicker, { ...props })]) })
+    app.mount(host)
+    await nextTick()
+    return { destroy: () => app.unmount() }
+  },
+})
 
 it('server-renders date-fields components in Vue', async () => {
   expect(await renderToString(createSSRApp({ render: () => h(MonthPicker, { name: 'm', defaultValue: '2026-09', locale: 'en-US' }) }))).toContain('value="2026-09"')

@@ -343,6 +343,8 @@ export {
   datePickerKeyAction,
 } from './date-picker-grid.js'
 export type { DatePickerDay } from './date-picker-grid.js'
+export { connectDatePickerField } from './date-picker-field.js'
+export type { DatePickerFieldBinding } from './date-picker-field.js'
 export { CalendarState } from './calendar.js'
 export type { CalendarOptions, CalendarCell, CalendarLabels, CalendarMonth, CalendarSelectionMode } from './calendar.js'
 export { DateFieldState, dateSegmentKey } from './date-field.js'
