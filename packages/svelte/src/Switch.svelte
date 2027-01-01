@@ -63,7 +63,8 @@
     const form = inputRef?.form
     if (!form) return
     let active = true
-    const reset = (event: Event) => queueMicrotask(() => {
+    // Wait for later listeners, which may cancel, and for the browser's own reset.
+    const reset = (event: Event) => setTimeout(() => {
       if (!active || event.defaultPrevented) return
       checked = initial
       sync()

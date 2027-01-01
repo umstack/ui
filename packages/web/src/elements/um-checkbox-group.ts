@@ -74,7 +74,8 @@ export class UmCheckboxGroup extends HTMLElement {
     }, { capture: true, signal })
     const form = this.closest('form')
     form?.addEventListener('reset', (event) => {
-      queueMicrotask(() => {
+      // Wait for later listeners, which may cancel, and for the browser's own reset.
+      setTimeout(() => {
         if (event.defaultPrevented || signal.aborted) return
         this.state.reset()
         this._patch()

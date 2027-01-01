@@ -3,6 +3,7 @@ import { UmSlider } from '../elements/um-slider.js'
 import { UmSwitch } from '../elements/um-switch.js'
 import { UmRadio } from '../elements/um-radio.js'
 import { UmRadioGroup } from '../elements/um-radio-group.js'
+import { resetForm } from '../../../core/test-support/reset-form.js'
 
 beforeAll(() => {
   for (const [name, constructor] of [
@@ -58,8 +59,7 @@ describe('native range and selection state', () => {
     const input = form.querySelector('input')!
     input.value = '70'
     input.dispatchEvent(new Event('input', { bubbles: true }))
-    form.reset()
-    await Promise.resolve()
+    await resetForm(form)
     expect(input.value).toBe('25')
     expect(input.style.getPropertyValue('--slider-percent')).toBe('25%')
     expect(form.querySelector('.slider-value')?.textContent).toBe('25')

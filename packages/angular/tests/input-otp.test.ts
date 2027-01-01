@@ -3,6 +3,7 @@ import { Component, createComponent, provideZonelessChangeDetection } from '@ang
 import { createApplication } from '@angular/platform-browser'
 import { afterEach, expect, it } from 'vitest'
 import { UmInputOtp } from '../dist/input-otp.js'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 const cleanups: Array<() => void> = []
 afterEach(() => {
@@ -114,8 +115,7 @@ it('shows the starting code again after a form reset, even when it was not edite
 
   const form = host.querySelector('form')!
   const cells = [...form.querySelectorAll<HTMLInputElement>('.input-otp-cell')]
-  form.reset()
-  await Promise.resolve()
+  await resetForm(form)
   app.tick()
   expect(cells.map(cell => cell.value).join('')).toBe('1234')
   expect(new FormData(form).get('code')).toBe('1234')

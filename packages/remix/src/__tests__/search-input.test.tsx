@@ -21,7 +21,7 @@ function type(input: HTMLInputElement, value: string) {
 }
 async function reset(form: HTMLFormElement) {
   form.reset()
-  await new Promise<void>(resolve => queueMicrotask(resolve))
+  await vi.advanceTimersByTimeAsync(0)
   root.flush()
 }
 

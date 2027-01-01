@@ -123,7 +123,8 @@ export function Textarea(handle: Handle<TextareaProps & { setup?: TextareaSetup 
                 ref((node: HTMLTextAreaElement, signal: AbortSignal) => {
                   textareaEl = node
                   node.form?.addEventListener('reset', event => {
-                    queueMicrotask(() => {
+                    // Wait for later listeners, which may cancel, and for the browser's own reset.
+                    setTimeout(() => {
                       if (!signal.aborted && !event.defaultPrevented) syncControlledValue()
                     })
                   }, { signal })

@@ -1,8 +1,9 @@
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectTextEditor, syncTextEditor, TextEditorState } from '@umstack/core'
 import type { I18nContextValue, TextEditorFeature, TextEditorLabels, TextEditorOptions } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 import '@umstack/core/css/text-editor'
 
 export type { TextEditorFeature, TextEditorLabels }
@@ -65,11 +66,11 @@ export function TextEditor(props: TextEditorProps) {
   )
 
   createEffect(view, current => { if (root) syncTextEditor(root, current, state) })
-  onSettled(() => connectTextEditor(root!, state, {
+  onConnected(flushChanges => connectTextEditor(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

@@ -1,9 +1,10 @@
 import '@umstack/core/css/choice-cards'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { ChoiceCardsState, connectChoiceCards, syncChoiceCards } from '@umstack/core'
 import type { ChoiceCardsOptions, I18nContextValue } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { ChoiceCardOption, ChoiceCardsLabels, ChoiceCardsMode } from '@umstack/core'
 
@@ -57,11 +58,11 @@ export function ChoiceCards(props: ChoiceCardsProps) {
   })
 
   createEffect(view, current => { if (root) syncChoiceCards(root, current) })
-  onSettled(() => connectChoiceCards(root!, state, {
+  onConnected(flushChanges => connectChoiceCards(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

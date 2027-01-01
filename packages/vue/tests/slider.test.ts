@@ -1,6 +1,7 @@
 import { createApp, h, nextTick, ref } from 'vue'
 import { expect, it } from 'vitest'
 import Slider from '../src/Slider.vue'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 it('fills ranges narrower than one unit proportionally', async () => {
   const container = document.createElement('div'); document.body.append(container)
@@ -43,7 +44,7 @@ it('restores default value, fill, and label on native form reset unless cancelle
     // Cancelled reset keeps current state.
     const cancel = (e: Event) => e.preventDefault()
     form.addEventListener('reset', cancel, { once: true })
-    form.reset()
+    await resetForm(form)
     await nextTick()
     await Promise.resolve()
     await nextTick()
@@ -52,7 +53,7 @@ it('restores default value, fill, and label on native form reset unless cancelle
     expect(label()).toBe('80')
 
     // Accepted reset restores initial default value, fill, and label.
-    form.reset()
+    await resetForm(form)
     await nextTick()
     await Promise.resolve()
     await nextTick()

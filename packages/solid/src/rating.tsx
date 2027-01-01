@@ -1,9 +1,10 @@
 import '@umstack/core/css/rating'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectRating, RatingState, syncRating } from '@umstack/core'
 import type { I18nContextValue, RatingOptions } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { RatingLabels, RatingVariant } from '@umstack/core'
 
@@ -59,11 +60,11 @@ export function Rating(props: RatingProps) {
   })
 
   createEffect(view, current => { if (root) syncRating(root, current) })
-  onSettled(() => connectRating(root!, state, {
+  onConnected(flushChanges => connectRating(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

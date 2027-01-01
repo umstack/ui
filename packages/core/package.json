@@ -355,10 +355,12 @@
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json --emitDeclarationOnly && cp -R src/css/*.css src/css/themes dist/",
     "typecheck": "tsc -p tsconfig.test.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:browser": "vitest run --config vitest.browser.config.ts"
   },
   "devDependencies": {
     "@typescript/native": "npm:typescript@^7.1.2",
+    "@vitest/browser-playwright": "5.1.2",
     "jsdom": "^31.3.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vite": "^8.4.5",

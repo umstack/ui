@@ -1,8 +1,9 @@
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { ColorPickerState, connectColorPicker, syncColorPicker } from '@umstack/core'
 import type { ColorPickerOptions, ColorPickerSwatchView, I18nContextValue, InputVariant, Radius, Size } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 import '@umstack/core/css/color-picker'
 
 export type { ColorPickerLabels, ColorSwatch } from '@umstack/core'
@@ -63,11 +64,11 @@ export function ColorPicker(props: ColorPickerProps) {
   const swatchValues = createMemo(() => view().swatches.map(swatch => swatch.value))
 
   createEffect(view, current => { if (root) syncColorPicker(root, current) })
-  onSettled(() => connectColorPicker(root!, state, {
+  onConnected(flushChanges => connectColorPicker(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(value => value + 1)
-      flush()
+      flushChanges()
     },
   }))
 

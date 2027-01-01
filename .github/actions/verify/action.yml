@@ -44,6 +44,9 @@ runs:
     - name: Install Chromium
       shell: bash
       run: pnpm exec playwright install --with-deps --only-shell chromium
+    - name: Test components in the browser
+      shell: bash
+      run: pnpm test:browser
     - name: Test browser behavior
       shell: bash
       run: pnpm test:e2e

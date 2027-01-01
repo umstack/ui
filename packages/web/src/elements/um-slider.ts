@@ -99,8 +99,8 @@ export class UmSlider extends HTMLElement {
     const form = this._input?.form
     if (!form) return
     this._formAbort = new AbortController()
-    // Native reset restores the value attribute after the event; re-sync visuals afterwards.
-    form.addEventListener('reset', () => queueMicrotask(() => this._sync()), { signal: this._formAbort.signal })
+    // Wait for later listeners, which may cancel, and for the browser's own reset.
+    form.addEventListener('reset', () => setTimeout(() => this._sync()), { signal: this._formAbort.signal })
   }
 
   private _patch() {

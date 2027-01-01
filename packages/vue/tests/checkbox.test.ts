@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { Checkbox } from '../src/checkbox.js'
 import { CheckboxGroup } from '../src/checkbox-group.js'
 import type { CheckboxProps } from '../src/checkbox.js'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 let cleanup = () => {}
 afterEach(() => { cleanup(); document.body.replaceChildren() })
@@ -32,7 +33,7 @@ it('preserves uncontrolled state and initial reset defaults through new props', 
   input.click(); await nextTick()
   await update({ defaultChecked: false, color: 'success' })
   expect(input.checked).toBe(false)
-  container.querySelector('form')!.reset(); await Promise.resolve(); await nextTick()
+  await resetForm(container.querySelector('form')!); await nextTick()
   expect(input.checked).toBe(true)
 })
 

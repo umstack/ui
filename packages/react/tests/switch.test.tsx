@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Switch, type SwitchProps } from '../src/switch.js'
+import { resetForm } from '../../core/test-support/reset-form.js'
 
 let cleanup = () => {}
 afterEach(() => { cleanup(); document.body.replaceChildren() })
@@ -29,7 +30,7 @@ it('retains the initial uncontrolled reset default after prop updates', async ()
   expect(input.checked).toBe(false)
   update({ defaultChecked: false, color: 'success' })
   expect(input.checked).toBe(false)
-  form.reset(); await Promise.resolve()
+  await resetForm(form)
   expect(input.checked).toBe(true)
   expect(new FormData(form).get('notify')).toBe('on')
   expect(change).toHaveBeenCalledOnce()
@@ -72,7 +73,7 @@ it('delivers current native form data and restores rejected controlled requests'
   input.click()
   expect(input.checked).toBe(false)
   update({ checked: true })
-  form.reset(); await Promise.resolve()
+  await resetForm(form)
   expect(input.checked).toBe(true)
 })
 
@@ -81,7 +82,7 @@ it('honors canceled resets and disabled activation', async () => {
   const { input, form, update } = mount({ defaultChecked: true, name: 'notify', onChange: change })
   input.click()
   form.addEventListener('reset', event => event.preventDefault())
-  form.reset(); await Promise.resolve()
+  await resetForm(form)
   expect(input.checked).toBe(false)
   update({ disabled: true })
   input.click()
@@ -99,7 +100,7 @@ it('forwards descriptions and label refs and disposes queued reset work', async 
   form.reset()
   cleanup(); cleanup = () => {}
   input.checked = false
-  await Promise.resolve()
+  await new Promise<void>(resolve => { setTimeout(resolve, 0) })
   expect(input.checked).toBe(false)
 })
 

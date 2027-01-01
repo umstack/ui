@@ -167,7 +167,8 @@ export class UmCheckboxGroup {
         this.noValidate.set(form.noValidate)
       }
       const onReset = (event: Event) => {
-        queueMicrotask(() => {
+        // Wait for later listeners, which may cancel, and for the browser's own reset.
+        setTimeout(() => {
           if (!active || event.defaultPrevented) return
           this.state.reset()
           this.version.update((v) => v + 1)

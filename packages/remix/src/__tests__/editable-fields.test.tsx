@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { InputOTP } from '../input-otp.js'
 import { NumberInput } from '../number-input.js'
 import { Textarea } from '../textarea.js'
+import { resetForm } from '../../../core/test-support/reset-form.js'
 
 let root: ReturnType<typeof createRoot>
 afterEach(() => { root?.dispose(); document.body.replaceChildren() })
@@ -36,11 +37,6 @@ function key(input: HTMLInputElement, value: string) {
   input.dispatchEvent(event)
   root.flush()
   return event
-}
-
-async function flushReset() {
-  await new Promise<void>(resolve => queueMicrotask(resolve))
-  root.flush()
 }
 
 describe('NumberInput', () => {
@@ -135,8 +131,8 @@ describe('NumberInput', () => {
     const input = container.querySelector('input')!
     const form = container.querySelector('form')!
     enter(input, '5')
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     expect(input.value).toBe('2')
     root.render(<form><NumberInput name="quantity" defaultValue="2" onValueChange={change} /></form>)
     root.flush()
@@ -147,8 +143,8 @@ describe('NumberInput', () => {
     enter(input, '4')
     expect(change).toHaveBeenLastCalledWith('4')
     expect(input.value).toBe('3')
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     expect(input.value).toBe('3')
     expect(new FormData(form).get('quantity')).toBe('3')
     expect(change).toHaveBeenCalledTimes(2)
@@ -248,8 +244,8 @@ describe('Textarea', () => {
     root.render(<form><Textarea name="notes" value="Accepted" defaultValue="Initial" onValueChange={change} /></form>)
     root.flush()
     expect(textarea.value).toBe('Accepted')
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     expect(textarea.value).toBe('Accepted')
     expect(new FormData(form).get('notes')).toBe('Accepted')
     expect(change).toHaveBeenCalledTimes(2)

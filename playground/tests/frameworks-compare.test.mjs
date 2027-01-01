@@ -150,7 +150,8 @@ function enter(field, value, event) {
 /** Fills the form in as a person does, sends it, and resets it. */
 async function fillSendReset(name, savedText) {
   await until(() => form() && control('terms') && control('track')?.options.length > 1 && buttons().length === 2, `${name}: no form`)
-  assert.deepEqual(values(), ['', 'web', true, false], `${name}: first values`)
+  // A reset just before this returns the values in the next task.
+  await until(() => JSON.stringify(values()) === JSON.stringify(['', 'web', true, false]), `${name}: first values are ${values()}`)
 
   enter(control('student'), 'Olena Koval', 'input')
   enter(control('track'), 'data', 'change')

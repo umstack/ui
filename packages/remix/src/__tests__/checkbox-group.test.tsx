@@ -5,6 +5,7 @@ import { Checkbox } from '../checkbox.js'
 import { CheckboxGroup } from '../checkbox-group.js'
 import type { CheckboxGroupProps } from '../checkbox-group.js'
 import { Form } from '../form.js'
+import { resetForm } from '../../../core/test-support/reset-form.js'
 
 let root: ReturnType<typeof createRoot>
 afterEach(() => { root?.dispose(); document.body.replaceChildren(); document.documentElement.removeAttribute('lang') })
@@ -22,7 +23,6 @@ function mount(node: RemixNode) {
   root.flush()
   return { container, inputs: [...container.querySelectorAll('input')], form: container.querySelector('form')! }
 }
-async function flushReset() { await new Promise<void>(resolve => queueMicrotask(resolve)); root.flush() }
 
 describe('CheckboxGroup', () => {
   it('selects multiple values and submits native form data using the latest callback', () => {
@@ -89,23 +89,23 @@ describe('CheckboxGroup', () => {
     root.flush()
     form.checkValidity()
     root.flush()
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     expect(inputs.map(input => input.checked)).toEqual([false, true, false])
     expect(form.checkValidity()).toBe(true)
     expect(change).toHaveBeenCalledOnce()
     inputs[0]!.click()
     root.flush()
     form.addEventListener('reset', event => event.preventDefault(), { once: true })
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     expect(new FormData(form).getAll('choices')).toEqual(['a', 'b'])
   })
 
   it('restores controlled values on form reset', async () => {
     const { inputs, form } = mount(view({ value: ['a'], defaultValue: ['b'] }))
-    form.reset()
-    await flushReset()
+    await resetForm(form)
+    root.flush()
     expect(inputs.map(input => input.checked)).toEqual([true, false, false])
   })
 
@@ -184,7 +184,7 @@ it('renders each box once per change instead of twice, and corrects what a reset
   root.dispose()
 
   const { form, inputs: controlled } = mount(view({ value: ['a', 'b'] }))
-  form.reset()
-  await flushReset()
+  await resetForm(form)
+  root.flush()
   expect(controlled.map(input => input.checked)).toEqual([true, true, false])
 })

@@ -1,8 +1,9 @@
-import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectSignaturePad, SignaturePadState, syncSignaturePad } from '@umstack/core'
 import type { I18nContextValue, Radius, SignaturePadOptions, SignaturePadVariant } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 import '@umstack/core/css/signature-pad'
 
 export { parseSignature, signatureToPng } from '@umstack/core'
@@ -58,11 +59,11 @@ export function SignaturePad(props: SignaturePadProps) {
   })
 
   createEffect(view, current => { if (root) syncSignaturePad(root, current) })
-  onSettled(() => connectSignaturePad(root!, state, {
+  onConnected(flushChanges => connectSignaturePad(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(value => value + 1)
-      flush()
+      flushChanges()
     },
   }))
 

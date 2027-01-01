@@ -223,7 +223,8 @@ export class UmSearchInput extends HTMLElement {
     this._formController = new AbortController()
     const { signal } = this._formController
     form.addEventListener('reset', event => {
-      queueMicrotask(() => {
+      // Wait for later listeners, which may cancel, and for the browser's own reset.
+      setTimeout(() => {
         if (signal.aborted || event.defaultPrevented || !this.isConnected) return
         this._cancel()
         this._value = this.defaultValue

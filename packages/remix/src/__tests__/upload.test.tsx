@@ -2,6 +2,7 @@ import { createRoot } from '@remix-run/component'
 import type { RemixNode } from '@remix-run/component'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Upload } from '../upload.js'
+import { resetForm } from '../../../core/test-support/reset-form.js'
 
 let root: ReturnType<typeof createRoot>
 beforeEach(() => vi.stubGlobal('DataTransfer', class {
@@ -58,8 +59,7 @@ it('resets selection without a user change event and exposes field labels and er
   picker(input)(new File(['x'], 'file.txt'))
   expect(container.querySelector('label')!.htmlFor).toBe(input.id)
   expect(input.getAttribute('aria-describedby')).toContain(container.querySelector('.upload-description')!.id)
-  container.querySelector('form')!.reset()
-  await Promise.resolve()
+  await resetForm(container.querySelector('form')!)
   root.flush()
   expect(container.querySelector('.upload-file-list')).toBeNull()
   expect(Array.from(input.files!)).toEqual([])
