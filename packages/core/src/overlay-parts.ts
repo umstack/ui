@@ -93,7 +93,7 @@ export class KeyedContent {
   }
 }
 
-const isPromise = (value: unknown): value is Promise<unknown> =>
+export const isPromise = (value: unknown): value is Promise<unknown> =>
   typeof (value as Promise<unknown> | undefined)?.then === 'function'
 
 /** One owner action at a time. A rejected promise becomes `failed`, which the part shows as text. */

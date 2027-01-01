@@ -18,6 +18,7 @@ import type { PivotTableOptions } from '../src/pivot-table.js'
 import type { ResourcePlannerOptions } from '../src/resource-planner.js'
 import type { MenubarOptions } from '../src/menubar.js'
 import type { RangeSliderOptions } from '../src/range-slider.js'
+import type { EditableTextOptions } from '../src/editable-text.js'
 import type { RichSelectOptions } from '../src/rich-select.js'
 import type { SeatMapOptions } from '../src/seat-map.js'
 import type { TimetableOptions } from '../src/timetable.js'
@@ -44,6 +45,7 @@ export interface ViewComponents {
   ResourcePlanner: ResourcePlannerOptions
   Menubar: MenubarOptions
   RangeSlider: RangeSliderOptions
+  EditableText: EditableTextOptions
   RichSelect: RichSelectOptions
   SeatMap: SeatMapOptions
   Timetable: TimetableOptions
@@ -98,6 +100,7 @@ const samples: ViewComponents = {
   ResourcePlanner: planner,
   Menubar: { label: 'Document', items: [{ key: 'file', label: attack, items: [{ key: 'new', label: 'New' }] }, { key: 'help', label: 'Help', disabled: true, items: [] }] },
   RangeSlider: { label: 'Price', description: attack, showValue: true, defaultValue: [20, 80], startName: 'from', endName: 'to', locale: 'en-US' },
+  EditableText: { label: 'Course name', description: attack, name: 'course', required: true, defaultValue: attack },
   RichSelect: {
     label: 'Person', name: 'person', required: true, clearable: true, selectionMode: 'multiple', defaultSelectedKeys: ['a', 'b'],
     options: [{ value: 'a', label: attack, description: attack, group: 'Staff' }, { value: 'b', label: 'Taras', badge: 'T' }],

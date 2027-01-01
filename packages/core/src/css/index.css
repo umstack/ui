@@ -152,6 +152,7 @@
 @import './menubar.css';
 @import './hover-card.css';
 @import './range-slider.css';
+@import './editable-text.css';
 @import './splitter.css';
 @import './rich-select.css';
 @import './virtual-table.css';

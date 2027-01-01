@@ -754,6 +754,16 @@ export const ukMessages: SlavicLocalizedMessages = {
   'durationField.zero': 'Введіть тривалість, більшу за нуль.',
   'durationField.min': 'Введіть тривалість не менше {min}.',
   'durationField.max': 'Введіть тривалість не більше {max}.',
+  'editableText.field': 'Текст',
+  'editableText.edit': '{value}, редагувати',
+  'editableText.editNamed': '{value}, редагувати: {label}',
+  'editableText.save': 'Зберегти',
+  'editableText.cancel': 'Скасувати',
+  'editableText.empty': 'Порожньо',
+  'editableText.saving': 'Збереження…',
+  'editableText.saved': 'Збережено',
+  'editableText.failed': 'Не збережено. Спробуйте ще раз.',
+  'editableText.required': 'Введіть текст.',
 
   // Event calendar
   'eventCalendar.previous': 'Попередній період',

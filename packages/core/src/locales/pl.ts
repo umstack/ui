@@ -755,6 +755,16 @@ export const plMessages: SlavicLocalizedMessages = {
   'durationField.zero': 'Wpisz czas trwania dłuższy niż zero.',
   'durationField.min': 'Minimalny czas trwania: {min}.',
   'durationField.max': 'Maksymalny czas trwania: {max}.',
+  'editableText.field': 'Tekst',
+  'editableText.edit': '{value}, edytuj',
+  'editableText.editNamed': '{value}, edytuj: {label}',
+  'editableText.save': 'Zapisz',
+  'editableText.cancel': 'Anuluj',
+  'editableText.empty': 'Puste',
+  'editableText.saving': 'Zapisywanie…',
+  'editableText.saved': 'Zapisano',
+  'editableText.failed': 'Nie zapisano. Spróbuj ponownie.',
+  'editableText.required': 'Wpisz tekst.',
 
   // Event calendar
   'eventCalendar.previous': 'Poprzedni okres',

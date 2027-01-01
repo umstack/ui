@@ -251,6 +251,7 @@
     "./css/menubar": "./dist/menubar.css",
     "./css/hover-card": "./dist/hover-card.css",
     "./css/range-slider": "./dist/range-slider.css",
+    "./css/editable-text": "./dist/editable-text.css",
     "./css/splitter": "./dist/splitter.css",
     "./css/rich-select": "./dist/rich-select.css",
     "./css/virtual-table": "./dist/virtual-table.css",
