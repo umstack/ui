@@ -1,8 +1,9 @@
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectMarkdownEditor, MarkdownEditorState, syncMarkdownEditor } from '@umstack/core'
 import type { I18nContextValue, MarkdownEditorLabels, MarkdownEditorMode, MarkdownEditorOptions } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 import '@umstack/core/css/markdown-editor'
 
 export type { MarkdownEditorLabels, MarkdownEditorMode }
@@ -70,12 +71,12 @@ export function MarkdownEditor(props: MarkdownEditorProps) {
   )
 
   createEffect(view, current => { if (root) syncMarkdownEditor(root, current, state) })
-  onSettled(() => connectMarkdownEditor(root!, state, {
+  onConnected(flushChanges => connectMarkdownEditor(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     onModeChange: mode => props.onModeChange?.(mode),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

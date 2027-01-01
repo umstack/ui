@@ -1,9 +1,10 @@
 import '@umstack/core/css/survey-grid'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectSurveyGrid, SurveyGridState, syncSurveyGrid } from '@umstack/core'
 import type { I18nContextValue, SurveyGridOptions } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { SurveyGridLabels, SurveyQuestion, SurveyScaleOption } from '@umstack/core'
 
@@ -57,11 +58,11 @@ export function SurveyGrid(props: SurveyGridProps) {
   })
 
   createEffect(view, current => { if (root) syncSurveyGrid(root, current) })
-  onSettled(() => connectSurveyGrid(root!, state, {
+  onConnected(flushChanges => connectSurveyGrid(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

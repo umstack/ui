@@ -1,8 +1,9 @@
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectWorkingHours, syncWorkingHours, WorkingHoursState } from '@umstack/core'
 import type { I18nContextValue, WorkingHoursOptions, WorkingHoursSchedule } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 import '@umstack/core/css/working-hours'
 
 export type { WorkingHoursLabels, WorkingHoursSchedule } from '@umstack/core'
@@ -57,9 +58,9 @@ export function WorkingHours(props: WorkingHoursProps) {
   })
 
   createEffect(view, current => { if (root) syncWorkingHours(root, current) })
-  onSettled(() => connectWorkingHours(root!, state, {
+  onConnected(flushChanges => connectWorkingHours(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
-    render: () => { setVersion(v => v + 1); flush() },
+    render: () => { setVersion(v => v + 1); flushChanges() },
   }))
 
   return (

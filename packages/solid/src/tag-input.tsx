@@ -1,5 +1,5 @@
 import '@umstack/core/css/tag-input'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectTagInput, syncTagInput, TagInputState, xIcon } from '@umstack/core'
 import type {
@@ -12,6 +12,7 @@ import type {
   TagInputRejection,
 } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { TagInputLabels, TagInputRejection, TagInputType } from '@umstack/core'
 
@@ -79,14 +80,14 @@ export function TagInput(props: TagInputProps) {
     () => [view(), props.name, props.disabled] as const,
     ([current, name, disabled]) => { if (root) syncTagInput(root, current, name, !!disabled) },
   )
-  onSettled(() => connectTagInput(root!, state, {
+  onConnected(flushChanges => connectTagInput(root!, state, {
     name: () => props.name,
     disabled: () => !!props.disabled,
     onValueChange: value => props.onValueChange?.(value),
     onReject: rejected => props.onReject?.(rejected),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

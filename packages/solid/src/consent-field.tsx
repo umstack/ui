@@ -1,9 +1,10 @@
 import '@umstack/core/css/consent-field'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectConsentField, ConsentFieldState, syncConsentField } from '@umstack/core'
 import type { ConsentFieldOptions, ConsentRecord, I18nContextValue } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { ConsentFieldLabels, ConsentRecord } from '@umstack/core'
 
@@ -57,11 +58,11 @@ export function ConsentField(props: ConsentFieldProps) {
   })
 
   createEffect(view, current => { if (root) syncConsentField(root, current) })
-  onSettled(() => connectConsentField(root!, state, {
+  onConnected(flushChanges => connectConsentField(root!, state, {
     onConsentChange: record => props.onConsentChange?.(record),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

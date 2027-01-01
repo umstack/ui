@@ -1,9 +1,10 @@
 import '@umstack/core/css/repeatable-rows'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack, type Accessor } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack, type Accessor } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectRepeatableRows, RepeatableRowsState, syncRepeatableRows } from '@umstack/core'
 import type { I18nContextValue, RepeatableRowValues, RepeatableRowView, RepeatableRowsOptions } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
 
@@ -62,11 +63,11 @@ export function RepeatableRows(props: RepeatableRowsProps) {
   })
 
   createEffect(view, current => { if (root) syncRepeatableRows(root, current) })
-  onSettled(() => connectRepeatableRows(root!, state, {
+  onConnected(flushChanges => connectRepeatableRows(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

@@ -1,8 +1,9 @@
-import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectNaturalDateInput, NaturalDateInputState, syncNaturalDateInput, xIcon } from '@umstack/core'
 import type { InputVariant, NaturalDateInputOptions, Radius, SemanticColor, Size } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 import '@umstack/core/css/natural-date-input'
 
 export type { NaturalDateInputLabels } from '@umstack/core'
@@ -74,11 +75,11 @@ export function NaturalDateInput(props: NaturalDateInputProps) {
   })
 
   createEffect(view, current => { if (root) syncNaturalDateInput(root, current) })
-  onSettled(() => connectNaturalDateInput(root!, state, {
+  onConnected(flushChanges => connectNaturalDateInput(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(value => value + 1)
-      flush()
+      flushChanges()
     },
   }))
 

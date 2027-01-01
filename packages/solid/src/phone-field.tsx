@@ -1,8 +1,9 @@
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectPhoneField, PhoneFieldState, syncPhoneField } from '@umstack/core'
 import type { I18nContextValue, InputVariant, PhoneFieldEntry, PhoneFieldOptions, Radius, Size } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 import '@umstack/core/css/phone-field'
 
 export type { PhoneFieldLabels } from '@umstack/core'
@@ -70,12 +71,12 @@ export function PhoneField(props: PhoneFieldProps) {
   const entries = createMemo(() => new Map(view().entries.map(entry => [entry.code, entry])))
 
   createEffect(view, () => { if (root) syncPhoneField(root, state) })
-  onSettled(() => connectPhoneField(root!, state, {
+  onConnected(flushChanges => connectPhoneField(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     onCountryChange: country => props.onCountryChange?.(country),
     render: () => {
       setVersion(value => value + 1)
-      flush()
+      flushChanges()
     },
   }))
 

@@ -1,9 +1,10 @@
 import '@umstack/core/css/slug-field'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectSlugField, SlugFieldState, syncSlugField } from '@umstack/core'
 import type { I18nContextValue, InputVariant, SlugFieldOptions } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { SlugFieldLabels } from '@umstack/core'
 
@@ -60,11 +61,11 @@ export function SlugField(props: SlugFieldProps) {
   })
 
   createEffect(view, current => { if (root) syncSlugField(root, current) })
-  onSettled(() => connectSlugField(root!, state, {
+  onConnected(flushChanges => connectSlugField(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 

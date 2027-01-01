@@ -1,9 +1,10 @@
 import '@umstack/core/css/ukrainian-name-field'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectUkrainianNameField, syncUkrainianNameField, UkrainianNameFieldState } from '@umstack/core'
 import type { I18nContextValue, UkrainianNameFieldOptions, UkrainianNameValue } from '@umstack/core'
 import { useI18n } from './i18n.js'
+import { onConnected } from './on-connected.js'
 
 export type { UkrainianNameFieldLabels, UkrainianNameValue } from '@umstack/core'
 
@@ -55,11 +56,11 @@ export function UkrainianNameField(props: UkrainianNameFieldProps) {
   })
 
   createEffect(view, current => { if (root) syncUkrainianNameField(root, current) })
-  onSettled(() => connectUkrainianNameField(root!, state, {
+  onConnected(flushChanges => connectUkrainianNameField(root!, state, {
     onValueChange: value => props.onValueChange?.(value),
     render: () => {
       setVersion(v => v + 1)
-      flush()
+      flushChanges()
     },
   }))
 
