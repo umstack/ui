@@ -1,6 +1,7 @@
 import '@umstack/core/css/status-dot'
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
 import { cls, resolveStatusDot, type StatusDotOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { StatusDotLive, StatusDotOptions, StatusDotShape, StatusDotStatus, StatusDotView } from '@umstack/core'
 
@@ -15,8 +16,9 @@ export interface StatusDotProps
 const isEmptyNode = (node: ReactNode) => node == null || node === false || node === true || node === ''
 
 export function StatusDot(props: StatusDotProps) {
-  const { status, label, size = 'md', pulse, live, disableAnimation, children, className, ref, ...rest } = props
-  const view = resolveStatusDot({ status, label, size, pulse, live, disableAnimation })
+  const { status, label, size = 'md', pulse, live, disableAnimation, i18n, children, className, ref, ...rest } = props
+  const contextI18n = useI18n()
+  const view = resolveStatusDot({ status, label, size, pulse, live, disableAnimation, i18n: i18n ?? contextI18n })
 
   return (
     <span

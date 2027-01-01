@@ -7,17 +7,20 @@
     type CountdownView,
   } from '@umstack/core'
   import type { CountdownProps } from './countdown.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/countdown'
 
   let {
     target, now, locale, variant = 'default', size, color, showDays = 'auto',
-    showSeconds = true, padZero = true, paused, urgentThresholdMs, labels,
+    showSeconds = true, padZero = true, paused, urgentThresholdMs, labels, i18n: propsI18n,
     onTick, onComplete, class: className, ...rest
   }: CountdownProps = $props()
 
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   const options: CountdownOptions = $derived({
     target, now, locale, variant, size, color, showDays, showSeconds,
-    padZero, paused, urgentThresholdMs, labels, onTick, onComplete,
+    padZero, paused, urgentThresholdMs, labels, i18n, onTick, onComplete,
   })
   let view = $state.raw<CountdownView>(untrack(() => initialCountdown(options)))
   let announcement = $state('')

@@ -14,7 +14,7 @@
   const contextI18n = useI18n()
   const i18n = $derived(propsI18n ?? contextI18n.current)
   const create = (id: string, width?: number) => radarChartView({
-    label, description, hideLabel, locale: locale ?? i18n.locale, i18n, formatValue, labels,
+    label, description, hideLabel, locale, formatValue, labels, i18n,
     exportable, exportFilename,
     categories, series, min, max, hideArea, height,
   }, id, width)

@@ -14,6 +14,7 @@ import type {
   CatalogPickerOptions,
   CatalogPickerView,
 } from './catalog-picker.js'
+import { labelTable } from './i18n/labels.js'
 
 /** Curated BCP-47 language codes kept as one compact literal for tree-shaking. */
 const defaultLanguageData = 'uk en pl de fr es it pt nl cs sk ro hu bg hr sr sl lt lv et fi sv nb da is el tr he ar fa hi bn ur zh zh-Hans zh-Hant ja ko vi th id ms tl ka hy az kk uz ky tg tk mn be sw am af ca eu gl cy ga mt sq mk bs en-US en-GB pt-BR es-MX fr-CA pt-PT ne ta te mr gu kn ml pa si my km lo ps ku sd ug tt crh fil jv su ceb yo ig ha zu xh so rw sn mg nn lb fy gd br oc rm eo yi ht mi sm to qu gn bo dz as or'
@@ -34,15 +35,15 @@ export interface LanguagePickerOptions extends CatalogPickerOptions {
   showCode?: boolean
 }
 
-const defaultLanguageLabels: LanguagePickerLabels = {
-  field: 'Language',
-  placeholder: 'Choose a language',
-  search: 'Search languages',
-  clear: 'Clear language',
-  empty: 'No languages found.',
-  results: count => `${count} ${count === 1 ? 'language' : 'languages'} available.`,
-  required: 'Choose a language.',
-}
+const languagePickerLabels = /* @__PURE__ */ labelTable<LanguagePickerLabels>(({ t }) => ({
+  field: t('languagePicker.field', 'Language'),
+  placeholder: t('languagePicker.placeholder', 'Choose a language'),
+  search: t('languagePicker.search', 'Search languages'),
+  clear: t('languagePicker.clear', 'Clear language'),
+  empty: t('languagePicker.empty', 'No languages found.'),
+  results: count => t('languagePicker.results', { one: '{count} language available.', other: '{count} languages available.' }, { count }),
+  required: t('languagePicker.required', 'Choose a language.'),
+}))
 
 const defaultLanguages: readonly string[] = /* @__PURE__ */ defaultLanguageData.split(' ')
 
@@ -92,7 +93,8 @@ export function listLanguages(options: LanguageListOptions = {}): LanguagePicker
 
 export const languagePickerConfig: CatalogPickerConfig<LanguagePickerOptions> = {
   prefix: 'language-picker',
-  defaultLabels: defaultLanguageLabels,
+  defaultLabels: /* @__PURE__ */ languagePickerLabels(),
+  localizedLabels: languagePickerLabels,
   resolveItems: listLanguages,
   describe: languageItem,
   listOptions: ['languages', 'preferred', 'locale', 'showNativeName', 'showCode'],

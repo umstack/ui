@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { cls, connectFormWizard, FormWizardState, syncFormWizard } from '@umstack/core'
 import type { FormWizardDraft, FormWizardLabels, FormWizardOptions, FormWizardStep, FormWizardValues } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/form-wizard'
 
 export type { FormWizardDraft, FormWizardLabels, FormWizardStep, FormWizardValues }
@@ -18,8 +19,10 @@ export interface FormWizardProps extends FormWizardOptions {
 }
 
 export function FormWizard(handle: Handle<FormWizardProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   const id = `${handle.id}-form-wizard`
-  const state = new FormWizardState(id, handle.props)
+  const state = new FormWizardState(id, options())
   let root: HTMLDivElement | undefined
 
   const bind = ref((node: HTMLDivElement, signal) => {
@@ -40,7 +43,7 @@ export function FormWizard(handle: Handle<FormWizardProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(props)
+    state.sync(options())
     const view = state.view
     handle.queueTask(() => { if (root) syncFormWizard(root, view, state) })
 

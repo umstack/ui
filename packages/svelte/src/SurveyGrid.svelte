@@ -3,6 +3,7 @@
   import { cls, connectSurveyGrid, SurveyGridState, syncSurveyGrid } from '@umstack/core'
   import type { SurveyGridOptions } from '@umstack/core'
   import type { SurveyGridProps } from './survey-grid.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/survey-grid'
 
   let {
@@ -12,6 +13,7 @@
     defaultValue,
     name,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -29,6 +31,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-survey-grid`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): SurveyGridOptions {
     return {
       questions,
@@ -37,6 +41,7 @@
       defaultValue,
       name,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

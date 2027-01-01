@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectEditSettling, focusAfterRender } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import type { ValidationBehavior } from './types.js'
 
 export type RepeatableFieldType = 'text' | 'email' | 'number' | 'tel' | 'url' | 'date' | 'select'
@@ -63,6 +65,8 @@ export interface RepeatableRowsOptions {
   allowDuplicate?: boolean
   allowReorder?: boolean
   labels?: Partial<RepeatableRowsLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -157,27 +161,27 @@ export interface RepeatableControlAttributes {
   'data-field-name': string
 }
 
-const defaultLabels: RepeatableRowsLabels = {
-  group: 'Repeatable rows',
-  rowLabel: 'Row {index}',
-  add: 'Add row',
-  duplicateText: 'Copy',
-  duplicate: 'Copy row {index}',
-  removeText: 'Remove',
-  remove: 'Remove row {index}',
-  moveUp: 'Move row {index} up',
-  moveDown: 'Move row {index} down',
-  empty: 'No rows yet.',
-  fieldRequired: 'Fill in {label}.',
-  choose: 'Choose…',
-  required: 'Add at least {min} row.',
-  minRows: 'At least {min} rows are required. Add a row.',
-  maxRows: 'You can add up to {max} rows.',
-  added: 'Added row {index} of {total}.',
-  duplicated: 'Copied row {from} to row {to}.',
-  removed: 'Removed row {index}.',
-  moved: 'Moved row {from} to position {to} of {total}.',
-}
+const repeatableRowsLabels = /* @__PURE__ */ labelTable<RepeatableRowsLabels>(({ t }) => ({
+  group: t('repeatableRows.group', 'Repeatable rows'),
+  rowLabel: t('repeatableRows.rowLabel', 'Row {index}'),
+  add: t('repeatableRows.add', 'Add row'),
+  duplicateText: t('repeatableRows.duplicateText', 'Copy'),
+  duplicate: t('repeatableRows.duplicate', 'Copy row {index}'),
+  removeText: t('repeatableRows.removeText', 'Remove'),
+  remove: t('repeatableRows.remove', 'Remove row {index}'),
+  moveUp: t('repeatableRows.moveUp', 'Move row {index} up'),
+  moveDown: t('repeatableRows.moveDown', 'Move row {index} down'),
+  empty: t('repeatableRows.empty', 'No rows yet.'),
+  fieldRequired: t('repeatableRows.fieldRequired', 'Fill in {label}.'),
+  choose: t('repeatableRows.choose', 'Choose…'),
+  required: t('repeatableRows.required', 'Add at least {min} row.'),
+  minRows: t('repeatableRows.minRows', 'At least {min} rows are required. Add a row.'),
+  maxRows: t('repeatableRows.maxRows', 'You can add up to {max} rows.'),
+  added: t('repeatableRows.added', 'Added row {index} of {total}.'),
+  duplicated: t('repeatableRows.duplicated', 'Copied row {from} to row {to}.'),
+  removed: t('repeatableRows.removed', 'Removed row {index}.'),
+  moved: t('repeatableRows.moved', 'Moved row {from} to position {to} of {total}.'),
+}))
 
 function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder)
@@ -254,7 +258,7 @@ export class RepeatableRowsState {
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): RepeatableRowsLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): RepeatableRowsLabels { return repeatableRowsLabels(this.options.labels, this.options.i18n) }
   private get effectiveMin(): number {
     if (this.options.minRows !== undefined && this.options.minRows >= 0) return this.options.minRows
     return this.options.required ? 1 : 0

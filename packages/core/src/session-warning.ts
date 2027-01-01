@@ -1,4 +1,6 @@
 import { DialogController } from './dialog.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n } from './i18n/labels.js'
 import { createButton, PendingAction, setText, setUnavailable } from './overlay-parts.js'
 import type { OverlayQueue } from './overlay-queue.js'
 
@@ -30,6 +32,8 @@ export interface SessionWarningOptions {
   onExtend?: () => void | Promise<void>
   onSignOut?: () => void | Promise<void>
   onExpire?: () => void
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 const MILESTONES = [60, 30, 10, 0]
@@ -41,10 +45,15 @@ export function formatSessionCountdown(seconds: number): string {
   return `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`
 }
 
-function describeRemaining(seconds: number) {
-  if (seconds === 0) return 'Session expired'
-  const part = (count: number, unit: string) => count ? [`${count} ${unit}${count === 1 ? '' : 's'}`] : []
-  return `Session expires in ${[...part(Math.floor(seconds / 60), 'minute'), ...part(seconds % 60, 'second')].join(' ')}`
+function describeRemaining(seconds: number, { t }: I18nContextValue) {
+  if (seconds === 0) return t('sessionWarning.expired', 'Session expired')
+  const minutes = Math.floor(seconds / 60)
+  const rest = seconds % 60
+  const time = [
+    ...(minutes ? [t('sessionWarning.minutes', { one: '{count} minute', other: '{count} minutes' }, { count: minutes })] : []),
+    ...(rest ? [t('sessionWarning.seconds', { one: '{count} second', other: '{count} seconds' }, { count: rest })] : []),
+  ].join(' ')
+  return t('sessionWarning.expiresIn', 'Session expires in {time}', { time })
 }
 
 let nextSessionWarningId = 0
@@ -104,6 +113,7 @@ export class SessionWarningController {
   sync() {
     if (!this.events) return
     const options = this.readOptions()
+    const { t } = options.i18n ?? englishI18n
     if (!options.open) {
       this.stop()
       this.action.reset()
@@ -112,13 +122,13 @@ export class SessionWarningController {
     }
     const { busy } = this
 
-    setText(this.headingEl, options.title || 'Your session is about to expire')
-    setText(this.descEl, options.description || 'You will be signed out soon due to inactivity.')
-    const error = busy ? '' : options.error || (this.action.failed ? options.failedLabel || 'That did not work. Try again.' : '')
+    setText(this.headingEl, options.title || t('sessionWarning.title', 'Your session is about to expire'))
+    setText(this.descEl, options.description || t('sessionWarning.description', 'You will be signed out soon due to inactivity.'))
+    const error = busy ? '' : options.error || (this.action.failed ? options.failedLabel || t('sessionWarning.failed', 'That did not work. Try again.') : '')
     setText(this.errorEl, error)
     this.errorEl.hidden = !error
-    setText(this.stayBtn, options.staySignedInLabel || 'Stay signed in')
-    setText(this.signOutBtn, options.signOutLabel || 'Sign out')
+    setText(this.stayBtn, options.staySignedInLabel || t('sessionWarning.stay', 'Stay signed in'))
+    setText(this.signOutBtn, options.signOutLabel || t('sessionWarning.signOut', 'Sign out'))
     setUnavailable(this.stayBtn, busy, busy)
     setUnavailable(this.signOutBtn, busy)
     this.dialog.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
@@ -184,7 +194,8 @@ export class SessionWarningController {
   }
 
   private announce(options: SessionWarningOptions) {
-    setText(this.statusEl, (options.formatAnnouncement ?? describeRemaining)(this.remaining))
+    const { formatAnnouncement, i18n = englishI18n } = options
+    setText(this.statusEl, formatAnnouncement ? formatAnnouncement(this.remaining) : describeRemaining(this.remaining, i18n))
   }
 
   private renderTime(options: SessionWarningOptions) {

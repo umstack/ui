@@ -229,12 +229,26 @@ function isLikelyEnglishUiText(text) {
   return true
 }
 
+/** Files whose sentences only a developer reads, in a terminal or a design tool. */
+const DEVELOPER_FILES = new Set([
+  'packages/core/src/error-message.ts',
+  'packages/core/src/figma-import.ts',
+  'packages/core/src/runtime-theme.ts',
+  'packages/core/src/testing.ts',
+])
+
+/** An English table may stay next to its lookups: `t('chat.sent', defaultLabels.sent)` or ``t(`kbd.${key}`, labels[key])``. */
+function isTranslated(code, key) {
+  return new RegExp(String.raw`['"]\w+\.${key}['"]|\bt\([^\n]*abels\w*\.${key}\b|\bt\(\`\w+\.\$\{`).test(code)
+}
+
 /**
  * Find hard-coded English UI strings in a component source file:
  * - Static `aria-label="..."` / `aria-roledescription="..."` / `setAttribute('aria-label', '...')`
  * - Static `setCustomValidity('...')`
  * - Unlocalized default fallbacks assigned to UI text labels (`ariaLabel = 'Close'`, `?? 'Dismiss'`, etc.)
- * - Label tables (`const defaultLabels = { open: 'Open menu' }`) in a file that never looks a message up
+ * - Label tables (`const defaultLabels = { open: 'Open menu' }`) with a text that the file never looks up
+ * - Sentences in the ready-made objects of core (`label: 'Page not found'`)
  */
 export function findHardcodedTexts(filename, source) {
   const code = withoutComments(source)
@@ -311,19 +325,68 @@ export function findHardcodedTexts(filename, source) {
     }
   }
 
-  // 8. A table of default labels in a file without a single message lookup
-  if (!/\bt\s*\(/.test(code)) {
-    for (const table of code.matchAll(/\bconst\s+\w*[lL]abels\w*[^=\n]*=\s*\{\n([\s\S]*?)\n\}/g)) {
-      const start = table.index + table[0].indexOf('\n') + 1
-      for (const match of table[1].matchAll(/^\s*\w+:\s*(['"])([A-Z][^'"\n]*)\1/gm)) {
-        const text = match[2]
-        if (!isLikelyEnglishUiText(text)) continue
-        record(start + match.index + match[0].search(/\S/), match[0], text, `hard-coded label "${text}" — use labelTable(...) and i18n.t(...)`)
-      }
+  // 8. A table of default labels with a text that no message lookup of the file mentions
+  for (const table of code.matchAll(/\bconst\s+\w*[lL]abels\w*[^=\n]*=\s*\{\n([\s\S]*?)\n\}/g)) {
+    const start = table.index + table[0].indexOf('\n') + 1
+    for (const match of table[1].matchAll(/^ {2}(\w+):\s*(?:\([^)\n]*\)\s*=>\s*|\w+\s*=>\s*)?(['"`])([A-Z](?:\\.|(?!\2)[^\\\n])*)\2/gm)) {
+      const [, key, , text] = match
+      if (!isLikelyEnglishUiText(text) || isTranslated(code, key)) continue
+      record(start + match.index, match[0], text, `hard-coded label "${text}" — use labelTable(...) and t(...)`)
+    }
+  }
+
+  // 9. A sentence for a text field of a ready-made object: `label: `At least ${min} characters``, `title: 'Page not found'`
+  if (filename.startsWith('packages/core/') && !DEVELOPER_FILES.has(filename)) {
+    for (const match of code.matchAll(/^.*?\b(?:label|title|description|message|placeholder|announcement|status)\s*[:=]\s*(['"`])([A-Z][a-z]+ (?:[a-z]|\$\{)(?:\\.|(?!\1)[^\\\n])*)\1/gm)) {
+      const [line, , text] = match
+      if (/\bt\(|Error\(|\bcase\b/.test(line)) continue
+      record(match.index + line.length - text.length - 1, line.trim(), text, `hard-coded text "${text}" — use t(...)`)
     }
   }
 
   return findings.toSorted((a, b) => a.line - b.line)
+}
+
+/** Names of the classes and functions of core whose options take the language of the page as `i18n`. */
+export function localizedExports(files) {
+  const sources = files.filter(({ path }) => path.startsWith('packages/core/src/')).map(({ source }) => withoutComments(source))
+  const declared = sources.flatMap(code => [...code.matchAll(/\b(?:interface\s+(\w+)([^{]*)|type\s+(\w+)([^{\n]*))\{([\s\S]*?)\n\}/g)]
+    .map(match => ({ name: match[1] ?? match[3], parents: match[2] ?? match[4], body: match[5] })))
+  const options = new Set(['I18nContextValue'])
+  for (let size = 0; size !== options.size;) {
+    size = options.size
+    for (const { name, parents, body } of declared) {
+      if (/^ {2}i18n\?: I18nContextValue\b/m.test(body) || (parents.match(/\w+/g) ?? []).some(parent => options.has(parent) && parent !== 'I18nContextValue')) options.add(name)
+    }
+  }
+  const takesLanguage = new RegExp(String.raw`\b(?:${[...options].join('|')})\b`)
+  const names = new Set()
+  for (const code of sources) {
+    for (const match of code.matchAll(/^export (?:abstract )?class (\w+)\b[^\n]*\{\n([\s\S]*?)\n\}/gm)) {
+      const signature = /^ {2}constructor\(([\s\S]*?)\) \{/m.exec(match[2])
+      if (signature && takesLanguage.test(signature[1])) names.add(match[1])
+    }
+    for (const match of code.matchAll(/^export function (\w+)([\s\S]*?) \{\n/gm)) {
+      if (takesLanguage.test(match[2])) names.add(match[1])
+    }
+    for (const match of code.matchAll(/^export const (\w+)\b[^\n]*= \(?labelTable\b/gm)) names.add(match[1])
+  }
+  return names
+}
+
+/** Find a component that uses a localized part of core and never passes the language of the page to it. */
+export function findMissingLanguage(source, names) {
+  const code = withoutComments(source)
+  // `useView` of the adapters and the shared base elements of Web pass the language by themselves.
+  if (/i18n|\buseView\b|\bextends Um\w+Base\b/i.test(code)) return []
+  const imported = new Set([...code.matchAll(/\bimport\s*\{([^}]*)\}\s*from\s*['"]@umstack\/core['"]/g)]
+    .flatMap(match => match[1].split(',').map(name => name.trim())))
+  const findings = []
+  for (const match of code.matchAll(/\b(?:new\s+)?([A-Za-z]\w*)\s*(?:<[^>\n]*>)?\(/g)) {
+    if (!names.has(match[1]) || !imported.has(match[1]) || findings.some(({ name }) => name === match[1])) continue
+    findings.push({ line: lineAt(code, match.index), name: match[1], message: `${match[1]} gets no \`i18n\`, so its texts stay English — pass the nearest language` })
+  }
+  return findings
 }
 
 const STRING_LITERAL = String.raw`'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"`
@@ -382,18 +445,10 @@ export async function loadExceptions(root) {
   return raw.exceptions
 }
 
-/** Files that still wait for language keys. The list can only become shorter. */
-export async function loadBacklog(root) {
-  const { files } = JSON.parse(await readFile(new URL('scripts/localization-to-write.json', root), 'utf8').catch(() => '{"files":[]}'))
-  return new Set(files)
-}
-
 export async function checkLocalization(root) {
   const packResult = await checkLocalePacks(root)
   const exceptions = await loadExceptions(root)
   const usedExceptions = new Set()
-  const backlog = await loadBacklog(root)
-  const waiting = new Set()
 
   const listed = await Promise.all(COMPONENT_PACKAGES.map(async name => {
     const directory = new URL(`packages/${name}/src/`, root)
@@ -422,17 +477,19 @@ export async function checkLocalization(root) {
         usedExceptions.add(exception)
         continue
       }
-      if (backlog.has(path)) waiting.add(path)
-      else componentFailures.push(`${path}:${finding.line}: ${finding.message}`)
+      componentFailures.push(`${path}:${finding.line}: ${finding.message}`)
     }
   }))
 
+  const names = localizedExports(sources)
+  for (const { path, source } of sources) {
+    // An `-internal.ts` part gets its options, with the language, from the public component.
+    if (path.startsWith('packages/core/') || path.endsWith('-internal.ts')) continue
+    for (const finding of findMissingLanguage(source, names)) componentFailures.push(`${path}:${finding.line}: ${finding.message}`)
+  }
   componentFailures.push(...checkMessageUse(packResult.english, sources))
   for (const { file, text } of exceptions.filter(item => !usedExceptions.has(item))) {
     componentFailures.push(`scripts/localization-exceptions.json: the exception for "${text}" in ${file} is not needed any more`)
-  }
-  for (const path of backlog) {
-    if (!waiting.has(path)) componentFailures.push(`scripts/localization-to-write.json: ${path} has no built-in English any more. Remove its line.`)
   }
   componentFailures.sort()
 
@@ -441,7 +498,6 @@ export async function checkLocalization(root) {
     keysChecked: packResult.keysChecked,
     filesChecked: files.length,
     exceptionsUsed: usedExceptions.size,
-    waiting: waiting.size,
     failures: [...packResult.failures, ...componentFailures],
   }
 }
@@ -459,7 +515,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else {
     console.log(
       `Localization check passed: ${result.localesChecked} locales (${result.keysChecked} keys each), `
-      + `${result.filesChecked} component files checked (${result.exceptionsUsed} documented exceptions, ${result.waiting} files wait for language keys).`,
+      + `${result.filesChecked} component files checked (${result.exceptionsUsed} documented exceptions).`,
     )
   }
 }

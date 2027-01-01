@@ -37,7 +37,7 @@ export class UmSunburstChart {
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: () => this.locale() ?? this.i18n().locale,
+      locale: this.locale,
       i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,

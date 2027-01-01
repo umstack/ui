@@ -3,6 +3,7 @@ import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omi
 import type { JSX } from '@solidjs/web'
 import { connectTagInput, syncTagInput, TagInputState, xIcon } from '@umstack/core'
 import type {
+  I18nContextValue,
   InputVariant,
   Radius,
   SemanticColor,
@@ -10,6 +11,7 @@ import type {
   TagInputOptions,
   TagInputRejection,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { TagInputLabels, TagInputRejection, TagInputType } from '@umstack/core'
 
@@ -28,7 +30,7 @@ export interface TagInputProps extends FieldOptions, Omit<JSX.HTMLAttributes<HTM
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: TagInputProps): TagInputOptions => ({
+const fieldOptions = (props: TagInputProps, i18n: I18nContextValue): TagInputOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   type: props.type,
@@ -39,6 +41,7 @@ const fieldOptions = (props: TagInputProps): TagInputOptions => ({
   maxTags: props.maxTags,
   addOnBlur: props.addOnBlur,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -52,21 +55,23 @@ const fieldOptions = (props: TagInputProps): TagInputOptions => ({
 })
 
 export function TagInput(props: TagInputProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
     'value', 'defaultValue', 'type', 'validate', 'normalize', 'separators', 'caseSensitive', 'maxTags', 'addOnBlur',
-    'labels', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
+    'labels', 'i18n', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'color', 'size', 'radius', 'name', 'placeholder',
     'onValueChange', 'onReject', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-tag-input`
-  const state = untrack(() => new TagInputState(id, fieldOptions(props)))
+  const state = untrack(() => new TagInputState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

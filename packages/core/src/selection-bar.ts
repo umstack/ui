@@ -1,5 +1,7 @@
 import { Announcer } from './announcer.js'
 import { isEditable } from './editable.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n } from './i18n/labels.js'
 import { xIcon } from './icons.js'
 import { createButton, createStrokeIcon, FocusOrigin, KeyedContent, returnFocus, setText } from './overlay-parts.js'
 import { hasOpenAutoPopover, isEscapeRequest, topLayerIn } from './overlay-stack.js'
@@ -30,6 +32,8 @@ export interface SelectionBarOptions {
   onAction?: (id: string, action: SelectionBarAction) => void
   onClear?: () => void
   onSelectAll?: () => void
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 /** A bar with actions for the selected rows. */
@@ -39,6 +43,7 @@ export class SelectionBarController {
   private origin: FocusOrigin | undefined
   private open = false
   private spoken = ''
+  private language: I18nContextValue | undefined
 
   private countBadge!: HTMLSpanElement
   private countText!: HTMLSpanElement
@@ -89,23 +94,26 @@ export class SelectionBarController {
     if (!this.events) return
     const { root } = this
     const options = this.readOptions()
+    const { t } = options.i18n ?? englishI18n
     const count = Math.max(0, Math.floor(options.count || 0))
     const open = options.open ?? count > 0
     const text = options.formatCount?.(count, options.total)
-      ?? (options.total === undefined ? `${count} selected` : `${count} of ${options.total} selected`)
+      ?? (options.total === undefined
+        ? t('selectionBar.count', '{count} selected', { count })
+        : t('selectionBar.countOfTotal', '{count} of {total} selected', { count, total: options.total }))
 
     root.setAttribute('role', 'region')
-    root.setAttribute('aria-label', options.label || 'Selection actions')
+    root.setAttribute('aria-label', options.label || t('selectionBar.label', 'Selection actions'))
     root.dataset.placement = options.placement ?? 'bottom'
     root.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
     setText(this.countBadge, String(count))
     setText(this.countText, text)
 
     this.selectAllBtn.hidden = !options.onSelectAll || options.total === undefined || count >= options.total
-    setText(this.selectAllBtn, options.selectAllLabel || 'Select all')
+    setText(this.selectAllBtn, options.selectAllLabel || t('selectionBar.selectAll', 'Select all'))
     this.clearBtn.hidden = !options.onClear
-    this.clearBtn.setAttribute('aria-label', options.clearLabel || 'Clear selection')
-    this.clearBtn.title = options.clearLabel || 'Clear selection'
+    this.clearBtn.setAttribute('aria-label', options.clearLabel || t('selectionBar.clear', 'Clear selection'))
+    this.clearBtn.title = options.clearLabel || t('selectionBar.clear', 'Clear selection')
 
     const actions = options.actions ?? []
     this.actionsList.hidden = actions.length === 0
@@ -122,7 +130,10 @@ export class SelectionBarController {
     this.open = open
     root.hidden = !open
     const spoken = open ? text : ''
-    if (spoken && spoken !== this.spoken) this.announcer?.announce(spoken)
+    // A new language changes the words, not the selection.
+    const translated = this.spoken !== '' && options.i18n !== this.language
+    this.language = options.i18n
+    if (spoken && spoken !== this.spoken && !translated) this.announcer?.announce(spoken)
     this.spoken = spoken
   }
 

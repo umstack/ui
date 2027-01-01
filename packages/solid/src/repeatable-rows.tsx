@@ -2,7 +2,8 @@ import '@umstack/core/css/repeatable-rows'
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack, type Accessor } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectRepeatableRows, RepeatableRowsState, syncRepeatableRows } from '@umstack/core'
-import type { RepeatableRowsOptions, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
+import type { I18nContextValue, RepeatableRowValues, RepeatableRowView, RepeatableRowsOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
 
@@ -17,7 +18,7 @@ export interface RepeatableRowsProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: RepeatableRowsProps): RepeatableRowsOptions => ({
+const fieldOptions = (props: RepeatableRowsProps, i18n: I18nContextValue): RepeatableRowsOptions => ({
   fields: props.fields,
   value: props.value,
   defaultValue: props.defaultValue,
@@ -27,6 +28,7 @@ const fieldOptions = (props: RepeatableRowsProps): RepeatableRowsOptions => ({
   allowDuplicate: props.allowDuplicate,
   allowReorder: props.allowReorder,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -40,20 +42,22 @@ const fieldOptions = (props: RepeatableRowsProps): RepeatableRowsOptions => ({
 })
 
 export function RepeatableRows(props: RepeatableRowsProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'fields', 'value', 'defaultValue', 'name', 'minRows', 'maxRows', 'allowDuplicate', 'allowReorder', 'labels',
+    'fields', 'value', 'defaultValue', 'name', 'minRows', 'maxRows', 'allowDuplicate', 'allowReorder', 'labels', 'i18n',
     'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'onValueChange', 'renderRow', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-repeatable-rows`
-  const state = untrack(() => new RepeatableRowsState(id, fieldOptions(props)))
+  const state = untrack(() => new RepeatableRowsState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLFieldSetElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

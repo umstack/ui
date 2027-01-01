@@ -9,6 +9,7 @@ import {
   type BottomNavItem,
   type BottomNavPosition,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface BottomNavProps {
   items: readonly BottomNavItem[]
@@ -19,7 +20,6 @@ export interface BottomNavProps {
 }
 
 const props = withDefaults(defineProps<BottomNavProps>(), {
-  label: 'Bottom navigation',
   position: 'sticky',
 })
 
@@ -28,6 +28,7 @@ const emit = defineEmits<{
   select: [value: string, item: BottomNavItem, event: Event]
 }>()
 
+const i18n = useI18n()
 const internalValue = ref<string | undefined>(props.defaultValue)
 const activeValue = computed(() => resolveBottomNavValue(props.items, props.value, internalValue.value))
 
@@ -42,7 +43,7 @@ function handleClick(item: BottomNavItem, event: MouseEvent) {
 <template>
   <nav
     class="bottom-nav"
-    :aria-label="label"
+    :aria-label="label ?? i18n.t('navigation.bottom', 'Bottom navigation')"
     :data-position="position"
     @keydown="handleBottomNavKeyDown($event, $event.currentTarget as HTMLElement)"
   >

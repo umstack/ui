@@ -1,5 +1,7 @@
 import { Announcer } from './announcer.js'
 import { safeNavigationHref } from './bottom-nav.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { focusLeaves, focusWhenShown } from './panel-focus.js'
 import { foldSearchText } from './search-text.js'
 
@@ -48,20 +50,25 @@ export interface AccountSwitcherOptions {
   /** Enables search input inside the menu. Defaults to automatic when items.length >= 6. */
   searchable?: boolean
   labels?: Partial<AccountSwitcherLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   onSelect?: (value: string, item: AccountSwitcherItem, event?: Event) => void
   onAction?: (value: string, action: AccountSwitcherAction, event?: Event) => void
 }
 
-export const defaultAccountSwitcherLabels: AccountSwitcherLabels = {
-  switcher: 'Switch organization or account',
-  search: 'Filter organizations and accounts',
-  empty: 'No matching accounts.',
-  actions: 'Account actions',
-  selected: name => `Switched to ${name}`,
-}
+const accountSwitcherLabels = /* @__PURE__ */ labelTable<AccountSwitcherLabels>(({ t }) => ({
+  switcher: t('accountSwitcher.switcher', 'Switch organization or account'),
+  search: t('accountSwitcher.search', 'Filter organizations and accounts'),
+  empty: t('accountSwitcher.empty', 'No matching accounts.'),
+  actions: t('accountSwitcher.actions', 'Account actions'),
+  selected: name => t('accountSwitcher.selected', 'Switched to {name}', { name }),
+}))
 
-export function resolveAccountSwitcherLabels(labels?: Partial<AccountSwitcherLabels>): AccountSwitcherLabels {
-  return { ...defaultAccountSwitcherLabels, ...labels }
+/** The English texts. Pass `i18n` to the component for the language of the page. */
+export const defaultAccountSwitcherLabels: AccountSwitcherLabels = /* @__PURE__ */ accountSwitcherLabels()
+
+export function resolveAccountSwitcherLabels(labels?: Partial<AccountSwitcherLabels>, i18n?: I18nContextValue): AccountSwitcherLabels {
+  return accountSwitcherLabels(labels, i18n)
 }
 
 export function accountInitials(name: string, explicit?: string): string {
@@ -113,7 +120,7 @@ export function buildAccountSwitcherView(
   activeValue: string | undefined,
   query: string,
 ): AccountSwitcherView {
-  const labels = resolveAccountSwitcherLabels(options.labels)
+  const labels = resolveAccountSwitcherLabels(options.labels, options.i18n)
   const activeItem = options.items.find(item => item.value === activeValue)
   const switcherLabel = options.label ?? labels.switcher
   const current = [activeItem?.name, activeItem?.subtitle].filter(Boolean).join(', ')

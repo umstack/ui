@@ -8,6 +8,7 @@ import {
   resolveMegaMenuHref,
   type MegaMenuItem,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface MegaMenuProps {
   items: readonly MegaMenuItem[]
@@ -17,7 +18,6 @@ export interface MegaMenuProps {
 }
 
 const props = withDefaults(defineProps<MegaMenuProps>(), {
-  label: 'Main navigation',
   openValue: undefined,
   defaultOpenValue: null,
 })
@@ -29,6 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const baseId = useId()
+const i18n = useI18n()
 const internalOpen = ref<string | null>(props.defaultOpenValue ?? null)
 const resolvedOpen = computed(() => (props.openValue !== undefined ? props.openValue : internalOpen.value))
 const navRef = ref<HTMLElement | null>(null)
@@ -63,7 +64,7 @@ function onLinkClick(href: string | undefined, disabled: boolean | undefined, ev
 </script>
 
 <template>
-  <nav ref="navRef" class="mega-menu" :aria-label="label">
+  <nav ref="navRef" class="mega-menu" :aria-label="label ?? i18n.t('navigation.main', 'Main navigation')">
     <ul class="mega-menu-bar">
       <li v-for="item in items" :key="item.value" class="mega-menu-item">
         <a

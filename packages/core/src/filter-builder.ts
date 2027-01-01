@@ -24,6 +24,8 @@ import type {
   FilterRule,
   FilterRulePatch,
 } from './filter-model.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import type { ValidationBehavior } from './types.js'
 
 export interface FilterBuilderLabels {
@@ -79,6 +81,8 @@ export interface FilterBuilderOptions {
   labels?: Partial<Omit<FilterBuilderLabels, 'operators'>> & {
     operators?: Partial<Readonly<Record<FilterOperator, string>>>
   }
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface FilterBuilderView {
@@ -95,52 +99,50 @@ export interface FilterBuilderView {
   status: string
 }
 
-const defaultOperatorLabels: Readonly<Record<FilterOperator, string>> = {
-  equals: 'equals',
-  notEquals: 'does not equal',
-  contains: 'contains',
-  notContains: 'does not contain',
-  startsWith: 'starts with',
-  endsWith: 'ends with',
-  gt: 'greater than',
-  gte: 'at least',
-  lt: 'less than',
-  lte: 'at most',
-  between: 'between',
-  in: 'is one of',
-  isEmpty: 'is empty',
-  isNotEmpty: 'is not empty',
-}
-
-const defaultLabels: FilterBuilderLabels = {
-  field: 'Filters',
-  combinator: 'Match mode',
-  rule: position => `Condition ${position}`,
-  group: position => `Group ${position}`,
-  matchAll: 'Match all (AND)',
-  matchAny: 'Match any (OR)',
-  selectField: 'Field',
-  selectOperator: 'Condition',
-  value: 'Value',
-  valueFrom: 'From',
-  valueTo: 'To',
-  booleanTrue: 'Yes',
-  booleanFalse: 'No',
-  addRule: 'Add condition',
-  addGroup: 'Add group',
-  removeRule: 'Remove condition',
-  removeGroup: 'Remove group',
-  clear: 'Clear all',
-  empty: 'No conditions yet.',
-  required: 'Add at least one complete condition.',
-  invalid: 'Complete all filter conditions.',
-  ruleAdded: 'Condition added.',
-  ruleRemoved: 'Condition removed.',
-  groupAdded: 'Filter group added.',
-  groupRemoved: 'Filter group removed.',
-  cleared: 'All conditions cleared.',
-  operators: defaultOperatorLabels,
-}
+const filterBuilderLabels = /* @__PURE__ */ labelTable<FilterBuilderLabels>(({ t }) => ({
+  field: t('filterBuilder.field', 'Filters'),
+  combinator: t('filterBuilder.combinator', 'Match mode'),
+  rule: position => t('filterBuilder.rule', 'Condition {position}', { position }),
+  group: position => t('filterBuilder.group', 'Group {position}', { position }),
+  matchAll: t('filterBuilder.matchAll', 'Match all (AND)'),
+  matchAny: t('filterBuilder.matchAny', 'Match any (OR)'),
+  selectField: t('filterBuilder.selectField', 'Field'),
+  selectOperator: t('filterBuilder.selectOperator', 'Condition'),
+  value: t('filterBuilder.value', 'Value'),
+  valueFrom: t('filterBuilder.valueFrom', 'From'),
+  valueTo: t('filterBuilder.valueTo', 'To'),
+  booleanTrue: t('filterBuilder.booleanTrue', 'Yes'),
+  booleanFalse: t('filterBuilder.booleanFalse', 'No'),
+  addRule: t('filterBuilder.addRule', 'Add condition'),
+  addGroup: t('filterBuilder.addGroup', 'Add group'),
+  removeRule: t('filterBuilder.removeRule', 'Remove condition'),
+  removeGroup: t('filterBuilder.removeGroup', 'Remove group'),
+  clear: t('filterBuilder.clear', 'Clear all'),
+  empty: t('filterBuilder.empty', 'No conditions yet.'),
+  required: t('filterBuilder.required', 'Add at least one complete condition.'),
+  invalid: t('filterBuilder.invalid', 'Complete all filter conditions.'),
+  ruleAdded: t('filterBuilder.ruleAdded', 'Condition added.'),
+  ruleRemoved: t('filterBuilder.ruleRemoved', 'Condition removed.'),
+  groupAdded: t('filterBuilder.groupAdded', 'Filter group added.'),
+  groupRemoved: t('filterBuilder.groupRemoved', 'Filter group removed.'),
+  cleared: t('filterBuilder.cleared', 'All conditions cleared.'),
+  operators: {
+    equals: t('filterBuilder.equals', 'equals'),
+    notEquals: t('filterBuilder.notEquals', 'does not equal'),
+    contains: t('filterBuilder.contains', 'contains'),
+    notContains: t('filterBuilder.notContains', 'does not contain'),
+    startsWith: t('filterBuilder.startsWith', 'starts with'),
+    endsWith: t('filterBuilder.endsWith', 'ends with'),
+    gt: t('filterBuilder.gt', 'greater than'),
+    gte: t('filterBuilder.gte', 'at least'),
+    lt: t('filterBuilder.lt', 'less than'),
+    lte: t('filterBuilder.lte', 'at most'),
+    between: t('filterBuilder.between', 'between'),
+    in: t('filterBuilder.in', 'is one of'),
+    isEmpty: t('filterBuilder.isEmpty', 'is empty'),
+    isNotEmpty: t('filterBuilder.isNotEmpty', 'is not empty'),
+  },
+}))
 
 function initialGroup(defaultValue?: FilterGroup): FilterGroup {
   return defaultValue ? uniqueFilterIds(cloneFilterNode(defaultValue) as FilterGroup) : createFilterGroup('and', [], 'grp-root')
@@ -178,12 +180,9 @@ export class FilterBuilderState {
   }
 
   get labels(): FilterBuilderLabels {
+    const texts = filterBuilderLabels(undefined, this.options.i18n)
     const custom = this.options.labels
-    return {
-      ...defaultLabels,
-      ...custom,
-      operators: { ...defaultOperatorLabels, ...custom?.operators },
-    }
+    return custom ? { ...texts, ...custom, operators: { ...texts.operators, ...custom.operators } } : texts
   }
 
   sync(options: FilterBuilderOptions): void {

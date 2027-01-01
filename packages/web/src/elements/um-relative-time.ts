@@ -8,6 +8,7 @@ import {
   type TimestampInput,
 } from '@umstack/core'
 import { setAttr, setData, setText } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let relativeTimeId = 0
 
@@ -24,6 +25,7 @@ export class UmRelativeTime extends HTMLElement {
   private timeEl: HTMLTimeElement | undefined
   private tooltipEl: HTMLSpanElement | undefined
   private controller: RelativeTimeController | undefined
+  private stopI18n: (() => void) | undefined
   private tipId = ''
 
   get value(): TimestampInput { return this._value ?? this.getAttribute('value') ?? '' }
@@ -67,9 +69,13 @@ export class UmRelativeTime extends HTMLElement {
       onUpdate: snapshot => this.applySnapshot(snapshot),
     })
     this.controller.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.controller?.disconnect()
     this.timeEl?.removeEventListener('keydown', this.onKeyDown)
     this.timeEl?.removeEventListener('blur', this.clearDismissed)
@@ -85,6 +91,7 @@ export class UmRelativeTime extends HTMLElement {
     const numeric = this.getAttribute('numeric') as RelativeTimeNumeric | null
     const liveAttr = this.getAttribute('live')
     return {
+      i18n: getElementI18n(this),
       value: this.value,
       now: this.now,
       locale: this.getAttribute('locale') ?? undefined,

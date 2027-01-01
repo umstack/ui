@@ -1,6 +1,7 @@
 import '@umstack/core/css/reaction-bar'
 import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState, type HTMLAttributes, type Ref } from 'react'
 import { ReactionBarController, ReactionBarState, cls, type ReactionBarOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { ReactionBarLabels, ReactionBarOptions, ReactionItem, ReactionOption } from '@umstack/core'
@@ -17,17 +18,19 @@ export function ReactionBar(props: ReactionBarProps) {
   'use no memo'
   const {
     reactions, defaultReactions, availableReactions, allowAdd, disabled, size, locale,
-    labels, onToggle, onAdd, onReactionsChange, className, ref, ...rest
+    labels, i18n, onToggle, onAdd, onReactionsChange, className, ref, ...rest
   } = props
   const id = `um-rb-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const [state] = useState(() => new ReactionBarState(id, props))
+  const contextI18n = useI18n()
+  const options = { ...props, i18n: i18n ?? contextI18n }
+  const [state] = useState(() => new ReactionBarState(id, options))
   const [, rerender] = useReducer((count: number) => count + 1, 0)
   const rootRef = useRef<HTMLDivElement>(null)
   const controllerRef = useRef<ReactionBarController | null>(null)
   const latest = useRef(props)
   const mergedRef = useMergedRef(rootRef, ref)
 
-  state.sync(props)
+  state.sync(options)
   const view = state.view
 
   useIsomorphicLayoutEffect(() => {

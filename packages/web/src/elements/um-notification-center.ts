@@ -1,5 +1,6 @@
 import { NotificationCenterController } from '@umstack/core'
 import type { NotificationCenterOptions, NotificationItem, PopoverPlacement } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/popover'
 import '@umstack/core/css/notification-center'
 
@@ -14,6 +15,7 @@ export class UmNotificationCenter extends HTMLElement {
 
   private root: HTMLDivElement | undefined
   private controller: NotificationCenterController | undefined
+  private stopI18n: (() => void) | undefined
   private itemList: readonly NotificationItem[] = []
   private itemClickHandler: NotificationCenterOptions['onItemClick']
   private markReadHandler: NotificationCenterOptions['onMarkRead']
@@ -49,9 +51,15 @@ export class UmNotificationCenter extends HTMLElement {
       this.controller = new NotificationCenterController(this.root, () => this.options())
     }
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
   connectedMoveCallback() {
     // A state-preserving move keeps the open parts and focus.
   }
@@ -60,6 +68,7 @@ export class UmNotificationCenter extends HTMLElement {
   private options(): NotificationCenterOptions {
     const attr = (name: string) => this.getAttribute(name) ?? undefined
     return {
+      i18n: getElementI18n(this),
       items: this.itemList,
       open: this.open,
       placement: attr('placement') as PopoverPlacement | undefined,

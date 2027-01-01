@@ -15,6 +15,7 @@ import {
   type PageHeaderTab,
   type PageHeaderVariant,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type {
   PageHeaderBreadcrumb,
@@ -44,6 +45,7 @@ function renderHeading(level: PageHeaderHeadingLevel, title: string) {
 }
 
 export function PageHeader(handle: Handle<PageHeaderProps>) {
+  const i18n = useI18n(handle)
   let internalTab = handle.props.defaultActiveTab
 
   const onTabsClick = on<HTMLElement, 'click'>('click', event => {
@@ -82,11 +84,11 @@ export function PageHeader(handle: Handle<PageHeaderProps>) {
                 <svg class="um-mirror-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M19 12H5M12 19l-7-7 7-7" />
                 </svg>
-                {props.backLabel ?? 'Back'}
+                {props.backLabel ?? i18n().t('navigation.back', 'Back')}
               </a>
             )}
             {crumbs.length > 0 && (
-              <nav aria-label={props.breadcrumbsLabel ?? 'Breadcrumb'}>
+              <nav aria-label={props.breadcrumbsLabel ?? i18n().t('breadcrumbs.label', 'Breadcrumb')}>
                 <ol class="page-header-breadcrumbs">
                   {crumbs.map((crumb, index) => (
                     <li
@@ -123,7 +125,7 @@ export function PageHeader(handle: Handle<PageHeaderProps>) {
         {props.children != null && <div class="page-header-extra">{props.children}</div>}
 
         {tabViews.length > 0 && (
-          <nav class="page-header-tabs-nav" aria-label={props.tabsLabel ?? 'Page sections'} mix={onTabsClick}>
+          <nav class="page-header-tabs-nav" aria-label={props.tabsLabel ?? i18n().t('navigation.pageSections', 'Page sections')} mix={onTabsClick}>
             <ul class="page-header-tabs">
               {tabViews.map(view => (
                 <li key={view.tab.value}>

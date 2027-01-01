@@ -2,7 +2,8 @@ import '@umstack/core/css/survey-grid'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectSurveyGrid, SurveyGridState, syncSurveyGrid } from '@umstack/core'
-import type { AccessibilityProps, SurveyGridOptions } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, SurveyGridOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { SurveyGridLabels, SurveyQuestion, SurveyScaleOption } from '@umstack/core'
 
@@ -13,16 +14,18 @@ export interface SurveyGridProps
   mix?: MixValue<HTMLFieldSetElement>
 }
 
-const fieldOptions = (props: SurveyGridProps): SurveyGridOptions => ({
+const fieldOptions = (props: SurveyGridProps, contextI18n: I18nContextValue): SurveyGridOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function SurveyGrid(handle: Handle<SurveyGridProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-survey-grid`
-  const state = new SurveyGridState(id, fieldOptions(handle.props))
+  const state = new SurveyGridState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLFieldSetElement | undefined
   const bind = ref((node: HTMLFieldSetElement, signal) => {
     root = node
@@ -38,7 +41,7 @@ export function SurveyGrid(handle: Handle<SurveyGridProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncSurveyGrid(root, view) })
     return (

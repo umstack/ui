@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { inlineArrowStep } from './direction.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import {
   createPictureCanvas,
   encodePictureNow,
@@ -81,6 +83,8 @@ export interface ImageCropperOptions {
   /** Largest accepted file in bytes, before cropping. */
   maxSize?: number
   labels?: Partial<ImageCropperLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -128,34 +132,34 @@ export interface ImageCropperView {
   status: string
 }
 
-const defaultLabels: ImageCropperLabels = {
-  field: 'Image cropper',
-  chooseImage: 'Choose image',
-  replaceImage: 'Replace image',
-  removeImage: 'Remove',
-  rotateLeft: 'Rotate left 90°',
-  rotateRight: 'Rotate right 90°',
-  flipHorizontal: 'Flip horizontal',
-  size: 'Crop size',
-  width: 'Crop width',
-  height: 'Crop height',
-  resetCrop: 'Reset crop',
-  empty: 'No image selected. Choose an image to crop and rotate.',
-  stageLabel: 'Image crop preview',
-  cropFrameLabel: 'Crop area. Use arrow keys to move, Shift with arrows for larger steps.',
-  required: 'Choose an image before submitting.',
-  invalidFile: 'Choose a valid image file.',
-  tooLarge: limit => `The image is larger than ${limit}. Choose a smaller one.`,
-  loadFailed: 'The image could not be loaded. Choose another image.',
-  exportBlocked: 'This image is from another site that does not allow changing it. Choose a file from your device.',
-  loading: 'Wait until the image is ready.',
-  result: (width, height) => `${width} × ${height} px`,
-  rotated: degrees => `Rotated to ${degrees}°`,
-  flipped: active => active ? 'Flipped horizontally' : 'Horizontal flip removed',
-  loaded: 'Image ready to crop',
-  removed: 'Image removed',
-  cropReset: 'Crop reset',
-}
+const imageCropperLabels = /* @__PURE__ */ labelTable<ImageCropperLabels>(({ t }) => ({
+  field: t('imageCropper.field', 'Image cropper'),
+  chooseImage: t('imageCropper.chooseImage', 'Choose image'),
+  replaceImage: t('imageCropper.replaceImage', 'Replace image'),
+  removeImage: t('imageCropper.removeImage', 'Remove'),
+  rotateLeft: t('imageCropper.rotateLeft', 'Rotate left 90°'),
+  rotateRight: t('imageCropper.rotateRight', 'Rotate right 90°'),
+  flipHorizontal: t('imageCropper.flipHorizontal', 'Flip horizontal'),
+  size: t('imageCropper.size', 'Crop size'),
+  width: t('imageCropper.width', 'Crop width'),
+  height: t('imageCropper.height', 'Crop height'),
+  resetCrop: t('imageCropper.resetCrop', 'Reset crop'),
+  empty: t('imageCropper.empty', 'No image selected. Choose an image to crop and rotate.'),
+  stageLabel: t('imageCropper.stageLabel', 'Image crop preview'),
+  cropFrameLabel: t('imageCropper.cropFrameLabel', 'Crop area. Use arrow keys to move, Shift with arrows for larger steps.'),
+  required: t('imageCropper.required', 'Choose an image before submitting.'),
+  invalidFile: t('imageCropper.invalidFile', 'Choose a valid image file.'),
+  tooLarge: limit => t('imageCropper.tooLarge', 'The image is larger than {limit}. Choose a smaller one.', { limit }),
+  loadFailed: t('imageCropper.loadFailed', 'The image could not be loaded. Choose another image.'),
+  exportBlocked: t('imageCropper.exportBlocked', 'This image is from another site that does not allow changing it. Choose a file from your device.'),
+  loading: t('imageCropper.loading', 'Wait until the image is ready.'),
+  result: (width, height) => t('imageCropper.result', '{width} × {height} px', { width, height }),
+  rotated: degrees => t('imageCropper.rotated', 'Rotated to {degrees}°', { degrees }),
+  flipped: active => active ? t('imageCropper.flipped', 'Flipped horizontally') : t('imageCropper.unflipped', 'Horizontal flip removed'),
+  loaded: t('imageCropper.loaded', 'Image ready to crop'),
+  removed: t('imageCropper.removed', 'Image removed'),
+  cropReset: t('imageCropper.cropReset', 'Crop reset'),
+}))
 
 const minPart = 0.05
 
@@ -312,7 +316,8 @@ export class ImageCropperState {
   /** Address that loads only without permission to copy it. */
   private protectedSource: MediaFileSource | undefined
   private touched = false
-  private fileError = ''
+  /** Kept as a question to the labels, so that a new language changes the words of a message that is shown. */
+  private fileProblem: ((labels: ImageCropperLabels) => string) | undefined
   private status = ''
 
   constructor(id: string, options: ImageCropperOptions = {}) {
@@ -321,7 +326,8 @@ export class ImageCropperState {
     this.internalValue = options.defaultValue ?? null
   }
 
-  private get labels(): ImageCropperLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get fileError(): string { return this.fileProblem ? this.fileProblem(this.labels) : '' }
+  private get labels(): ImageCropperLabels { return imageCropperLabels(this.options.labels, this.options.i18n) }
   private get accept(): string { return this.options.accept || 'image/*' }
   private get savedSrc(): string {
     const src = this.options.src
@@ -364,7 +370,7 @@ export class ImageCropperState {
   setValue(value: ImageCropValue | null): void {
     this.internalValue = value
     this.candidate = undefined
-    this.fileError = ''
+    this.fileProblem = undefined
   }
 
   /** Shows a chosen file. It becomes the value when the browser proves that it is a picture. */
@@ -373,10 +379,12 @@ export class ImageCropperState {
     const { maxSize } = this.options
     const problem = mediaFileProblem(file, { accept: this.accept, maxSize })
     if (problem) {
-      this.fileError = problem === 'size' ? this.labels.tooLarge(formatFileSize(maxSize!)) : this.labels.invalidFile
+      this.fileProblem = labels => problem === 'size' && maxSize !== undefined
+        ? labels.tooLarge(formatFileSize(maxSize))
+        : labels.invalidFile
       return
     }
-    this.fileError = ''
+    this.fileProblem = undefined
     this.broken = undefined
     this.candidate = file
   }
@@ -396,7 +404,7 @@ export class ImageCropperState {
     const { source } = this
     if (this.candidate) {
       this.candidate = undefined
-      this.fileError = this.labels.invalidFile
+      this.fileProblem = labels => labels.invalidFile
     } else if (needsCrossOrigin(source) && this.protectedSource !== source) {
       // The other site may only forbid copies. Load it again as a plain picture to know.
       this.protectedSource = source
@@ -479,7 +487,7 @@ export class ImageCropperState {
   remove(): null | undefined {
     if (this.locked || this.source === undefined) return
     this.candidate = undefined
-    this.fileError = ''
+    this.fileProblem = undefined
     this.srcRemoved = true
     this.status = this.labels.removed
     return this.commit(null)
@@ -504,7 +512,7 @@ export class ImageCropperState {
     this.candidate = undefined
     this.srcRemoved = false
     this.touched = false
-    this.fileError = ''
+    this.fileProblem = undefined
     this.status = ''
   }
 

@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { focusAfterRender } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import type { ValidationBehavior } from './types.js'
 
 export type RatingVariant = 'star' | 'number'
@@ -24,6 +26,8 @@ export interface RatingOptions {
   allowClear?: boolean
   name?: string
   labels?: Partial<RatingLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -63,15 +67,15 @@ export interface RatingView {
   status: string
 }
 
-const defaultLabels: RatingLabels = {
-  group: 'Rating',
-  item: '{value} out of {max}',
-  itemSingular: '1 out of {max}',
-  clear: 'Clear rating',
-  required: 'Choose a rating.',
-  selected: 'Rated {value} out of {max}.',
-  cleared: 'Rating cleared.',
-}
+const ratingLabels = /* @__PURE__ */ labelTable<RatingLabels>(({ t }) => ({
+  group: t('rating.group', 'Rating'),
+  item: t('rating.item', '{value} out of {max}'),
+  itemSingular: t('rating.itemSingular', '1 out of {max}'),
+  clear: t('rating.clear', 'Clear rating'),
+  required: t('rating.required', 'Choose a rating.'),
+  selected: t('rating.selected', 'Rated {value} out of {max}.'),
+  cleared: t('rating.cleared', 'Rating cleared.'),
+}))
 
 function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder)
@@ -97,7 +101,7 @@ export class RatingState {
     return Number.isInteger(raw) && raw >= 2 ? raw : 5
   }
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): RatingLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): RatingLabels { return ratingLabels(this.options.labels, this.options.i18n) }
 
   get value(): number | null {
     const raw = this.options.value !== undefined ? this.options.value : this.internalValue

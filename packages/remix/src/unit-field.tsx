@@ -2,7 +2,8 @@ import '@umstack/core/css/unit-field'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectUnitField, syncUnitField, UnitFieldState } from '@umstack/core'
-import type { AccessibilityProps, InputVariant, UnitFieldOptions } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, InputVariant, UnitFieldOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { UnitFieldLabels, UnitOption } from '@umstack/core'
 
@@ -18,16 +19,18 @@ export interface UnitFieldProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: UnitFieldProps): UnitFieldOptions => ({
+const fieldOptions = (props: UnitFieldProps, contextI18n: I18nContextValue): UnitFieldOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function UnitField(handle: Handle<UnitFieldProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-unit-field`
-  const state = new UnitFieldState(id, fieldOptions(handle.props))
+  const state = new UnitFieldState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -44,7 +47,7 @@ export function UnitField(handle: Handle<UnitFieldProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncUnitField(root, view) })
     return (

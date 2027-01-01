@@ -7,6 +7,7 @@ import {
   syncImageAnnotator,
 } from '@umstack/core'
 import type { AccessibilityProps, ImageAnnotationDocument, ImageAnnotatorOptions, ImageAnnotatorVariant, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/image-annotator'
 
@@ -47,7 +48,8 @@ export function ImageAnnotator({
 }: ImageAnnotatorProps) {
   'use no memo'
   const id = `um-ia-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: ImageAnnotatorOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: ImageAnnotatorOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new ImageAnnotatorState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

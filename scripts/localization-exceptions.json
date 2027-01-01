@@ -1,11 +1,6 @@
 {
   "exceptions": [
     {
-      "file": "packages/web/src/elements/dialog.ts",
-      "text": "Close",
-      "reason": "Initial DOM creation fallback before connectedCallback() runs patch() with getElementI18n(this).t('dialog.close', 'Close')."
-    },
-    {
       "file": "packages/web/src/elements/autocomplete.ts",
       "text": "Show suggestions",
       "reason": "Initial DOM creation attribute immediately overwritten by patch() with getElementI18n(this).t('autocomplete.showSuggestions', 'Show suggestions')."

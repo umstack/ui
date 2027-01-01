@@ -9,10 +9,11 @@
     TableOfContentsController,
   } from '@umstack/core'
   import type { TableOfContentsProps } from './table-of-contents.js'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     items,
-    label = 'On this page',
+    label: propsLabel,
     title,
     activeId,
     defaultActiveId,
@@ -22,6 +23,8 @@
     ...rest
   }: TableOfContentsProps = $props()
 
+  const i18n = useI18n()
+  const label = $derived(propsLabel ?? i18n.t('navigation.onThisPage', 'On this page'))
   const flat = $derived(flattenTocItems(items))
   let internalId = $state(untrack(() => defaultActiveId))
   const resolvedId = $derived(resolveTocActiveId(flat, activeId, internalId))

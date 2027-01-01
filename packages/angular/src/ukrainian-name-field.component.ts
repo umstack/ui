@@ -20,6 +20,7 @@ import type {
   UkrainianNameValue,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { UkrainianNameFieldLabels, UkrainianNameValue }
 
@@ -104,6 +105,7 @@ export class UmUkrainianNameField {
   readonly valueChange = output<UkrainianNameValue>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-uk-name-${++nextUkNameId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -116,6 +118,7 @@ export class UmUkrainianNameField {
       defaultValue: this.defaultValue(),
       name: this.name(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

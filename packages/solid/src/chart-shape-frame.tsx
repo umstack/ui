@@ -30,7 +30,7 @@ export function ChartShapeFrame(props: {
   const id = createUniqueId()
   const attributes = omit(
     props.rest,
-    'label', 'description', 'hideLabel', 'locale', 'formatValue', 'labels',
+    'label', 'description', 'hideLabel', 'locale', 'formatValue', 'labels', 'i18n',
     'zoomable', 'zoomOptions', 'exportable', 'exportFilename', 'class', 'onExport',
   )
   const [state, setState] = createSignal<ChartShapeState>(initialChartShapeState)

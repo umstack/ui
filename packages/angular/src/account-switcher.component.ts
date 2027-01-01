@@ -23,6 +23,7 @@ import {
   type AccountSwitcherLabels,
   type AccountSwitcherOptions,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { AccountSwitcherAction, AccountSwitcherItem, AccountSwitcherLabels, AccountSwitcherOptions }
 
@@ -190,6 +191,7 @@ export class UmAccountSwitcher {
   readonly action = output<AccountSwitcherActionEvent>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly open = signal(false)
   protected readonly query = signal('')
   private readonly internalValue = signal<string | undefined>(undefined)
@@ -209,6 +211,7 @@ export class UmAccountSwitcher {
         label: this.label(),
         searchable: this.searchable(),
         labels: this.labels(),
+        i18n: this.i18n(),
       },
       this.activeValue(),
       this.query(),

@@ -14,6 +14,7 @@ import {
 } from '@angular/core'
 import { CookieConsentController } from '@umstack/core'
 import type { CookieCategory, CookieConsentChoice, CookieConsentOptions, OverlayQueue } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export { readCookieConsent } from '@umstack/core'
 export type { CookieCategory, CookieConsentChoice, CookieConsentOptions }
@@ -47,6 +48,7 @@ export class UmCookieConsent {
   readonly openChange = output<boolean>()
   readonly save = output<{ preferences: Record<string, boolean>; choice: CookieConsentChoice }>()
 
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly options = computed<CookieConsentOptions>(() => ({
     open: this.open(),
@@ -68,6 +70,7 @@ export class UmCookieConsent {
     disableAnimation: this.disableAnimation(),
     onOpenChange: open => this.openChange.emit(open),
     onSave: (preferences, choice) => this.save.emit({ preferences, choice }),
+    i18n: this.i18n(),
   }))
   private controller: CookieConsentController | undefined
 

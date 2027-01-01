@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectFormWizard, FormWizardState, syncFormWizard } from '@umstack/core'
-import type { FormWizardDraft, FormWizardLabels, FormWizardOptions, FormWizardStep, FormWizardValues } from '@umstack/core'
+import type { FormWizardDraft, FormWizardLabels, FormWizardOptions, FormWizardStep, FormWizardValues, I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/form-wizard'
 
 export type { FormWizardDraft, FormWizardLabels, FormWizardStep, FormWizardValues }
@@ -15,7 +16,7 @@ export interface FormWizardProps
   onDraftDiscard?: () => void
 }
 
-const wizardOptions = (props: FormWizardProps): FormWizardOptions => ({
+const wizardOptions = (props: FormWizardProps, i18n: I18nContextValue): FormWizardOptions => ({
   steps: props.steps,
   activeStep: props.activeStep,
   defaultActiveStep: props.defaultActiveStep,
@@ -35,23 +36,26 @@ const wizardOptions = (props: FormWizardProps): FormWizardOptions => ({
   readOnly: props.readOnly,
   label: props.label,
   labels: props.labels,
+  i18n,
 })
 
 export function FormWizard(props: FormWizardProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
     'steps', 'activeStep', 'defaultActiveStep', 'values', 'defaultValues', 'stepErrors', 'validateStep',
-    'linear', 'draftKey', 'draftStorage', 'draftMaxAgeDays', 'draftExclude', 'action', 'method', 'encType', 'disabled', 'readOnly', 'label', 'labels', 'children',
+    'linear', 'draftKey', 'draftStorage', 'draftMaxAgeDays', 'draftExclude', 'action', 'method', 'encType', 'disabled', 'readOnly', 'label', 'labels', 'i18n', 'children',
     'onActiveStepChange', 'onValuesChange', 'onComplete', 'onDraftRestore', 'onDraftDiscard', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-form-wizard`
-  const state = untrack(() => new FormWizardState(id, wizardOptions(props)))
+  const state = untrack(() => new FormWizardState(id, wizardOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(wizardOptions(props))
+    state.sync(wizardOptions(props, i18n()))
     return state.view
   })
 

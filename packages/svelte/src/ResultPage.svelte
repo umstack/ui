@@ -2,15 +2,18 @@
   import { onMount } from 'svelte'
   import { connectResultPage, resolveResultPage } from '@umstack/core'
   import type { ResultPageProps } from './result-page.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/result-page'
 
   let {
     status, title, description, code, details, headingLevel, size, variant, live,
-    focusTitle, icon, actions, children, class: className, ...rest
+    i18n: propsI18n, focusTitle, icon, actions, children, class: className, ...rest
   }: ResultPageProps = $props()
 
   const id = $props.id()
-  const view = $derived(resolveResultPage({ status, title, description, code, details, headingLevel, size, variant, live }))
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
+  const view = $derived(resolveResultPage({ status, title, description, code, details, headingLevel, size, variant, live, i18n }))
   const headingTag = $derived(`h${view.headingLevel}`)
 
   let root: HTMLElement

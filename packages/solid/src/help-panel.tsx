@@ -13,6 +13,7 @@ import {
   type HelpPanelOptions,
   type HelpPanelShortcut,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type {
   HelpPanelArticle,
@@ -29,7 +30,9 @@ export interface HelpPanelProps extends HelpPanelOptions, Omit<JSX.HTMLAttribute
 }
 
 export function HelpPanel(props: HelpPanelProps) {
-  const rest = omit(props, 'contexts', 'pageKey', 'open', 'defaultOpen', 'mode', 'label', 'labels', 'onOpenChange', 'class', 'aria-label')
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
+  const rest = omit(props, 'contexts', 'pageKey', 'open', 'defaultOpen', 'mode', 'label', 'labels', 'i18n', 'onOpenChange', 'class', 'aria-label')
   const [internalOpen, setInternalOpen] = createSignal(untrack(() => props.defaultOpen ?? true))
   const resolvedOpen = () => (props.open !== undefined ? props.open : internalOpen())
   const [query, setQuery] = createSignal('')
@@ -38,7 +41,7 @@ export function HelpPanel(props: HelpPanelProps) {
   let controller: HelpPanelController | undefined
 
   const view = createMemo(() =>
-    buildHelpPanelView({ contexts: props.contexts, pageKey: props.pageKey, labels: props.labels }, query(), scope()),
+    buildHelpPanelView({ contexts: props.contexts, pageKey: props.pageKey, labels: props.labels, i18n: i18n() }, query(), scope()),
   )
 
   const setOpen = (next: boolean) => {

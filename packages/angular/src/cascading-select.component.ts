@@ -21,6 +21,7 @@ import type {
   CascadingSelectOptions,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { CascadingSelectLabels, CascadingSelectLevel, CascadingSelectOption }
 
@@ -117,6 +118,7 @@ export class UmCascadingSelect {
   readonly valueChange = output<string[]>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-cascading-select-${++nextCascadingSelectId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -131,6 +133,7 @@ export class UmCascadingSelect {
       name: this.name(),
       loadLevel: this.loadLevel(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

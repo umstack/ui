@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { BarcodeScannerState, cls, connectBarcodeScanner, syncBarcodeScanner } from '@umstack/core'
-import type { AccessibilityProps, BarcodeScannerOptions, BarcodeScannerVariant, BarcodeScanResult, Radius } from '@umstack/core'
+import type { AccessibilityProps, BarcodeScanResult, BarcodeScannerOptions, BarcodeScannerVariant, I18nContextValue, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/barcode-scanner'
 
 export type { BarcodeDetectorFn, BarcodeFormat, BarcodeScannerLabels, BarcodeScannerVariant, BarcodeScanResult } from '@umstack/core'
@@ -17,16 +18,18 @@ export interface BarcodeScannerProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: BarcodeScannerProps): BarcodeScannerOptions => ({
+const fieldOptions = (props: BarcodeScannerProps, contextI18n: I18nContextValue): BarcodeScannerOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function BarcodeScanner(handle: Handle<BarcodeScannerProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-barcode-scanner`
-  const state = new BarcodeScannerState(id, fieldOptions(handle.props))
+  const state = new BarcodeScannerState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -44,7 +47,7 @@ export function BarcodeScanner(handle: Handle<BarcodeScannerProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', radius } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncBarcodeScanner(root, view, state.stream) })
     return (

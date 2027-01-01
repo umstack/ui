@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { BarcodeScannerState, connectBarcodeScanner, syncBarcodeScanner } from '@umstack/core'
 import type { BarcodeScanResult } from '@umstack/core'
 import type { BarcodeScannerProps } from './media-fields-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/barcode-scanner'
 
 const props = withDefaults(defineProps<BarcodeScannerProps>(), { variant: 'flat' })
@@ -15,11 +16,12 @@ const emit = defineEmits<{
 const id = `${useId()}-barcode-scanner`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new BarcodeScannerState(id, { ...props })
+const i18n = useI18n()
+const state = new BarcodeScannerState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

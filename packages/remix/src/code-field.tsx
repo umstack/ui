@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, CodeFieldState, connectCodeField, syncCodeField } from '@umstack/core'
-import type { AccessibilityProps, CodeFieldDiagnostic, CodeFieldLabels, CodeFieldOptions } from '@umstack/core'
+import type { AccessibilityProps, CodeFieldDiagnostic, CodeFieldLabels, CodeFieldOptions, I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/code-field'
 
 export type { CodeFieldDiagnostic, CodeFieldLabels }
@@ -14,16 +15,18 @@ export interface CodeFieldProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: CodeFieldProps): CodeFieldOptions => ({
+const fieldOptions = (props: CodeFieldProps, contextI18n: I18nContextValue): CodeFieldOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function CodeField(handle: Handle<CodeFieldProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-code-field`
-  const state = new CodeFieldState(id, fieldOptions(handle.props))
+  const state = new CodeFieldState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
 
   const bind = ref((node: HTMLDivElement, signal) => {
@@ -40,7 +43,7 @@ export function CodeField(handle: Handle<CodeFieldProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncCodeField(root, view, state) })
 

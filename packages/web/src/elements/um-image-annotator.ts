@@ -17,6 +17,7 @@ import type {
   ValidationBehavior,
 } from '@umstack/core'
 import { keepKeyed, parseJson, setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export { annotationsToFile, normalizeImageAnnotations } from '@umstack/core'
 export type {
@@ -78,6 +79,7 @@ export class UmImageAnnotator extends HTMLElement {
   private _storedJson: { json: string | null; value: ImageAnnotationDocument | null } | undefined
   private _labelOverrides: Partial<ImageAnnotatorLabels> | undefined
   private _colors: readonly AnnotationColorSwatch[] | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('div', 'image-annotator')
   private readonly _label = el('label', 'image-annotator-label')
@@ -130,9 +132,13 @@ export class UmImageAnnotator extends HTMLElement {
       },
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -199,6 +205,7 @@ export class UmImageAnnotator extends HTMLElement {
       maxSize: this._num('max-size'),
       outputType: text('output-type') as ImageAnnotatorOptions['outputType'],
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),

@@ -1,5 +1,6 @@
 import { ConnectionBarController } from '@umstack/core'
 import type { ConnectionBarOptions } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/connection-bar'
 
 export type { ConnectionBarOptions, ConnectionStatus } from '@umstack/core'
@@ -12,6 +13,7 @@ export class UmConnectionBar extends HTMLElement {
 
   private root: HTMLDivElement | undefined
   private controller: ConnectionBarController | undefined
+  private stopI18n: (() => void) | undefined
   private retryHandler: ConnectionBarOptions['onRetry']
   private statusHandler: ConnectionBarOptions['onStatusChange']
   private connectionCheck: ConnectionBarOptions['checkConnection']
@@ -31,9 +33,15 @@ export class UmConnectionBar extends HTMLElement {
       this.controller = new ConnectionBarController(this.root, () => this.options())
     }
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
   connectedMoveCallback() {
     // A state-preserving move keeps the open parts and focus.
   }
@@ -46,6 +54,7 @@ export class UmConnectionBar extends HTMLElement {
     const duration = attr('online-duration')
     const delay = attr('offline-delay')
     return {
+      i18n: getElementI18n(this),
       status: status === 'online' || status === 'offline' || status === 'reconnecting' ? status : undefined,
       placement: placement === 'bottom' || placement === 'inline' ? placement : 'top',
       onlineDuration: duration !== undefined ? Number(duration) : undefined,

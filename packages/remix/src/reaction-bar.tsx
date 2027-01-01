@@ -2,6 +2,7 @@ import '@umstack/core/css/reaction-bar'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { ReactionBarController, ReactionBarState, cls, type ReactionBarOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { ReactionBarLabels, ReactionBarOptions, ReactionItem, ReactionOption } from '@umstack/core'
 
@@ -12,7 +13,9 @@ export interface ReactionBarProps extends ReactionBarOptions {
 }
 
 export function ReactionBar(handle: Handle<ReactionBarProps>) {
-  const state = new ReactionBarState(`${handle.id}-reaction-bar`, handle.props)
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
+  const state = new ReactionBarState(`${handle.id}-reaction-bar`, options())
   let controller: ReactionBarController | undefined
   const bind = ref((node: HTMLDivElement, signal: AbortSignal) => {
     const current = controller = new ReactionBarController(node, state, {
@@ -27,7 +30,7 @@ export function ReactionBar(handle: Handle<ReactionBarProps>) {
 
   return () => {
     const { id, class: className, mix } = handle.props
-    state.sync(handle.props)
+    state.sync(options())
     const view = state.view
     handle.queueTask(() => controller?.update())
     return (

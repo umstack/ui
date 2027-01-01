@@ -2,6 +2,8 @@ import { mergeAriaIds } from './a11y.js'
 import { dateLocale } from './date.js'
 import { connectEditSettling } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable, pageLocale } from './i18n/labels.js'
 import { compareDecimals, decimalMark, groupMark, isDecimal, isDecimalStep, normalizeDecimal, splitMoney } from './money.js'
 import type { ValidationBehavior } from './types.js'
 
@@ -47,6 +49,8 @@ export interface UnitFieldOptions {
   /** Language of the decimal mark. Defaults to the reader's. */
   locale?: string
   labels?: Partial<UnitFieldLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -81,16 +85,16 @@ export interface UnitFieldView {
   status: string
 }
 
-const defaultLabels: UnitFieldLabels = {
-  field: 'Measurement',
-  unit: 'Unit',
-  required: 'Enter a value.',
-  invalid: 'Enter a valid number.',
-  negative: 'Enter zero or more.',
-  min: 'Enter {min} or more.',
-  max: 'Enter {max} or less.',
-  step: 'Enter a multiple of {step}.',
-}
+const unitFieldLabels = /* @__PURE__ */ labelTable<UnitFieldLabels>(({ t }) => ({
+  field: t('unitField.field', 'Measurement'),
+  unit: t('unitField.unit', 'Unit'),
+  required: t('unitField.required', 'Enter a value.'),
+  invalid: t('unitField.invalid', 'Enter a valid number.'),
+  negative: t('unitField.negative', 'Enter zero or more.'),
+  min: t('unitField.min', 'Enter {min} or more.'),
+  max: t('unitField.max', 'Enter {max} or less.'),
+  step: t('unitField.step', 'Enter a multiple of {step}.'),
+}))
 
 function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder)
@@ -154,7 +158,8 @@ export class UnitFieldState {
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): UnitFieldLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get locale(): string | undefined { return pageLocale(this.options.locale, this.options.i18n) }
+  private get labels(): UnitFieldLabels { return unitFieldLabels(this.options.labels, this.options.i18n) }
   private get rawValue(): string { return this.options.value ?? this.internalValue }
   /** Canonical owner value, empty without one, or `undefined` when the owner supplied something unreadable. */
   private get accepted(): string | undefined { return this.rawValue.trim() ? normalizeDecimal(this.rawValue) : '' }
@@ -162,7 +167,7 @@ export class UnitFieldState {
 
   /** What the field currently says. Owner values are never read back from their displayed text. */
   private get current(): ReturnType<typeof parseUnitNumber> {
-    if (this.draft !== undefined) return parseUnitNumber(this.draft, this.options.locale)
+    if (this.draft !== undefined) return parseUnitNumber(this.draft, this.locale)
     const { accepted } = this
     if (accepted === '') return { kind: 'empty' }
     return accepted === undefined ? { kind: 'invalid' } : { kind: 'number', value: accepted, numeric: Number(accepted) }
@@ -198,7 +203,7 @@ export class UnitFieldState {
   input(text: string): UnitFieldChange {
     if (this.locked) return {}
     this.draft = text
-    const next = this.valueOf(parseUnitNumber(text, this.options.locale))
+    const next = this.valueOf(parseUnitNumber(text, this.locale))
     if (next === this.accepted) {
       this.requested = undefined
       return {}
@@ -248,7 +253,7 @@ export class UnitFieldState {
 
   /** Only the decimal mark follows the language. Without group marks, nobody can misread `1,234`. */
   private display(value: string): string {
-    return isDecimal(value) ? value.replace('.', decimalMark(dateLocale(this.options.locale))) : value
+    return isDecimal(value) ? value.replace('.', decimalMark(dateLocale(this.locale))) : value
   }
 
   /** Announces a new unit once a controlled owner has accepted it. */

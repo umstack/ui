@@ -31,6 +31,7 @@ import type {
   Radius,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export { annotationsToFile, normalizeImageAnnotations } from '@umstack/core'
 export type { MediaExportOptions, MediaExportResult } from '@umstack/core'
@@ -223,6 +224,7 @@ export class UmImageAnnotator {
   readonly valueChange = output<ImageAnnotationDocument | null>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly tools = ['pen', 'arrow', 'rect', 'text'] as const
   protected readonly arrowHeadPoints = arrowHeadPoints
   protected readonly id = `um-image-annotator-${++nextImageAnnotatorId}`
@@ -244,6 +246,7 @@ export class UmImageAnnotator {
       colors: this.colors(),
       strokeWidth: this.strokeWidth(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

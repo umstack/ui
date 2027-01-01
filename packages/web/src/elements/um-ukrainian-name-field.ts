@@ -7,6 +7,7 @@ import type {
   ValidationBehavior,
 } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { UkrainianNameFieldLabels, UkrainianNameValue }
 
@@ -39,6 +40,7 @@ export class UmUkrainianNameField extends HTMLElement {
   private _initial: Readonly<Partial<UkrainianNameValue>> | undefined
   private _defaultProp: Partial<UkrainianNameValue> | undefined
   private _labelOverrides: Partial<UkrainianNameFieldLabels> | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('fieldset', 'uk-name-field')
   private readonly _legend = el('legend', 'uk-name-label')
@@ -62,9 +64,13 @@ export class UmUkrainianNameField extends HTMLElement {
       onValueChange: value => this._emit('um-value-change', { value }),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -108,6 +114,7 @@ export class UmUkrainianNameField extends HTMLElement {
       defaultValue: this.defaultValue ?? this._initial,
       name: text('name'),
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),

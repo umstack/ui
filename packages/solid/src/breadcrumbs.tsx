@@ -15,11 +15,12 @@ export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions, ParentProp
 }
 
 export function Breadcrumbs(props: BreadcrumbsProps) {
-  const i18n = useI18n()
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const others = omit(
     props,
     'size', 'radius', 'color', 'underline', 'disabled', 'class', 'children',
-    'maxItems', 'itemsBeforeCollapse', 'itemsAfterCollapse', 'expandLabel', 'collapsedMenuLabel',
+    'maxItems', 'itemsBeforeCollapse', 'itemsAfterCollapse', 'expandLabel', 'collapsedMenuLabel', 'i18n',
   )
   let listEl: HTMLOListElement | undefined
   let controller: BreadcrumbsCollapseController | undefined
@@ -30,6 +31,7 @@ export function Breadcrumbs(props: BreadcrumbsProps) {
     itemsAfterCollapse: props.itemsAfterCollapse,
     expandLabel: props.expandLabel,
     collapsedMenuLabel: props.collapsedMenuLabel,
+    i18n: i18n(),
   })
 
   const syncCollapse = (options: BreadcrumbsCollapseOptions) => {

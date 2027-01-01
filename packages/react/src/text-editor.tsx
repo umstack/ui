@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectTextEditor, syncTextEditor, TextEditorState } from '@umstack/core'
 import type { AccessibilityProps, TextEditorFeature, TextEditorLabels, TextEditorOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/text-editor'
 
@@ -28,7 +29,8 @@ export function TextEditor({
 }: TextEditorProps) {
   'use no memo'
   const id = `um-te-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: TextEditorOptions = { ...editor, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: TextEditorOptions = { ...editor, i18n: editor.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new TextEditorState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

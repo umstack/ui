@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { treemapView } from '@umstack/core'
 import type { ChartExportFormat, ChartShapeLabels, ChartZoomOptions, ChartZoomViewport, TreemapItem } from '@umstack/core'
 import { UmChartShapeFrame, readSignals } from './chart-shape-frame.js'
+import { injectI18n } from './i18n.js'
 import '@umstack/core/css/treemap'
 
 export type { TreemapItem, TreemapOptions } from '@umstack/core'
@@ -30,6 +31,7 @@ export class UmTreemap {
   readonly height = input<number | undefined>(undefined)
   readonly chartExport = output<{ format: ChartExportFormat; filename: string }>()
 
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number, zoom?: ChartZoomViewport) =>
     treemapView(readSignals({
       label: this.label,
@@ -38,6 +40,7 @@ export class UmTreemap {
       locale: this.locale,
       formatValue: this.formatValue,
       labels: this.labels,
+      i18n: this.i18n,
       zoomable: this.zoomable,
       zoomOptions: this.zoomOptions,
       exportable: this.exportable,

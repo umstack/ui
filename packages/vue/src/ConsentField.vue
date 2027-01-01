@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectConsentField, ConsentFieldState, syncConsentField } from '@umstack/core'
 import type { ConsentRecord } from '@umstack/core'
 import type { ConsentFieldProps } from './consent-field-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/consent-field'
 
 const props = withDefaults(defineProps<ConsentFieldProps>(), {
@@ -15,11 +16,12 @@ const emit = defineEmits<{
 const id = `${useId()}-consent-field`
 const rootRef = ref<HTMLDivElement | null>(null)
 const tick = ref(0)
-const state = new ConsentFieldState(id, { ...props })
+const i18n = useI18n()
+const state = new ConsentFieldState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   tick.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

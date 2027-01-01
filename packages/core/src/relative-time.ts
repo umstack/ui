@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n, pageLocale } from './i18n/labels.js'
 import { DEFAULT_LOCALE } from './number-format.js'
 
 export type TimestampInput = Date | number | string
@@ -18,6 +20,8 @@ export interface RelativeTimeFormatOptions {
   timeZone?: string
   exactFormat?: Intl.DateTimeFormatOptions
   invalidLabel?: string
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface RelativeTimeOptions extends RelativeTimeFormatOptions {
@@ -69,7 +73,7 @@ function getRelativeFormatter(locale: string, style: RelativeTimeStyle, numeric:
 
 function getDateFormatter(options: RelativeTimeFormatOptions, timeZone = options.timeZone): Intl.DateTimeFormat {
   const cache = dtfCache ??= new Map()
-  const locale = options.locale || DEFAULT_LOCALE
+  const locale = pageLocale(options.locale, options.i18n) || DEFAULT_LOCALE
   const format: Intl.DateTimeFormatOptions = {
     timeZone,
     ...(options.exactFormat ?? { dateStyle: options.dateStyle ?? 'medium', timeStyle: options.timeStyle ?? 'short' }),
@@ -181,7 +185,7 @@ export function formatRelativeTime(
   value: TimestampInput | null | undefined,
   options: RelativeTimeFormatOptions = {},
 ): RelativeTimeSnapshot {
-  const invalidLabel = options.invalidLabel ?? 'Invalid date'
+  const invalidLabel = options.invalidLabel ?? (options.i18n ?? englishI18n).t('relativeTime.invalid', 'Invalid date')
   const target = parseTimestamp(value)
   const reference = options.now !== undefined ? parseTimestamp(options.now) : new Date()
   if (!target || !reference) {
@@ -200,7 +204,7 @@ export function formatRelativeTime(
   return {
     valid: true,
     iso: target.toISOString(),
-    relative: getRelativeFormatter(options.locale || DEFAULT_LOCALE, options.styleFormat ?? 'long', numeric).format(selection.value, unit),
+    relative: getRelativeFormatter(pageLocale(options.locale, options.i18n) || DEFAULT_LOCALE, options.styleFormat ?? 'long', numeric).format(selection.value, unit),
     exact: getDateFormatter(options).format(target),
     nextUpdateMs,
   }

@@ -26,6 +26,7 @@ import {
   type HelpPanelOptions,
   type HelpPanelShortcut,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type {
   HelpPanelArticle,
@@ -145,6 +146,7 @@ export class UmHelpPanel {
   readonly openChange = output<boolean>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly query = signal('')
   protected readonly scope = signal<'current' | 'all'>('current')
   private readonly internalOpen = signal<boolean | undefined>(undefined)
@@ -159,7 +161,7 @@ export class UmHelpPanel {
   })
 
   protected readonly view = computed(() =>
-    buildHelpPanelView({ contexts: this.contexts(), pageKey: this.pageKey(), labels: this.labels() }, this.query(), this.scope()),
+    buildHelpPanelView({ contexts: this.contexts(), pageKey: this.pageKey(), labels: this.labels(), i18n: this.i18n() }, this.query(), this.scope()),
   )
 
   constructor() {

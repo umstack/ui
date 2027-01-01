@@ -1,5 +1,6 @@
 import { SessionWarningController } from '@umstack/core'
 import type { OverlayQueue, SessionWarningOptions } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/alert-dialog'
 import '@umstack/core/css/session-warning'
 
@@ -14,6 +15,7 @@ export class UmSessionWarning extends HTMLElement {
   private root: HTMLDivElement | undefined
   private controller: SessionWarningController | undefined
   private customQueue: OverlayQueue | undefined
+  private stopI18n: (() => void) | undefined
   private extendHandler: SessionWarningOptions['onExtend']
   private signOutHandler: SessionWarningOptions['onSignOut']
   private expireHandler: SessionWarningOptions['onExpire']
@@ -45,9 +47,15 @@ export class UmSessionWarning extends HTMLElement {
       this.controller = new SessionWarningController(this.root, () => this.options())
     }
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
   connectedMoveCallback() {
     // A state-preserving move keeps the open parts and focus.
   }
@@ -57,6 +65,7 @@ export class UmSessionWarning extends HTMLElement {
     const attr = (name: string) => this.getAttribute(name) ?? undefined
     const totalAttr = attr('total-seconds')
     return {
+      i18n: getElementI18n(this),
       open: this.hasAttribute('open'),
       remainingSeconds: Number(attr('remaining-seconds') ?? 60),
       totalSeconds: totalAttr !== undefined ? Number(totalAttr) : undefined,

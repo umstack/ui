@@ -1,6 +1,6 @@
 import { chartIdentities, ChartTextures, clamp, dimension, isValue, numberFormats, ringPath, round, safeId, textWidth, truncate, TURN } from './chart.js'
 import type { ChartColor, ChartIdentity, ChartValue } from './chart.js'
-import { emptyShapePoint, ownShapeLabels, shapeFrame } from './chart-shapes-base.js'
+import { emptyShapePoint, ownShapeLabels, shapeFrame, shapeLocale } from './chart-shapes-base.js'
 import type { ChartShapeCommonLabels, ChartShapeMark, ChartShapeOptions, ChartShapeText, ChartShapeView } from './chart-shapes-base.js'
 import { labelTable } from './i18n/labels.js'
 
@@ -161,7 +161,7 @@ function nameIn(label: string, center: number, inner: number, outer: number, sta
 /** Parts of a whole on several levels, one ring for each level. */
 export function sunburstChartView(options: SunburstChartOptions, id: string): ChartShapeView {
   const labels = ownShapeLabels(options, sunburstLabels)
-  const formats = numberFormats(options)
+  const formats = numberFormats({ ...options, locale: shapeLocale(options) })
   const size = dimension(options.size, 320, 160)
   const center = size / 2
   const outer = center - 8

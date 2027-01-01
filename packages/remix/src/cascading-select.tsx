@@ -2,7 +2,8 @@ import '@umstack/core/css/cascading-select'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { CascadingSelectState, cls, connectCascadingSelect, syncCascadingSelect } from '@umstack/core'
-import type { AccessibilityProps, CascadingSelectOptions } from '@umstack/core'
+import type { AccessibilityProps, CascadingSelectOptions, I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { CascadingSelectLabels, CascadingSelectLevel, CascadingSelectOption } from '@umstack/core'
 
@@ -13,16 +14,18 @@ export interface CascadingSelectProps
   mix?: MixValue<HTMLFieldSetElement>
 }
 
-const fieldOptions = (props: CascadingSelectProps): CascadingSelectOptions => ({
+const fieldOptions = (props: CascadingSelectProps, contextI18n: I18nContextValue): CascadingSelectOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function CascadingSelect(handle: Handle<CascadingSelectProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-cascading-select`
-  const state = new CascadingSelectState(id, fieldOptions(handle.props))
+  const state = new CascadingSelectState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLFieldSetElement | undefined
   const bind = ref((node: HTMLFieldSetElement, signal) => {
     root = node
@@ -38,7 +41,7 @@ export function CascadingSelect(handle: Handle<CascadingSelectProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncCascadingSelect(root, view) })
     return (

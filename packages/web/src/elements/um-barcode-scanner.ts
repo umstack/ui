@@ -14,6 +14,7 @@ import type {
   ValidationBehavior,
 } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type {
   BarcodeDetectorFn,
@@ -52,6 +53,7 @@ export class UmBarcodeScanner extends HTMLElement {
   private _formats: readonly BarcodeFormat[] | undefined
   private _mediaProvider: MediaDeviceProvider | undefined
   private _detect: BarcodeDetectorFn | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('div', 'barcode-scanner')
   private readonly _label = el('label', 'barcode-scanner-label')
@@ -87,9 +89,13 @@ export class UmBarcodeScanner extends HTMLElement {
       },
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -149,6 +155,7 @@ export class UmBarcodeScanner extends HTMLElement {
       mediaProvider: this._mediaProvider,
       detect: this._detect,
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),

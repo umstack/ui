@@ -14,6 +14,7 @@ import type {
   CatalogPickerOptions,
   CatalogPickerView,
 } from './catalog-picker.js'
+import { labelTable } from './i18n/labels.js'
 
 /** Fallback IANA time zones if `Intl.supportedValuesOf('timeZone')` is unavailable. */
 const fallbackTimeZoneData = 'UTC Pacific/Honolulu America/Anchorage America/Los_Angeles America/Denver America/Chicago America/New_York America/Toronto America/Sao_Paulo Atlantic/Reykjavik Europe/London Europe/Dublin Europe/Lisbon Europe/Paris Europe/Berlin Europe/Warsaw Europe/Prague Europe/Kyiv Europe/Athens Europe/Istanbul Africa/Cairo Africa/Johannesburg Asia/Dubai Asia/Kolkata Asia/Bangkok Asia/Singapore Asia/Shanghai Asia/Tokyo Asia/Seoul Australia/Sydney Pacific/Auckland'
@@ -96,15 +97,15 @@ export interface TimeZonePickerOptions extends CatalogPickerOptions {
   showOffset?: boolean
 }
 
-const defaultTimeZoneLabels: TimeZonePickerLabels = {
-  field: 'Time zone',
-  placeholder: 'Choose a time zone',
-  search: 'Search time zones',
-  clear: 'Clear time zone',
-  empty: 'No time zones found.',
-  results: count => `${count} ${count === 1 ? 'time zone' : 'time zones'} available.`,
-  required: 'Choose a time zone.',
-}
+const timeZonePickerLabels = /* @__PURE__ */ labelTable<TimeZonePickerLabels>(({ t }) => ({
+  field: t('timeZonePicker.field', 'Time zone'),
+  placeholder: t('timeZonePicker.placeholder', 'Choose a time zone'),
+  search: t('timeZonePicker.search', 'Search time zones'),
+  clear: t('timeZonePicker.clear', 'Clear time zone'),
+  empty: t('timeZonePicker.empty', 'No time zones found.'),
+  results: count => t('timeZonePicker.results', { one: '{count} time zone available.', other: '{count} time zones available.' }, { count }),
+  required: t('timeZonePicker.required', 'Choose a time zone.'),
+}))
 
 let supportedCache: readonly string[] | undefined
 
@@ -239,7 +240,8 @@ export function listTimeZones(options: TimeZoneListOptions = {}): TimeZonePicker
 
 export const timeZonePickerConfig: CatalogPickerConfig<TimeZonePickerOptions> = {
   prefix: 'time-zone-picker',
-  defaultLabels: defaultTimeZoneLabels,
+  defaultLabels: /* @__PURE__ */ timeZonePickerLabels(),
+  localizedLabels: timeZonePickerLabels,
   resolveItems: listTimeZones,
   describe: (value, options) => {
     const info = describeTimeZone(value, options)

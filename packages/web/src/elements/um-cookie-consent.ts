@@ -1,5 +1,6 @@
 import { CookieConsentController } from '@umstack/core'
 import type { CookieCategory, CookieConsentOptions, OverlayQueue } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/cookie-consent'
 
 export { readCookieConsent } from '@umstack/core'
@@ -17,6 +18,7 @@ export class UmCookieConsent extends HTMLElement {
   private categoryList: readonly CookieCategory[] | undefined
   private prefValue: Readonly<Record<string, boolean>> | undefined
   private customQueue: OverlayQueue | undefined
+  private stopI18n: (() => void) | undefined
   private saveHandler: CookieConsentOptions['onSave']
 
   /** Without it, the window opens until the person has decided. */
@@ -44,9 +46,15 @@ export class UmCookieConsent extends HTMLElement {
       this.controller = new CookieConsentController(this.root, () => this.options())
     }
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
   connectedMoveCallback() {
     // A state-preserving move keeps the open parts and focus.
   }
@@ -56,6 +64,7 @@ export class UmCookieConsent extends HTMLElement {
     const attr = (name: string) => this.getAttribute(name) ?? undefined
     const placement = attr('placement')
     return {
+      i18n: getElementI18n(this),
       open: this.open,
       defaultOpen: this.hasAttribute('default-open') ? this.getAttribute('default-open') !== 'false' : undefined,
       modal: this.hasAttribute('modal'),

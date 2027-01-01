@@ -3,6 +3,7 @@
   import { cls, connectRating, RatingState, syncRating } from '@umstack/core'
   import type { RatingOptions } from '@umstack/core'
   import type { RatingProps } from './rating.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/rating'
 
   const STAR_PATH = 'M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9L12 2.5z'
@@ -15,6 +16,7 @@
     allowClear,
     name,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -32,6 +34,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-rating`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): RatingOptions {
     return {
       value,
@@ -41,6 +45,7 @@
       allowClear,
       name,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

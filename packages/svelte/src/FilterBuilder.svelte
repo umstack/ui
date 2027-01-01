@@ -3,21 +3,24 @@
   import { cls, FilterBuilderController, FilterBuilderState } from '@umstack/core'
   import type { FilterBuilderOptions } from '@umstack/core'
   import type { FilterBuilderProps } from './filter-builder.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/filter-builder'
 
   let {
     fields, value, defaultValue, maxDepth, allowGroups = true,
     required, disabled, readOnly, label, description, errorMessage,
-    validationBehavior, labels, name, onValueChange, class: className,
+    validationBehavior, labels, i18n: propsI18n, name, onValueChange, class: className,
     'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, 'aria-describedby': ariaDescribedby,
   }: FilterBuilderProps = $props()
 
   const componentId = $props.id()
   const id = `${componentId}-filter-builder`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   const options = $derived<FilterBuilderOptions>({
     fields, value, defaultValue, maxDepth, allowGroups,
     required, disabled, readOnly, label, description, errorMessage,
-    validationBehavior, labels, ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined,
+    validationBehavior, labels, i18n, ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined,
     ariaDescribedby: ariaDescribedby ?? undefined,
   })
 

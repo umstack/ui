@@ -8,7 +8,7 @@
   let {
     value, defaultValue, countries, preferred, showFlags, showCode, locale, clearable,
     required, disabled, readOnly, label, placeholder, description, errorMessage,
-    validationBehavior, labels, variant = 'flat', size = 'md', radius, fullWidth = true,
+    validationBehavior, labels, i18n, variant = 'flat', size = 'md', radius, fullWidth = true,
     name, onValueChange, onOpenChange, class: className,
     'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, 'aria-describedby': ariaDescribedby,
   }: CountryPickerProps = $props()
@@ -16,7 +16,7 @@
   const options = $derived<CountryPickerOptions>({
     value, defaultValue, countries, preferred, showFlags, showCode, locale, clearable,
     required, disabled, readOnly, label, placeholder, description, errorMessage,
-    validationBehavior, labels, ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined,
+    validationBehavior, labels, i18n, ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined,
     ariaDescribedby: ariaDescribedby ?? undefined,
   })
 </script>

@@ -1,3 +1,6 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n } from './i18n/labels.js'
+
 export type SpeechStatus = 'unavailable' | 'idle' | 'speaking' | 'paused' | 'error'
 
 export interface SpeechVoiceInfo {
@@ -22,6 +25,8 @@ export interface SpeechSynthesisOptions {
   onStart?: () => void
   onEnd?: () => void
   onError?: (error: string) => void
+  /** Texts of the page's locale provider, for the message about a missing browser feature. */
+  i18n?: I18nContextValue
 }
 
 export interface SpeechSpeakOptions {
@@ -137,7 +142,10 @@ export class SpeechSynthesisController {
   private readonly listeners = new Set<() => void>()
   private snapshot: SpeechSynthesisSnapshot
 
+  private i18n: I18nContextValue | undefined
+
   constructor(options: SpeechSynthesisOptions = {}) {
+    this.i18n = options.i18n
     this.lang = options.lang
     this.preferredVoiceURI = options.voiceURI
     this.optionLang = options.lang
@@ -208,6 +216,7 @@ export class SpeechSynthesisController {
     this.onStart = options.onStart
     this.onEnd = options.onEnd
     this.onError = options.onError
+    this.setI18n(options.i18n)
     if ((langChanged || voiceChanged) && !this.disposed) this.emit()
   }
 
@@ -223,6 +232,21 @@ export class SpeechSynthesisController {
     if (!this.disposed) this.emit()
   }
 
+  /** Change the language of the texts this controller writes itself. */
+  setI18n(i18n: I18nContextValue | undefined): void {
+    if (i18n === this.i18n) return
+    const shown = this.error === this.unsupportedText
+    this.i18n = i18n
+    if (!shown || this.disposed) return
+    this.error = this.unsupportedText
+    this.emit()
+  }
+
+  private get unsupportedText(): string {
+    const { t } = this.i18n ?? englishI18n
+    return t('speech.synthesisUnsupported', 'Speech synthesis is not available in this browser. Try another browser.')
+  }
+
   getSnapshot(): SpeechSynthesisSnapshot {
     return this.snapshot
   }
@@ -231,7 +255,7 @@ export class SpeechSynthesisController {
     if (this.disposed) return false
     if (!this.synth) {
       this.status = 'unavailable'
-      this.error = 'Speech synthesis is not available in this browser. Try another browser.'
+      this.error = this.unsupportedText
       this.emit()
       this.onError?.(this.error)
       return false

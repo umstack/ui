@@ -26,6 +26,7 @@ import {
   type Size,
   type TimestampInput,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type {
   CountdownLabels,
@@ -97,6 +98,7 @@ export class UmCountdown {
   readonly complete = output<void>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly announcement = signal('')
   private readonly liveView = signal<CountdownView | null>(null)
 
@@ -113,6 +115,7 @@ export class UmCountdown {
     paused: this.paused(),
     urgentThresholdMs: this.urgentThresholdMs(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onTick: parts => this.tick.emit(parts),
     onComplete: () => this.complete.emit(),
   }))

@@ -14,6 +14,7 @@ import {
   type TabBarReorderEvent,
 } from '@umstack/core'
 import { useLayoutEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export { nextTabAfterClose, reorderTabBarItems }
@@ -45,7 +46,7 @@ function tabContent({ item }: TabBarItemView) {
 export function TabBar(props: TabBarProps) {
   const {
     items,
-    label = 'Tabs',
+    label,
     value,
     defaultValue,
     overflow = 'more',
@@ -54,6 +55,7 @@ export function TabBar(props: TabBarProps) {
     addable,
     reorderable,
     labels,
+    i18n,
     onSelect,
     onClose,
     onAdd,
@@ -64,11 +66,13 @@ export function TabBar(props: TabBarProps) {
     ...rest
   } = props
 
+  const contextI18n = useI18n()
+  const resolvedI18n = i18n ?? contextI18n
   const [internalValue, setInternalValue] = useState(defaultValue)
   const [menuOpen, setMenuOpen] = useState(false)
   const [visibleCount, setVisibleCount] = useState<number>()
 
-  const options: TabBarOptions = { items, value, overflow, maxVisible, closable, addable, reorderable, labels, onSelect, onClose, onAdd, onReorder }
+  const options: TabBarOptions = { items, value, overflow, maxVisible, closable, addable, reorderable, labels, i18n: resolvedI18n, onSelect, onClose, onAdd, onReorder }
   const view = buildTabBarView(options, resolveTabBarValue(items, value, internalValue), visibleCount)
 
   const rootRef = useRef<HTMLElement>(null)
@@ -100,7 +104,7 @@ export function TabBar(props: TabBarProps) {
 
   useLayoutEffect(() => { controllerRef.current?.sync() })
 
-  const effectiveLabel = ariaLabel ?? label
+  const effectiveLabel = ariaLabel ?? label ?? resolvedI18n.t('tabBar.label', 'Tabs')
   const current = view.current
   const body = (
     <>

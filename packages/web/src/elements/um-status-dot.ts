@@ -1,5 +1,6 @@
 import '@umstack/core/css/status-dot'
 import { resolveStatusDot, type Size, type StatusDotLive, type StatusDotStatus } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmStatusDot extends HTMLElement {
   static observedAttributes = ['status', 'label', 'size', 'pulse', 'live', 'disable-animation']
@@ -9,6 +10,7 @@ export class UmStatusDot extends HTMLElement {
   private labelEl: HTMLSpanElement | undefined
   private textNode = document.createTextNode('')
   private observer: MutationObserver | undefined
+  private stopI18n: (() => void) | undefined
 
   connectedCallback() {
     if (!this.root) {
@@ -27,9 +29,13 @@ export class UmStatusDot extends HTMLElement {
     this.observer = new MutationObserver(() => this.patch())
     this.observer.observe(this, { childList: true, characterData: true, subtree: true })
     this.patch()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.patch())
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.observer?.disconnect()
   }
 
@@ -58,6 +64,7 @@ export class UmStatusDot extends HTMLElement {
       pulse,
       live,
       disableAnimation,
+      i18n: getElementI18n(this),
     })
 
     const hasUserNodes = [...this.labelEl!.childNodes].some(

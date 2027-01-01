@@ -1,5 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { attachMediaStream, createMediaDeviceSession } from './media-device.js'
 import { connectPageLeave, keepFieldFocus } from './media-file.js'
 import type { MediaDeviceErrorReason, MediaDeviceProvider, MediaDeviceSession } from './media-device.js'
@@ -67,6 +69,8 @@ export interface BarcodeScannerOptions {
    */
   detect?: BarcodeDetectorFn
   labels?: Partial<BarcodeScannerLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -103,28 +107,28 @@ export interface BarcodeScannerView {
   status: string
 }
 
-const defaultLabels: BarcodeScannerLabels = {
-  field: 'Barcode or QR code',
-  inputLabel: 'Code',
-  startScan: 'Scan with camera',
-  stopScan: 'Stop camera',
-  scanFromImage: 'Scan image',
-  clear: 'Clear',
-  livePreviewLabel: 'Barcode scanner camera preview',
-  required: 'Scan or type a code.',
-  scanning: 'Camera active. Point at a barcode or QR code.',
-  stopped: 'Scanner stopped',
-  scanned: code => `Scanned code: ${code}`,
-  noBarcodeFound: 'No barcode or QR code was found in that image.',
-  cleared: 'Code cleared',
-  detectorUnsupported: 'This browser cannot read codes from a camera or a picture. Type or paste the code.',
-  errorInsecure: 'Camera access requires a secure (HTTPS) connection. Type or paste the code.',
-  errorDenied: 'Camera permission was denied. Allow access or type the code.',
-  errorNotFound: 'No camera was found on this device. Type or paste the code.',
-  errorInUse: 'The camera is already in use by another app. Type or paste the code.',
-  errorUnsupported: 'Camera access is not available in this browser. Type or paste the code.',
-  errorUnknown: 'Could not open the camera. Type or paste the code.',
-}
+const barcodeScannerLabels = /* @__PURE__ */ labelTable<BarcodeScannerLabels>(({ t }) => ({
+  field: t('barcodeScanner.field', 'Barcode or QR code'),
+  inputLabel: t('barcodeScanner.inputLabel', 'Code'),
+  startScan: t('barcodeScanner.startScan', 'Scan with camera'),
+  stopScan: t('barcodeScanner.stopScan', 'Stop camera'),
+  scanFromImage: t('barcodeScanner.scanFromImage', 'Scan image'),
+  clear: t('barcodeScanner.clear', 'Clear'),
+  livePreviewLabel: t('barcodeScanner.livePreviewLabel', 'Barcode scanner camera preview'),
+  required: t('barcodeScanner.required', 'Scan or type a code.'),
+  scanning: t('barcodeScanner.scanning', 'Camera active. Point at a barcode or QR code.'),
+  stopped: t('barcodeScanner.stopped', 'Scanner stopped'),
+  scanned: code => t('barcodeScanner.scanned', 'Scanned code: {code}', { code }),
+  noBarcodeFound: t('barcodeScanner.noBarcodeFound', 'No barcode or QR code was found in that image.'),
+  cleared: t('barcodeScanner.cleared', 'Code cleared'),
+  detectorUnsupported: t('barcodeScanner.detectorUnsupported', 'This browser cannot read codes from a camera or a picture. Type or paste the code.'),
+  errorInsecure: t('barcodeScanner.errorInsecure', 'Camera access requires a secure (HTTPS) connection. Type or paste the code.'),
+  errorDenied: t('barcodeScanner.errorDenied', 'Camera permission was denied. Allow access or type the code.'),
+  errorNotFound: t('barcodeScanner.errorNotFound', 'No camera was found on this device. Type or paste the code.'),
+  errorInUse: t('barcodeScanner.errorInUse', 'The camera is already in use by another app. Type or paste the code.'),
+  errorUnsupported: t('barcodeScanner.errorUnsupported', 'Camera access is not available in this browser. Type or paste the code.'),
+  errorUnknown: t('barcodeScanner.errorUnknown', 'Could not open the camera. Type or paste the code.'),
+}))
 
 interface NativeBarcodeDetectorCtor {
   new (options?: { formats?: readonly string[] }): {
@@ -181,7 +185,8 @@ export class BarcodeScannerState {
   private job: object | undefined
   private lastFormatState = ''
   private touched = false
-  private deviceMessage = ''
+  /** Kept as a question to the labels, so that a new language changes the words of a message that is shown. */
+  private deviceProblem: ((labels: BarcodeScannerLabels) => string) | undefined
   private status = ''
 
   constructor(id: string, options: BarcodeScannerOptions = {}) {
@@ -190,7 +195,8 @@ export class BarcodeScannerState {
     this.internalValue = options.defaultValue ?? ''
   }
 
-  private get labels(): BarcodeScannerLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get deviceMessage(): string { return this.deviceProblem ? this.deviceProblem(this.labels) : '' }
+  private get labels(): BarcodeScannerLabels { return barcodeScannerLabels(this.options.labels, this.options.i18n) }
 
   get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
   get value(): string { return this.options.value ?? this.internalValue }
@@ -231,7 +237,7 @@ export class BarcodeScannerState {
   input(text: string): string | undefined {
     if (this.locked) return
     this.job = undefined
-    this.deviceMessage = ''
+    this.deviceProblem = undefined
     return this.commit(text)
   }
 
@@ -246,7 +252,7 @@ export class BarcodeScannerState {
   async startScan(onEnded?: () => void): Promise<void> {
     if (this.locked || this.session.busy) return
     const job = this.job = {}
-    this.deviceMessage = ''
+    this.deviceProblem = undefined
     this.inView = ''
     await this.findDetector()
     if (this.job !== job || !this.detector) return
@@ -259,7 +265,10 @@ export class BarcodeScannerState {
       },
     })
     if (result.ok) this.status = this.labels.scanning
-    else if (result.error.reason !== 'aborted') this.deviceMessage = describeScannerError(result.error.reason, this.labels)
+    else if (result.error.reason !== 'aborted') {
+      const { reason } = result.error
+      this.deviceProblem = labels => describeScannerError(reason, labels)
+    }
   }
 
   stopScan(): void {
@@ -286,7 +295,7 @@ export class BarcodeScannerState {
   async scanPicture(file: Blob): Promise<BarcodeScanResult | undefined> {
     if (this.locked) return
     const job = this.job = {}
-    this.deviceMessage = ''
+    this.deviceProblem = undefined
     await this.findDetector()
     const { detector } = this
     if (this.job !== job || !detector) return
@@ -295,7 +304,7 @@ export class BarcodeScannerState {
     if (this.job !== job) return
     this.job = undefined
     const hit = results.find(result => cleanCode(result.rawValue))
-    if (!hit) this.deviceMessage = this.labels.noBarcodeFound
+    if (!hit) this.deviceProblem = labels => labels.noBarcodeFound
     return hit
   }
 
@@ -303,7 +312,7 @@ export class BarcodeScannerState {
   acceptCode(result: BarcodeScanResult): string | undefined {
     const code = cleanCode(result.rawValue)
     this.lastFormatState = result.format || 'unknown'
-    this.deviceMessage = ''
+    this.deviceProblem = undefined
     this.status = this.labels.scanned(code.length > 80 ? `${code.slice(0, 80)}…` : code)
     return this.commit(code)
   }
@@ -316,7 +325,7 @@ export class BarcodeScannerState {
     this.internalValue = this.options.defaultValue ?? ''
     this.lastFormatState = ''
     this.touched = false
-    this.deviceMessage = ''
+    this.deviceProblem = undefined
     this.status = ''
   }
 

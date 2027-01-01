@@ -1,5 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { editTextarea, normalizeLineEnds, readTyped, writeTextarea } from './textarea.js'
 import type { TypedText } from './textarea.js'
 import type { ValidationBehavior } from './types.js'
@@ -55,6 +57,8 @@ export interface CodeFieldOptions {
   errorMessage?: string
   validationBehavior?: ValidationBehavior
   labels?: Partial<CodeFieldLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
 }
 
 /** A line with problems. The sign differs for each severity, so colour is not the only difference. */
@@ -113,28 +117,29 @@ export interface CodeFieldBinding {
   render: () => void
 }
 
-const DEFAULT_LABELS: CodeFieldLabels = {
-  field: 'Code editor',
-  diagnostics: 'Code diagnostics',
-  noDiagnostics: 'No problems',
-  errorLabel: 'Error',
-  warningLabel: 'Warning',
-  infoLabel: 'Info',
-  lineColumn: (line, column) => `Ln ${line}, Col ${column}`,
-  diagnosticItem: (severity, line, column, message) =>
-    column ? `${severity}, line ${line}, column ${column}: ${message}` : `${severity}, line ${line}: ${message}`,
+const codeFieldLabels = /* @__PURE__ */ labelTable<CodeFieldLabels>(({ t }) => ({
+  field: t('codeField.field', 'Code editor'),
+  diagnostics: t('codeField.diagnostics', 'Code diagnostics'),
+  noDiagnostics: t('codeField.noDiagnostics', 'No problems'),
+  errorLabel: t('codeField.errorLabel', 'Error'),
+  warningLabel: t('codeField.warningLabel', 'Warning'),
+  infoLabel: t('codeField.infoLabel', 'Info'),
+  lineColumn: (line, column) => t('codeField.lineColumn', 'Ln {line}, Col {column}', { line, column }),
+  diagnosticItem: (severity, line, column, message) => column
+    ? t('codeField.diagnosticItem', '{severity}, line {line}, column {column}: {message}', { severity, line, column, message })
+    : t('codeField.diagnosticLine', '{severity}, line {line}: {message}', { severity, line, message }),
   diagnosticCount: (errors, warnings) => {
     const parts: string[] = []
-    if (errors > 0) parts.push(`${errors} ${errors === 1 ? 'error' : 'errors'}`)
-    if (warnings > 0) parts.push(`${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`)
+    if (errors > 0) parts.push(t('codeField.errorCount', { one: '{count} error', other: '{count} errors' }, { count: errors }))
+    if (warnings > 0) parts.push(t('codeField.warningCount', { one: '{count} warning', other: '{count} warnings' }, { count: warnings }))
     return parts.join(', ')
   },
-  moreDiagnostics: count => `${count} more. Fix the first ones to see them.`,
-  jumpedTo: (line, column) => `Moved to line ${line}, column ${column}.`,
-  tabHint: 'Tab indents the code. Press Escape, then Tab, to leave the editor.',
-  tabEscaped: 'Tab now moves focus out of the editor.',
-  required: 'Enter code.',
-}
+  moreDiagnostics: count => t('codeField.moreDiagnostics', '{count} more. Fix the first ones to see them.', { count }),
+  jumpedTo: (line, column) => t('codeField.jumpedTo', 'Moved to line {line}, column {column}.', { line, column }),
+  tabHint: t('codeField.tabHint', 'Tab indents the code. Press Escape, then Tab, to leave the editor.'),
+  tabEscaped: t('codeField.tabEscaped', 'Tab now moves focus out of the editor.'),
+  required: t('codeField.required', 'Enter code.'),
+}))
 
 /** A longer list helps nobody and makes every key press slow. F8 still visits all of them. */
 const MAX_LISTED = 100
@@ -264,7 +269,7 @@ export class CodeFieldState {
   }
 
   private get labels(): CodeFieldLabels {
-    return { ...DEFAULT_LABELS, ...this.options.labels }
+    return codeFieldLabels(this.options.labels, this.options.i18n)
   }
 
   get controlled(): boolean { return this.options.value !== undefined }

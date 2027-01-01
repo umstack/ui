@@ -3,6 +3,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectTagInput, syncTagInput, TagInputState, xIcon } from '@umstack/core'
 import type {
+  I18nContextValue,
   AccessibilityProps,
   InputVariant,
   Radius,
@@ -11,6 +12,7 @@ import type {
   TagInputOptions,
   TagInputRejection,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { TagInputLabels, TagInputRejection, TagInputType } from '@umstack/core'
 
@@ -28,16 +30,18 @@ export interface TagInputProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: TagInputProps): TagInputOptions => ({
+const fieldOptions = (props: TagInputProps, contextI18n: I18nContextValue): TagInputOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function TagInput(handle: Handle<TagInputProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-tag-input`
-  const state = new TagInputState(id, fieldOptions(handle.props))
+  const state = new TagInputState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -57,7 +61,7 @@ export function TagInput(handle: Handle<TagInputProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', color = 'default', size = 'md', radius, disabled, readOnly } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncTagInput(root, view, props.name, !!disabled) })
     return (

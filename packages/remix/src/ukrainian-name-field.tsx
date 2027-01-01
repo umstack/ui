@@ -2,7 +2,8 @@ import '@umstack/core/css/ukrainian-name-field'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectUkrainianNameField, syncUkrainianNameField, UkrainianNameFieldState } from '@umstack/core'
-import type { AccessibilityProps, UkrainianNameFieldOptions, UkrainianNameValue } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, UkrainianNameFieldOptions, UkrainianNameValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { UkrainianNameFieldLabels, UkrainianNameValue } from '@umstack/core'
 
@@ -13,16 +14,18 @@ export interface UkrainianNameFieldProps
   mix?: MixValue<HTMLFieldSetElement>
 }
 
-const fieldOptions = (props: UkrainianNameFieldProps): UkrainianNameFieldOptions => ({
+const fieldOptions = (props: UkrainianNameFieldProps, contextI18n: I18nContextValue): UkrainianNameFieldOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function UkrainianNameField(handle: Handle<UkrainianNameFieldProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-uk-name`
-  const state = new UkrainianNameFieldState(id, fieldOptions(handle.props))
+  const state = new UkrainianNameFieldState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLFieldSetElement | undefined
   const bind = ref((node: HTMLFieldSetElement, signal) => {
     root = node
@@ -38,7 +41,7 @@ export function UkrainianNameField(handle: Handle<UkrainianNameFieldProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncUkrainianNameField(root, view) })
     return (

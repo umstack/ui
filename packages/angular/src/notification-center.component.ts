@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, NotificationCenterController } from '@umstack/core'
 import type { NotificationCenterOptions, NotificationFilter, NotificationItem, PopoverPlacement } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { NotificationCenterOptions, NotificationFilter, NotificationItem }
 
@@ -55,6 +56,7 @@ export class UmNotificationCenter {
   readonly dismiss = output<string>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly options = computed<NotificationCenterOptions>(() => ({
     items: this.items(),
@@ -81,6 +83,7 @@ export class UmNotificationCenter {
     onMarkRead: (id, read) => this.markRead.emit({ id, read }),
     onMarkAllRead: () => this.markAllRead.emit(),
     onDismiss: this.dismissible() ? id => this.dismiss.emit(id) : undefined,
+    i18n: this.i18n(),
   }))
   private controller: NotificationCenterController | undefined
 

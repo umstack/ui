@@ -134,7 +134,7 @@ export class UmSidebarNav extends HTMLElement {
         sidebarNavToggleLabel(collapsed, {
           collapseLabel: this.getAttribute('collapse-label') ?? undefined,
           expandLabel: this.getAttribute('expand-label') ?? undefined,
-        }),
+        }, getElementI18n(this)),
       )
     } else if (this.toggleBtn?.parentNode) {
       this.toggleBtn.remove()

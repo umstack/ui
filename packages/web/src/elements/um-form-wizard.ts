@@ -2,6 +2,7 @@ import '@umstack/core/css/form-wizard'
 import { connectFormWizard, FormWizardState, syncFormWizard } from '@umstack/core'
 import type { FormWizardDraft, FormWizardLabels, FormWizardOptions, FormWizardStep, FormWizardValues } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { FormWizardDraft, FormWizardLabels, FormWizardStep, FormWizardValues }
 
@@ -33,6 +34,7 @@ export class UmFormWizard extends HTMLElement {
   private _validateStep: FormWizardOptions['validateStep']
   private _draftStorage: FormWizardOptions['draftStorage']
   private _labels: Partial<FormWizardLabels> | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('div', 'form-wizard')
   private readonly _draftBanner = el('div', 'form-wizard-draft-banner')
@@ -69,9 +71,13 @@ export class UmFormWizard extends HTMLElement {
       onDraftDiscard: () => this.dispatchEvent(new CustomEvent('um-draft-discard', { bubbles: true, composed: true })),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -157,6 +163,7 @@ export class UmFormWizard extends HTMLElement {
       readOnly: this.hasAttribute('readonly'),
       label: attr('label'),
       labels: this._labels,
+      i18n: getElementI18n(this),
     }
   }
 

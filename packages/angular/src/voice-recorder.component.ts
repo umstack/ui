@@ -25,6 +25,7 @@ import type {
   VoiceRecorderPhase,
   VoiceRecorderVariant,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export { formatRecordingDuration } from '@umstack/core'
 export type { VoiceRecorderEngine, VoiceRecorderFactory, VoiceRecorderLabels, VoiceRecorderPhase, VoiceRecorderVariant }
@@ -145,6 +146,7 @@ export class UmVoiceRecorder {
   readonly valueChange = output<File | null>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-voice-recorder-${++nextVoiceRecorderId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -163,6 +165,7 @@ export class UmVoiceRecorder {
       mediaProvider: this.mediaProvider(),
       recorderFactory: this.recorderFactory(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

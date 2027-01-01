@@ -10,6 +10,7 @@ import {
   type TimestampInput,
 } from '@umstack/core'
 import { setText } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmCountdown extends HTMLElement {
   static observedAttributes = [
@@ -27,6 +28,7 @@ export class UmCountdown extends HTMLElement {
   private timeEl: HTMLTimeElement | undefined
   private liveEl: HTMLSpanElement | undefined
   private controller: CountdownController | undefined
+  private stopI18n: (() => void) | undefined
 
   get target(): TimestampInput { return this._target ?? this.getAttribute('target') ?? '' }
   set target(next: TimestampInput) { this._target = next; this.controller?.sync() }
@@ -62,9 +64,13 @@ export class UmCountdown extends HTMLElement {
       onUpdate: (view, announcement) => this.applyView(view, announcement),
     })
     this.controller.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.controller?.disconnect()
   }
 
@@ -98,6 +104,7 @@ export class UmCountdown extends HTMLElement {
       paused: this.hasAttribute('paused') && this.getAttribute('paused') !== 'false',
       urgentThresholdMs: Number.isFinite(urgentThresholdMs) ? urgentThresholdMs : undefined,
       labels,
+      i18n: getElementI18n(this),
       onTick: parts => {
         this._onTick?.(parts)
         this.dispatchEvent(new CustomEvent('um-tick', { detail: parts, bubbles: true, composed: true }))

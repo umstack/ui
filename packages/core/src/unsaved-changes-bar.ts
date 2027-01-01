@@ -1,4 +1,6 @@
 import { Announcer } from './announcer.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n } from './i18n/labels.js'
 import { createButton, FocusOrigin, PendingAction, returnFocus, setText, setUnavailable } from './overlay-parts.js'
 
 export interface UnsavedChangesBarOptions {
@@ -23,6 +25,8 @@ export interface UnsavedChangesBarOptions {
   /** Return a promise to keep the bar busy until the changes are saved. */
   onSave?: () => void | Promise<void>
   onDiscard?: () => void
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 /** The "You have unsaved changes" bar. */
@@ -83,29 +87,30 @@ export class UnsavedChangesBarController {
     if (!this.events) return
     const { root } = this
     const options = this.readOptions()
+    const { t } = options.i18n ?? englishI18n
     const dirty = Boolean(options.dirty)
     if (!dirty) this.action.failed = false
     const busy = this.busy
-    const message = options.message || 'You have unsaved changes'
-    const savingLabel = options.savingLabel || 'Saving…'
+    const message = options.message || t('unsavedChanges.message', 'You have unsaved changes')
+    const savingLabel = options.savingLabel || t('unsavedChanges.saving', 'Saving…')
 
     root.setAttribute('role', 'region')
-    root.setAttribute('aria-label', options.label || 'Unsaved changes')
+    root.setAttribute('aria-label', options.label || t('unsavedChanges.label', 'Unsaved changes'))
     root.dataset.placement = options.placement ?? 'bottom'
     root.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
     if (busy) root.dataset.saving = 'true'
     else delete root.dataset.saving
     setText(this.messageEl, message)
 
-    const error = busy ? '' : options.error || (this.action.failed ? options.failedLabel || 'Could not save. Try again.' : '')
+    const error = busy ? '' : options.error || (this.action.failed ? options.failedLabel || t('unsavedChanges.failed', 'Could not save. Try again.') : '')
     setText(this.errorEl, error)
     this.errorEl.hidden = !error
     if (error) this.saved = false
 
     this.discardBtn.hidden = Boolean(options.hideDiscard)
-    setText(this.discardBtn, options.discardLabel || 'Discard')
+    setText(this.discardBtn, options.discardLabel || t('unsavedChanges.discard', 'Discard'))
     setUnavailable(this.discardBtn, this.unavailable)
-    setText(this.saveBtn, busy ? savingLabel : options.saveLabel || 'Save changes')
+    setText(this.saveBtn, busy ? savingLabel : options.saveLabel || t('unsavedChanges.save', 'Save changes'))
     setUnavailable(this.saveBtn, this.unavailable, busy)
 
     if (this.dirty && !dirty) returnFocus(root, this.origin?.element)
@@ -113,7 +118,7 @@ export class UnsavedChangesBarController {
     const spoken = busy ? savingLabel : dirty ? message : ''
     if (spoken !== this.spoken) {
       if (busy || (dirty && !this.dirty)) this.announcer?.announce(spoken)
-      else if (!dirty && this.saved) this.announcer?.announce(options.savedLabel || 'Changes saved')
+      else if (!dirty && this.saved) this.announcer?.announce(options.savedLabel || t('unsavedChanges.saved', 'Changes saved'))
     }
     if (!dirty && !busy) this.saved = false
     this.spoken = spoken

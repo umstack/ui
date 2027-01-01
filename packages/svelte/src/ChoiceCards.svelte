@@ -3,6 +3,7 @@
   import { ChoiceCardsState, cls, connectChoiceCards, syncChoiceCards } from '@umstack/core'
   import type { ChoiceCardsOptions } from '@umstack/core'
   import type { ChoiceCardsProps } from './choice-cards.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/choice-cards'
 
   let {
@@ -12,6 +13,7 @@
     defaultValue,
     name,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -29,6 +31,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-choice-cards`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): ChoiceCardsOptions {
     return {
       options,
@@ -37,6 +41,7 @@
       defaultValue,
       name,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

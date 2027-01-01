@@ -24,6 +24,7 @@ import type {
   Size,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { EmojiCategoryId, EmojiItem, EmojiPickerLabels, EmojiSkinTone } from '@umstack/core'
 
@@ -141,6 +142,7 @@ export class UmEmojiPicker {
   readonly skinToneChange = output<EmojiSkinTone>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-ep-${++nextEmojiPickerId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly version = signal(0)
@@ -171,6 +173,7 @@ export class UmEmojiPicker {
       errorMessage: this.errorMessage(),
       validationBehavior: this.validationBehavior(),
       labels: this.labels(),
+      i18n: this.i18n(),
       ariaLabel: this.ariaLabel(),
       ariaLabelledby: this.ariaLabelledby(),
       ariaDescribedby: this.ariaDescribedby(),

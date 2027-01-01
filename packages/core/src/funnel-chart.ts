@@ -1,6 +1,6 @@
 import { chartIdentities, ChartTextures, clamp, dimension, isValue, numberFormats, round, safeId, truncate } from './chart.js'
 import type { ChartColor, ChartValue } from './chart.js'
-import { emptyShapePoint, resolveShapeLabels, shapeFrame } from './chart-shapes-base.js'
+import { emptyShapePoint, resolveShapeLabels, shapeFrame, shapeLocale } from './chart-shapes-base.js'
 import type { ChartShapeMark, ChartShapeOptions, ChartShapeText, ChartShapeView } from './chart-shapes-base.js'
 
 export interface FunnelStage {
@@ -32,8 +32,8 @@ export function funnelChartView(
   measuredWidth?: number,
 ): ChartShapeView {
   const labels = resolveShapeLabels(options)
-  const format = numberFormats(options).value
-  const percent = new Intl.NumberFormat(options.locale || 'en-US', { style: 'percent', maximumFractionDigits: 1 })
+  const format = numberFormats({ ...options, locale: shapeLocale(options) }).value
+  const percent = new Intl.NumberFormat(shapeLocale(options), { style: 'percent', maximumFractionDigits: 1 })
   const stages = options.stages ?? []
   const width = dimension(measuredWidth, 640, 180)
   const defaultHeight = Math.max(200, Math.min(480, stages.length * 54 + 24))

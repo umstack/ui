@@ -2,6 +2,7 @@ import { connectMentionField, MentionFieldState, syncMentionField } from '@umsta
 import type { MentionEntry, MentionFieldLabels, MentionFieldOptions, MentionItem, ValidationBehavior } from '@umstack/core'
 import '@umstack/core/css/mention-field'
 import { createElement } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { MentionFieldLabels, MentionFieldOptions, MentionItem, MentionMatch } from '@umstack/core'
 
@@ -36,6 +37,7 @@ export class UmMentionField extends HTMLElement {
   private assignedValue: string | undefined
   /** What a form reset returns to without `default-value`. */
   private initialValue: string | undefined
+  private stopI18n: (() => void) | undefined
 
   constructor() {
     super()
@@ -97,6 +99,7 @@ export class UmMentionField extends HTMLElement {
       errorMessage: this.getAttribute('error-message') ?? undefined,
       validationBehavior,
       labels: this.customLabels,
+      i18n: getElementI18n(this),
     }
   }
 
@@ -142,9 +145,13 @@ export class UmMentionField extends HTMLElement {
         render: () => this.patch(),
       })
     }
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.syncView())
   }
 
   disconnectedCallback(): void {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.disconnectBinding?.()
     this.disconnectBinding = undefined
   }

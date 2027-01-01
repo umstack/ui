@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectTextEditor, syncTextEditor, TextEditorState } from '@umstack/core'
-import type { AccessibilityProps, TextEditorFeature, TextEditorLabels, TextEditorOptions } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, TextEditorFeature, TextEditorLabels, TextEditorOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/text-editor'
 
 export type { TextEditorFeature, TextEditorLabels }
@@ -15,16 +16,18 @@ export interface TextEditorProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const editorOptions = (props: TextEditorProps): TextEditorOptions => ({
+const editorOptions = (props: TextEditorProps, contextI18n: I18nContextValue): TextEditorOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function TextEditor(handle: Handle<TextEditorProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-text-editor`
-  const state = new TextEditorState(id, editorOptions(handle.props))
+  const state = new TextEditorState(id, editorOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
 
   const bind = ref((node: HTMLDivElement, signal) => {
@@ -41,7 +44,7 @@ export function TextEditor(handle: Handle<TextEditorProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(editorOptions(props))
+    state.sync(editorOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncTextEditor(root, view, state) })
 

@@ -3,6 +3,7 @@ import type { ConfirmPopoverOptions, PopoverPlacement, SemanticColor } from '@um
 import '@umstack/core/css/popover'
 import '@umstack/core/css/confirm-popover'
 import { ChildAdopter } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { ConfirmPopoverOptions } from '@umstack/core'
 
@@ -15,6 +16,7 @@ export class UmConfirmPopover extends HTMLElement {
   private root: HTMLDivElement | undefined
   private adopter: ChildAdopter | undefined
   private controller: ConfirmPopoverController | undefined
+  private stopI18n: (() => void) | undefined
   private confirmHandler: ConfirmPopoverOptions['onConfirm']
   private cancelHandler: ConfirmPopoverOptions['onCancel']
 
@@ -39,9 +41,13 @@ export class UmConfirmPopover extends HTMLElement {
     }
     this.adopter!.connect()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.adopter?.disconnect()
     this.controller?.disconnect()
   }
@@ -53,6 +59,7 @@ export class UmConfirmPopover extends HTMLElement {
   private options(): ConfirmPopoverOptions {
     const attr = (name: string) => this.getAttribute(name) ?? undefined
     return {
+      i18n: getElementI18n(this),
       open: this.open,
       title: attr('title'),
       description: attr('description'),

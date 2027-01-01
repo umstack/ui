@@ -11,6 +11,7 @@ import {
   type ResultStatus,
 } from '@umstack/core'
 import { setAttr } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let resultPageId = 0
 
@@ -39,6 +40,7 @@ abstract class UmResultBase extends HTMLElement {
   private observer: MutationObserver | undefined
   private idPrefix = ''
   private stop: (() => void) | undefined
+  private stopI18n: (() => void) | undefined
 
   protected abstract resolveView(): ResultPageView
   protected pageEvents(): Pick<ErrorPageOptions, 'code' | 'onReconnect'> { return {} }
@@ -74,9 +76,13 @@ abstract class UmResultBase extends HTMLElement {
       ...this.pageEvents(),
       focusTitle: this.focusTitle,
     }))
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.patch())
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.observer?.disconnect()
     this.stop?.()
     this.stop = undefined
@@ -156,6 +162,7 @@ export class UmResultPage extends UmResultBase {
       size: this.getAttribute('size') === 'compact' ? 'compact' : 'default',
       variant: this.getAttribute('variant') === 'card' ? 'card' : 'plain',
       live: this.hasAttribute('live') && this.getAttribute('live') !== 'false',
+      i18n: getElementI18n(this),
     })
   }
 }
@@ -198,6 +205,7 @@ export class UmErrorPage extends UmResultBase {
       size: this.getAttribute('size') === 'compact' ? 'compact' : 'default',
       variant: this.getAttribute('variant') === 'card' ? 'card' : 'plain',
       labels: this._labels,
+      i18n: getElementI18n(this),
     })
   }
 }

@@ -8,6 +8,7 @@
     type NavigationProgressSnapshot,
   } from '@umstack/core'
   import type { NavigationProgressProps } from './navigation-progress.js'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     active,
@@ -16,13 +17,15 @@
     delay = 120,
     position = 'fixed',
     color = 'primary',
-    label = 'Page loading',
+    label: propsLabel,
     navigation,
     onProgressChange,
     class: className,
     ...rest
   }: NavigationProgressProps = $props()
 
+  const i18n = useI18n()
+  const label = $derived(propsLabel ?? i18n.t('navigation.pageLoading', 'Page loading'))
   const readOptions = (): NavigationProgressOptions => ({
     active, value, useNavigationApi, delay, position, color, label, navigation, onProgressChange,
   })

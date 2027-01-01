@@ -2,7 +2,8 @@ import '@umstack/core/css/password-field'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectPasswordField, PasswordFieldState, syncPasswordField } from '@umstack/core'
-import type { AccessibilityProps, InputVariant, PasswordFieldOptions } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, InputVariant, PasswordFieldOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { PasswordFieldLabels, PasswordPurpose, PasswordRule } from '@umstack/core'
 
@@ -16,16 +17,18 @@ export interface PasswordFieldProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: PasswordFieldProps): PasswordFieldOptions => ({
+const fieldOptions = (props: PasswordFieldProps, contextI18n: I18nContextValue): PasswordFieldOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function PasswordField(handle: Handle<PasswordFieldProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-password-field`
-  const state = new PasswordFieldState(id, fieldOptions(handle.props))
+  const state = new PasswordFieldState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -41,7 +44,7 @@ export function PasswordField(handle: Handle<PasswordFieldProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncPasswordField(root, view) })
     return (

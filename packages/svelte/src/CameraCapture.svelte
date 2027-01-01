@@ -3,6 +3,7 @@
   import { CameraCaptureState, cls, connectCameraCapture, syncCameraCapture } from '@umstack/core'
   import type { CameraCaptureOptions } from '@umstack/core'
   import type { CameraCaptureProps } from './camera-capture.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/camera-capture'
 
   let {
@@ -16,6 +17,7 @@
     mediaProvider,
     captureFrame,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -36,6 +38,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-camera-capture`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): CameraCaptureOptions {
     return {
       value,
@@ -48,6 +52,7 @@
       mediaProvider,
       captureFrame,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

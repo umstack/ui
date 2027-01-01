@@ -1,6 +1,6 @@
 import { chartIdentities, createValueScale, dimension, isValue, markerPath, numberFormats, round, textWidth, truncate, TURN } from './chart.js'
 import type { ChartIdentity, ChartSeries } from './chart.js'
-import { emptyShapePoint, ownShapeLabels, shapeFrame } from './chart-shapes-base.js'
+import { emptyShapePoint, ownShapeLabels, shapeFrame, shapeLocale } from './chart-shapes-base.js'
 import type { ChartShapeCommonLabels, ChartShapeMark, ChartShapeOptions, ChartShapeText, ChartShapeView } from './chart-shapes-base.js'
 import { labelTable } from './i18n/labels.js'
 
@@ -49,7 +49,7 @@ interface Spot { x: number; y: number }
 /** Several measures of a few subjects around one center. */
 export function radarChartView(options: RadarChartOptions, id: string, measuredWidth?: number): ChartShapeView {
   const labels = ownShapeLabels(options, radarLabels)
-  const formats = numberFormats(options)
+  const formats = numberFormats({ ...options, locale: shapeLocale(options) })
   const series = options.series ?? []
   const names = [...(options.categories ?? [])]
   const count = Math.max(names.length, ...series.map(({ values }) => (values ?? []).length))

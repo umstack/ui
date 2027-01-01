@@ -3,6 +3,7 @@
   import { cls, connectUkrainianNameField, syncUkrainianNameField, UkrainianNameFieldState } from '@umstack/core'
   import type { UkrainianNameFieldOptions } from '@umstack/core'
   import type { UkrainianNameFieldProps } from './ukrainian-name-field.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/ukrainian-name-field'
 
   let {
@@ -10,6 +11,7 @@
     defaultValue,
     name,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -27,12 +29,15 @@
 
   const componentId = $props.id()
   const id = `${componentId}-uk-name`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): UkrainianNameFieldOptions {
     return {
       value,
       defaultValue,
       name,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

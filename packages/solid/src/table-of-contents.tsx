@@ -11,6 +11,7 @@ import {
   type TableOfContentsOptions,
   type TocItem,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { FlatTocItem, TableOfContentsOptions, TocItem }
 
@@ -20,6 +21,7 @@ export interface TableOfContentsProps
 }
 
 export function TableOfContents(props: TableOfContentsProps) {
+  const i18n = useI18n()
   const rest = omit(props, 'items', 'label', 'title', 'activeId', 'defaultActiveId', 'offset', 'onActiveChange', 'class', 'aria-label')
   const flat = createMemo(() => flattenTocItems(props.items))
   const flatIds = createMemo(() => flat().map(item => item.id), {
@@ -54,7 +56,7 @@ export function TableOfContents(props: TableOfContentsProps) {
   )
 
   return (
-    <nav {...rest} class={cls('toc', props.class)} aria-label={props['aria-label'] ?? props.label ?? 'On this page'}>
+    <nav {...rest} class={cls('toc', props.class)} aria-label={props['aria-label'] ?? props.label ?? i18n().t('navigation.onThisPage', 'On this page')}>
       <Show when={props.title}>
         <p class="toc-title">{props.title}</p>
       </Show>

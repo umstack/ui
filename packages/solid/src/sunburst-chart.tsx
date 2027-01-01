@@ -10,11 +10,8 @@ export type SunburstChartProps = SunburstChartOptions & ShapeFigureProps
 /** Sunburst chart: parts of a whole in rings, where each ring splits the one inside it. */
 export function SunburstChart(props: SunburstChartProps) {
   const contextI18n = useI18n()
-  const rest = omit(props, 'items', 'maxDepth', 'size', 'hideTotal', 'i18n')
-  const options = merge(props, {
-    get locale() { return props.locale ?? (props.i18n ?? contextI18n()).locale },
-    get i18n() { return props.i18n ?? contextI18n() },
-  })
+  const rest = omit(props, 'items', 'maxDepth', 'size', 'hideTotal')
+  const options = merge(props, { get i18n() { return props.i18n ?? contextI18n() } })
   return <ChartShapeFrame create={id => sunburstChartView(options, id)} rest={rest} />
 }
 

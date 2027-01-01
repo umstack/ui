@@ -1,6 +1,6 @@
 import { categoryAxis, clamp, compareValue, createValueScale, dimension, isValue, numberFormats, round, singleColor, textWidth } from './chart.js'
 import type { ChartColor, ChartValue } from './chart.js'
-import { emptyShapePoint, ownShapeLabels, rectPath, shapeFrame } from './chart-shapes-base.js'
+import { emptyShapePoint, ownShapeLabels, rectPath, shapeFrame, shapeLocale } from './chart-shapes-base.js'
 import type { ChartShapeCommonLabels, ChartShapeMark, ChartShapeView, ZoomableChartOptions } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed, zoomVisibleItems } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
@@ -87,7 +87,7 @@ export function candlestickChartView(
   zoom: ChartZoomViewport = initialZoomViewport,
 ): ChartShapeView {
   const labels = ownShapeLabels(options, candlestickLabels)
-  const formats = numberFormats(options)
+  const formats = numberFormats({ ...options, locale: shapeLocale(options) })
   const width = dimension(measuredWidth, 640, 140)
   const height = dimension(options.height, 320, 140)
   const colors = { rise: singleColor(options.risingColor ?? 3), fall: singleColor(options.fallingColor ?? 8), same: 'other' }

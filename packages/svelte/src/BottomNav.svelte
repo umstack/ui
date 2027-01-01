@@ -10,10 +10,11 @@
     type BottomNavItem,
   } from '@umstack/core'
   import type { BottomNavProps } from './bottom-nav.js'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     items,
-    label = 'Bottom navigation',
+    label: propsLabel,
     value,
     defaultValue,
     position = 'sticky',
@@ -22,6 +23,8 @@
     ...rest
   }: BottomNavProps = $props()
 
+  const i18n = useI18n()
+  const label = $derived(propsLabel ?? i18n.t('navigation.bottom', 'Bottom navigation'))
   let internalValue = $state(untrack(() => defaultValue))
   const activeValue = $derived(resolveBottomNavValue(items, value, internalValue))
   const itemViews = $derived(items.map(item => {

@@ -89,6 +89,7 @@ export class UmBreadcrumbs extends HTMLElement {
         itemsAfterCollapse: parseOptionalInt(this.getAttribute('items-after-collapse')),
         expandLabel: this.getAttribute('expand-label') ?? undefined,
         collapsedMenuLabel: this.getAttribute('collapsed-menu-label') ?? undefined,
+        i18n: getElementI18n(this),
       }
       if (!this._collapse) {
         this._collapse = new BreadcrumbsCollapseController(ol, options)

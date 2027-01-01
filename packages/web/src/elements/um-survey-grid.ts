@@ -8,6 +8,7 @@ import type {
   ValidationBehavior,
 } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { SurveyGridLabels, SurveyQuestion, SurveyScaleOption }
 
@@ -42,6 +43,7 @@ export class UmSurveyGrid extends HTMLElement {
   private _scaleProp: readonly SurveyScaleOption[] | undefined
   private _defaultProp: Readonly<Record<string, string>> | undefined
   private _labelOverrides: Partial<SurveyGridLabels> | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('fieldset', 'survey-grid')
   private readonly _legend = el('legend', 'survey-grid-label')
@@ -65,9 +67,13 @@ export class UmSurveyGrid extends HTMLElement {
       onValueChange: value => this._emit('um-value-change', { value }),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -129,6 +135,7 @@ export class UmSurveyGrid extends HTMLElement {
       defaultValue: this.defaultValue ?? this._initial,
       name: text('name'),
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),

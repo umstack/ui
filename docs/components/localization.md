@@ -61,6 +61,8 @@ setLanguage({ locale, locales: [pack] })
 document.documentElement.lang = locale
 ```
 
+A message that is on the page, such as a validation error, changes too. A screen reader does not repeat an announcement that it has already read.
+
 The library does not save the choice. Save it in your application.
 
 ## Add a language
@@ -97,6 +99,8 @@ The first text that exists is shown:
 <I18nProvider locale="uk" locales={[uk]} messages={{ 'dialog.close': 'Закрити вікно' }}>
 ```
 
+Text that you create outside a component takes the language as an option: `createPasswordRules({ minLength: 12, i18n })`, `cookieCategories(i18n)`.
+
 `messages` belong to one language. A nested provider with another language does not take them.
 
 ## Numbers, dates, and plurals
@@ -131,9 +135,12 @@ Components carry only their English texts. A language pack is in the bundle only
 
 - Polish and German were not checked by a native speaker.
 - The spoken text of [FormulaViewer](code-and-text.md) and the messages about mistakes in a formula are English. Set `label` in other languages.
+- The built-in emoji names of `EmojiPicker` are English and Ukrainian. Pass `names` in other languages.
 - `amountInWords` writes amounts in Ukrainian and English only.
 - Native messages, such as “Please fill out this field”, come from the browser in the browser's language.
 
 ## Contributor notes
 
-`pnpm check:localization` finds English that is written into a component, missing texts, and missing plural forms. Exceptions with their reasons are in `scripts/localization-exceptions.json`. Components that still have only English texts are listed in `scripts/localization-to-write.json`; until they have language keys, pass your own texts through their label props. That list may only get shorter.
+`pnpm check:localization` finds English that is written into a component, missing texts, and missing plural forms. It also fails when an adapter uses a part of core that takes `i18n` and does not pass it. Exceptions with their reasons are in `scripts/localization-exceptions.json`.
+
+The tests of every adapter render all documented examples on a Ukrainian page and compare them with a page that becomes Ukrainian while it is open. See [translated examples](../../packages/core/test-support/AGENTS.md#translated-examples).

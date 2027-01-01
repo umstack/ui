@@ -14,6 +14,7 @@ import {
   type PageHeaderTab,
   type PageHeaderVariant,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type {
   PageHeaderBreadcrumb,
@@ -31,6 +32,7 @@ export interface PageHeaderProps extends PageHeaderOptions, Omit<JSX.HTMLAttribu
 }
 
 export function PageHeader(props: PageHeaderProps) {
+  const i18n = useI18n()
   const rest = omit(
     props,
     'title', 'subtitle', 'headingLevel', 'backHref', 'backLabel',
@@ -66,11 +68,11 @@ export function PageHeader(props: PageHeaderProps) {
               <svg class="um-mirror-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M19 12H5M12 19l-7-7 7-7" />
               </svg>
-              {props.backLabel ?? 'Back'}
+              {props.backLabel ?? i18n().t('navigation.back', 'Back')}
             </a>
           </Show>
           <Show when={crumbs().length > 0}>
-            <nav aria-label={props.breadcrumbsLabel ?? 'Breadcrumb'}>
+            <nav aria-label={props.breadcrumbsLabel ?? i18n().t('breadcrumbs.label', 'Breadcrumb')}>
               <ol class="page-header-breadcrumbs">
                 <For each={crumbs()}>{crumb => (
                   <li
@@ -120,7 +122,7 @@ export function PageHeader(props: PageHeaderProps) {
       </Show>
 
       <Show when={(props.tabs?.length ?? 0) > 0}>
-        <nav class="page-header-tabs-nav" aria-label={props.tabsLabel ?? 'Page sections'}>
+        <nav class="page-header-tabs-nav" aria-label={props.tabsLabel ?? i18n().t('navigation.pageSections', 'Page sections')}>
           <ul class="page-header-tabs">
             <For each={props.tabs ?? []}>{tab => {
               const disabled = () => Boolean(tab.disabled)

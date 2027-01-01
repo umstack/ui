@@ -7,6 +7,7 @@ import {
   type CountdownOptions,
   type CountdownView,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type {
   CountdownLabels,
@@ -29,12 +30,15 @@ const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEff
 export function Countdown(props: CountdownProps) {
   const {
     target, now, locale, variant = 'default', size, color, showDays, showSeconds,
-    padZero, paused, urgentThresholdMs, labels, onTick, onComplete, className, ref, ...rest
+    padZero, paused, urgentThresholdMs, labels, i18n, onTick, onComplete, className, ref, ...rest
   } = props
-  const latest = useRef(props)
+  const contextI18n = useI18n()
+  const resolvedI18n = i18n ?? contextI18n
+  const options = { ...props, i18n: resolvedI18n }
+  const latest = useRef(options)
 
   const [{ view, announcement }, setShown] = useState<{ view: CountdownView; announcement: string }>(() => ({
-    view: initialCountdown(props),
+    view: initialCountdown(options),
     announcement: '',
   }))
   // One controller for the life of the component: it remembers which deadline it has already reported.
@@ -43,10 +47,10 @@ export function Countdown(props: CountdownProps) {
     onUpdate: (next, text) => setShown({ view: next, announcement: text }),
   }))
 
-  useIsomorphicLayoutEffect(() => { latest.current = props })
+  useIsomorphicLayoutEffect(() => { latest.current = options })
   useIsomorphicLayoutEffect(() => {
     controller.connect()
-  }, [target, now, locale, variant, showDays, showSeconds, padZero, paused, urgentThresholdMs, labels])
+  }, [target, now, locale, variant, showDays, showSeconds, padZero, paused, urgentThresholdMs, labels, resolvedI18n])
   useIsomorphicLayoutEffect(() => () => controller.disconnect(), [controller])
 
   return (

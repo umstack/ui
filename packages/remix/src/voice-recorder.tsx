@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectVoiceRecorder, syncVoiceRecorder, VoiceRecorderState } from '@umstack/core'
-import type { AccessibilityProps, Radius, VoiceRecorderOptions, VoiceRecorderVariant } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, Radius, VoiceRecorderOptions, VoiceRecorderVariant } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/voice-recorder'
 
 export { formatRecordingDuration } from '@umstack/core'
@@ -17,16 +18,18 @@ export interface VoiceRecorderProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: VoiceRecorderProps): VoiceRecorderOptions => ({
+const fieldOptions = (props: VoiceRecorderProps, contextI18n: I18nContextValue): VoiceRecorderOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function VoiceRecorder(handle: Handle<VoiceRecorderProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-voice-recorder`
-  const state = new VoiceRecorderState(id, fieldOptions(handle.props))
+  const state = new VoiceRecorderState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -43,7 +46,7 @@ export function VoiceRecorder(handle: Handle<VoiceRecorderProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', radius } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncVoiceRecorder(root, view) })
     return (

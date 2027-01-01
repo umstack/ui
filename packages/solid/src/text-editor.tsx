@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectTextEditor, syncTextEditor, TextEditorState } from '@umstack/core'
-import type { TextEditorFeature, TextEditorLabels, TextEditorOptions } from '@umstack/core'
+import type { I18nContextValue, TextEditorFeature, TextEditorLabels, TextEditorOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/text-editor'
 
 export type { TextEditorFeature, TextEditorLabels }
@@ -17,7 +18,7 @@ export interface TextEditorProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const editorOptions = (props: TextEditorProps): TextEditorOptions => ({
+const editorOptions = (props: TextEditorProps, i18n: I18nContextValue): TextEditorOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   features: props.features,
@@ -31,26 +32,29 @@ const editorOptions = (props: TextEditorProps): TextEditorOptions => ({
   errorMessage: props.errorMessage,
   validationBehavior: props.validationBehavior,
   labels: props.labels,
+  i18n,
   ariaLabel: text(props['aria-label']),
   ariaLabelledby: text(props['aria-labelledby']),
   ariaDescribedby: text(props['aria-describedby']),
 })
 
 export function TextEditor(props: TextEditorProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
     'value', 'defaultValue', 'features', 'placeholder', 'maxLength', 'required', 'disabled', 'readOnly',
-    'label', 'description', 'errorMessage', 'validationBehavior', 'labels', 'variant', 'name',
+    'label', 'description', 'errorMessage', 'validationBehavior', 'labels', 'i18n', 'variant', 'name',
     'onValueChange', 'aria-label', 'aria-labelledby', 'aria-describedby', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-text-editor`
-  const state = untrack(() => new TextEditorState(id, editorOptions(props)))
+  const state = untrack(() => new TextEditorState(id, editorOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(editorOptions(props))
+    state.sync(editorOptions(props, i18n()))
     return state.view
   })
 

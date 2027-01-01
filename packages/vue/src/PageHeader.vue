@@ -13,6 +13,7 @@ import {
   type PageHeaderTab,
   type PageHeaderVariant,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface PageHeaderProps {
   title: string
@@ -32,9 +33,6 @@ export interface PageHeaderProps {
 
 const props = withDefaults(defineProps<PageHeaderProps>(), {
   headingLevel: 1,
-  backLabel: 'Back',
-  breadcrumbsLabel: 'Breadcrumb',
-  tabsLabel: 'Page sections',
   variant: 'bordered',
   sticky: false,
 })
@@ -44,6 +42,7 @@ const emit = defineEmits<{
   tabSelect: [value: string, tab: PageHeaderTab, event: Event]
 }>()
 
+const i18n = useI18n()
 const internalTab = ref<string | undefined>(props.defaultActiveTab)
 const resolvedTab = computed(() => resolvePageHeaderActiveTab(props.tabs, props.activeTab, internalTab.value))
 const tabViews = computed(() => resolvePageHeaderTabs(props.tabs, resolvedTab.value))
@@ -71,9 +70,9 @@ function handleTabClick(tab: PageHeaderTab, event: MouseEvent) {
         <svg class="um-mirror-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M19 12H5M12 19l-7-7 7-7" />
         </svg>
-        {{ backLabel }}
+        {{ backLabel ?? i18n.t('navigation.back', 'Back') }}
       </a>
-      <nav v-if="crumbs.length > 0" :aria-label="breadcrumbsLabel">
+      <nav v-if="crumbs.length > 0" :aria-label="breadcrumbsLabel ?? i18n.t('breadcrumbs.label', 'Breadcrumb')">
         <ol class="page-header-breadcrumbs">
           <li
             v-for="(crumb, index) in crumbs"
@@ -103,7 +102,7 @@ function handleTabClick(tab: PageHeaderTab, event: MouseEvent) {
 
     <div v-if="$slots.default" class="page-header-extra"><slot /></div>
 
-    <nav v-if="tabViews.length > 0" class="page-header-tabs-nav" :aria-label="tabsLabel">
+    <nav v-if="tabViews.length > 0" class="page-header-tabs-nav" :aria-label="tabsLabel ?? i18n.t('navigation.pageSections', 'Page sections')">
       <ul class="page-header-tabs">
         <li v-for="view in tabViews" :key="view.tab.value">
           <a

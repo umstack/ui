@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n, labelTable } from './i18n/labels.js'
 import type { SemanticColor } from './types.js'
 
 export type ResultStatus = 'success' | 'error' | 'waiting' | 'warning' | 'info'
@@ -17,6 +19,8 @@ export interface ResultPageOptions {
   live?: boolean
   /** Moves the focus to the heading when the result replaces the page or the form that had it. */
   focusTitle?: boolean
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface ErrorPagePreset {
@@ -49,6 +53,8 @@ export interface ErrorPageOptions {
   focusTitle?: boolean
   /** Called when the browser reports that the connection is back. Only for `code="offline"`. */
   onReconnect?: () => void
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface ResultPageView {
@@ -65,64 +71,72 @@ export interface ResultPageView {
   role: 'status' | undefined
 }
 
-export const resultStatusPresets: Readonly<Record<ResultStatus, { title: string; tone: SemanticColor; iconPaths: readonly string[] }>> = {
+type ResultStatusPresets = Readonly<Record<ResultStatus, { title: string; tone: SemanticColor; iconPaths: readonly string[] }>>
+
+const statusTexts = /* @__PURE__ */ labelTable<ResultStatusPresets>(({ t }) => ({
   success: {
-    title: 'Done',
+    title: t('resultPage.success', 'Done'),
     tone: 'success',
     iconPaths: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z', 'm9 12 2 2 4-4'],
   },
   error: {
-    title: 'Something went wrong',
+    title: t('resultPage.error', 'Something went wrong'),
     tone: 'danger',
     iconPaths: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z', 'm15 9-6 6', 'm9 9 6 6'],
   },
   waiting: {
-    title: 'Waiting',
+    title: t('resultPage.waiting', 'Waiting'),
     tone: 'primary',
     iconPaths: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z', 'M12 6v6l4 2'],
   },
   warning: {
-    title: 'Attention needed',
+    title: t('resultPage.warning', 'Attention needed'),
     tone: 'warning',
     iconPaths: ['M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z', 'M12 9v4', 'M12 17h.01'],
   },
   info: {
-    title: 'Information',
+    title: t('resultPage.info', 'Information'),
     tone: 'primary',
     iconPaths: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z', 'M12 16v-4', 'M12 8h.01'],
   },
-}
+}))
 
-export const errorPagePresets: Readonly<Record<ErrorPageCode, ErrorPagePreset>> = {
+/** The result presets in English. Components take the language of the page from their `i18n` option. */
+export const resultStatusPresets: ResultStatusPresets = /* @__PURE__ */ statusTexts()
+
+const errorTexts = /* @__PURE__ */ labelTable<Readonly<Record<ErrorPageCode, ErrorPagePreset>>>(({ t }) => ({
   '403': {
     badge: '403',
-    title: 'Access denied',
-    description: 'You do not have permission to view this page.',
+    title: t('resultPage.deniedTitle', 'Access denied'),
+    description: t('resultPage.deniedDescription', 'You do not have permission to view this page.'),
     status: 'error',
     iconKey: '403',
   },
   '404': {
     badge: '404',
-    title: 'Page not found',
-    description: 'The page you are looking for does not exist or has been moved.',
+    title: t('resultPage.notFoundTitle', 'Page not found'),
+    description: t('resultPage.notFoundDescription', 'The page you are looking for does not exist or has been moved.'),
     status: 'info',
     iconKey: '404',
   },
   '500': {
     badge: '500',
-    title: 'Server error',
-    description: 'Something went wrong on our side. Try again in a moment.',
+    title: t('resultPage.serverTitle', 'Server error'),
+    description: t('resultPage.serverDescription', 'Something went wrong on our side. Try again in a moment.'),
     status: 'error',
     iconKey: '500',
   },
   offline: {
-    badge: 'Offline',
-    title: 'No connection',
-    description: 'Check your internet connection and try again.',
+    badge: t('resultPage.offlineBadge', 'Offline'),
+    title: t('resultPage.offlineTitle', 'No connection'),
+    description: t('resultPage.offlineDescription', 'Check your internet connection and try again.'),
     status: 'warning',
     iconKey: 'offline',
   },
-}
+}))
+
+/** The error presets in English. Components take the language of the page from their `i18n` option. */
+export const errorPagePresets: Readonly<Record<ErrorPageCode, ErrorPagePreset>> = /* @__PURE__ */ errorTexts()
 
 const errorIconPaths: Readonly<Record<ErrorPageCode, readonly string[]>> = {
   '403': ['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z', 'M9 12h6', 'M12 9v6'],
@@ -141,7 +155,7 @@ export function resolveResultPage(options: ResultPageOptions = {}): ResultPageVi
   const status: ResultStatus = options.status && Object.prototype.hasOwnProperty.call(resultStatusPresets, options.status)
     ? options.status
     : 'info'
-  const preset = resultStatusPresets[status]
+  const preset = statusTexts(undefined, options.i18n)[status]
   return {
     status,
     tone: preset.tone,
@@ -162,10 +176,11 @@ export function resolveErrorPage(options: ErrorPageOptions = {}): ResultPageView
   const code: ErrorPageCode = options.code && Object.prototype.hasOwnProperty.call(errorPagePresets, options.code)
     ? options.code
     : '404'
-  const preset = errorPagePresets[code]
+  const { i18n = englishI18n } = options
+  const preset = errorTexts(undefined, i18n)[code]
   const customPreset = options.labels?.[code]
   const statusPreset = resultStatusPresets[preset.status]
-  const refPrefix = options.labels?.referencePrefix ?? 'Reference ID:'
+  const refPrefix = options.labels?.referencePrefix ?? i18n.t('resultPage.referencePrefix', 'Reference ID:')
   const detailParts: string[] = []
   if (options.details?.trim()) detailParts.push(options.details.trim())
   if (options.referenceId?.trim()) detailParts.push(`${refPrefix} ${options.referenceId.trim()}`)

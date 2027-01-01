@@ -13,6 +13,7 @@ import {
   type HelpPanelOptions,
   type HelpPanelShortcut,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type {
   HelpPanelArticle,
@@ -30,6 +31,8 @@ export interface HelpPanelProps extends HelpPanelOptions {
 }
 
 export function HelpPanel(handle: Handle<HelpPanelProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let internalOpen = handle.props.defaultOpen ?? true
   let query = ''
   let scope: 'current' | 'all' = 'current'
@@ -65,7 +68,7 @@ export function HelpPanel(handle: Handle<HelpPanelProps>) {
   return () => {
     const props = handle.props
     const open = getOpen()
-    const view = buildHelpPanelView(props, query, scope)
+    const view = buildHelpPanelView(options(), query, scope)
     const mix = props.mix
       ? (Array.isArray(props.mix) ? [bindAside, ...props.mix] : [bindAside, props.mix])
       : bindAside

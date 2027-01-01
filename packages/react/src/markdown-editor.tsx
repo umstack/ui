@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectMarkdownEditor, MarkdownEditorState, syncMarkdownEditor } from '@umstack/core'
 import type { AccessibilityProps, MarkdownEditorLabels, MarkdownEditorMode, MarkdownEditorOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/markdown-editor'
 
@@ -28,7 +29,8 @@ export function MarkdownEditor({
 }: MarkdownEditorProps) {
   'use no memo'
   const id = `um-md-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: MarkdownEditorOptions = { ...editor, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: MarkdownEditorOptions = { ...editor, i18n: editor.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new MarkdownEditorState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

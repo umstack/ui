@@ -65,6 +65,7 @@ import type {
   UnsavedChangesOptions,
   UnsavedChangesSnapshot,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type ElementRefInput<T extends Element = Element> = RefObject<T | null> | T | null | undefined
 
@@ -84,21 +85,25 @@ export interface UseUnsavedChangesResult extends UnsavedChangesSnapshot {
 }
 
 export function useUnsavedChanges(options: UnsavedChangesOptions = {}): UseUnsavedChangesResult {
+  const i18n = useI18n()
   const [snapshot, setSnapshot] = useState<UnsavedChangesSnapshot>(() => ({
     dirty: Boolean(options.dirty),
     promptActive: false,
   }))
   const controllerRef = useRef<UnsavedChangesController | null>(null)
-  const optionsRef = useRef(options)
+  const localized = { ...options, i18n: options.i18n ?? i18n }
+  const optionsRef = useRef(localized)
 
   useEffect(() => {
-    optionsRef.current = options
+    optionsRef.current = localized
+    controllerRef.current?.setI18n(localized.i18n)
     if (options.message !== undefined) controllerRef.current?.setMessage(options.message)
     if (options.dirty !== undefined) controllerRef.current?.setDirty(options.dirty)
   })
 
   useEffect(() => {
     const controller = new UnsavedChangesController({
+      i18n: optionsRef.current.i18n,
       dirty: optionsRef.current.dirty,
       message: optionsRef.current.message,
       confirm: optionsRef.current.confirm ? (msg) => optionsRef.current.confirm!(msg) : undefined,
@@ -941,13 +946,15 @@ const SSR_SPEECH: SpeechSynthesisSnapshot = {
 }
 
 export function useSpeechSynthesis(options: SpeechSynthesisOptions = {}): UseSpeechSynthesisResult {
+  const i18n = useI18n()
+  const localized = { ...options, i18n: options.i18n ?? i18n }
   const [snapshot, setSnapshot] = useState<SpeechSynthesisSnapshot>(SSR_SPEECH)
   const controllerRef = useRef<SpeechSynthesisController | null>(null)
-  const optionsRef = useRef(options)
+  const optionsRef = useRef(localized)
 
   useEffect(() => {
-    optionsRef.current = options
-    controllerRef.current?.setOptions(options)
+    optionsRef.current = localized
+    controllerRef.current?.setOptions(localized)
   })
 
   useEffect(() => {
@@ -1000,13 +1007,15 @@ const SSR_DICTATION: DictationSnapshot = {
 }
 
 export function useDictation(options: DictationOptions = {}): UseDictationResult {
+  const i18n = useI18n()
+  const localized = { ...options, i18n: options.i18n ?? i18n }
   const [snapshot, setSnapshot] = useState<DictationSnapshot>(SSR_DICTATION)
   const controllerRef = useRef<DictationController | null>(null)
-  const optionsRef = useRef(options)
+  const optionsRef = useRef(localized)
 
   useEffect(() => {
-    optionsRef.current = options
-    controllerRef.current?.setOptions(options)
+    optionsRef.current = localized
+    controllerRef.current?.setOptions(localized)
   })
 
   useEffect(() => {

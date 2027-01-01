@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectEditSettling, connectFieldRender, fieldRendered, PendingEdit } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { transliterateUkrainian } from './transliterate.js'
 import type { ValidationBehavior } from './types.js'
 
@@ -28,6 +30,8 @@ export interface SlugFieldOptions {
   /** Longest address, generated or typed (defaults to `80`). `0` turns the limit off. */
   maxLength?: number
   labels?: Partial<SlugFieldLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -55,15 +59,15 @@ export interface SlugFieldView {
   status: string
 }
 
-const defaultLabels: SlugFieldLabels = {
-  field: 'Web address slug',
-  followTitle: 'Follow title',
-  followingStatus: 'Web address now follows the title.',
-  required: 'Enter a web address slug.',
-  invalid: 'Use only lowercase Latin letters, numbers, and hyphens.',
-  tooLong: 'Use {max} characters or fewer.',
-  titleUnusable: 'This title cannot be turned into an address. Type one in Latin letters.',
-}
+const slugFieldLabels = /* @__PURE__ */ labelTable<SlugFieldLabels>(({ t }) => ({
+  field: t('slugField.field', 'Web address slug'),
+  followTitle: t('slugField.followTitle', 'Follow title'),
+  followingStatus: t('slugField.followingStatus', 'Web address now follows the title.'),
+  required: t('slugField.required', 'Enter a web address slug.'),
+  invalid: t('slugField.invalid', 'Use only lowercase Latin letters, numbers, and hyphens.'),
+  tooLong: t('slugField.tooLong', 'Use {max} characters or fewer.'),
+  titleUnusable: t('slugField.titleUnusable', 'This title cannot be turned into an address. Type one in Latin letters.'),
+}))
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
@@ -119,7 +123,7 @@ export class SlugFieldState {
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): SlugFieldLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): SlugFieldLabels { return slugFieldLabels(this.options.labels, this.options.i18n) }
   private get derived(): string { return slugifyTitle(this.options.source ?? '', this.options.maxLength) }
 
   get isFollowing(): boolean { return this.following }

@@ -66,8 +66,11 @@ import type {
   UnsavedChangesOptions,
   UnsavedChangesSnapshot,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 type HookHandle = Pick<Handle, 'queueTask' | 'signal' | 'update'>
+/** Hooks that show texts of their own also read the nearest locale provider. */
+type LocalizedHookHandle = HookHandle & Pick<Handle, 'context'>
 type MaybeAccessor<T> = T | (() => T)
 
 function read<T>(value: MaybeAccessor<T>): T {
@@ -113,21 +116,31 @@ export interface UnsavedChangesResult {
   guardNavigation: (navigate: () => void | Promise<void>, customMessage?: string) => Promise<boolean>
 }
 
-export function useUnsavedChanges(handle: HookHandle, options: UnsavedChangesOptions = {}): UnsavedChangesResult {
+export function useUnsavedChanges(handle: LocalizedHookHandle, options: UnsavedChangesOptions = {}): UnsavedChangesResult {
+  const i18n = useI18n(handle)
+  const language = () => options.i18n ?? i18n()
   let snapshot: UnsavedChangesSnapshot = { dirty: Boolean(options.dirty), promptActive: false }
   const holder = bindControllerLifecycle(
     handle,
-    () => new UnsavedChangesController(options),
+    () => new UnsavedChangesController({ ...options, i18n: language() }),
     ctrl => { snapshot = ctrl.getSnapshot() },
     () => { const ctrl = holder.get(); if (ctrl) snapshot = ctrl.getSnapshot() },
   )
+  const localized = () => {
+    const controller = holder.get()
+    controller?.setI18n(language())
+    return controller
+  }
   return {
-    state: () => snapshot,
+    state: () => {
+      localized()
+      return snapshot
+    },
     setDirty: dirty => holder.get()?.setDirty(dirty),
     markDirty: () => holder.get()?.markDirty(),
     markClean: () => holder.get()?.markClean(),
-    confirmLeave: msg => holder.get()?.confirmLeave(msg) ?? Promise.resolve(true),
-    guardNavigation: (nav, msg) => holder.get()?.guardNavigation(nav, msg) ?? Promise.resolve(true),
+    confirmLeave: msg => localized()?.confirmLeave(msg) ?? Promise.resolve(true),
+    guardNavigation: (nav, msg) => localized()?.guardNavigation(nav, msg) ?? Promise.resolve(true),
   }
 }
 
@@ -732,9 +745,11 @@ export interface SpeechSynthesisResult {
 }
 
 export function useSpeechSynthesis(
-  handle: HookHandle,
+  handle: LocalizedHookHandle,
   options: SpeechSynthesisOptions = {},
 ): SpeechSynthesisResult {
+  const i18n = useI18n(handle)
+  const language = () => options.i18n ?? i18n()
   let snapshot: SpeechSynthesisSnapshot = {
     available: false,
     status: 'unavailable',
@@ -745,12 +760,20 @@ export function useSpeechSynthesis(
   }
   const holder = bindControllerLifecycle(
     handle,
-    () => new SpeechSynthesisController(options),
+    () => new SpeechSynthesisController({ ...options, i18n: language() }),
     ctrl => { snapshot = ctrl.getSnapshot() },
     () => { const ctrl = holder.get(); if (ctrl) snapshot = ctrl.getSnapshot() },
   )
+  const localized = () => {
+    const controller = holder.get()
+    controller?.setI18n(language())
+    return controller
+  }
   return {
-    state: () => snapshot,
+    state: () => {
+      localized()
+      return snapshot
+    },
     speak: (text, speakOpts) => holder.get()?.speak(text, speakOpts) ?? false,
     pause: () => holder.get()?.pause(),
     resume: () => holder.get()?.resume(),
@@ -773,9 +796,11 @@ export interface DictationResult {
 }
 
 export function useDictation(
-  handle: HookHandle,
+  handle: LocalizedHookHandle,
   options: DictationOptions = {},
 ): DictationResult {
+  const i18n = useI18n(handle)
+  const language = () => options.i18n ?? i18n()
   let snapshot: DictationSnapshot = {
     supported: false,
     status: 'unavailable',
@@ -790,12 +815,20 @@ export function useDictation(
   }
   const holder = bindControllerLifecycle(
     handle,
-    () => new DictationController(options),
+    () => new DictationController({ ...options, i18n: language() }),
     ctrl => { snapshot = ctrl.getSnapshot() },
     () => { const ctrl = holder.get(); if (ctrl) snapshot = ctrl.getSnapshot() },
   )
+  const localized = () => {
+    const controller = holder.get()
+    controller?.setI18n(language())
+    return controller
+  }
   return {
-    state: () => snapshot,
+    state: () => {
+      localized()
+      return snapshot
+    },
     start: startOpts => holder.get()?.start(startOpts) ?? false,
     stop: () => holder.get()?.stop(),
     abort: () => holder.get()?.abort(),

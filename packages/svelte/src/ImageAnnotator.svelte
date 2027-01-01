@@ -9,6 +9,7 @@
   } from '@umstack/core'
   import type { ImageAnnotatorOptions } from '@umstack/core'
   import type { ImageAnnotatorProps } from './image-annotator.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/image-annotator'
 
   let {
@@ -23,6 +24,7 @@
     colors,
     strokeWidth,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -44,6 +46,8 @@
   const componentId = $props.id()
   const id = `${componentId}-image-annotator`
   const tools = ['pen', 'arrow', 'rect', 'text'] as const
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): ImageAnnotatorOptions {
     return {
       value,
@@ -57,6 +61,7 @@
       colors,
       strokeWidth,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

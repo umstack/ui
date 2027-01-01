@@ -10,10 +10,11 @@
     type TabBarOptions,
   } from '@umstack/core'
   import type { TabBarProps } from './tab-bar.js'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     items,
-    label = 'Tabs',
+    label: propsLabel,
     value,
     defaultValue,
     overflow = 'more',
@@ -22,6 +23,7 @@
     addable = false,
     reorderable = false,
     labels,
+    i18n: propsI18n,
     onSelect,
     onClose,
     onAdd,
@@ -36,7 +38,10 @@
   let rootEl: HTMLElement | undefined = $state()
   let controller: TabBarController | undefined
 
-  const readOptions = (): TabBarOptions => ({ items, value, overflow, maxVisible, closable, addable, reorderable, labels })
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
+  const label = $derived(propsLabel ?? i18n.t('tabBar.label', 'Tabs'))
+  const readOptions = (): TabBarOptions => ({ items, value, overflow, maxVisible, closable, addable, reorderable, labels, i18n })
   const view = $derived(buildTabBarView(readOptions(), resolveTabBarValue(items, value, internalValue), visibleCount))
   const current = $derived(view.current)
 

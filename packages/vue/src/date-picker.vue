@@ -42,7 +42,6 @@ const props = withDefaults(defineProps<{
   locale?: string
 }>(), {
   labelPlacement: 'outside',
-  placeholder: 'YYYY-MM-DD',
 })
 
 const value = defineModel<string>('value', { default: '' })
@@ -165,7 +164,7 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
             class="date-picker-input"
             type="text"
             :value="value"
-            :placeholder="placeholder"
+            :placeholder="placeholder ?? i18n.t('date.placeholderIso', 'YYYY-MM-DD')"
             :disabled="disabled"
             readonly
             :required="required"

@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { SessionWarningController } from '@umstack/core'
 import type { SessionWarningOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/alert-dialog'
 import '@umstack/core/css/session-warning'
 
@@ -10,14 +11,16 @@ const props = withDefaults(defineProps<SessionWarningOptions>(), {
   queue: undefined,
   disableAnimation: undefined,
 })
+const i18n = useI18n()
+const options = () => ({ ...props, i18n: props.i18n ?? i18n.value })
 const root = ref<HTMLDivElement>()
 let controller: SessionWarningController | undefined
 
 onMounted(() => {
-  controller = new SessionWarningController(root.value!, () => props)
+  controller = new SessionWarningController(root.value!, options)
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(options, () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

@@ -2,6 +2,7 @@
 import { computed, onMounted, onUpdated, ref, watch } from 'vue'
 import { sidebarNavToggleLabel, syncSidebarNavTitles } from '@umstack/core'
 import type { SidebarNavProps } from './layout-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/sidebar-nav'
 
 const props = withDefaults(defineProps<SidebarNavProps>(), {
@@ -16,10 +17,11 @@ const emit = defineEmits<{
 
 const internalCollapsed = ref(Boolean(props.defaultCollapsed))
 const resolvedCollapsed = computed(() => (props.collapsed !== undefined ? props.collapsed : internalCollapsed.value))
+const i18n = useI18n()
 const toggleLabel = computed(() => sidebarNavToggleLabel(resolvedCollapsed.value, {
   collapseLabel: props.collapseLabel,
   expandLabel: props.expandLabel,
-}))
+}, i18n.value))
 const navRef = ref<HTMLElement | null>(null)
 
 function syncTitles() {

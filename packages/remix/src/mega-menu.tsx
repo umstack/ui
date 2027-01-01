@@ -13,6 +13,7 @@ import {
   type MegaMenuLink,
   type MegaMenuOptions,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { MegaMenuColumn, MegaMenuFeatured, MegaMenuItem, MegaMenuLink, MegaMenuOptions }
 
@@ -22,6 +23,7 @@ export interface MegaMenuProps extends MegaMenuOptions {
 }
 
 export function MegaMenu(handle: Handle<MegaMenuProps>) {
+  const i18n = useI18n(handle)
   const idPrefix = `${handle.id}-mega-menu`
   let internalOpen: string | null = handle.props.defaultOpenValue ?? null
 
@@ -68,7 +70,7 @@ export function MegaMenu(handle: Handle<MegaMenuProps>) {
       : [bindNav, onNavClick]
 
     return (
-      <nav class={cls('mega-menu', props.class)} aria-label={props.label ?? 'Main navigation'} mix={mix}>
+      <nav class={cls('mega-menu', props.class)} aria-label={props.label ?? i18n().t('navigation.main', 'Main navigation')} mix={mix}>
         <ul class="mega-menu-bar">
           {props.items.map(item => {
             const disabled = Boolean(item.disabled)

@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectImageCropper, ImageCropperState, syncImageCropper } from '@umstack/core'
-import type { AccessibilityProps, ImageCropperOptions, ImageCropperVariant, ImageCropValue, Radius } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, ImageCropValue, ImageCropperOptions, ImageCropperVariant, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/image-cropper'
 
 export { clampCrop, cropImageToFile, cropPixels, normalizeImageCrop } from '@umstack/core'
@@ -17,16 +18,18 @@ export interface ImageCropperProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: ImageCropperProps): ImageCropperOptions => ({
+const fieldOptions = (props: ImageCropperProps, contextI18n: I18nContextValue): ImageCropperOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function ImageCropper(handle: Handle<ImageCropperProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-image-cropper`
-  const state = new ImageCropperState(id, fieldOptions(handle.props))
+  const state = new ImageCropperState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -43,7 +46,7 @@ export function ImageCropper(handle: Handle<ImageCropperProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', radius } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncImageCropper(root, view) })
     return (

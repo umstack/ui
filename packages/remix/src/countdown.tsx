@@ -8,6 +8,7 @@ import {
   type CountdownOptions,
   type CountdownView,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type {
   CountdownLabels,
@@ -26,13 +27,15 @@ export interface CountdownProps extends CountdownOptions {
 }
 
 export function Countdown(handle: Handle<CountdownProps>) {
-  let view: CountdownView = initialCountdown(handle.props)
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
+  let view: CountdownView = initialCountdown(options())
   let announcement = ''
   let controller: CountdownController | undefined
 
   const bind = ref((_node: HTMLDivElement, signal: AbortSignal) => {
     const current = controller = new CountdownController({
-      getOptions: () => handle.props,
+      getOptions: options,
       onUpdate: (next, text) => {
         const changed = next.text !== view.text
           || next.urgent !== view.urgent
@@ -54,7 +57,7 @@ export function Countdown(handle: Handle<CountdownProps>) {
 
   return () => {
     const { id, class: className, mix, variant = 'default', size, color } = handle.props
-    if (!controller) view = initialCountdown(handle.props)
+    if (!controller) view = initialCountdown(options())
     handle.queueTask(() => controller?.sync())
 
     return (

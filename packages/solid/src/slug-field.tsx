@@ -2,7 +2,8 @@ import '@umstack/core/css/slug-field'
 import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectSlugField, SlugFieldState, syncSlugField } from '@umstack/core'
-import type { InputVariant, SlugFieldOptions } from '@umstack/core'
+import type { I18nContextValue, InputVariant, SlugFieldOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { SlugFieldLabels } from '@umstack/core'
 
@@ -18,13 +19,14 @@ export interface SlugFieldProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: SlugFieldProps): SlugFieldOptions => ({
+const fieldOptions = (props: SlugFieldProps, i18n: I18nContextValue): SlugFieldOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   source: props.source,
   prefix: props.prefix,
   maxLength: props.maxLength,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -38,20 +40,22 @@ const fieldOptions = (props: SlugFieldProps): SlugFieldOptions => ({
 })
 
 export function SlugField(props: SlugFieldProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'source', 'prefix', 'maxLength', 'labels', 'required', 'disabled', 'readOnly',
+    'value', 'defaultValue', 'source', 'prefix', 'maxLength', 'labels', 'i18n', 'required', 'disabled', 'readOnly',
     'label', 'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby',
     'aria-describedby', 'variant', 'name', 'placeholder', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-slug-field`
-  const state = untrack(() => new SlugFieldState(id, fieldOptions(props)))
+  const state = untrack(() => new SlugFieldState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

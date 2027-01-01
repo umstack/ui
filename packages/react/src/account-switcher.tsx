@@ -11,6 +11,7 @@ import {
   type AccountSwitcherOptions,
 } from '@umstack/core'
 import { useEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { AccountSwitcherAction, AccountSwitcherItem, AccountSwitcherLabels, AccountSwitcherOptions }
@@ -29,6 +30,7 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
     label,
     searchable,
     labels,
+    i18n,
     onSelect,
     onAction,
     className,
@@ -36,12 +38,13 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
     ...rest
   } = props
 
+  const contextI18n = useI18n()
   const isControlled = value !== undefined
   const [internalValue, setInternalValue] = useState(defaultValue)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const activeValue = resolveAccountSwitcherValue(items, value, internalValue)
-  const view = buildAccountSwitcherView({ items, actions, value, defaultValue, label, searchable, labels }, activeValue, query)
+  const view = buildAccountSwitcherView({ items, actions, value, defaultValue, label, searchable, labels, i18n: i18n ?? contextI18n }, activeValue, query)
 
   const rootRef = useRef<HTMLDivElement>(null)
   const mergedRef = useMergedRef(rootRef, ref)

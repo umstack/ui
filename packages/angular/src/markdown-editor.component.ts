@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, connectMarkdownEditor, MarkdownEditorState, syncMarkdownEditor } from '@umstack/core'
 import type { MarkdownEditorLabels, MarkdownEditorMode, MarkdownEditorOptions, ValidationBehavior } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { MarkdownEditorLabels, MarkdownEditorMode }
 
@@ -129,6 +130,7 @@ export class UmMarkdownEditor {
   readonly modeChange = output<MarkdownEditorMode>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-markdown-editor-${++nextMarkdownEditorId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -155,6 +157,7 @@ export class UmMarkdownEditor {
       errorMessage: this.errorMessage(),
       validationBehavior: this.validationBehavior(),
       labels: this.labels(),
+      i18n: this.i18n(),
     }
     this.state ??= new MarkdownEditorState(this.id, options)
     this.state.sync(options)

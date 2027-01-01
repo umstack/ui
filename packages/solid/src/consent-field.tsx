@@ -2,7 +2,8 @@ import '@umstack/core/css/consent-field'
 import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectConsentField, ConsentFieldState, syncConsentField } from '@umstack/core'
-import type { ConsentFieldOptions, ConsentRecord } from '@umstack/core'
+import type { ConsentFieldOptions, ConsentRecord, I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { ConsentFieldLabels, ConsentRecord } from '@umstack/core'
 
@@ -15,7 +16,7 @@ export interface ConsentFieldProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: ConsentFieldProps): ConsentFieldOptions => ({
+const fieldOptions = (props: ConsentFieldProps, i18n: I18nContextValue): ConsentFieldOptions => ({
   text: props.text,
   version: props.version,
   name: props.name,
@@ -26,6 +27,7 @@ const fieldOptions = (props: ConsentFieldProps): ConsentFieldOptions => ({
   disabled: props.disabled,
   readOnly: props.readOnly,
   labels: props.labels,
+  i18n,
   description: props.description,
   errorMessage: props.errorMessage,
   validationBehavior: props.validationBehavior,
@@ -35,20 +37,22 @@ const fieldOptions = (props: ConsentFieldProps): ConsentFieldOptions => ({
 })
 
 export function ConsentField(props: ConsentFieldProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'text', 'version', 'name', 'versionName', 'hashName', 'value', 'required', 'disabled', 'readOnly', 'labels',
+    'text', 'version', 'name', 'versionName', 'hashName', 'value', 'required', 'disabled', 'readOnly', 'labels', 'i18n',
     'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby', 'aria-describedby',
     'onConsentChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-consent-field`
-  const state = untrack(() => new ConsentFieldState(id, fieldOptions(props)))
+  const state = untrack(() => new ConsentFieldState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectEditSettling, PendingEdit } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n, labelTable } from './i18n/labels.js'
 import type { ValidationBehavior } from './types.js'
 
 export type PasswordPurpose = 'current-password' | 'new-password'
@@ -40,6 +42,8 @@ export interface PasswordFieldOptions {
   minLength?: number
   maxLength?: number
   labels?: Partial<PasswordFieldLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -76,20 +80,20 @@ export interface PasswordFieldView {
   status: string
 }
 
-const defaultLabels: PasswordFieldLabels = {
-  field: 'Password',
-  show: 'Show password',
-  hide: 'Hide password',
-  shownStatus: 'Password shown.',
-  hiddenStatus: 'Password hidden.',
-  rulesHeading: 'Password requirements',
-  ruleMet: 'Met',
-  ruleUnmet: 'Not met',
-  required: 'Enter a password.',
-  rulesIncomplete: 'Password does not meet every requirement.',
-  tooShort: 'Use at least {min} characters.',
-  tooLong: 'Use at most {max} characters.',
-}
+const passwordFieldLabels = /* @__PURE__ */ labelTable<PasswordFieldLabels>(({ t }) => ({
+  field: t('passwordField.field', 'Password'),
+  show: t('passwordField.show', 'Show password'),
+  hide: t('passwordField.hide', 'Hide password'),
+  shownStatus: t('passwordField.shownStatus', 'Password shown.'),
+  hiddenStatus: t('passwordField.hiddenStatus', 'Password hidden.'),
+  rulesHeading: t('passwordField.rulesHeading', 'Password requirements'),
+  ruleMet: t('passwordField.ruleMet', 'Met'),
+  ruleUnmet: t('passwordField.ruleUnmet', 'Not met'),
+  required: t('passwordField.required', 'Enter a password.'),
+  rulesIncomplete: t('passwordField.rulesIncomplete', 'Password does not meet every requirement.'),
+  tooShort: t('passwordField.tooShort', 'Use at least {min} characters.'),
+  tooLong: t('passwordField.tooLong', 'Use at most {max} characters.'),
+}))
 
 /** Letters as people count them: `ї` is one, typed with one key or two, and so is an emoji. */
 const countCharacters = (value: string) => [...value.normalize('NFC')].length
@@ -99,13 +103,16 @@ export function createPasswordRules(options: {
   minLength?: number
   maxLength?: number
   disallowEdgeSpaces?: boolean
+  /** Language of the rule texts. Default: English. */
+  i18n?: I18nContextValue
 } = {}): PasswordRule[] {
+  const { t } = options.i18n ?? englishI18n
   const rules: PasswordRule[] = []
   const min = options.minLength ?? 12
   if (min > 0) {
     rules.push({
       id: 'min-length',
-      label: `At least ${min} characters`,
+      label: t('passwordField.ruleMinLength', 'At least {min} characters', { min }),
       test: value => countCharacters(value) >= min,
     })
   }
@@ -113,14 +120,14 @@ export function createPasswordRules(options: {
     const max = options.maxLength
     rules.push({
       id: 'max-length',
-      label: `At most ${max} characters`,
+      label: t('passwordField.ruleMaxLength', 'At most {max} characters', { max }),
       test: value => countCharacters(value) <= max,
     })
   }
   if (options.disallowEdgeSpaces) {
     rules.push({
       id: 'edge-spaces',
-      label: 'No leading or trailing spaces',
+      label: t('passwordField.ruleEdgeSpaces', 'No leading or trailing spaces'),
       test: value => value.length > 0 && value === value.trim(),
     })
   }
@@ -146,7 +153,7 @@ export class PasswordFieldState {
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): PasswordFieldLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): PasswordFieldLabels { return passwordFieldLabels(this.options.labels, this.options.i18n) }
 
   get value(): string {
     return this.options.value !== undefined ? this.edit.read(this.options.value) : this.internalValue

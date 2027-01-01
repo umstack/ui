@@ -3,6 +3,7 @@
   import { cls, connectTagInput, syncTagInput, TagInputState, xIcon } from '@umstack/core'
   import type { TagInputOptions } from '@umstack/core'
   import type { TagInputProps } from './tag-input.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/tag-input'
 
   let {
@@ -16,6 +17,7 @@
     maxTags,
     addOnBlur,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -40,6 +42,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-tag-input`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): TagInputOptions {
     return {
       value,
@@ -52,6 +56,7 @@
       maxTags,
       addOnBlur,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

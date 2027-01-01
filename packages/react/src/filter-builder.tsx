@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { cls, FilterBuilderController, FilterBuilderState } from '@umstack/core'
 import type { AccessibilityProps, FilterBuilderOptions, FilterGroup } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/filter-builder'
 
@@ -54,7 +55,8 @@ export function FilterBuilder({
 }: FilterBuilderProps) {
   'use no memo'
   const id = `um-fb-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: FilterBuilderOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: FilterBuilderOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new FilterBuilderState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

@@ -12,6 +12,7 @@ import {
   type AccountSwitcherLabels,
   type AccountSwitcherOptions,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { AccountSwitcherAction, AccountSwitcherItem, AccountSwitcherLabels, AccountSwitcherOptions }
 
@@ -21,7 +22,9 @@ export interface AccountSwitcherProps
 }
 
 export function AccountSwitcher(props: AccountSwitcherProps) {
-  const rest = omit(props, 'items', 'actions', 'value', 'defaultValue', 'label', 'searchable', 'labels', 'onSelect', 'onAction', 'class')
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
+  const rest = omit(props, 'items', 'actions', 'value', 'defaultValue', 'label', 'searchable', 'labels', 'i18n', 'onSelect', 'onAction', 'class')
   const [internalValue, setInternalValue] = createSignal<string | undefined>(untrack(() => props.defaultValue))
   const [open, setOpen] = createSignal(false)
   const [query, setQuery] = createSignal('')
@@ -31,7 +34,7 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
   const activeValue = createMemo(() => resolveAccountSwitcherValue(props.items, props.value, internalValue()))
   const view = createMemo(() =>
     buildAccountSwitcherView(
-      { items: props.items, actions: props.actions, value: props.value, defaultValue: props.defaultValue, label: props.label, searchable: props.searchable, labels: props.labels },
+      { items: props.items, actions: props.actions, value: props.value, defaultValue: props.defaultValue, label: props.label, searchable: props.searchable, labels: props.labels, i18n: i18n() },
       activeValue(),
       query(),
     ),

@@ -2,6 +2,7 @@
   import { onMount, untrack } from 'svelte'
   import { CatalogPickerState, cls, connectCatalogPicker, syncCatalogPicker } from '@umstack/core'
   import type { CatalogPickerConfig, CatalogPickerOptions, InputVariant, Radius, Size } from '@umstack/core'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     config,
@@ -30,13 +31,15 @@
   const prefix = untrack(() => config.prefix)
   const componentId = $props.id()
   const id = `${componentId}-${prefix}`
-  const fieldState = new CatalogPickerState(id, untrack(() => config), untrack(() => options))
+  const contextI18n = useI18n()
+  const localized = $derived({ ...options, i18n: options.i18n ?? contextI18n.current })
+  const fieldState = new CatalogPickerState(id, untrack(() => config), untrack(() => localized))
   let version = $state(0)
   let root: HTMLDivElement | undefined = $state()
 
   const view = $derived.by(() => {
     version
-    fieldState.sync(options)
+    fieldState.sync(localized)
     return fieldState.view
   })
 

@@ -1,5 +1,7 @@
 import { acceptsSelection } from './activation.js'
 import { findScrollContainer, guardCoveredFocus } from './focus-clearance.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { createMediaQuery } from './media-query.js'
 import { syncSidebarNavTitles } from './sidebar-nav.js'
 import { tabbableElements } from './tab-stops.js'
@@ -33,6 +35,8 @@ export interface AppFrameOptions {
   defaultMobileMenuOpen?: boolean
   /** Override UI labels (e.g. for Ukrainian or other languages). */
   labels?: Partial<AppFrameLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   /** Set to false to omit the built-in skip-to-content link. Defaults to true. */
   skipLink?: boolean
   /** Called when the user toggles the desktop sidebar collapse button. */
@@ -41,18 +45,21 @@ export interface AppFrameOptions {
   onMobileMenuOpenChange?: (open: boolean) => void
 }
 
-export const defaultAppFrameLabels: AppFrameLabels = {
-  skipToContent: 'Skip to main content',
-  openMenu: 'Open navigation menu',
-  closeMenu: 'Close navigation menu',
-  collapseSidebar: 'Collapse sidebar',
-  expandSidebar: 'Expand sidebar',
-  mobileNavigation: 'Navigation menu',
-  sidebarNavigation: 'Sidebar navigation',
-}
+const appFrameLabels = /* @__PURE__ */ labelTable<AppFrameLabels>(({ t }) => ({
+  skipToContent: t('appFrame.skipToContent', 'Skip to main content'),
+  openMenu: t('appFrame.openMenu', 'Open navigation menu'),
+  closeMenu: t('appFrame.closeMenu', 'Close navigation menu'),
+  collapseSidebar: t('appFrame.collapseSidebar', 'Collapse sidebar'),
+  expandSidebar: t('appFrame.expandSidebar', 'Expand sidebar'),
+  mobileNavigation: t('appFrame.mobileNavigation', 'Navigation menu'),
+  sidebarNavigation: t('appFrame.sidebarNavigation', 'Sidebar navigation'),
+}))
 
-export function resolveAppFrameLabels(labels?: Partial<AppFrameLabels>): AppFrameLabels {
-  return { ...defaultAppFrameLabels, ...labels }
+/** The English texts. Pass `i18n` to the component for the language of the page. */
+export const defaultAppFrameLabels: AppFrameLabels = /* @__PURE__ */ appFrameLabels()
+
+export function resolveAppFrameLabels(labels?: Partial<AppFrameLabels>, i18n?: I18nContextValue): AppFrameLabels {
+  return appFrameLabels(labels, i18n)
 }
 
 /** Below this width `app-frame.css` turns the side menu into a drawer. */

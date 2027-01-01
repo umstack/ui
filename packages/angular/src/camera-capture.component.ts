@@ -24,6 +24,7 @@ import type {
   Radius,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export { redrawPicture } from '@umstack/core'
 export type { CameraCaptureLabels, CameraCapturePhase, CameraCaptureVariant, CameraFacingMode }
@@ -132,6 +133,7 @@ export class UmCameraCapture {
   readonly valueChange = output<File | null>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-camera-capture-${++nextCameraCaptureId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -150,6 +152,7 @@ export class UmCameraCapture {
       mediaProvider: this.mediaProvider(),
       captureFrame: this.captureFrame(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

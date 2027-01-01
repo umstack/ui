@@ -7,6 +7,7 @@ import {
   type BottomNavOptions,
   type BottomNavPosition,
 } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/bottom-nav'
 
 export type { BottomNavItem, BottomNavOptions, BottomNavPosition }
@@ -49,6 +50,7 @@ export class UmBottomNav extends HTMLElement {
   private _initialized = false
   private _nav: HTMLElement | undefined
   private _list: HTMLUListElement | undefined
+  private _stopI18n: (() => void) | undefined
   private readonly _onKeyDown = (event: KeyboardEvent) => {
     if (this._nav) handleBottomNavKeyDown(event, this._nav)
   }
@@ -94,9 +96,13 @@ export class UmBottomNav extends HTMLElement {
     }
     this._nav.addEventListener('keydown', this._onKeyDown)
     this._render()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._nav?.removeEventListener('keydown', this._onKeyDown)
   }
 
@@ -128,7 +134,7 @@ export class UmBottomNav extends HTMLElement {
   private _render() {
     const nav = this._nav!
     const list = this._list!
-    nav.setAttribute('aria-label', this.getAttribute('label') || 'Bottom navigation')
+    nav.setAttribute('aria-label', this.getAttribute('label') || getElementI18n(this).t('navigation.bottom', 'Bottom navigation'))
     const position = this.getAttribute('position')
     if (position) nav.dataset.position = position
     else delete nav.dataset.position

@@ -8,6 +8,7 @@ import {
   type AccountSwitcherLabels,
   type AccountSwitcherOptions,
 } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/account-switcher'
 
 export type { AccountSwitcherAction, AccountSwitcherItem, AccountSwitcherLabels, AccountSwitcherOptions }
@@ -54,6 +55,7 @@ export class UmAccountSwitcher extends HTMLElement {
   private _searchInput: HTMLInputElement | undefined
   private _body: HTMLDivElement | undefined
   private _controller: AccountSwitcherController | undefined
+  private _stopI18n: (() => void) | undefined
 
   get items(): readonly AccountSwitcherItem[] { return this._items }
   set items(value: readonly AccountSwitcherItem[]) {
@@ -97,9 +99,13 @@ export class UmAccountSwitcher extends HTMLElement {
     })
     this._controller.connect()
     this._render()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._controller?.disconnect()
     this._controller = undefined
   }
@@ -121,6 +127,7 @@ export class UmAccountSwitcher extends HTMLElement {
       label: this.getAttribute('label') || undefined,
       searchable: searchableAttr === null ? undefined : searchableAttr !== 'false',
       labels: this._labels,
+      i18n: getElementI18n(this),
     }
   }
 

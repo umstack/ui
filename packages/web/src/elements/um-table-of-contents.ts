@@ -7,6 +7,7 @@ import {
   type TableOfContentsOptions,
   type TocItem,
 } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/table-of-contents'
 
 export type { FlatTocItem, TableOfContentsOptions, TocItem }
@@ -33,6 +34,7 @@ export class UmTableOfContents extends HTMLElement {
   private _titleEl: HTMLParagraphElement | undefined
   private _list: HTMLOListElement | undefined
   private _controller: TableOfContentsController | undefined
+  private _stopI18n: (() => void) | undefined
 
   get items(): readonly TocItem[] {
     return this._items
@@ -83,9 +85,13 @@ export class UmTableOfContents extends HTMLElement {
       onActive: id => this._setActive(id),
     })
     this._controller.connect()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._controller?.disconnect()
     this._controller = undefined
   }
@@ -128,7 +134,7 @@ export class UmTableOfContents extends HTMLElement {
 
   private _render() {
     const nav = this._nav!
-    nav.setAttribute('aria-label', this.getAttribute('label') || 'On this page')
+    nav.setAttribute('aria-label', this.getAttribute('label') || getElementI18n(this).t('navigation.onThisPage', 'On this page'))
     const title = this.getAttribute('title') || ''
     this._titleEl!.textContent = title
     this._titleEl!.hidden = !title

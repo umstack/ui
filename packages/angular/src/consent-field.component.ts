@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, connectConsentField, ConsentFieldState, syncConsentField } from '@umstack/core'
 import type { ConsentFieldLabels, ConsentFieldOptions, ConsentRecord, ValidationBehavior } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { ConsentFieldLabels, ConsentRecord }
 
@@ -85,6 +86,7 @@ export class UmConsentField {
   readonly consentChange = output<ConsentRecord>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-consent-field-${++nextConsentFieldId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly tick = signal(0)
@@ -103,6 +105,7 @@ export class UmConsentField {
       disabled: this.disabled(),
       readOnly: this.readOnly(),
       labels: this.labels(),
+      i18n: this.i18n(),
       ariaLabel: this.ariaLabel(),
       ariaLabelledby: this.ariaLabelledby(),
       ariaDescribedby: this.ariaDescribedby(),

@@ -10,6 +10,7 @@ import {
   type BottomNavPosition,
 } from '@umstack/core'
 import { useState, type HTMLAttributes, type MouseEvent, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export type { BottomNavItem, BottomNavOptions, BottomNavPosition }
 
@@ -19,7 +20,7 @@ export interface BottomNavProps extends BottomNavOptions, Omit<HTMLAttributes<HT
 
 export function BottomNav({
   items,
-  label = 'Bottom navigation',
+  label,
   value,
   defaultValue,
   position = 'sticky',
@@ -30,6 +31,7 @@ export function BottomNav({
   'aria-label': ariaLabel,
   ...rest
 }: BottomNavProps) {
+  const i18n = useI18n()
   const isControlled = value !== undefined
   const [internalValue, setInternalValue] = useState(defaultValue)
   const activeValue = resolveBottomNavValue(items, value, internalValue)
@@ -45,7 +47,7 @@ export function BottomNav({
       {...rest}
       ref={ref}
       className={cls('bottom-nav', className)}
-      aria-label={ariaLabel ?? label}
+      aria-label={ariaLabel ?? label ?? i18n.t('navigation.bottom', 'Bottom navigation')}
       data-position={position}
       onKeyDown={event => {
         onKeyDown?.(event)

@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { ChartShapeController, chartToolbar, cls, initialChartShapeState, isPointShown } from '@umstack/core'
-import type { ChartExportFormat, ChartShapeMark, ChartShapeView, ChartTable, ChartZoomViewport, LiveChartMemory } from '@umstack/core'
+import type { ChartExportFormat, ChartShapeMark, ChartShapeOptions, ChartShapeView, ChartTable, ChartZoomViewport, LiveChartMemory } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface ShapeFigureProps {
   class?: string
@@ -9,12 +10,14 @@ export interface ShapeFigureProps {
   onExport?: (format: ChartExportFormat, filename: string) => void
 }
 
-export function chartShape<Props extends ShapeFigureProps & { onPausedChange?: (paused: boolean) => void }>(
+export function chartShape<Props extends ShapeFigureProps & Pick<ChartShapeOptions, 'i18n'> & { onPausedChange?: (paused: boolean) => void }>(
   handle: Handle<Props>,
   create: (options: Props, id: string, width?: number, zoom?: ChartZoomViewport, memory?: LiveChartMemory, paused?: boolean) => ChartShapeView,
 ) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let state = initialChartShapeState
-  let view = create(handle.props, handle.id)
+  let view = create(options(), handle.id)
   let controller: ChartShapeController | undefined
 
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
@@ -35,7 +38,7 @@ export function chartShape<Props extends ShapeFigureProps & { onPausedChange?: (
 
   return () => {
     const props = handle.props
-    view = create(props, handle.id, state.width, state.zoom, view.memory, state.paused)
+    view = create(options(), handle.id, state.width, state.zoom, view.memory, state.paused)
     // The controller may change the state again, which has to wait for this render.
     handle.queueTask(() => controller?.sync())
 

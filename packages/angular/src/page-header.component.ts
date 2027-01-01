@@ -23,6 +23,7 @@ import {
   type PageHeaderTab,
   type PageHeaderVariant,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type {
   PageHeaderBreadcrumb,
@@ -56,11 +57,11 @@ export interface PageHeaderTabSelectEvent {
               <svg class="um-mirror-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M19 12H5M12 19l-7-7 7-7" />
               </svg>
-              {{ backLabel() }}
+              {{ backLabel() ?? i18n().t('navigation.back', 'Back') }}
             </a>
           }
           @if (crumbs().length > 0) {
-            <nav [attr.aria-label]="breadcrumbsLabel()">
+            <nav [attr.aria-label]="breadcrumbsLabel() ?? i18n().t('breadcrumbs.label', 'Breadcrumb')">
               <ol class="page-header-breadcrumbs">
                 @for (crumb of crumbs(); track $index) {
                   <li
@@ -107,7 +108,7 @@ export interface PageHeaderTabSelectEvent {
       <div class="page-header-extra"><ng-content /></div>
 
       @if (tabViews().length > 0) {
-        <nav class="page-header-tabs-nav" [attr.aria-label]="tabsLabel()">
+        <nav class="page-header-tabs-nav" [attr.aria-label]="tabsLabel() ?? i18n().t('navigation.pageSections', 'Page sections')">
           <ul class="page-header-tabs">
             @for (view of tabViews(); track view.tab.value) {
               <li>
@@ -159,11 +160,11 @@ export class UmPageHeader {
   readonly subtitle = input<string | undefined>(undefined)
   readonly headingLevel = input<PageHeaderHeadingLevel>(1)
   readonly backHref = input<string | undefined>(undefined)
-  readonly backLabel = input('Back')
+  readonly backLabel = input<string | undefined>(undefined)
   readonly breadcrumbs = input<readonly PageHeaderBreadcrumb[] | undefined>(undefined)
-  readonly breadcrumbsLabel = input('Breadcrumb')
+  readonly breadcrumbsLabel = input<string | undefined>(undefined)
   readonly tabs = input<readonly PageHeaderTab[] | undefined>(undefined)
-  readonly tabsLabel = input('Page sections')
+  readonly tabsLabel = input<string | undefined>(undefined)
   readonly activeTab = input<string | undefined>(undefined)
   readonly defaultActiveTab = input<string | undefined>(undefined)
   readonly variant = input<PageHeaderVariant>('bordered')
@@ -174,6 +175,7 @@ export class UmPageHeader {
   readonly tabSelect = output<PageHeaderTabSelectEvent>()
 
   protected readonly cls = cls
+  protected readonly i18n = injectI18n()
   private readonly internalTab = signal<string | undefined>(undefined)
 
   constructor() {

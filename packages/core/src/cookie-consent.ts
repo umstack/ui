@@ -1,4 +1,6 @@
 import { DialogController } from './dialog.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n, labelTable } from './i18n/labels.js'
 import { createButton, KeyedContent, safeHref, setText } from './overlay-parts.js'
 import type { OverlayQueue } from './overlay-queue.js'
 import { createStoredPreference, parseStoredPreference } from './stored-preference.js'
@@ -39,14 +41,43 @@ export interface CookieConsentOptions {
   disableAnimation?: boolean
   onOpenChange?: (open: boolean) => void
   onSave?: (preferences: Record<string, boolean>, choice: CookieConsentChoice) => void
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
-export const defaultCookieCategories: readonly CookieCategory[] = [
-  { id: 'essential', label: 'Essential', description: 'Needed for the site to work.', required: true },
-  { id: 'preferences', label: 'Preferences', description: 'Remember language and display settings.' },
-  { id: 'analytics', label: 'Analytics', description: 'Show how people use the site.' },
-  { id: 'marketing', label: 'Marketing', description: 'Measure advertising campaigns.' },
-]
+const cookieConsentTexts = /* @__PURE__ */ labelTable<{ categories: readonly CookieCategory[] }>(({ t }) => ({
+  categories: [
+    {
+      id: 'essential',
+      label: t('cookieConsent.essential', 'Essential'),
+      description: t('cookieConsent.essentialDescription', 'Needed for the site to work.'),
+      required: true,
+    },
+    {
+      id: 'preferences',
+      label: t('cookieConsent.preferences', 'Preferences'),
+      description: t('cookieConsent.preferencesDescription', 'Remember language and display settings.'),
+    },
+    {
+      id: 'analytics',
+      label: t('cookieConsent.analytics', 'Analytics'),
+      description: t('cookieConsent.analyticsDescription', 'Show how people use the site.'),
+    },
+    {
+      id: 'marketing',
+      label: t('cookieConsent.marketing', 'Marketing'),
+      description: t('cookieConsent.marketingDescription', 'Measure advertising campaigns.'),
+    },
+  ],
+}))
+
+/** The categories shown without `categories`. Pass `i18n` for their names in the language of the page. */
+export function cookieCategories(i18n?: I18nContextValue): readonly CookieCategory[] {
+  return cookieConsentTexts(undefined, i18n).categories
+}
+
+/** The categories shown without `categories`, in English. */
+export const defaultCookieCategories: readonly CookieCategory[] = /* @__PURE__ */ cookieCategories()
 
 function parseChoice(raw: string): Record<string, boolean> | undefined {
   const parsed: unknown = JSON.parse(raw)
@@ -119,6 +150,7 @@ export class CookieConsentController {
   sync() {
     if (!this.events) return
     const options = this.readOptions()
+    const { t } = options.i18n ?? englishI18n
     const categories = this.categories(options)
     const signature = JSON.stringify(options.value)
     if (!this.initialized || signature !== this.valueSignature) {
@@ -137,18 +169,18 @@ export class CookieConsentController {
 
     this.dialog.dataset.placement = options.placement ?? (modal ? 'center' : 'bottom')
     this.dialog.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
-    setText(this.headingEl, options.title || 'Cookie preferences')
-    setText(this.descEl, options.description || 'Choose which cookies you allow. Essential cookies stay on so the site works.')
+    setText(this.headingEl, options.title || t('cookieConsent.title', 'Cookie preferences'))
+    setText(this.descEl, options.description || t('cookieConsent.description', 'Choose which cookies you allow. Essential cookies stay on so the site works.'))
     const href = safeHref(options.policyHref)
     if (href) this.policyEl.setAttribute('href', href)
     else this.policyEl.removeAttribute('href')
     this.policyEl.hidden = !href
-    setText(this.policyEl, options.policyLabel || 'Cookie policy')
-    setText(this.rejectBtn, options.rejectAllLabel || 'Reject all')
-    setText(this.acceptBtn, options.acceptAllLabel || 'Accept all')
-    setText(this.customizeBtn, options.customizeLabel || 'Customize')
+    setText(this.policyEl, options.policyLabel || t('cookieConsent.policy', 'Cookie policy'))
+    setText(this.rejectBtn, options.rejectAllLabel || t('cookieConsent.rejectAll', 'Reject all'))
+    setText(this.acceptBtn, options.acceptAllLabel || t('cookieConsent.acceptAll', 'Accept all'))
+    setText(this.customizeBtn, options.customizeLabel || t('cookieConsent.customize', 'Customize'))
     this.customizeBtn.setAttribute('aria-expanded', String(this.customizing))
-    setText(this.saveBtn, options.saveLabel || 'Save preferences')
+    setText(this.saveBtn, options.saveLabel || t('cookieConsent.save', 'Save preferences'))
     this.saveBtn.hidden = !this.customizing
     this.categoriesEl.hidden = !this.customizing
     this.renderCategories(categories)
@@ -167,7 +199,7 @@ export class CookieConsentController {
   }
 
   private categories(options: CookieConsentOptions) {
-    return options.categories?.length ? options.categories : defaultCookieCategories
+    return options.categories?.length ? options.categories : cookieCategories(options.i18n)
   }
 
   private save(choice: CookieConsentChoice, enabled: (id: string) => boolean) {

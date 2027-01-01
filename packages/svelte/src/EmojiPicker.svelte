@@ -3,22 +3,25 @@
   import { cls, EmojiPickerController, EmojiPickerState } from '@umstack/core'
   import type { EmojiPickerOptions } from '@umstack/core'
   import type { EmojiPickerProps } from './emoji-picker.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/emoji-picker'
 
   let {
     value, defaultValue, inline, recent, defaultRecent, recentStorageKey, maxRecent, skinTone, defaultSkinTone,
     columns, emojis, locale, clearable, required, disabled, readOnly, label, placeholder,
-    description, errorMessage, validationBehavior, labels, variant = 'flat', size = 'md',
+    description, errorMessage, validationBehavior, labels, i18n: propsI18n, variant = 'flat', size = 'md',
     radius, fullWidth = true, name, onValueChange, onRecentChange, onSkinToneChange,
     class: className, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, 'aria-describedby': ariaDescribedby,
   }: EmojiPickerProps = $props()
 
   const componentId = $props.id()
   const id = `${componentId}-emoji-picker`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   const options = $derived<EmojiPickerOptions>({
     value, defaultValue, inline, recent, defaultRecent, recentStorageKey, maxRecent, skinTone, defaultSkinTone,
     columns, emojis, locale, clearable, required, disabled, readOnly, label, placeholder,
-    description, errorMessage, validationBehavior, labels,
+    description, errorMessage, validationBehavior, labels, i18n,
     ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined,
     ariaDescribedby: ariaDescribedby ?? undefined,
   })

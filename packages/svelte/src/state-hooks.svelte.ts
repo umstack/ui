@@ -68,6 +68,7 @@ import type {
   UnsavedChangesOptions,
   UnsavedChangesSnapshot,
 } from '@umstack/core'
+import { useI18n } from './i18n.svelte.js'
 
 function useClientStore<
   TSnapshot,
@@ -108,10 +109,16 @@ export interface UnsavedChangesStore extends Readable<UnsavedChangesSnapshot> {
 }
 
 export function useUnsavedChanges(options: UnsavedChangesOptions = {}): UnsavedChangesStore {
+  const i18n = useI18n()
+  const language = () => options.i18n ?? i18n.current
   const { state, get } = useClientStore<UnsavedChangesSnapshot, UnsavedChangesController>(
     { dirty: Boolean(options.dirty), promptActive: false },
-    () => new UnsavedChangesController(options),
+    () => new UnsavedChangesController({ ...options, i18n: language() }),
   )
+  $effect(() => {
+    const next = language()
+    untrack(() => get()?.setI18n(next))
+  })
   return {
     subscribe: state.subscribe,
     state,
@@ -623,10 +630,16 @@ export interface SpeechSynthesisStore extends Readable<SpeechSynthesisSnapshot> 
 }
 
 export function useSpeechSynthesis(options: SpeechSynthesisOptions = {}): SpeechSynthesisStore {
+  const i18n = useI18n()
+  const language = () => options.i18n ?? i18n.current
   const { state, get } = useClientStore<SpeechSynthesisSnapshot, SpeechSynthesisController>(
     { available: false, status: 'unavailable', voices: [], matchingVoices: [], selectedVoice: null, error: null },
-    () => new SpeechSynthesisController(options),
+    () => new SpeechSynthesisController({ ...options, i18n: language() }),
   )
+  $effect(() => {
+    const next = language()
+    untrack(() => get()?.setI18n(next))
+  })
   return {
     subscribe: state.subscribe,
     state,
@@ -652,6 +665,8 @@ export interface DictationStore extends Readable<DictationSnapshot> {
 }
 
 export function useDictation(options: DictationOptions = {}): DictationStore {
+  const i18n = useI18n()
+  const language = () => options.i18n ?? i18n.current
   const { state, get } = useClientStore<DictationSnapshot, DictationController>(
     {
       supported: false,
@@ -665,8 +680,12 @@ export function useDictation(options: DictationOptions = {}): DictationStore {
       interimTranscript: '',
       error: null,
     },
-    () => new DictationController(options),
+    () => new DictationController({ ...options, i18n: language() }),
   )
+  $effect(() => {
+    const next = language()
+    untrack(() => get()?.setI18n(next))
+  })
   return {
     subscribe: state.subscribe,
     state,

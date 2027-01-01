@@ -1081,6 +1081,767 @@ export interface LocalizedMessages {
   readonly 'splitTabs.label': string
   readonly 'splitTabs.start': string
   readonly 'splitTabs.end': string
+
+  // AccountSwitcher
+  readonly 'accountSwitcher.switcher': string
+  readonly 'accountSwitcher.search': string
+  readonly 'accountSwitcher.empty': string
+  readonly 'accountSwitcher.actions': string
+  readonly 'accountSwitcher.selected': string
+
+  // AddressField
+  readonly 'addressField.group': string
+  readonly 'addressField.region': string
+  readonly 'addressField.city': string
+  readonly 'addressField.street': string
+  readonly 'addressField.building': string
+  readonly 'addressField.postcode': string
+  readonly 'addressField.required': string
+  readonly 'addressField.invalidPostcode': string
+  readonly 'addressField.otherPostcode': string
+
+  // AppFrame
+  readonly 'appFrame.skipToContent': string
+  readonly 'appFrame.openMenu': string
+  readonly 'appFrame.closeMenu': string
+  readonly 'appFrame.collapseSidebar': string
+  readonly 'appFrame.expandSidebar': string
+  readonly 'appFrame.mobileNavigation': string
+  readonly 'appFrame.sidebarNavigation': string
+
+  // BarcodeScanner
+  readonly 'barcodeScanner.field': string
+  readonly 'barcodeScanner.inputLabel': string
+  readonly 'barcodeScanner.startScan': string
+  readonly 'barcodeScanner.stopScan': string
+  readonly 'barcodeScanner.scanFromImage': string
+  readonly 'barcodeScanner.clear': string
+  readonly 'barcodeScanner.livePreviewLabel': string
+  readonly 'barcodeScanner.required': string
+  readonly 'barcodeScanner.scanning': string
+  readonly 'barcodeScanner.stopped': string
+  readonly 'barcodeScanner.scanned': string
+  readonly 'barcodeScanner.noBarcodeFound': string
+  readonly 'barcodeScanner.cleared': string
+  readonly 'barcodeScanner.detectorUnsupported': string
+  readonly 'barcodeScanner.errorInsecure': string
+  readonly 'barcodeScanner.errorDenied': string
+  readonly 'barcodeScanner.errorNotFound': string
+  readonly 'barcodeScanner.errorInUse': string
+  readonly 'barcodeScanner.errorUnsupported': string
+  readonly 'barcodeScanner.errorUnknown': string
+
+  // Breadcrumbs
+  readonly 'breadcrumbs.expandLabel': string
+  readonly 'breadcrumbs.collapsedMenuLabel': string
+
+  // CameraCapture
+  readonly 'cameraCapture.field': string
+  readonly 'cameraCapture.openCamera': string
+  readonly 'cameraCapture.closeCamera': string
+  readonly 'cameraCapture.takePhoto': string
+  readonly 'cameraCapture.switchCamera': string
+  readonly 'cameraCapture.retake': string
+  readonly 'cameraCapture.uploadPhoto': string
+  readonly 'cameraCapture.removePhoto': string
+  readonly 'cameraCapture.empty': string
+  readonly 'cameraCapture.previewAlt': string
+  readonly 'cameraCapture.livePreviewLabel': string
+  readonly 'cameraCapture.required': string
+  readonly 'cameraCapture.invalidFile': string
+  readonly 'cameraCapture.tooLarge': string
+  readonly 'cameraCapture.captureFailed': string
+  readonly 'cameraCapture.cameraOpening': string
+  readonly 'cameraCapture.cameraActive': string
+  readonly 'cameraCapture.cameraClosed': string
+  readonly 'cameraCapture.processing': string
+  readonly 'cameraCapture.photoCaptured': string
+  readonly 'cameraCapture.photoUploaded': string
+  readonly 'cameraCapture.photoRemoved': string
+  readonly 'cameraCapture.errorInsecure': string
+  readonly 'cameraCapture.errorDenied': string
+  readonly 'cameraCapture.errorNotFound': string
+  readonly 'cameraCapture.errorInUse': string
+  readonly 'cameraCapture.errorUnsupported': string
+  readonly 'cameraCapture.errorUnknown': string
+
+  // CascadingSelect
+  readonly 'cascadingSelect.group': string
+  readonly 'cascadingSelect.placeholder': string
+  readonly 'cascadingSelect.loading': string
+  readonly 'cascadingSelect.loadError': string
+  readonly 'cascadingSelect.retry': string
+  readonly 'cascadingSelect.empty': string
+  readonly 'cascadingSelect.loaded': string
+  readonly 'cascadingSelect.required': string
+  readonly 'cascadingSelect.removed': string
+
+  // ChartShape
+  readonly 'chartShape.controls': string
+  readonly 'chartShape.bin': string
+  readonly 'chartShape.count': string
+  readonly 'chartShape.density': string
+  readonly 'chartShape.series': string
+  readonly 'chartShape.size': string
+  readonly 'chartShape.stage': string
+  readonly 'chartShape.conversion': string
+  readonly 'chartShape.overallShare': string
+  readonly 'chartShape.group': string
+  readonly 'chartShape.item': string
+  readonly 'chartShape.metric': string
+  readonly 'chartShape.target': string
+  readonly 'chartShape.zone': string
+  readonly 'chartShape.scale': string
+  readonly 'chartShape.overlapping': string
+  readonly 'chartShape.zoomIn': string
+  readonly 'chartShape.zoomOut': string
+  readonly 'chartShape.zoomReset': string
+  readonly 'chartShape.panLeft': string
+  readonly 'chartShape.panRight': string
+  readonly 'chartShape.panUp': string
+  readonly 'chartShape.panDown': string
+  readonly 'chartShape.zoomLevel': string
+  readonly 'chartShape.exportSvg': string
+  readonly 'chartShape.exportPng': string
+  readonly 'chartShape.exportCsv': string
+  readonly 'chartShape.exportDone': string
+  readonly 'chartShape.exportFailed': string
+  readonly 'chartShape.pause': string
+  readonly 'chartShape.resume': string
+  readonly 'chartShape.liveActive': string
+  readonly 'chartShape.livePaused': string
+  readonly 'chartShape.liveBuffered': string
+  readonly 'chartShape.unitBin': PluralMessage
+  readonly 'chartShape.unitPoint': PluralMessage
+  readonly 'chartShape.unitStage': PluralMessage
+  readonly 'chartShape.unitSample': PluralMessage
+  readonly 'chartShape.missingValues': string
+  readonly 'chartShape.outsideValues': string
+  readonly 'chartShape.meanValue': string
+  readonly 'chartShape.scaleRange': string
+  readonly 'chartShape.startingAt': string
+  readonly 'chartShape.totalValue': string
+  readonly 'chartShape.summaryHistogram': string
+  readonly 'chartShape.summaryScatter': string
+  readonly 'chartShape.summaryGauge': string
+  readonly 'chartShape.summaryGaugeEmpty': string
+  readonly 'chartShape.summaryFunnel': string
+  readonly 'chartShape.summaryTreemap': string
+  readonly 'chartShape.summaryLive': string
+
+  // ChoiceCards
+  readonly 'choiceCards.group': string
+  readonly 'choiceCards.required': string
+  readonly 'choiceCards.selected': string
+  readonly 'choiceCards.deselected': string
+
+  // ConfirmPopover
+  readonly 'confirmPopover.title': string
+  readonly 'confirmPopover.failed': string
+  readonly 'confirmPopover.cancel': string
+  readonly 'confirmPopover.confirm': string
+
+  // ConnectionBar
+  readonly 'connectionBar.offline': string
+  readonly 'connectionBar.reconnecting': string
+  readonly 'connectionBar.online': string
+  readonly 'connectionBar.dismiss': string
+  readonly 'connectionBar.retry': string
+
+  // ConsentField
+  readonly 'consentField.versionPrefix': string
+  readonly 'consentField.required': string
+  readonly 'consentField.textUpdated': string
+
+  // CookieConsent
+  readonly 'cookieConsent.title': string
+  readonly 'cookieConsent.description': string
+  readonly 'cookieConsent.policy': string
+  readonly 'cookieConsent.rejectAll': string
+  readonly 'cookieConsent.acceptAll': string
+  readonly 'cookieConsent.customize': string
+  readonly 'cookieConsent.save': string
+  readonly 'cookieConsent.essential': string
+  readonly 'cookieConsent.essentialDescription': string
+  readonly 'cookieConsent.preferences': string
+  readonly 'cookieConsent.preferencesDescription': string
+  readonly 'cookieConsent.analytics': string
+  readonly 'cookieConsent.analyticsDescription': string
+  readonly 'cookieConsent.marketing': string
+  readonly 'cookieConsent.marketingDescription': string
+
+  // Countdown
+  readonly 'countdown.invalid': string
+  readonly 'countdown.completed': string
+
+  // CountryPicker
+  readonly 'countryPicker.field': string
+  readonly 'countryPicker.placeholder': string
+  readonly 'countryPicker.search': string
+  readonly 'countryPicker.clear': string
+  readonly 'countryPicker.empty': string
+  readonly 'countryPicker.results': PluralMessage
+  readonly 'countryPicker.required': string
+
+  // CurrencyPicker
+  readonly 'currencyPicker.field': string
+  readonly 'currencyPicker.placeholder': string
+  readonly 'currencyPicker.search': string
+  readonly 'currencyPicker.clear': string
+  readonly 'currencyPicker.empty': string
+  readonly 'currencyPicker.results': PluralMessage
+  readonly 'currencyPicker.required': string
+
+  // LanguagePicker
+  readonly 'languagePicker.field': string
+  readonly 'languagePicker.placeholder': string
+  readonly 'languagePicker.search': string
+  readonly 'languagePicker.clear': string
+  readonly 'languagePicker.empty': string
+  readonly 'languagePicker.results': PluralMessage
+  readonly 'languagePicker.required': string
+
+  // TimeZonePicker
+  readonly 'timeZonePicker.field': string
+  readonly 'timeZonePicker.placeholder': string
+  readonly 'timeZonePicker.search': string
+  readonly 'timeZonePicker.clear': string
+  readonly 'timeZonePicker.empty': string
+  readonly 'timeZonePicker.results': PluralMessage
+  readonly 'timeZonePicker.required': string
+
+  // EmojiPicker
+  readonly 'emojiPicker.field': string
+  readonly 'emojiPicker.placeholder': string
+  readonly 'emojiPicker.search': string
+  readonly 'emojiPicker.clear': string
+  readonly 'emojiPicker.empty': string
+  readonly 'emojiPicker.results': PluralMessage
+  readonly 'emojiPicker.selected': string
+  readonly 'emojiPicker.skinTone': string
+  readonly 'emojiPicker.required': string
+  readonly 'emojiPicker.recent': string
+  readonly 'emojiPicker.smileys': string
+  readonly 'emojiPicker.gestures': string
+  readonly 'emojiPicker.nature': string
+  readonly 'emojiPicker.food': string
+  readonly 'emojiPicker.travel': string
+  readonly 'emojiPicker.activities': string
+  readonly 'emojiPicker.objects': string
+  readonly 'emojiPicker.symbols': string
+  readonly 'emojiPicker.toneDefault': string
+  readonly 'emojiPicker.toneLight': string
+  readonly 'emojiPicker.toneMediumLight': string
+  readonly 'emojiPicker.toneMedium': string
+  readonly 'emojiPicker.toneMediumDark': string
+  readonly 'emojiPicker.toneDark': string
+
+  // FilterBuilder
+  readonly 'filterBuilder.field': string
+  readonly 'filterBuilder.combinator': string
+  readonly 'filterBuilder.rule': string
+  readonly 'filterBuilder.group': string
+  readonly 'filterBuilder.matchAll': string
+  readonly 'filterBuilder.matchAny': string
+  readonly 'filterBuilder.selectField': string
+  readonly 'filterBuilder.selectOperator': string
+  readonly 'filterBuilder.value': string
+  readonly 'filterBuilder.valueFrom': string
+  readonly 'filterBuilder.valueTo': string
+  readonly 'filterBuilder.booleanTrue': string
+  readonly 'filterBuilder.booleanFalse': string
+  readonly 'filterBuilder.addRule': string
+  readonly 'filterBuilder.addGroup': string
+  readonly 'filterBuilder.removeRule': string
+  readonly 'filterBuilder.removeGroup': string
+  readonly 'filterBuilder.clear': string
+  readonly 'filterBuilder.empty': string
+  readonly 'filterBuilder.required': string
+  readonly 'filterBuilder.invalid': string
+  readonly 'filterBuilder.ruleAdded': string
+  readonly 'filterBuilder.ruleRemoved': string
+  readonly 'filterBuilder.groupAdded': string
+  readonly 'filterBuilder.groupRemoved': string
+  readonly 'filterBuilder.cleared': string
+  readonly 'filterBuilder.equals': string
+  readonly 'filterBuilder.notEquals': string
+  readonly 'filterBuilder.contains': string
+  readonly 'filterBuilder.notContains': string
+  readonly 'filterBuilder.startsWith': string
+  readonly 'filterBuilder.endsWith': string
+  readonly 'filterBuilder.gt': string
+  readonly 'filterBuilder.gte': string
+  readonly 'filterBuilder.lt': string
+  readonly 'filterBuilder.lte': string
+  readonly 'filterBuilder.between': string
+  readonly 'filterBuilder.in': string
+  readonly 'filterBuilder.isEmpty': string
+  readonly 'filterBuilder.isNotEmpty': string
+  readonly 'filterBuilder.summaryEquals': string
+  readonly 'filterBuilder.summaryNotEquals': string
+  readonly 'filterBuilder.summaryIn': string
+  readonly 'filterBuilder.summaryAnd': string
+  readonly 'filterBuilder.summaryOr': string
+
+  // HelpPanel
+  readonly 'helpPanel.panel': string
+  readonly 'helpPanel.close': string
+  readonly 'helpPanel.search': string
+  readonly 'helpPanel.searchPlaceholder': string
+  readonly 'helpPanel.currentPage': string
+  readonly 'helpPanel.allTopics': string
+  readonly 'helpPanel.linksHeading': string
+  readonly 'helpPanel.shortcutsHeading': string
+  readonly 'helpPanel.empty': string
+  readonly 'helpPanel.contextChanged': string
+
+  // ImageAnnotator
+  readonly 'imageAnnotator.field': string
+  readonly 'imageAnnotator.chooseImage': string
+  readonly 'imageAnnotator.toolPen': string
+  readonly 'imageAnnotator.toolArrow': string
+  readonly 'imageAnnotator.toolRect': string
+  readonly 'imageAnnotator.toolText': string
+  readonly 'imageAnnotator.colorGroup': string
+  readonly 'imageAnnotator.noteLabel': string
+  readonly 'imageAnnotator.notePlaceholder': string
+  readonly 'imageAnnotator.addNote': string
+  readonly 'imageAnnotator.addShape': string
+  readonly 'imageAnnotator.undo': string
+  readonly 'imageAnnotator.redo': string
+  readonly 'imageAnnotator.clear': string
+  readonly 'imageAnnotator.penItem': string
+  readonly 'imageAnnotator.arrowItem': string
+  readonly 'imageAnnotator.rectItem': string
+  readonly 'imageAnnotator.moveItem': string
+  readonly 'imageAnnotator.moved': string
+  readonly 'imageAnnotator.removeItem': string
+  readonly 'imageAnnotator.emptyImage': string
+  readonly 'imageAnnotator.canvasLabel': string
+  readonly 'imageAnnotator.drawing': string
+  readonly 'imageAnnotator.noMarks': string
+  readonly 'imageAnnotator.required': string
+  readonly 'imageAnnotator.invalidFile': string
+  readonly 'imageAnnotator.tooLarge': string
+  readonly 'imageAnnotator.loadFailed': string
+  readonly 'imageAnnotator.exportBlocked': string
+  readonly 'imageAnnotator.loading': string
+  readonly 'imageAnnotator.limitReached': string
+  readonly 'imageAnnotator.addedPen': string
+  readonly 'imageAnnotator.addedArrow': string
+  readonly 'imageAnnotator.addedRect': string
+  readonly 'imageAnnotator.addedText': string
+  readonly 'imageAnnotator.removedItem': string
+  readonly 'imageAnnotator.cleared': string
+  readonly 'imageAnnotator.undone': string
+  readonly 'imageAnnotator.redone': string
+  readonly 'imageAnnotator.imageLoaded': string
+  readonly 'imageAnnotator.colorRed': string
+  readonly 'imageAnnotator.colorBlue': string
+  readonly 'imageAnnotator.colorGreen': string
+  readonly 'imageAnnotator.colorAmber': string
+  readonly 'imageAnnotator.colorBlack': string
+  readonly 'imageAnnotator.colorWhite': string
+
+  // ImageCropper
+  readonly 'imageCropper.field': string
+  readonly 'imageCropper.chooseImage': string
+  readonly 'imageCropper.replaceImage': string
+  readonly 'imageCropper.removeImage': string
+  readonly 'imageCropper.rotateLeft': string
+  readonly 'imageCropper.rotateRight': string
+  readonly 'imageCropper.flipHorizontal': string
+  readonly 'imageCropper.size': string
+  readonly 'imageCropper.width': string
+  readonly 'imageCropper.height': string
+  readonly 'imageCropper.resetCrop': string
+  readonly 'imageCropper.empty': string
+  readonly 'imageCropper.stageLabel': string
+  readonly 'imageCropper.cropFrameLabel': string
+  readonly 'imageCropper.required': string
+  readonly 'imageCropper.invalidFile': string
+  readonly 'imageCropper.tooLarge': string
+  readonly 'imageCropper.loadFailed': string
+  readonly 'imageCropper.exportBlocked': string
+  readonly 'imageCropper.loading': string
+  readonly 'imageCropper.result': string
+  readonly 'imageCropper.rotated': string
+  readonly 'imageCropper.flipped': string
+  readonly 'imageCropper.unflipped': string
+  readonly 'imageCropper.loaded': string
+  readonly 'imageCropper.removed': string
+  readonly 'imageCropper.cropReset': string
+
+  // MentionField
+  readonly 'mentionField.field': string
+  readonly 'mentionField.suggestions': string
+  readonly 'mentionField.empty': string
+  readonly 'mentionField.loading': string
+  readonly 'mentionField.failed': string
+  readonly 'mentionField.results': PluralMessage
+  readonly 'mentionField.inserted': string
+  readonly 'mentionField.required': string
+
+  // NotificationCenter
+  readonly 'notificationCenter.title': string
+  readonly 'notificationCenter.unreadCount': string
+  readonly 'notificationCenter.markAllRead': string
+  readonly 'notificationCenter.unread': string
+  readonly 'notificationCenter.all': string
+  readonly 'notificationCenter.markedAll': string
+  readonly 'notificationCenter.newCount': PluralMessage
+  readonly 'notificationCenter.markRead': string
+  readonly 'notificationCenter.markUnread': string
+  readonly 'notificationCenter.dismiss': string
+  readonly 'notificationCenter.emptyUnread': string
+  readonly 'notificationCenter.empty': string
+
+  // PasswordField
+  readonly 'passwordField.field': string
+  readonly 'passwordField.show': string
+  readonly 'passwordField.hide': string
+  readonly 'passwordField.shownStatus': string
+  readonly 'passwordField.hiddenStatus': string
+  readonly 'passwordField.rulesHeading': string
+  readonly 'passwordField.ruleMet': string
+  readonly 'passwordField.ruleUnmet': string
+  readonly 'passwordField.required': string
+  readonly 'passwordField.rulesIncomplete': string
+  readonly 'passwordField.tooShort': string
+  readonly 'passwordField.tooLong': string
+  readonly 'passwordField.ruleMinLength': string
+  readonly 'passwordField.ruleMaxLength': string
+  readonly 'passwordField.ruleEdgeSpaces': string
+
+  // PullToRefresh
+  readonly 'pullToRefresh.refresh': string
+  readonly 'pullToRefresh.refreshing': string
+  readonly 'pullToRefresh.complete': string
+  readonly 'pullToRefresh.failed': string
+  readonly 'pullToRefresh.release': string
+  readonly 'pullToRefresh.pull': string
+
+  // Rating
+  readonly 'rating.group': string
+  readonly 'rating.item': string
+  readonly 'rating.itemSingular': string
+  readonly 'rating.clear': string
+  readonly 'rating.required': string
+  readonly 'rating.selected': string
+  readonly 'rating.cleared': string
+
+  // RelativeTime
+  readonly 'relativeTime.invalid': string
+
+  // RepeatableRows
+  readonly 'repeatableRows.group': string
+  readonly 'repeatableRows.rowLabel': string
+  readonly 'repeatableRows.add': string
+  readonly 'repeatableRows.duplicateText': string
+  readonly 'repeatableRows.duplicate': string
+  readonly 'repeatableRows.removeText': string
+  readonly 'repeatableRows.remove': string
+  readonly 'repeatableRows.moveUp': string
+  readonly 'repeatableRows.moveDown': string
+  readonly 'repeatableRows.empty': string
+  readonly 'repeatableRows.fieldRequired': string
+  readonly 'repeatableRows.choose': string
+  readonly 'repeatableRows.required': string
+  readonly 'repeatableRows.minRows': string
+  readonly 'repeatableRows.maxRows': string
+  readonly 'repeatableRows.added': string
+  readonly 'repeatableRows.duplicated': string
+  readonly 'repeatableRows.removed': string
+  readonly 'repeatableRows.moved': string
+
+  // ResultPage
+  readonly 'resultPage.success': string
+  readonly 'resultPage.error': string
+  readonly 'resultPage.waiting': string
+  readonly 'resultPage.warning': string
+  readonly 'resultPage.info': string
+  readonly 'resultPage.deniedTitle': string
+  readonly 'resultPage.deniedDescription': string
+  readonly 'resultPage.notFoundTitle': string
+  readonly 'resultPage.notFoundDescription': string
+  readonly 'resultPage.serverTitle': string
+  readonly 'resultPage.serverDescription': string
+  readonly 'resultPage.offlineBadge': string
+  readonly 'resultPage.offlineTitle': string
+  readonly 'resultPage.offlineDescription': string
+  readonly 'resultPage.referencePrefix': string
+
+  // SelectionBar
+  readonly 'selectionBar.count': string
+  readonly 'selectionBar.countOfTotal': string
+  readonly 'selectionBar.label': string
+  readonly 'selectionBar.selectAll': string
+  readonly 'selectionBar.clear': string
+
+  // SessionWarning
+  readonly 'sessionWarning.title': string
+  readonly 'sessionWarning.description': string
+  readonly 'sessionWarning.failed': string
+  readonly 'sessionWarning.stay': string
+  readonly 'sessionWarning.signOut': string
+  readonly 'sessionWarning.expired': string
+  readonly 'sessionWarning.expiresIn': string
+  readonly 'sessionWarning.minutes': PluralMessage
+  readonly 'sessionWarning.seconds': PluralMessage
+
+  // ShortcutSheet
+  readonly 'shortcutSheet.label': string
+  readonly 'shortcutSheet.search': string
+  readonly 'shortcutSheet.close': string
+  readonly 'shortcutSheet.empty': string
+  readonly 'shortcutSheet.results': PluralMessage
+
+  // SidebarNav
+  readonly 'sidebarNav.collapseLabel': string
+  readonly 'sidebarNav.expandLabel': string
+
+  // SlugField
+  readonly 'slugField.field': string
+  readonly 'slugField.followTitle': string
+  readonly 'slugField.followingStatus': string
+  readonly 'slugField.required': string
+  readonly 'slugField.invalid': string
+  readonly 'slugField.tooLong': string
+  readonly 'slugField.titleUnusable': string
+
+  // SurveyGrid
+  readonly 'surveyGrid.group': string
+  readonly 'surveyGrid.questionColumn': string
+  readonly 'surveyGrid.required': string
+  readonly 'surveyGrid.answered': string
+
+  // SwipeActions
+  readonly 'swipeActions.menu': string
+
+  // TabBar
+  readonly 'tabBar.moreCount': string
+  readonly 'tabBar.moreMenu': string
+  readonly 'tabBar.add': string
+  readonly 'tabBar.close': string
+  readonly 'tabBar.movePrevious': string
+  readonly 'tabBar.moveNext': string
+  readonly 'tabBar.moved': string
+  readonly 'tabBar.closed': string
+  readonly 'tabBar.label': string
+
+  // TagInput
+  readonly 'tagInput.field': string
+  readonly 'tagInput.list': string
+  readonly 'tagInput.remove': string
+  readonly 'tagInput.required': string
+  readonly 'tagInput.invalid': string
+  readonly 'tagInput.invalidEmail': string
+  readonly 'tagInput.invalidUrl': string
+  readonly 'tagInput.duplicate': string
+  readonly 'tagInput.maxTags': string
+  readonly 'tagInput.added': string
+  readonly 'tagInput.addedMany': string
+  readonly 'tagInput.removed': string
+  readonly 'tagInput.pasteSummary': string
+  readonly 'tagInput.skippedDuplicates': string
+  readonly 'tagInput.skippedInvalid': string
+  readonly 'tagInput.skippedLimit': string
+
+  // NameField
+  readonly 'nameField.group': string
+  readonly 'nameField.surname': string
+  readonly 'nameField.firstName': string
+  readonly 'nameField.patronymic': string
+  readonly 'nameField.patronymicHint': string
+  readonly 'nameField.required': string
+  readonly 'nameField.pastedFullName': string
+  readonly 'nameField.undoPaste': string
+  readonly 'nameField.pasteUndone': string
+
+  // UnitField
+  readonly 'unitField.field': string
+  readonly 'unitField.unit': string
+  readonly 'unitField.required': string
+  readonly 'unitField.invalid': string
+  readonly 'unitField.negative': string
+  readonly 'unitField.min': string
+  readonly 'unitField.max': string
+  readonly 'unitField.step': string
+
+  // UnsavedChanges
+  readonly 'unsavedChanges.message': string
+  readonly 'unsavedChanges.saving': string
+  readonly 'unsavedChanges.label': string
+  readonly 'unsavedChanges.failed': string
+  readonly 'unsavedChanges.discard': string
+  readonly 'unsavedChanges.save': string
+  readonly 'unsavedChanges.saved': string
+  readonly 'unsavedChanges.leave': string
+
+  // VoiceRecorder
+  readonly 'voiceRecorder.field': string
+  readonly 'voiceRecorder.record': string
+  readonly 'voiceRecorder.stop': string
+  readonly 'voiceRecorder.pause': string
+  readonly 'voiceRecorder.resume': string
+  readonly 'voiceRecorder.rerecord': string
+  readonly 'voiceRecorder.uploadAudio': string
+  readonly 'voiceRecorder.remove': string
+  readonly 'voiceRecorder.empty': string
+  readonly 'voiceRecorder.playbackLabel': string
+  readonly 'voiceRecorder.required': string
+  readonly 'voiceRecorder.invalidFile': string
+  readonly 'voiceRecorder.tooLarge': string
+  readonly 'voiceRecorder.recordingFailed': string
+  readonly 'voiceRecorder.finishFirst': string
+  readonly 'voiceRecorder.requesting': string
+  readonly 'voiceRecorder.recording': string
+  readonly 'voiceRecorder.paused': string
+  readonly 'voiceRecorder.recorded': string
+  readonly 'voiceRecorder.uploaded': string
+  readonly 'voiceRecorder.removed': string
+  readonly 'voiceRecorder.maxDurationReached': string
+  readonly 'voiceRecorder.errorInsecure': string
+  readonly 'voiceRecorder.errorDenied': string
+  readonly 'voiceRecorder.errorNotFound': string
+  readonly 'voiceRecorder.errorInUse': string
+  readonly 'voiceRecorder.errorUnsupported': string
+  readonly 'voiceRecorder.errorUnknown': string
+
+  // CodeField
+  readonly 'codeField.field': string
+  readonly 'codeField.diagnostics': string
+  readonly 'codeField.noDiagnostics': string
+  readonly 'codeField.errorLabel': string
+  readonly 'codeField.warningLabel': string
+  readonly 'codeField.infoLabel': string
+  readonly 'codeField.lineColumn': string
+  readonly 'codeField.diagnosticItem': string
+  readonly 'codeField.diagnosticLine': string
+  readonly 'codeField.errorCount': PluralMessage
+  readonly 'codeField.warningCount': PluralMessage
+  readonly 'codeField.moreDiagnostics': string
+  readonly 'codeField.jumpedTo': string
+  readonly 'codeField.tabHint': string
+  readonly 'codeField.tabEscaped': string
+  readonly 'codeField.required': string
+
+  // FormWizard
+  readonly 'formWizard.wizard': string
+  readonly 'formWizard.stepsNav': string
+  readonly 'formWizard.previous': string
+  readonly 'formWizard.next': string
+  readonly 'formWizard.submit': string
+  readonly 'formWizard.saveDraft': string
+  readonly 'formWizard.restoreDraft': string
+  readonly 'formWizard.discardDraft': string
+  readonly 'formWizard.draftAvailable': string
+  readonly 'formWizard.draftSaved': string
+  readonly 'formWizard.draftNotSaved': string
+  readonly 'formWizard.draftRestored': string
+  readonly 'formWizard.draftDiscarded': string
+  readonly 'formWizard.optional': string
+  readonly 'formWizard.stepPosition': string
+  readonly 'formWizard.errorsHeading': PluralMessage
+  readonly 'formWizard.errorCount': PluralMessage
+  readonly 'formWizard.stepCompleted': string
+  readonly 'formWizard.stepErrors': string
+  readonly 'formWizard.invalidField': string
+
+  // MarkdownEditor
+  readonly 'markdownEditor.field': string
+  readonly 'markdownEditor.toolbar': string
+  readonly 'markdownEditor.modeGroup': string
+  readonly 'markdownEditor.write': string
+  readonly 'markdownEditor.preview': string
+  readonly 'markdownEditor.split': string
+  readonly 'markdownEditor.previewRegion': string
+  readonly 'markdownEditor.emptyPreview': string
+  readonly 'markdownEditor.bold': string
+  readonly 'markdownEditor.italic': string
+  readonly 'markdownEditor.heading': string
+  readonly 'markdownEditor.link': string
+  readonly 'markdownEditor.bulletList': string
+  readonly 'markdownEditor.orderedList': string
+  readonly 'markdownEditor.quote': string
+  readonly 'markdownEditor.code': string
+  readonly 'markdownEditor.sampleText': string
+  readonly 'markdownEditor.sampleLinkText': string
+  readonly 'markdownEditor.required': string
+  readonly 'markdownEditor.modeChanged': string
+
+  // TextEditor
+  readonly 'textEditor.field': string
+  readonly 'textEditor.toolbar': string
+  readonly 'textEditor.bold': string
+  readonly 'textEditor.italic': string
+  readonly 'textEditor.bulletList': string
+  readonly 'textEditor.orderedList': string
+  readonly 'textEditor.link': string
+  readonly 'textEditor.undo': string
+  readonly 'textEditor.redo': string
+  readonly 'textEditor.clearFormat': string
+  readonly 'textEditor.linkPanel': string
+  readonly 'textEditor.linkUrl': string
+  readonly 'textEditor.linkText': string
+  readonly 'textEditor.linkTextPlaceholder': string
+  readonly 'textEditor.linkApply': string
+  readonly 'textEditor.linkRemove': string
+  readonly 'textEditor.linkCancel': string
+  readonly 'textEditor.invalidUrl': string
+  readonly 'textEditor.required': string
+  readonly 'textEditor.tooLong': string
+  readonly 'textEditor.characters': PluralMessage
+  readonly 'textEditor.formatApplied': string
+  readonly 'textEditor.formatRemoved': string
+  readonly 'textEditor.pasted': string
+  readonly 'textEditor.undone': string
+  readonly 'textEditor.redone': string
+
+  // ReactionBar
+  readonly 'reactionBar.group': string
+  readonly 'reactionBar.add': string
+  readonly 'reactionBar.picker': string
+  readonly 'reactionBar.item': PluralMessage
+  readonly 'reactionBar.added': string
+  readonly 'reactionBar.removed': string
+  readonly 'reactionBar.you': string
+  readonly 'reactionBar.more': string
+
+  // StatusDot
+  readonly 'statusDot.default': string
+  readonly 'statusDot.online': string
+  readonly 'statusDot.offline': string
+  readonly 'statusDot.busy': string
+  readonly 'statusDot.away': string
+  readonly 'statusDot.success': string
+  readonly 'statusDot.warning': string
+  readonly 'statusDot.danger': string
+  readonly 'statusDot.info': string
+
+  // Navigation
+  readonly 'navigation.bottom': string
+  readonly 'navigation.main': string
+  readonly 'navigation.pageLoading': string
+  readonly 'navigation.back': string
+  readonly 'navigation.pageSections': string
+  readonly 'navigation.onThisPage': string
+
+  // Modal
+  readonly 'modal.moveWindow': string
+
+  // Speech
+  readonly 'speech.dictationUnsupported': string
+  readonly 'speech.synthesisUnsupported': string
+
+  // Date
+  readonly 'date.placeholderYear': string
+  readonly 'date.placeholderMonth': string
+  readonly 'date.placeholderDay': string
+  readonly 'date.placeholderHour': string
+  readonly 'date.placeholderMinute': string
+  readonly 'date.placeholderSecond': string
+  readonly 'date.placeholderIso': string
 }
 
 export type MessageKey = keyof LocalizedMessages

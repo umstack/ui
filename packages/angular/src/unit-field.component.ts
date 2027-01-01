@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, connectUnitField, syncUnitField, UnitFieldState } from '@umstack/core'
 import type { InputVariant, UnitFieldLabels, UnitFieldOptions, UnitOption, ValidationBehavior } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { UnitFieldLabels, UnitOption }
 
@@ -113,6 +114,7 @@ export class UmUnitField {
   readonly unitChange = output<string>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-unit-field-${++nextUnitFieldId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -134,6 +136,7 @@ export class UmUnitField {
       allowNegative: this.allowNegative(),
       locale: this.locale(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

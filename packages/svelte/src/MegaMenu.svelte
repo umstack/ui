@@ -3,10 +3,11 @@
   import { untrack } from 'svelte'
   import { acceptsSelection, cls, MegaMenuController, megaMenuHasPanel, resolveMegaMenuHref } from '@umstack/core'
   import type { MegaMenuProps } from './mega-menu.js'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     items,
-    label = 'Main navigation',
+    label: propsLabel,
     openValue,
     defaultOpenValue = null,
     onOpenValueChange,
@@ -15,6 +16,8 @@
     ...rest
   }: MegaMenuProps = $props()
 
+  const i18n = useI18n()
+  const label = $derived(propsLabel ?? i18n.t('navigation.main', 'Main navigation'))
   const baseId = $props.id()
   let internalOpen = $state<string | null>(untrack(() => defaultOpenValue ?? null))
   const resolvedOpen = $derived(openValue !== undefined ? openValue : internalOpen)

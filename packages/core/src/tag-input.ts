@@ -2,6 +2,8 @@ import { mergeAriaIds } from './a11y.js'
 import { inlineArrowStep } from './direction.js'
 import { focusAfterRender } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { normalizeApostrophes } from './search-text.js'
 import type { ValidationBehavior } from './types.js'
 
@@ -58,6 +60,8 @@ export interface TagInputOptions {
   /** Commit typed text when focus leaves the field. Defaults to `true`. */
   addOnBlur?: boolean
   labels?: Partial<TagInputLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -104,24 +108,24 @@ export interface TagInputView {
   status: string
 }
 
-const defaultLabels: TagInputLabels = {
-  field: 'Tags',
-  list: 'Added values',
-  remove: 'Remove {value}',
-  required: 'Add at least one value.',
-  invalid: '"{value}" is not a valid value. Check it and try again.',
-  invalidEmail: '"{value}" is not a valid email address.',
-  invalidUrl: '"{value}" is not a valid web address.',
-  duplicate: '"{value}" is already added.',
-  maxTags: 'You can add up to {max} values.',
-  added: 'Added {value}.',
-  addedMany: 'Added {count} values.',
-  removed: 'Removed {value}.',
-  pasteSummary: 'Added {added}. Skipped {skipped}.',
-  skippedDuplicates: '{count} duplicate ({values})',
-  skippedInvalid: '{count} invalid ({values})',
-  skippedLimit: '{count} over limit ({values})',
-}
+const tagInputLabels = /* @__PURE__ */ labelTable<TagInputLabels>(({ t }) => ({
+  field: t('tagInput.field', 'Tags'),
+  list: t('tagInput.list', 'Added values'),
+  remove: t('tagInput.remove', 'Remove {value}'),
+  required: t('tagInput.required', 'Add at least one value.'),
+  invalid: t('tagInput.invalid', '"{value}" is not a valid value. Check it and try again.'),
+  invalidEmail: t('tagInput.invalidEmail', '"{value}" is not a valid email address.'),
+  invalidUrl: t('tagInput.invalidUrl', '"{value}" is not a valid web address.'),
+  duplicate: t('tagInput.duplicate', '"{value}" is already added.'),
+  maxTags: t('tagInput.maxTags', 'You can add up to {max} values.'),
+  added: t('tagInput.added', 'Added {value}.'),
+  addedMany: t('tagInput.addedMany', 'Added {count} values.'),
+  removed: t('tagInput.removed', 'Removed {value}.'),
+  pasteSummary: t('tagInput.pasteSummary', 'Added {added}. Skipped {skipped}.'),
+  skippedDuplicates: t('tagInput.skippedDuplicates', '{count} duplicate ({values})'),
+  skippedInvalid: t('tagInput.skippedInvalid', '{count} invalid ({values})'),
+  skippedLimit: t('tagInput.skippedLimit', '{count} over limit ({values})'),
+}))
 
 const defaultSeparators = [',', ';'] as const
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -147,7 +151,7 @@ export function validateTagValue(
   value: string,
   type: TagInputType = 'text',
   custom?: (value: string) => boolean | string | null | undefined,
-  labels: TagInputLabels = defaultLabels,
+  labels: TagInputLabels = tagInputLabels(),
 ): string {
   if (type === 'email' && !emailPattern.test(value)) return fill(labels.invalidEmail, { value })
   if (type === 'url' && !isValidUrl(value)) return fill(labels.invalidUrl, { value })
@@ -182,7 +186,8 @@ export class TagInputState {
   private internalTags: string[]
   private lastRawTags: readonly string[] | undefined
   private draft = ''
-  private feedback = ''
+  /** Kept as a question to the labels, so that a new language changes the words of a message that is shown. */
+  private problem: ((labels: TagInputLabels) => string) | undefined
   private status = ''
   private touched = false
 
@@ -194,7 +199,8 @@ export class TagInputState {
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): TagInputLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get feedback(): string { return this.problem ? this.problem(this.labels) : '' }
+  private get labels(): TagInputLabels { return tagInputLabels(this.options.labels, this.options.i18n) }
   private get separators(): readonly string[] { return this.options.separators ?? defaultSeparators }
   private get addOnBlur(): boolean { return this.options.addOnBlur !== false }
 
@@ -213,14 +219,14 @@ export class TagInputState {
 
   setValues(values: readonly string[]): void {
     this.internalTags = this.sanitizeInitial(values)
-    this.feedback = ''
+    this.problem = undefined
   }
 
   /** `composing` text belongs to an input method that has not finished, so it is only remembered. */
   input(text: string, composing = false): TagInputCommitResult {
     if (this.locked) return { changed: false, value: this.values, added: [], rejected: [] }
     this.draft = text
-    this.feedback = ''
+    this.problem = undefined
     if (!composing && hasSplitBoundary(text, this.separators)) {
       return this.commitMany(text, true)
     }
@@ -256,7 +262,7 @@ export class TagInputState {
     }
     const removed = current[index]!
     const next = current.filter((_, i) => i !== index)
-    this.feedback = ''
+    this.problem = undefined
     this.status = fill(this.labels.removed, { value: removed })
     this.applyNext(next)
     return { changed: true, value: next, added: [], rejected: [] }
@@ -275,7 +281,7 @@ export class TagInputState {
   reset(): void {
     this.internalTags = this.sanitizeInitial(this.options.defaultValue)
     this.draft = ''
-    this.feedback = ''
+    this.problem = undefined
     this.status = ''
     this.touched = false
   }
@@ -365,20 +371,26 @@ export class TagInputState {
     const added: string[] = []
     const rejected: TagInputRejection[] = []
     const max = this.options.maxTags
+    const full = (texts: TagInputLabels) => fill(texts.maxTags, { max: String(max) })
+    const repeated = (value: string, texts: TagInputLabels) => fill(texts.duplicate, { value })
+    const check = (value: string, texts: TagInputLabels) => validateTagValue(value, this.options.type, this.options.validate, texts)
+    const describe = ({ reason, value, message }: TagInputRejection, texts: TagInputLabels) => reason === 'max' ? full(texts)
+      : reason === 'duplicate' ? repeated(value, texts)
+      : check(value, texts) || message
 
     for (const token of tokens) {
       const candidate = this.normalize(token)
       if (!candidate) continue
       if (max !== undefined && max >= 0 && next.length >= max) {
-        rejected.push({ value: candidate, reason: 'max', message: fill(labels.maxTags, { max: String(max) }) })
+        rejected.push({ value: candidate, reason: 'max', message: full(labels) })
         continue
       }
       const key = this.keyOf(candidate)
       if (seen.has(key)) {
-        rejected.push({ value: candidate, reason: 'duplicate', message: fill(labels.duplicate, { value: candidate }) })
+        rejected.push({ value: candidate, reason: 'duplicate', message: repeated(candidate, labels) })
         continue
       }
-      const invalidMessage = validateTagValue(candidate, this.options.type, this.options.validate, labels)
+      const invalidMessage = check(candidate, labels)
       if (invalidMessage) {
         rejected.push({ value: candidate, reason: 'invalid', message: invalidMessage })
         continue
@@ -393,7 +405,7 @@ export class TagInputState {
 
     if (rejected.length === 0) {
       this.draft = ''
-      this.feedback = ''
+      this.problem = undefined
       if (added.length) {
         this.status = added.length === 1
           ? fill(labels.added, { value: added[0]! })
@@ -401,7 +413,7 @@ export class TagInputState {
       }
     } else if (tokens.length === 1 && added.length === 0) {
       const only = rejected[0]!
-      this.feedback = only.message
+      this.problem = texts => describe(only, texts)
       this.status = ''
       if (clearDraftOnPartial) this.draft = only.value
     } else {
@@ -412,21 +424,16 @@ export class TagInputState {
         const named = values.length > 3 ? `${values.slice(0, 3).join(', ')}…` : values.join(', ')
         return [fill(template, { count: String(values.length), values: named })]
       }
-      const skippedParts = [
-        ...skipped('duplicate', labels.skippedDuplicates),
-        ...skipped('invalid', labels.skippedInvalid),
-        ...skipped('max', labels.skippedLimit),
-      ]
-      const skippedText = skippedParts.join(', ')
-      if (added.length > 0) {
-        this.draft = ''
-        this.feedback = fill(labels.pasteSummary, { added: String(added.length), skipped: skippedText })
-      } else {
-        this.draft = clearDraftOnPartial ? '' : rawText.trim()
-        this.feedback = rejected.length === 1
-          ? rejected[0]!.message
-          : fill(labels.pasteSummary, { added: '0', skipped: skippedText })
-      }
+      const only = rejected.length === 1 && added.length === 0 ? rejected[0] : undefined
+      this.draft = added.length > 0 || clearDraftOnPartial ? '' : rawText.trim()
+      this.problem = texts => only ? describe(only, texts) : fill(texts.pasteSummary, {
+        added: String(added.length),
+        skipped: [
+          ...skipped('duplicate', texts.skippedDuplicates),
+          ...skipped('invalid', texts.skippedInvalid),
+          ...skipped('max', texts.skippedLimit),
+        ].join(', '),
+      })
       // The error is a live region already.
       this.status = ''
     }

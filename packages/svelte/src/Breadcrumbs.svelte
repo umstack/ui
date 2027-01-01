@@ -25,9 +25,12 @@
     itemsAfterCollapse,
     expandLabel,
     collapsedMenuLabel,
+    i18n: propsI18n,
     children,
   }: Props = $props()
 
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   let listEl: HTMLOListElement | undefined = $state()
 
   $effect(() => {
@@ -39,13 +42,12 @@
       itemsAfterCollapse,
       expandLabel,
       collapsedMenuLabel,
+      i18n,
     }
     const controller = new BreadcrumbsCollapseController(list, options)
     controller.connect()
     return () => controller.disconnect()
   })
-
-  const i18n = useI18n()
 </script>
 
 <nav aria-label={i18n.t('breadcrumbs.label', 'Breadcrumb')}>

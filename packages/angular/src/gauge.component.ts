@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { gaugeView } from '@umstack/core'
 import type { ChartColor, ChartExportFormat, ChartShapeLabels, ChartValue, GaugeZone } from '@umstack/core'
 import { UmChartShapeFrame, readSignals } from './chart-shape-frame.js'
+import { injectI18n } from './i18n.js'
 import '@umstack/core/css/gauge'
 
 export type { GaugeOptions, GaugeZone } from '@umstack/core'
@@ -37,6 +38,7 @@ export class UmGauge {
   readonly endAngle = input<number | undefined>(undefined)
   readonly chartExport = output<{ format: ChartExportFormat; filename: string }>()
 
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string) =>
     gaugeView(readSignals({
       label: this.label,
@@ -45,6 +47,7 @@ export class UmGauge {
       locale: this.locale,
       formatValue: this.formatValue,
       labels: this.labels,
+      i18n: this.i18n,
       exportable: this.exportable,
       exportFilename: this.exportFilename,
       value: this.value,

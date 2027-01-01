@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { CameraCaptureState, connectCameraCapture, syncCameraCapture } from '@umstack/core'
-import type { CameraCaptureOptions, CameraCaptureVariant, Radius } from '@umstack/core'
+import type { CameraCaptureOptions, CameraCaptureVariant, I18nContextValue, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/camera-capture'
 
 export { redrawPicture } from '@umstack/core'
@@ -19,7 +20,7 @@ export interface CameraCaptureProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: CameraCaptureProps): CameraCaptureOptions => ({
+const fieldOptions = (props: CameraCaptureProps, i18n: I18nContextValue): CameraCaptureOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   src: props.src,
@@ -30,6 +31,7 @@ const fieldOptions = (props: CameraCaptureProps): CameraCaptureOptions => ({
   mediaProvider: props.mediaProvider,
   captureFrame: props.captureFrame,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -43,20 +45,22 @@ const fieldOptions = (props: CameraCaptureProps): CameraCaptureOptions => ({
 })
 
 export function CameraCapture(props: CameraCaptureProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
-    'value', 'defaultValue', 'src', 'facingMode', 'accept', 'maxSize', 'maxDimension', 'mediaProvider', 'captureFrame', 'labels',
+    'value', 'defaultValue', 'src', 'facingMode', 'accept', 'maxSize', 'maxDimension', 'mediaProvider', 'captureFrame', 'labels', 'i18n',
     'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'radius', 'name', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-camera-capture`
-  const state = untrack(() => new CameraCaptureState(id, fieldOptions(props)))
+  const state = untrack(() => new CameraCaptureState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

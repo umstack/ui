@@ -7,6 +7,7 @@ import {
   type AppFrameOptions,
 } from '@umstack/core'
 import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { AppFrameLabels, AppFrameOptions }
@@ -30,6 +31,7 @@ export function AppFrame({
   mobileMenuOpen,
   defaultMobileMenuOpen = false,
   labels,
+  i18n,
   skipLink = true,
   onSidebarCollapsedChange,
   onMobileMenuOpenChange,
@@ -42,7 +44,8 @@ export function AppFrame({
   ref,
   ...rest
 }: AppFrameProps) {
-  const names = resolveAppFrameLabels(labels)
+  const contextI18n = useI18n()
+  const names = resolveAppFrameLabels(labels, i18n ?? contextI18n)
   const isCollapsedControlled = sidebarCollapsed !== undefined
   const [internalCollapsed, setInternalCollapsed] = useState(defaultSidebarCollapsed)
   const resolvedCollapsed = isCollapsedControlled ? sidebarCollapsed : internalCollapsed

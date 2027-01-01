@@ -12,6 +12,7 @@ import {
   type AccountSwitcherLabels,
   type AccountSwitcherOptions,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { AccountSwitcherAction, AccountSwitcherItem, AccountSwitcherLabels, AccountSwitcherOptions }
 
@@ -21,6 +22,8 @@ export interface AccountSwitcherProps extends AccountSwitcherOptions {
 }
 
 export function AccountSwitcher(handle: Handle<AccountSwitcherProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let internalValue = handle.props.defaultValue
   let open = false
   let query = ''
@@ -36,7 +39,7 @@ export function AccountSwitcher(handle: Handle<AccountSwitcherProps>) {
         if (!next) query = ''
         if (!handle.signal.aborted) void handle.update()
       },
-      getLabels: () => buildAccountSwitcherView(handle.props, getActive(), query).labels,
+      getLabels: () => buildAccountSwitcherView(options(), getActive(), query).labels,
     })
     controller.connect()
     signal.addEventListener('abort', () => {
@@ -86,7 +89,7 @@ export function AccountSwitcher(handle: Handle<AccountSwitcherProps>) {
 
   return () => {
     const props = handle.props
-    const view = buildAccountSwitcherView(props, getActive(), query)
+    const view = buildAccountSwitcherView(options(), getActive(), query)
     const mix = props.mix
       ? (Array.isArray(props.mix) ? [bindRoot, onRootClick, ...props.mix] : [bindRoot, onRootClick, props.mix])
       : [bindRoot, onRootClick]

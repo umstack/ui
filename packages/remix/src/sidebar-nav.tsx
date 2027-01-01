@@ -2,6 +2,7 @@ import { on, ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { cls, sidebarNavToggleLabel, syncSidebarNavTitles } from '@umstack/core'
 import type { SidebarNavGroupOptions, SidebarNavOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/sidebar-nav'
 
 export interface SidebarNavProps extends SidebarNavOptions {
@@ -11,6 +12,7 @@ export interface SidebarNavProps extends SidebarNavOptions {
 }
 
 export function SidebarNav(handle: Handle<SidebarNavProps>) {
+  const i18n = useI18n(handle)
   let internalCollapsed = Boolean(handle.props.defaultCollapsed)
   let navNode: HTMLElement | undefined
 
@@ -55,7 +57,7 @@ export function SidebarNav(handle: Handle<SidebarNavProps>) {
             aria-label={sidebarNavToggleLabel(resolvedCollapsed, {
               collapseLabel: props.collapseLabel,
               expandLabel: props.expandLabel,
-            })}
+            }, i18n())}
             mix={handleToggle}
           >
             <svg class="um-mirror-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

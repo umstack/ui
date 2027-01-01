@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectUkrainianNameField, syncUkrainianNameField, UkrainianNameFieldState } from '@umstack/core'
 import type { UkrainianNameValue } from '@umstack/core'
 import type { UkrainianNameFieldProps } from './ukrainian-name-field-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/ukrainian-name-field'
 
 const props = defineProps<UkrainianNameFieldProps>()
@@ -14,11 +15,12 @@ const emit = defineEmits<{
 const id = `${useId()}-uk-name`
 const rootRef = ref<HTMLFieldSetElement | null>(null)
 const version = ref(0)
-const state = new UkrainianNameFieldState(id, { ...props })
+const i18n = useI18n()
+const state = new UkrainianNameFieldState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

@@ -3,6 +3,7 @@
   import { CascadingSelectState, cls, connectCascadingSelect, syncCascadingSelect } from '@umstack/core'
   import type { CascadingSelectOptions } from '@umstack/core'
   import type { CascadingSelectProps } from './cascading-select.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/cascading-select'
 
   let {
@@ -12,6 +13,7 @@
     name,
     loadLevel,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -29,6 +31,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-cascading-select`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): CascadingSelectOptions {
     return {
       levels,
@@ -37,6 +41,7 @@
       name,
       loadLevel,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

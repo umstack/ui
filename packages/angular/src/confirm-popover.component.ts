@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, ConfirmPopoverController } from '@umstack/core'
 import type { ConfirmPopoverOptions, PopoverPlacement, SemanticColor } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { ConfirmPopoverOptions }
 
@@ -52,6 +53,7 @@ export class UmConfirmPopover {
   readonly cancel = output<void>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly options = computed<ConfirmPopoverOptions>(() => ({
     open: this.open(),
@@ -73,6 +75,7 @@ export class UmConfirmPopover {
       return this.confirmAction()?.()
     },
     onCancel: () => this.cancel.emit(),
+    i18n: this.i18n(),
   }))
   private controller: ConfirmPopoverController | undefined
 

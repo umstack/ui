@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectTagInput, syncTagInput, TagInputState, xIcon } from '@umstack/core'
 import type { TagInputRejection } from '@umstack/core'
 import type { TagInputProps } from './tag-input-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/tag-input'
 
 const props = withDefaults(defineProps<TagInputProps>(), {
@@ -20,11 +21,12 @@ const emit = defineEmits<{
 const id = `${useId()}-tag-input`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new TagInputState(id, { ...props })
+const i18n = useI18n()
+const state = new TagInputState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

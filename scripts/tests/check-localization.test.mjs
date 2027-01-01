@@ -5,6 +5,8 @@ import {
   checkLocalization,
   checkMessageUse,
   findHardcodedTexts,
+  findMissingLanguage,
+  localizedExports,
   parseLocalePack,
   parseMessageKeys,
 } from '../check-localization.mjs'
@@ -63,6 +65,9 @@ test('flags label tables and English fallbacks that no language can change', () 
   const table = "const defaultLabels: DemoLabels = {\n  open: 'Open menu',\n  count: n => `${n} items left`,\n}\n"
   assert.deepEqual(findHardcodedTexts('packages/core/src/demo.ts', table).map(({ line, text }) => ({ line, text })), [{ line: 2, text: 'Open menu' }])
   assert.deepEqual(findHardcodedTexts('packages/core/src/demo.ts', `${table}const open = i18n.t('demo.open', defaultLabels.open)`), [])
+  assert.deepEqual(findHardcodedTexts('packages/core/src/demo.ts', `${table}const all = names.map(name => t(\`demo.\${name}\`, defaultLabels[name]))`), [])
+  const functions = "const demoLabels = {\n  remove: name => `Remove ${name}`,\n  range: (from, to) => `${from} – ${to}`,\n}\nconst close = t('demo.close', 'Close')\n"
+  assert.deepEqual(findHardcodedTexts('packages/core/src/demo.ts', functions).map(({ line, text }) => ({ line, text })), [{ line: 2, text: 'Remove ${name}' }])
   assert.equal(findHardcodedTexts('a.tsx', "export function A({\n  label = 'Panels',\n})").length, 1)
   assert.equal(findHardcodedTexts('a.ts', "  readonly label = input('Panels')").length, 1)
   assert.equal(findHardcodedTexts('a.vue', "<span>{{ labels?.closed ?? 'Closed' }}</span>").length, 1)
@@ -103,7 +108,38 @@ test('compares a text that comes from a label table with the English pack', () =
   assert.match(checkMessageUse(english, [{ path: 'a.ts', source: source('Shut') }])[0], /"sample\.close" differs/)
 })
 
-test('the repository passes, and only listed files still wait for language keys', async () => {
+test('flags a sentence in a ready-made object of core, but not one that only a developer reads', () => {
+  const rule = "rules.push({\n  label: `At least ${min} characters`,\n})\nthrow new Error('Give the field a name.')\n"
+  assert.deepEqual(findHardcodedTexts('packages/core/src/demo.ts', rule).map(({ line, text }) => ({ line, text })), [{ line: 2, text: 'At least ${min} characters' }])
+  assert.deepEqual(findHardcodedTexts('packages/core/src/demo.ts', "rules.push({ label: t('demo.min', 'At least {min} characters', { min }) })"), [])
+  assert.deepEqual(findHardcodedTexts('packages/core/src/figma-import.ts', "const message = 'Use a number.'\nreport({ message: 'Use a number.' })"), [])
+})
+
+test('flags a component that does not pass the language of the page to core', () => {
+  const names = localizedExports([
+    {
+      path: 'packages/core/src/demo.ts',
+      source: [
+        'export interface DemoOptions {', '  label?: string', '  i18n?: I18nContextValue', '}',
+        'export interface PlainOptions {', '  label?: string', '}',
+        'export class DemoState {', '  constructor(id: string, options: DemoOptions = {}) {', '    this.id = id', '  }', '}',
+        'export function demoView(options: DemoOptions, id: string) {', '}',
+        'export function plainView(options: PlainOptions) {', '}',
+      ].join('\n'),
+    },
+    { path: 'packages/react/src/other.ts', source: 'export interface OtherOptions {\n  i18n?: I18nContextValue\n}\nexport function other(options: OtherOptions) {}' },
+  ])
+  assert.deepEqual([...names].sort(), ['DemoState', 'demoView'])
+
+  const component = "import { DemoState, demoView } from '@umstack/core'\nconst state = new DemoState(id, props)\n"
+  assert.deepEqual(findMissingLanguage(component, names).map(({ line, name }) => ({ line, name })), [{ line: 2, name: 'DemoState' }])
+  assert.deepEqual(findMissingLanguage(component.replace('props)', '{ ...props, i18n: useI18n() })'), names), [])
+  assert.deepEqual(findMissingLanguage(`${component}const view = useView(props)`, names), [])
+  assert.deepEqual(findMissingLanguage("import { plainView } from '@umstack/core'\nplainView(props)", names), [])
+  assert.deepEqual(findMissingLanguage('class Counter { run() { this.demoView(1) } }', names), [])
+})
+
+test('the repository passes', async () => {
   const { failures } = await checkLocalization(new URL('../../', import.meta.url))
   assert.deepEqual(failures, [])
 })

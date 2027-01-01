@@ -12,6 +12,7 @@ import {
   type HelpPanelShortcut,
 } from '@umstack/core'
 import { useEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type {
@@ -36,19 +37,21 @@ export function HelpPanel({
   mode = 'inline',
   label,
   labels,
+  i18n,
   onOpenChange,
   className,
   ref,
   'aria-label': ariaLabel,
   ...rest
 }: HelpPanelProps) {
+  const contextI18n = useI18n()
   const isControlled = open !== undefined
   const [internalOpen, setInternalOpen] = useState(defaultOpen)
   const resolvedOpen = isControlled ? open : internalOpen
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState<'current' | 'all'>('current')
 
-  const view = buildHelpPanelView({ contexts, pageKey, labels }, query, scope)
+  const view = buildHelpPanelView({ contexts, pageKey, labels, i18n: i18n ?? contextI18n }, query, scope)
   const rootRef = useRef<HTMLElement>(null)
   const mergedRef = useMergedRef(rootRef, ref)
   const controllerRef = useRef<HelpPanelController | null>(null)

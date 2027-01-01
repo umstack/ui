@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldRender, fieldRendered, focusAfterRender } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import type { ValidationBehavior } from './types.js'
 
 export interface CascadingSelectOption {
@@ -47,6 +49,8 @@ export interface CascadingSelectOptions {
     signal: AbortSignal,
   ) => Promise<readonly CascadingSelectOption[]> | readonly CascadingSelectOption[]
   labels?: Partial<CascadingSelectLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -96,17 +100,17 @@ export interface CascadingSelectView {
   status: string
 }
 
-const defaultLabels: CascadingSelectLabels = {
-  group: 'Cascading selection',
-  placeholder: 'Choose {label}',
-  loading: 'Loading {label}…',
-  loadError: 'Could not load {label}. Try again.',
-  retry: 'Retry loading {label}',
-  empty: 'No options for {label}.',
-  loaded: '{count} options available for {label}.',
-  required: 'Choose a value for every required level.',
-  removed: 'The saved choice for {label} is no longer available. Choose again.',
-}
+const cascadingSelectLabels = /* @__PURE__ */ labelTable<CascadingSelectLabels>(({ t }) => ({
+  group: t('cascadingSelect.group', 'Cascading selection'),
+  placeholder: t('cascadingSelect.placeholder', 'Choose {label}'),
+  loading: t('cascadingSelect.loading', 'Loading {label}…'),
+  loadError: t('cascadingSelect.loadError', 'Could not load {label}. Try again.'),
+  retry: t('cascadingSelect.retry', 'Retry loading {label}'),
+  empty: t('cascadingSelect.empty', 'No options for {label}.'),
+  loaded: t('cascadingSelect.loaded', '{count} options available for {label}.'),
+  required: t('cascadingSelect.required', 'Choose a value for every required level.'),
+  removed: t('cascadingSelect.removed', 'The saved choice for {label} is no longer available. Choose again.'),
+}))
 
 function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder)
@@ -141,7 +145,8 @@ export class CascadingSelectState {
   private onAsyncUpdate?: () => void
   /** Values the owner was told about because a stored choice disappeared. Told once, so a refusal does not loop. */
   private corrected: string[] | undefined
-  private notice = ''
+  /** Kept as a question to the labels, so that a new language changes the words of a message that is shown. */
+  private problem: ((labels: CascadingSelectLabels) => string) | undefined
 
   constructor(id: string, options: CascadingSelectOptions) {
     this.id = id
@@ -151,7 +156,8 @@ export class CascadingSelectState {
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): CascadingSelectLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get notice(): string { return this.problem ? this.problem(this.labels) : '' }
+  private get labels(): CascadingSelectLabels { return cascadingSelectLabels(this.options.labels, this.options.i18n) }
 
   get values(): string[] {
     const raw = this.options.value ?? this.internalValues
@@ -167,7 +173,7 @@ export class CascadingSelectState {
 
   setValues(values: readonly string[]): void {
     this.internalValues = values
-    this.notice = ''
+    this.problem = undefined
     this.resolveStatic()
   }
 
@@ -178,7 +184,7 @@ export class CascadingSelectState {
       return { changed: false, value: current }
     }
     const next = current.map((item, index) => index < levelIndex ? item : index === levelIndex ? value : '')
-    this.notice = ''
+    this.problem = undefined
     this.corrected = undefined
     if (this.options.value === undefined) {
       this.internalValues = next
@@ -229,7 +235,7 @@ export class CascadingSelectState {
     const next = values.map((value, index) => index < lost ? value : '')
     if (this.corrected && sameValues(this.corrected, next)) return
     this.corrected = next
-    this.notice = fill(this.labels.removed, { label: this.options.levels[lost]!.label })
+    this.problem = labels => fill(labels.removed, { label: this.options.levels[lost]?.label ?? '' })
     if (this.options.value === undefined) {
       this.internalValues = next
       this.resolveStatic()
@@ -250,7 +256,8 @@ export class CascadingSelectState {
 
   reset(): void {
     this.internalValues = this.options.defaultValue ?? []
-    this.statusText = this.notice = ''
+    this.statusText = ''
+    this.problem = undefined
     this.corrected = undefined
     this.touched = false
     this.load()

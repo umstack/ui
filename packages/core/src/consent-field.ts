@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldRender, fieldRendered } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import type { ValidationBehavior } from './types.js'
 
 export interface ConsentRecord {
@@ -33,6 +35,8 @@ export interface ConsentFieldOptions {
   disabled?: boolean
   readOnly?: boolean
   labels?: Partial<ConsentFieldLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   ariaLabel?: string
   ariaLabelledby?: string
   ariaDescribedby?: string
@@ -63,11 +67,11 @@ export interface ConsentFieldView {
   status: string
 }
 
-const defaultLabels: ConsentFieldLabels = {
-  versionPrefix: 'Version',
-  required: 'Select the checkbox to agree and continue.',
-  textUpdated: 'The consent text changed. Please review and agree again.',
-}
+const consentFieldLabels = /* @__PURE__ */ labelTable<ConsentFieldLabels>(({ t }) => ({
+  versionPrefix: t('consentField.versionPrefix', 'Version'),
+  required: t('consentField.required', 'Select the checkbox to agree and continue.'),
+  textUpdated: t('consentField.textUpdated', 'The consent text changed. Please review and agree again.'),
+}))
 
 // Pure synchronous FIPS 180-4 SHA-256 over UTF-8 text so consent hashes work in SSR and plain HTML forms.
 const K = [
@@ -161,7 +165,7 @@ export class ConsentFieldState {
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): ConsentFieldLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): ConsentFieldLabels { return consentFieldLabels(this.options.labels, this.options.i18n) }
 
   get record(): ConsentRecord {
     return {

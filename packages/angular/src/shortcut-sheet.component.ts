@@ -16,6 +16,7 @@ import {
 } from '@angular/core'
 import { ShortcutSheetController } from '@umstack/core'
 import type { OverlayQueue, ShortcutGroup, ShortcutItem, ShortcutSheetOptions } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { ShortcutGroup, ShortcutItem, ShortcutSheetOptions }
 
@@ -43,6 +44,7 @@ export class UmShortcutSheet {
 
   readonly openChange = output<boolean>()
 
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly options = computed<ShortcutSheetOptions>(() => ({
     groups: this.groups(),
@@ -59,6 +61,7 @@ export class UmShortcutSheet {
     formatResults: this.formatResults(),
     disableAnimation: this.disableAnimation(),
     onOpenChange: open => this.openChange.emit(open),
+    i18n: this.i18n(),
   }))
   private controller: ShortcutSheetController | undefined
 

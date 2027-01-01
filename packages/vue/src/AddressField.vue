@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { AddressFieldState, connectAddressField, syncAddressField } from '@umstack/core'
 import type { AddressValue } from '@umstack/core'
 import type { AddressFieldProps } from './address-field-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/address-field'
 
 const props = defineProps<AddressFieldProps>()
@@ -14,11 +15,12 @@ const emit = defineEmits<{
 const id = `${useId()}-address-field`
 const rootRef = ref<HTMLFieldSetElement | null>(null)
 const version = ref(0)
-const state = new AddressFieldState(id, { ...props })
+const i18n = useI18n()
+const state = new AddressFieldState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

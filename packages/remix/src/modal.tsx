@@ -46,7 +46,7 @@ export function Modal(handle: Handle<ModalProps & { setup?: ModalSetup }>) {
 
     const { size = 'md', radius = 'lg', placement = 'auto', shadow = 'lg', backdrop = 'opaque', scrollBehavior = 'normal',
       dismissable = true, keyboardDismissDisabled = false, hideCloseButton = false, fullScreenOnMobile = false,
-      movable = false, moveLabel = 'Move window', nonModal = false, disableAnimation = false } = { ...setup, ...props }
+      movable = false, moveLabel = ctx.t('modal.moveWindow', 'Move window'), nonModal = false, disableAnimation = false } = { ...setup, ...props }
     binding.update(props, { dismissable, keyboardDismissDisabled, modal: !nonModal, movable })
     return (
       <dialog id={props.id} dir={props.dir ?? (ctx.hasProvider ? ctx.direction : undefined)} class={cls('modal', props.class)} role="dialog" aria-modal={nonModal ? 'false' : 'true'}

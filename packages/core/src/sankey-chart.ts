@@ -1,6 +1,6 @@
 import { chartIdentities, ChartTextures, clamp, dimension, isValue, numberFormats, round, safeId, textWidth, truncate } from './chart.js'
 import type { ChartColor, ChartIdentity, ChartValue } from './chart.js'
-import { emptyShapePoint, ownShapeLabels, rectPath, shapeFrame } from './chart-shapes-base.js'
+import { emptyShapePoint, ownShapeLabels, rectPath, shapeFrame, shapeLocale } from './chart-shapes-base.js'
 import type { ChartShapeCommonLabels, ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
@@ -227,7 +227,7 @@ export function sankeyChartView(
   zoom: ChartZoomViewport = initialZoomViewport,
 ): ChartShapeView {
   const labels = ownShapeLabels(options, sankeyLabels)
-  const formats = numberFormats(options)
+  const formats = numberFormats({ ...options, locale: shapeLocale(options) })
   const width = dimension(measuredWidth, 640, 180)
   const height = dimension(options.height, 320, 140)
   const links = options.links ?? []

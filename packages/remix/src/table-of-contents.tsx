@@ -11,6 +11,7 @@ import {
   type TableOfContentsOptions,
   type TocItem,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { FlatTocItem, TableOfContentsOptions, TocItem }
 
@@ -20,6 +21,7 @@ export interface TableOfContentsProps extends TableOfContentsOptions {
 }
 
 export function TableOfContents(handle: Handle<TableOfContentsProps>) {
+  const i18n = useI18n(handle)
   let internalId = handle.props.defaultActiveId
   let controller: TableOfContentsController | undefined
   let latestFlat = flattenTocItems(handle.props.items)
@@ -60,7 +62,7 @@ export function TableOfContents(handle: Handle<TableOfContentsProps>) {
     handle.queueTask(() => controller?.refresh())
 
     return (
-      <nav class={cls('toc', props.class)} aria-label={props.label ?? 'On this page'} mix={mix}>
+      <nav class={cls('toc', props.class)} aria-label={props.label ?? i18n().t('navigation.onThisPage', 'On this page')} mix={mix}>
         {props.title && <p class="toc-title">{props.title}</p>}
         <ol class="toc-list">
           {latestFlat.map(item => {

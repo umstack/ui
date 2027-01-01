@@ -2,7 +2,8 @@ import '@umstack/core/css/reaction-bar'
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { ReactionBarController, ReactionBarState } from '@umstack/core'
-import type { ReactionBarOptions, ReactionChipView, ReactionPickerOptionView } from '@umstack/core'
+import type { I18nContextValue, ReactionBarOptions, ReactionChipView, ReactionPickerOptionView } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { ReactionBarLabels, ReactionBarOptions, ReactionItem, ReactionOption } from '@umstack/core'
 
@@ -12,7 +13,7 @@ export interface ReactionBarProps
   ref?: (element: HTMLDivElement) => void
 }
 
-const barOptions = (props: ReactionBarProps): ReactionBarOptions => ({
+const barOptions = (props: ReactionBarProps, i18n: I18nContextValue): ReactionBarOptions => ({
   reactions: props.reactions,
   defaultReactions: props.defaultReactions,
   availableReactions: props.availableReactions,
@@ -21,23 +22,26 @@ const barOptions = (props: ReactionBarProps): ReactionBarOptions => ({
   size: props.size,
   locale: props.locale,
   labels: props.labels,
+  i18n,
 })
 
 export function ReactionBar(props: ReactionBarProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
     'reactions', 'defaultReactions', 'availableReactions', 'allowAdd', 'disabled', 'size',
-    'locale', 'labels', 'onToggle', 'onAdd', 'onReactionsChange', 'class', 'ref',
+    'locale', 'labels', 'i18n', 'onToggle', 'onAdd', 'onReactionsChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-reactions`
-  const state = untrack(() => new ReactionBarState(id, barOptions(props)))
+  const state = untrack(() => new ReactionBarState(id, barOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root!: HTMLDivElement
   let controller: ReactionBarController | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(barOptions(props))
+    state.sync(barOptions(props, i18n()))
     return state.view
   })
   // Keyed by id, so a button keeps its element, and the focus, when its state changes.

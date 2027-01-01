@@ -3,6 +3,8 @@ import { Announcer } from './announcer.js'
 import { safeNavigationHref } from './bottom-nav.js'
 import { columnGap, elementWidth, observeChildSizes, readShown } from './child-size.js'
 import { inlineArrowStep } from './direction.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { calculateOverflowCount } from './overflow-list.js'
 import { focusWhenShown } from './panel-focus.js'
 
@@ -59,25 +61,30 @@ export interface TabBarOptions {
   /** Enables moving tabs by dragging, with Alt+Arrow keys, and with two buttons for the current tab. */
   reorderable?: boolean
   labels?: Partial<TabBarLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   onSelect?: (value: string, item: TabBarItem, event?: Event) => void
   onClose?: (value: string, item: TabBarItem) => void
   onAdd?: () => void
   onReorder?: (event: TabBarReorderEvent) => void
 }
 
-export const defaultTabBarLabels: TabBarLabels = {
-  moreCount: count => `More (${count})`,
-  moreMenu: 'More tabs',
-  add: 'Add tab',
-  close: label => `Close ${label}`,
-  movePrevious: label => `Move ${label} earlier`,
-  moveNext: label => `Move ${label} later`,
-  moved: (label, position, total) => `Moved ${label} to position ${position} of ${total}`,
-  closed: label => `Closed ${label}`,
-}
+const tabBarLabels = /* @__PURE__ */ labelTable<TabBarLabels>(({ t }) => ({
+  moreCount: count => t('tabBar.moreCount', 'More ({count})', { count }),
+  moreMenu: t('tabBar.moreMenu', 'More tabs'),
+  add: t('tabBar.add', 'Add tab'),
+  close: label => t('tabBar.close', 'Close {label}', { label }),
+  movePrevious: label => t('tabBar.movePrevious', 'Move {label} earlier', { label }),
+  moveNext: label => t('tabBar.moveNext', 'Move {label} later', { label }),
+  moved: (label, position, total) => t('tabBar.moved', 'Moved {label} to position {position} of {total}', { label, position, total }),
+  closed: label => t('tabBar.closed', 'Closed {label}', { label }),
+}))
 
-export function resolveTabBarLabels(labels?: Partial<TabBarLabels>): TabBarLabels {
-  return { ...defaultTabBarLabels, ...labels }
+/** The English texts. Pass `i18n` to the component for the language of the page. */
+export const defaultTabBarLabels: TabBarLabels = /* @__PURE__ */ tabBarLabels()
+
+export function resolveTabBarLabels(labels?: Partial<TabBarLabels>, i18n?: I18nContextValue): TabBarLabels {
+  return tabBarLabels(labels, i18n)
 }
 
 /** Pure immutable helper for applying a TabBar reorder event to an items array. */
@@ -259,7 +266,7 @@ export function buildTabBarView(
     overflow: entries.filter(entry => entry.hidden),
     current,
     closeCurrent: !isLinkNav && Boolean(current?.closable),
-    labels: resolveTabBarLabels(options.labels),
+    labels: resolveTabBarLabels(options.labels, options.i18n),
   }
 }
 
@@ -419,7 +426,7 @@ export class TabBarController {
   }
 
   private announceChanges(before: readonly TabBarItem[], options: TabBarOptions): void {
-    const labels = resolveTabBarLabels(options.labels)
+    const labels = resolveTabBarLabels(options.labels, options.i18n)
     const closed = before.find(item => item.value === this.closing)
     if (closed && !options.items.some(item => item.value === closed.value)) {
       this.closing = undefined

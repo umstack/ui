@@ -3,6 +3,7 @@
   import { cls, connectFormWizard, FormWizardState, syncFormWizard } from '@umstack/core'
   import type { FormWizardOptions } from '@umstack/core'
   import type { FormWizardProps } from './form-wizard.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/form-wizard'
 
   let {
@@ -25,6 +26,7 @@
     readOnly,
     label,
     labels,
+    i18n: propsI18n,
     children,
     onActiveStepChange,
     onValuesChange,
@@ -38,6 +40,8 @@
   const componentId = $props.id()
   const id = `${componentId}-form-wizard`
 
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function wizardOptions(): FormWizardOptions {
     return {
       steps,
@@ -59,6 +63,7 @@
       readOnly,
       label,
       labels,
+      i18n,
     }
   }
 

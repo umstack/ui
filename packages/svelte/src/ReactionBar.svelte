@@ -2,16 +2,19 @@
   import { onMount, untrack } from 'svelte'
   import { ReactionBarController, ReactionBarState, type ReactionBarOptions } from '@umstack/core'
   import type { ReactionBarProps } from './reaction-bar.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/reaction-bar'
 
   let {
     reactions, defaultReactions, availableReactions, allowAdd, disabled, size, locale,
-    labels, onToggle, onAdd, onReactionsChange, class: className, ...rest
+    labels, i18n: propsI18n, onToggle, onAdd, onReactionsChange, class: className, ...rest
   }: ReactionBarProps = $props()
 
   const id = $props.id()
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   const options: ReactionBarOptions = $derived({
-    reactions, defaultReactions, availableReactions, allowAdd, disabled, size, locale, labels,
+    reactions, defaultReactions, availableReactions, allowAdd, disabled, size, locale, labels, i18n,
   })
   const barState = new ReactionBarState(`${id}-reactions`, untrack(() => options))
   let version = $state(0)

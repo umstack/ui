@@ -9,6 +9,7 @@ import {
   type NavigationProgressPosition,
   type NavigationProgressSnapshot,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type {
   NavigationApiLike,
@@ -23,6 +24,8 @@ export interface NavigationProgressProps
 }
 
 export function NavigationProgress(props: NavigationProgressProps) {
+  const i18n = useI18n()
+  const label = () => props.label ?? i18n().t('navigation.pageLoading', 'Page loading')
   const rest = omit(
     props,
     'active', 'value', 'useNavigationApi', 'delay', 'position', 'color', 'label',
@@ -36,7 +39,7 @@ export function NavigationProgress(props: NavigationProgressProps) {
     delay: props.delay,
     position: props.position,
     color: props.color,
-    label: props.label,
+    label: label(),
     navigation: props.navigation,
     onProgressChange: props.onProgressChange,
   })
@@ -72,7 +75,7 @@ export function NavigationProgress(props: NavigationProgressProps) {
       {...rest}
       role="progressbar"
       class={cls('navigation-progress', props.class)}
-      aria-label={props['aria-label'] ?? props.label ?? 'Page loading'}
+      aria-label={props['aria-label'] ?? label()}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={snapshot().value}

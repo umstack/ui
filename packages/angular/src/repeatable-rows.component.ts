@@ -25,6 +25,7 @@ import type {
   RepeatableRowView,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues, RepeatableRowView }
 
@@ -176,6 +177,7 @@ export class UmRepeatableRows {
    * `<ng-template #row let-row>` with the content of each row, instead of the controls made from `fields`.
    * Bind the attributes of `repeatableControl(row, name)` to its controls.
    */
+  private readonly i18n = injectI18n()
   protected readonly rowTemplate = contentChild<TemplateRef<{ $implicit: RepeatableRowView }>>('row')
   protected readonly cls = cls
   protected readonly id = `um-repeatable-rows-${++nextRepeatableRowsId}`
@@ -195,6 +197,7 @@ export class UmRepeatableRows {
       allowDuplicate: this.allowDuplicate(),
       allowReorder: this.allowReorder(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

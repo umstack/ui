@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectEditSettling, PendingEdit } from './field-edit.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { normalizeApostrophes } from './search-text.js'
 import type { ValidationBehavior } from './types.js'
 
@@ -28,6 +30,8 @@ export interface UkrainianNameFieldOptions {
   defaultValue?: Partial<UkrainianNameValue>
   name?: string
   labels?: Partial<UkrainianNameFieldLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -69,17 +73,17 @@ export interface UkrainianNameFieldView {
   undoLabel: string
 }
 
-const defaultLabels: UkrainianNameFieldLabels = {
-  group: 'Full name',
-  surname: 'Surname',
-  firstName: 'First name',
-  patronymic: 'Patronymic',
-  patronymicHint: 'Optional',
-  required: 'Enter surname and first name.',
-  pastedFullName: 'Full name split into parts. Check each one.',
-  undoPaste: 'Undo split',
-  pasteUndone: 'The text is back in one field.',
-}
+const ukrainianNameFieldLabels = /* @__PURE__ */ labelTable<UkrainianNameFieldLabels>(({ t }) => ({
+  group: t('nameField.group', 'Full name'),
+  surname: t('nameField.surname', 'Surname'),
+  firstName: t('nameField.firstName', 'First name'),
+  patronymic: t('nameField.patronymic', 'Patronymic'),
+  patronymicHint: t('nameField.patronymicHint', 'Optional'),
+  required: t('nameField.required', 'Enter surname and first name.'),
+  pastedFullName: t('nameField.pastedFullName', 'Full name split into parts. Check each one.'),
+  undoPaste: t('nameField.undoPaste', 'Undo split'),
+  pasteUndone: t('nameField.pasteUndone', 'The text is back in one field.'),
+}))
 
 type NamePart = keyof UkrainianNameValue
 
@@ -169,7 +173,7 @@ export class UkrainianNameFieldState {
   }
 
   private get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): UkrainianNameFieldLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): UkrainianNameFieldLabels { return ukrainianNameFieldLabels(this.options.labels, this.options.i18n) }
 
   get value(): UkrainianNameValue {
     return this.options.value !== undefined ? normalizeName(this.edit.read(this.options.value)) : { ...this.internalValue }

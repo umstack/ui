@@ -4,10 +4,12 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   buildHelpPanelView,
   HelpPanelController,
+  type I18nContextValue,
   type HelpPanelContext,
   type HelpPanelLabels,
   type HelpPanelMode,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface HelpPanelProps {
   contexts: readonly HelpPanelContext[]
@@ -17,6 +19,8 @@ export interface HelpPanelProps {
   mode?: HelpPanelMode
   label?: string
   labels?: Partial<HelpPanelLabels>
+  /** Texts and locale of this component. Default: the nearest locale provider. */
+  i18n?: I18nContextValue
 }
 
 const props = withDefaults(defineProps<HelpPanelProps>(), {
@@ -37,7 +41,8 @@ const scope = ref<'current' | 'all'>('current')
 const asideRef = ref<HTMLElement | null>(null)
 let controller: HelpPanelController | undefined
 
-const view = computed(() => buildHelpPanelView(props, query.value, scope.value))
+const i18n = useI18n()
+const view = computed(() => buildHelpPanelView({ ...props, i18n: props.i18n ?? i18n.value }, query.value, scope.value))
 
 function setOpen(next: boolean) {
   if (props.open === undefined) internalOpen.value = next

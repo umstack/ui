@@ -2,6 +2,7 @@ import '@umstack/core/css/slug-field'
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectSlugField, SlugFieldState, syncSlugField } from '@umstack/core'
 import type { AccessibilityProps, InputVariant, SlugFieldOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { SlugFieldLabels } from '@umstack/core'
@@ -30,7 +31,8 @@ export function SlugField({
 }: SlugFieldProps) {
   'use no memo'
   const id = `um-sl-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: SlugFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: SlugFieldOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new SlugFieldState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

@@ -7,7 +7,8 @@ import {
   ImageAnnotatorState,
   syncImageAnnotator,
 } from '@umstack/core'
-import type { AccessibilityProps, ImageAnnotationDocument, ImageAnnotatorOptions, ImageAnnotatorVariant, Radius } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, ImageAnnotationDocument, ImageAnnotatorOptions, ImageAnnotatorVariant, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/image-annotator'
 
 export { annotationsToFile, normalizeImageAnnotations } from '@umstack/core'
@@ -32,16 +33,18 @@ export interface ImageAnnotatorProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: ImageAnnotatorProps): ImageAnnotatorOptions => ({
+const fieldOptions = (props: ImageAnnotatorProps, contextI18n: I18nContextValue): ImageAnnotatorOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function ImageAnnotator(handle: Handle<ImageAnnotatorProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-image-annotator`
-  const state = new ImageAnnotatorState(id, fieldOptions(handle.props))
+  const state = new ImageAnnotatorState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -58,7 +61,7 @@ export function ImageAnnotator(handle: Handle<ImageAnnotatorProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', radius } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncImageAnnotator(root, view) })
     return (

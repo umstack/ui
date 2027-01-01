@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { ChoiceCardsState, connectChoiceCards, syncChoiceCards } from '@umstack/core'
 import type { ChoiceCardsProps } from './choice-cards-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/choice-cards'
 
 const props = defineProps<ChoiceCardsProps>()
@@ -13,11 +14,12 @@ const emit = defineEmits<{
 const id = `${useId()}-choice-cards`
 const rootRef = ref<HTMLFieldSetElement | null>(null)
 const version = ref(0)
-const state = new ChoiceCardsState(id, { ...props })
+const i18n = useI18n()
+const state = new ChoiceCardsState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

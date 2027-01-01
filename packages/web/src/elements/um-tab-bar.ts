@@ -12,6 +12,7 @@ import {
   type TabBarRenderView,
   type TabBarReorderEvent,
 } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/tab-bar'
 
 export { nextTabAfterClose, reorderTabBarItems }
@@ -106,6 +107,7 @@ export class UmTabBar extends HTMLElement {
   private _initialized = false
   private _root: HTMLElement | undefined
   private _controller: TabBarController | undefined
+  private _stopI18n: (() => void) | undefined
 
   get items(): readonly TabBarItem[] {
     return this._items
@@ -134,9 +136,13 @@ export class UmTabBar extends HTMLElement {
       }
     }
     this._render()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     const controller = this._controller
     this._controller = undefined
     controller?.disconnect()
@@ -149,12 +155,13 @@ export class UmTabBar extends HTMLElement {
   }
 
   private _options(): TabBarOptions {
+    const i18n = getElementI18n(this)
     const rawMax = this.getAttribute('max-visible')
     const maxVisible = rawMax !== null && rawMax !== '' && Number.isFinite(Number(rawMax)) ? Number(rawMax) : undefined
     const overflow = (this.getAttribute('overflow') as TabBarOverflowMode | null) ?? 'more'
     return {
       items: this._items,
-      label: this.getAttribute('label') ?? 'Tabs',
+      label: this.getAttribute('label') ?? i18n.t('tabBar.label', 'Tabs'),
       value: this.getAttribute('value') ?? undefined,
       defaultValue: this.getAttribute('default-value') ?? undefined,
       overflow,
@@ -163,6 +170,7 @@ export class UmTabBar extends HTMLElement {
       addable: this.hasAttribute('addable'),
       reorderable: this.hasAttribute('reorderable'),
       labels: this._labels,
+      i18n,
     }
   }
 

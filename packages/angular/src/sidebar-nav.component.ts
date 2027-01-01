@@ -13,6 +13,7 @@ import {
 } from '@angular/core'
 import { cls, sidebarNavToggleLabel, syncSidebarNavTitles } from '@umstack/core'
 import type { SidebarNavGroupOptions, SidebarNavOptions } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { SidebarNavGroupOptions, SidebarNavOptions }
 
@@ -58,6 +59,7 @@ export class UmSidebarNav {
   readonly collapsedChange = output<boolean>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly navEl = viewChild<ElementRef<HTMLElement>>('navEl')
   private readonly internalCollapsed = signal<boolean | undefined>(undefined)
 
@@ -72,7 +74,7 @@ export class UmSidebarNav {
     sidebarNavToggleLabel(this.resolvedCollapsed(), {
       collapseLabel: this.collapseLabel(),
       expandLabel: this.expandLabel(),
-    }),
+    }, this.i18n()),
   )
 
   constructor() {

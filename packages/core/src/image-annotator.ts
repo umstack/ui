@@ -1,6 +1,8 @@
 import { mergeAriaIds } from './a11y.js'
 import { inlineArrowStep } from './direction.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import {
   createPictureCanvas,
   encodePictureNow,
@@ -105,6 +107,8 @@ export interface ImageAnnotatorOptions {
   colors?: readonly AnnotationColorSwatch[]
   strokeWidth?: number
   labels?: Partial<ImageAnnotatorLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -176,47 +180,62 @@ export const defaultAnnotatorColors: readonly AnnotationColorSwatch[] = [
   { value: '#ffffff', label: 'White' },
 ]
 
-const defaultLabels: ImageAnnotatorLabels = {
-  field: 'Image annotator',
-  chooseImage: 'Choose picture',
-  toolPen: 'Draw',
-  toolArrow: 'Arrow',
-  toolRect: 'Box',
-  toolText: 'Text',
-  colorGroup: 'Annotation color',
-  noteLabel: 'Text note on picture',
-  notePlaceholder: 'Type a label to place on the picture',
-  addNote: 'Add note',
-  addShape: 'Add shape',
-  undo: 'Undo',
-  redo: 'Redo',
-  clear: 'Clear',
-  penItem: index => `Drawing ${index}`,
-  arrowItem: index => `Arrow ${index}`,
-  rectItem: index => `Box ${index}`,
-  moveItem: label => `${label}. Arrow keys move it, Shift with arrow keys changes the size.`,
-  moved: (label, fromLeft, fromTop) => `${label}: ${fromLeft}% from the left, ${fromTop}% from the top`,
-  removeItem: label => `Remove ${label}`,
-  emptyImage: 'Choose a picture to draw and write on.',
-  canvasLabel: 'Annotated picture',
-  drawing: labels => labels.length ? `Marks: ${labels.join(', ')}` : 'No marks',
-  required: 'Draw a mark or add a text note on the picture.',
-  invalidFile: 'Choose a valid image file.',
-  tooLarge: limit => `The picture is larger than ${limit}. Choose a smaller one.`,
-  loadFailed: 'The picture could not be loaded. Choose another picture.',
-  exportBlocked: 'This picture is from another site that does not allow changing it. Choose a file from your device.',
-  loading: 'Wait until the picture is ready.',
-  limitReached: 'No more marks can be added.',
-  addedPen: 'Drawing stroke added',
-  addedArrow: 'Arrow added',
-  addedRect: 'Highlight box added',
-  addedText: text => `Text note added: ${text}`,
-  removedItem: 'Annotation removed',
-  cleared: 'Annotations cleared',
-  undone: 'Last annotation undone',
-  redone: 'Annotation restored',
-  imageLoaded: 'Picture loaded',
+const colorNames = /* @__PURE__ */ labelTable<Record<string, string>>(({ t }) => ({
+  Red: t('imageAnnotator.colorRed', 'Red'),
+  Blue: t('imageAnnotator.colorBlue', 'Blue'),
+  Green: t('imageAnnotator.colorGreen', 'Green'),
+  Amber: t('imageAnnotator.colorAmber', 'Amber'),
+  Black: t('imageAnnotator.colorBlack', 'Black'),
+  White: t('imageAnnotator.colorWhite', 'White'),
+}))
+
+/** The default colors with names in the language of the page. */
+function annotatorColors(i18n: I18nContextValue | undefined): readonly AnnotationColorSwatch[] {
+  const names = colorNames(undefined, i18n)
+  return defaultAnnotatorColors.map(({ value, label }) => ({ value, label: names[label] ?? label }))
 }
+
+const imageAnnotatorLabels = /* @__PURE__ */ labelTable<ImageAnnotatorLabels>(({ t }) => ({
+  field: t('imageAnnotator.field', 'Image annotator'),
+  chooseImage: t('imageAnnotator.chooseImage', 'Choose picture'),
+  toolPen: t('imageAnnotator.toolPen', 'Draw'),
+  toolArrow: t('imageAnnotator.toolArrow', 'Arrow'),
+  toolRect: t('imageAnnotator.toolRect', 'Box'),
+  toolText: t('imageAnnotator.toolText', 'Text'),
+  colorGroup: t('imageAnnotator.colorGroup', 'Annotation color'),
+  noteLabel: t('imageAnnotator.noteLabel', 'Text note on picture'),
+  notePlaceholder: t('imageAnnotator.notePlaceholder', 'Type a label to place on the picture'),
+  addNote: t('imageAnnotator.addNote', 'Add note'),
+  addShape: t('imageAnnotator.addShape', 'Add shape'),
+  undo: t('imageAnnotator.undo', 'Undo'),
+  redo: t('imageAnnotator.redo', 'Redo'),
+  clear: t('imageAnnotator.clear', 'Clear'),
+  penItem: index => t('imageAnnotator.penItem', 'Drawing {index}', { index }),
+  arrowItem: index => t('imageAnnotator.arrowItem', 'Arrow {index}', { index }),
+  rectItem: index => t('imageAnnotator.rectItem', 'Box {index}', { index }),
+  moveItem: label => t('imageAnnotator.moveItem', '{label}. Arrow keys move it, Shift with arrow keys changes the size.', { label }),
+  moved: (label, fromLeft, fromTop) => t('imageAnnotator.moved', '{label}: {left}% from the left, {top}% from the top', { label, left: fromLeft, top: fromTop }),
+  removeItem: label => t('imageAnnotator.removeItem', 'Remove {label}', { label }),
+  emptyImage: t('imageAnnotator.emptyImage', 'Choose a picture to draw and write on.'),
+  canvasLabel: t('imageAnnotator.canvasLabel', 'Annotated picture'),
+  drawing: labels => labels.length ? t('imageAnnotator.drawing', 'Marks: {items}', { items: labels.join(', ') }) : t('imageAnnotator.noMarks', 'No marks'),
+  required: t('imageAnnotator.required', 'Draw a mark or add a text note on the picture.'),
+  invalidFile: t('imageAnnotator.invalidFile', 'Choose a valid image file.'),
+  tooLarge: limit => t('imageAnnotator.tooLarge', 'The picture is larger than {limit}. Choose a smaller one.', { limit }),
+  loadFailed: t('imageAnnotator.loadFailed', 'The picture could not be loaded. Choose another picture.'),
+  exportBlocked: t('imageAnnotator.exportBlocked', 'This picture is from another site that does not allow changing it. Choose a file from your device.'),
+  loading: t('imageAnnotator.loading', 'Wait until the picture is ready.'),
+  limitReached: t('imageAnnotator.limitReached', 'No more marks can be added.'),
+  addedPen: t('imageAnnotator.addedPen', 'Drawing stroke added'),
+  addedArrow: t('imageAnnotator.addedArrow', 'Arrow added'),
+  addedRect: t('imageAnnotator.addedRect', 'Highlight box added'),
+  addedText: text => t('imageAnnotator.addedText', 'Text note added: {text}', { text }),
+  removedItem: t('imageAnnotator.removedItem', 'Annotation removed'),
+  cleared: t('imageAnnotator.cleared', 'Annotations cleared'),
+  undone: t('imageAnnotator.undone', 'Last annotation undone'),
+  redone: t('imageAnnotator.redone', 'Annotation restored'),
+  imageLoaded: t('imageAnnotator.imageLoaded', 'Picture loaded'),
+}))
 
 const hexColorPattern = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
 const svgPathPattern = /^M[MLQ\d. -]+$/
@@ -439,7 +458,8 @@ export class ImageAnnotatorState {
   private stroke: SignatureStroke | undefined
   private shape: { x1: number; y1: number; x2: number; y2: number } | undefined
   private touched = false
-  private fileError = ''
+  /** Kept as a question to the labels, so that a new language changes the words of a message that is shown. */
+  private fileProblem: ((labels: ImageAnnotatorLabels) => string) | undefined
   private status = ''
 
   constructor(id: string, options: ImageAnnotatorOptions = {}) {
@@ -450,7 +470,8 @@ export class ImageAnnotatorState {
     this.lastValue = this.value
   }
 
-  private get labels(): ImageAnnotatorLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get fileError(): string { return this.fileProblem ? this.fileProblem(this.labels) : '' }
+  private get labels(): ImageAnnotatorLabels { return imageAnnotatorLabels(this.options.labels, this.options.i18n) }
   private get accept(): string { return this.options.accept || 'image/*' }
   private get savedSrc(): string {
     const src = this.options.src
@@ -517,10 +538,12 @@ export class ImageAnnotatorState {
     const { maxSize } = this.options
     const problem = mediaFileProblem(file, { accept: this.accept, maxSize })
     if (problem) {
-      this.fileError = problem === 'size' ? this.labels.tooLarge(formatFileSize(maxSize!)) : this.labels.invalidFile
+      this.fileProblem = labels => problem === 'size' && maxSize !== undefined
+        ? labels.tooLarge(formatFileSize(maxSize))
+        : labels.invalidFile
       return
     }
-    this.fileError = ''
+    this.fileProblem = undefined
     this.broken = undefined
     this.candidate = file
     this.cancelPointer()
@@ -541,7 +564,7 @@ export class ImageAnnotatorState {
     const { source } = this
     if (this.candidate) {
       this.candidate = undefined
-      this.fileError = this.labels.invalidFile
+      this.fileProblem = labels => labels.invalidFile
     } else if (needsCrossOrigin(source) && this.protectedSource !== source) {
       // The other site may only forbid copies. Load it again as a plain picture to know.
       this.protectedSource = source
@@ -671,7 +694,7 @@ export class ImageAnnotatorState {
     this.setValue(this.options.defaultValue ?? null)
     this.noteDraft = ''
     this.touched = false
-    this.fileError = ''
+    this.fileProblem = undefined
     this.status = ''
   }
 
@@ -715,7 +738,7 @@ export class ImageAnnotatorState {
 
   private apply(next: ImageAnnotationDocument | null, history: History, announcement: string): ImageAnnotationDocument | null {
     this.moving = undefined
-    this.fileError = ''
+    this.fileProblem = undefined
     this.status = announcement
     if (this.options.value === undefined) {
       this.internalValue = this.lastValue = next
@@ -779,7 +802,7 @@ export class ImageAnnotatorState {
       liveShape,
       tool: this.toolState,
       color: this.colorState,
-      colors: colors?.length ? colors : defaultAnnotatorColors,
+      colors: colors?.length ? colors : annotatorColors(this.options.i18n),
       strokeWidth: this.strokeWidth,
       noteText: this.noteDraft,
       accept: this.accept,

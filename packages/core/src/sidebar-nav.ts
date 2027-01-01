@@ -1,18 +1,23 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
+
 export interface SidebarNavCollapseLabels {
   collapseLabel?: string
   expandLabel?: string
 }
 
-export const defaultSidebarNavLabels: Required<SidebarNavCollapseLabels> = {
-  collapseLabel: 'Collapse navigation',
-  expandLabel: 'Expand navigation',
-}
+const sidebarNavLabels = /* @__PURE__ */ labelTable<Required<SidebarNavCollapseLabels>>(({ t }) => ({
+  collapseLabel: t('sidebarNav.collapseLabel', 'Collapse navigation'),
+  expandLabel: t('sidebarNav.expandLabel', 'Expand navigation'),
+}))
+
+/** The English texts. Pass `i18n` to the component for the language of the page. */
+export const defaultSidebarNavLabels: Required<SidebarNavCollapseLabels> = /* @__PURE__ */ sidebarNavLabels()
 
 /** Accessible label for the sidebar collapse toggle button. */
-export function sidebarNavToggleLabel(collapsed: boolean, labels?: SidebarNavCollapseLabels): string {
-  return collapsed
-    ? (labels?.expandLabel ?? defaultSidebarNavLabels.expandLabel)
-    : (labels?.collapseLabel ?? defaultSidebarNavLabels.collapseLabel)
+export function sidebarNavToggleLabel(collapsed: boolean, labels?: SidebarNavCollapseLabels, i18n?: I18nContextValue): string {
+  const texts = sidebarNavLabels(undefined, i18n)
+  return collapsed ? labels?.expandLabel ?? texts.expandLabel : labels?.collapseLabel ?? texts.collapseLabel
 }
 
 /**

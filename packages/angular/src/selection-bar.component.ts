@@ -14,6 +14,7 @@ import {
 } from '@angular/core'
 import { cls, SelectionBarController } from '@umstack/core'
 import type { SelectionBarAction, SelectionBarOptions } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { SelectionBarAction, SelectionBarOptions }
 
@@ -48,6 +49,7 @@ export class UmSelectionBar {
   readonly selectAll = output<void>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly options = computed<SelectionBarOptions>(() => ({
     count: this.count(),
@@ -64,6 +66,7 @@ export class UmSelectionBar {
     onAction: (id, action) => this.action.emit({ id, action }),
     onClear: () => this.clear.emit(),
     onSelectAll: this.showSelectAll() ? () => this.selectAll.emit() : undefined,
+    i18n: this.i18n(),
   }))
   private controller: SelectionBarController | undefined
 

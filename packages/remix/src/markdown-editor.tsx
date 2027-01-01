@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectMarkdownEditor, MarkdownEditorState, syncMarkdownEditor } from '@umstack/core'
-import type { AccessibilityProps, MarkdownEditorLabels, MarkdownEditorMode, MarkdownEditorOptions } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, MarkdownEditorLabels, MarkdownEditorMode, MarkdownEditorOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/markdown-editor'
 
 export type { MarkdownEditorLabels, MarkdownEditorMode }
@@ -15,16 +16,18 @@ export interface MarkdownEditorProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const editorOptions = (props: MarkdownEditorProps): MarkdownEditorOptions => ({
+const editorOptions = (props: MarkdownEditorProps, contextI18n: I18nContextValue): MarkdownEditorOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function MarkdownEditor(handle: Handle<MarkdownEditorProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-markdown-editor`
-  const state = new MarkdownEditorState(id, editorOptions(handle.props))
+  const state = new MarkdownEditorState(id, editorOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
 
   const bind = ref((node: HTMLDivElement, signal) => {
@@ -42,7 +45,7 @@ export function MarkdownEditor(handle: Handle<MarkdownEditorProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(editorOptions(props))
+    state.sync(editorOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncMarkdownEditor(root, view, state) })
 

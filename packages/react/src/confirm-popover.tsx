@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
 import { cls, ConfirmPopoverController } from '@umstack/core'
 import type { ConfirmPopoverOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/popover'
 import '@umstack/core/css/confirm-popover'
@@ -16,12 +17,14 @@ export interface ConfirmPopoverProps extends ConfirmPopoverOptions {
 export function ConfirmPopover(props: ConfirmPopoverProps) {
   const { className, children, ref } = props
   const root = useRef<HTMLDivElement>(null)
-  const latest = useRef(props)
+  const contextI18n = useI18n()
+  const options = { ...props, i18n: props.i18n ?? contextI18n }
+  const latest = useRef(options)
   const controller = useRef<ConfirmPopoverController | undefined>(undefined)
   const mergedRef = useMergedRef(root, ref)
 
   useLayoutEffect(() => {
-    latest.current = props
+    latest.current = options
     controller.current?.sync()
   })
   useLayoutEffect(() => {

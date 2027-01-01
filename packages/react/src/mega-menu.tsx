@@ -12,6 +12,7 @@ import {
   type MegaMenuOptions,
 } from '@umstack/core'
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type MouseEvent, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { MegaMenuColumn, MegaMenuFeatured, MegaMenuItem, MegaMenuLink, MegaMenuOptions }
@@ -22,7 +23,7 @@ export interface MegaMenuProps extends MegaMenuOptions, Omit<HTMLAttributes<HTML
 
 export function MegaMenu({
   items,
-  label = 'Main navigation',
+  label,
   openValue,
   defaultOpenValue = null,
   onOpenValueChange,
@@ -32,6 +33,7 @@ export function MegaMenu({
   'aria-label': ariaLabel,
   ...rest
 }: MegaMenuProps) {
+  const i18n = useI18n()
   const baseId = useId()
   const isControlled = openValue !== undefined
   const [internalOpen, setInternalOpen] = useState<string | null>(defaultOpenValue)
@@ -67,7 +69,7 @@ export function MegaMenu({
   }, [])
 
   return (
-    <nav {...rest} ref={mergedRef} className={cls('mega-menu', className)} aria-label={ariaLabel ?? label}>
+    <nav {...rest} ref={mergedRef} className={cls('mega-menu', className)} aria-label={ariaLabel ?? label ?? i18n.t('navigation.main', 'Main navigation')}>
       <ul className="mega-menu-bar">
         {items.map(item => {
           const disabled = Boolean(item.disabled)

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type Ref } from 'react'
 import { cls, ConnectionBarController } from '@umstack/core'
 import type { ConnectionBarOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/connection-bar'
 
@@ -14,12 +15,14 @@ export interface ConnectionBarProps extends ConnectionBarOptions {
 export function ConnectionBar(props: ConnectionBarProps) {
   const { className, ref } = props
   const root = useRef<HTMLDivElement>(null)
-  const latest = useRef(props)
+  const contextI18n = useI18n()
+  const options = { ...props, i18n: props.i18n ?? contextI18n }
+  const latest = useRef(options)
   const controller = useRef<ConnectionBarController | undefined>(undefined)
   const mergedRef = useMergedRef(root, ref)
 
   useLayoutEffect(() => {
-    latest.current = props
+    latest.current = options
     controller.current?.sync()
   })
   useLayoutEffect(() => {

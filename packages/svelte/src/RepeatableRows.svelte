@@ -3,6 +3,7 @@
   import { cls, connectRepeatableRows, RepeatableRowsState, syncRepeatableRows } from '@umstack/core'
   import type { RepeatableRowsOptions } from '@umstack/core'
   import type { RepeatableRowsProps } from './repeatable-rows.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/repeatable-rows'
 
   let {
@@ -15,6 +16,7 @@
     allowDuplicate = true,
     allowReorder = true,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -33,6 +35,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-repeatable-rows`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): RepeatableRowsOptions {
     return {
       fields,
@@ -44,6 +48,7 @@
       allowDuplicate,
       allowReorder,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

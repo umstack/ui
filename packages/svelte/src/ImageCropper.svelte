@@ -3,6 +3,7 @@
   import { cls, connectImageCropper, ImageCropperState, syncImageCropper } from '@umstack/core'
   import type { ImageCropperOptions } from '@umstack/core'
   import type { ImageCropperProps } from './image-cropper.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/image-cropper'
 
   let {
@@ -15,6 +16,7 @@
     maxSize,
     accept,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -35,6 +37,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-image-cropper`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): ImageCropperOptions {
     return {
       value,
@@ -46,6 +50,7 @@
       maxSize,
       accept,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

@@ -3,6 +3,7 @@
   import { cls, connectVoiceRecorder, syncVoiceRecorder, VoiceRecorderState } from '@umstack/core'
   import type { VoiceRecorderOptions } from '@umstack/core'
   import type { VoiceRecorderProps } from './voice-recorder.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/voice-recorder'
 
   let {
@@ -16,6 +17,7 @@
     mediaProvider,
     recorderFactory,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -36,6 +38,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-voice-recorder`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): VoiceRecorderOptions {
     return {
       value,
@@ -48,6 +52,7 @@
       mediaProvider,
       recorderFactory,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

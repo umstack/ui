@@ -1,5 +1,7 @@
 import { CollectionController } from './collection.js'
 import { isRtl } from './direction.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { englishI18n } from './i18n/labels.js'
 import { observeInteractOutside } from './interact-outside.js'
 import { createButton, hidePanel, KeyedContent, showPanel } from './overlay-parts.js'
 import { isEscapeRequest, pushOverlayLayer } from './overlay-stack.js'
@@ -25,6 +27,8 @@ export interface SwipeActionsOptions {
   disabled?: boolean
   disableAnimation?: boolean
   onAction?: (id: string, action: SwipeActionItem) => void
+  /** Texts of the page's locale provider. The text options win over it. */
+  i18n?: I18nContextValue
 }
 
 export type SwipeActionsSide = 'none' | 'leading' | 'trailing'
@@ -118,6 +122,7 @@ export class SwipeActionsController {
   sync() {
     if (!this.events) return
     const options = this.readOptions()
+    const { t } = options.i18n ?? englishI18n
     this.root.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
     for (const side of SIDES) {
       const actions = this.actions(side)
@@ -133,7 +138,7 @@ export class SwipeActionsController {
     }
 
     const all = SIDES.flatMap(side => this.actions(side))
-    const label = options.menuLabel || 'More actions'
+    const label = options.menuLabel || t('swipeActions.menu', 'More actions')
     this.menuBtn.hidden = all.length === 0
     this.menuBtn.disabled = Boolean(options.disabled)
     this.menuBtn.setAttribute('aria-label', label)

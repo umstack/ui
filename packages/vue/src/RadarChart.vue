@@ -7,11 +7,8 @@ import '@umstack/core/css/radar-chart'
 
 const props = defineProps<RadarChartOptions>()
 const emit = defineEmits<{ export: [format: ChartExportFormat, filename: string] }>()
-const contextI18n = useI18n()
-const create = (id: string, width?: number) => {
-  const i18n = props.i18n ?? contextI18n.value
-  return radarChartView({ ...props, i18n, locale: props.locale ?? i18n.locale }, id, width)
-}
+const i18n = useI18n()
+const create = (id: string, width?: number) => radarChartView({ ...props, i18n: props.i18n ?? i18n.value }, id, width)
 </script>
 <template>
   <ChartShapeFrame :create="create" @export="(f, n) => emit('export', f, n)" />

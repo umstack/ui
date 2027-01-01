@@ -3,6 +3,7 @@ import type { SwipeActionItem, SwipeActionsOptions } from '@umstack/core'
 import '@umstack/core/css/popover'
 import '@umstack/core/css/swipe-actions'
 import { ChildAdopter } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { SwipeActionItem, SwipeActionsOptions } from '@umstack/core'
 
@@ -12,6 +13,7 @@ export class UmSwipeActions extends HTMLElement {
   private root: HTMLDivElement | undefined
   private adopter: ChildAdopter | undefined
   private controller: SwipeActionsController | undefined
+  private stopI18n: (() => void) | undefined
   private leading: readonly SwipeActionItem[] = []
   private trailing: readonly SwipeActionItem[] = []
   private actionHandler: SwipeActionsOptions['onAction']
@@ -36,9 +38,13 @@ export class UmSwipeActions extends HTMLElement {
     }
     this.adopter!.connect()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.adopter?.disconnect()
     this.controller?.disconnect()
   }
@@ -51,6 +57,7 @@ export class UmSwipeActions extends HTMLElement {
     const attr = (name: string) => this.getAttribute(name) ?? undefined
     const threshold = attr('threshold')
     return {
+      i18n: getElementI18n(this),
       leadingActions: this.leading,
       trailingActions: this.trailing,
       menuLabel: attr('menu-label'),

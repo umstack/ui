@@ -1,4 +1,6 @@
 import { acceptsSelection } from './activation.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 
 export interface BreadcrumbsCollapseOptions {
   /** Maximum visible items before collapsing middle items into a menu. Disabled when undefined or < 2. */
@@ -11,6 +13,8 @@ export interface BreadcrumbsCollapseOptions {
   expandLabel?: string
   /** Accessible name for the hidden path menu. Defaults to "Hidden path". */
   collapsedMenuLabel?: string
+  /** Texts of the page's locale provider. The labels above win over it. */
+  i18n?: I18nContextValue
 }
 
 export interface BreadcrumbCollapsePlan {
@@ -21,10 +25,13 @@ export interface BreadcrumbCollapsePlan {
   insertBeforeIndex: number
 }
 
-export const defaultBreadcrumbsCollapseLabels = {
-  expandLabel: 'Show hidden path items',
-  collapsedMenuLabel: 'Hidden path',
-} as const
+const breadcrumbsLabels = /* @__PURE__ */ labelTable<Required<Pick<BreadcrumbsCollapseOptions, 'expandLabel' | 'collapsedMenuLabel'>>>(({ t }) => ({
+  expandLabel: t('breadcrumbs.expandLabel', 'Show hidden path items'),
+  collapsedMenuLabel: t('breadcrumbs.collapsedMenuLabel', 'Hidden path'),
+}))
+
+/** The English texts. Pass `i18n` to the component for the language of the page. */
+export const defaultBreadcrumbsCollapseLabels = /* @__PURE__ */ breadcrumbsLabels()
 
 /** Computes which middle breadcrumb items collapse into an overflow menu. */
 export function computeBreadcrumbCollapse(
@@ -234,8 +241,9 @@ export class BreadcrumbsCollapseController {
   }
 
   private ensureEllipsis(entries: HiddenBreadcrumbEntry[]): void {
-    const expandLabel = this.options.expandLabel ?? defaultBreadcrumbsCollapseLabels.expandLabel
-    const menuLabel = this.options.collapsedMenuLabel ?? defaultBreadcrumbsCollapseLabels.collapsedMenuLabel
+    const texts = breadcrumbsLabels(undefined, this.options.i18n)
+    const expandLabel = this.options.expandLabel ?? texts.expandLabel
+    const menuLabel = this.options.collapsedMenuLabel ?? texts.collapsedMenuLabel
 
     if (!this.ellipsisItem) {
       const li = document.createElement('li')

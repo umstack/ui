@@ -65,7 +65,7 @@ let datePickerCounter = 0
               class="date-picker-input"
               type="text"
               [value]="value()"
-              [placeholder]="placeholder()"
+              [placeholder]="placeholder() ?? i18n().t('date.placeholderIso', 'YYYY-MM-DD')"
               [disabled]="disabled()"
               readonly
               [required]="required()"
@@ -176,7 +176,7 @@ export class UmDatePicker {
   labelPlacement = input<LabelPlacement>('outside')
   name = input<string>()
   label = input<string>()
-  placeholder = input<string>('YYYY-MM-DD')
+  placeholder = input<string | undefined>(undefined)
   description = input<string>()
   errorMessage = input<string>()
   value = model<string>('')

@@ -1,5 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { createMediaDeviceSession, safeFieldUrl } from './media-device.js'
 import type { MediaDeviceErrorReason, MediaDeviceProvider, MediaDeviceSession } from './media-device.js'
 import {
@@ -82,6 +84,8 @@ export interface VoiceRecorderOptions {
   mediaProvider?: MediaDeviceProvider
   recorderFactory?: VoiceRecorderFactory
   labels?: Partial<VoiceRecorderLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -124,36 +128,36 @@ export interface VoiceRecorderView {
   status: string
 }
 
-const defaultLabels: VoiceRecorderLabels = {
-  field: 'Voice note',
-  record: 'Record voice note',
-  stop: 'Stop',
-  pause: 'Pause',
-  resume: 'Resume',
-  rerecord: 'Record again',
-  uploadAudio: 'Upload audio',
-  remove: 'Remove',
-  empty: 'No voice note recorded. Record with a microphone or upload an audio file.',
-  playbackLabel: 'Recorded voice note playback',
-  required: 'Record or upload a voice note.',
-  invalidFile: 'Choose a valid audio file.',
-  tooLarge: limit => `The audio file is larger than ${limit}. Choose a smaller one.`,
-  recordingFailed: 'Nothing was recorded. Try again or upload an audio file.',
-  finishFirst: 'Stop the recording first.',
-  requesting: 'Requesting microphone access…',
-  recording: 'Recording…',
-  paused: 'Recording paused',
-  recorded: 'Voice note recorded',
-  uploaded: 'Audio file selected',
-  removed: 'Voice note removed',
-  maxDurationReached: 'Maximum recording time reached',
-  errorInsecure: 'Microphone access requires a secure (HTTPS) connection. Upload an audio file instead.',
-  errorDenied: 'Microphone permission was denied. Allow access or upload an audio file instead.',
-  errorNotFound: 'No microphone was found on this device. Upload an audio file instead.',
-  errorInUse: 'The microphone is already in use by another app. Upload an audio file instead.',
-  errorUnsupported: 'Audio recording is not available in this browser. Upload an audio file instead.',
-  errorUnknown: 'Could not start recording. Upload an audio file instead.',
-}
+const voiceRecorderLabels = /* @__PURE__ */ labelTable<VoiceRecorderLabels>(({ t }) => ({
+  field: t('voiceRecorder.field', 'Voice note'),
+  record: t('voiceRecorder.record', 'Record voice note'),
+  stop: t('voiceRecorder.stop', 'Stop'),
+  pause: t('voiceRecorder.pause', 'Pause'),
+  resume: t('voiceRecorder.resume', 'Resume'),
+  rerecord: t('voiceRecorder.rerecord', 'Record again'),
+  uploadAudio: t('voiceRecorder.uploadAudio', 'Upload audio'),
+  remove: t('voiceRecorder.remove', 'Remove'),
+  empty: t('voiceRecorder.empty', 'No voice note recorded. Record with a microphone or upload an audio file.'),
+  playbackLabel: t('voiceRecorder.playbackLabel', 'Recorded voice note playback'),
+  required: t('voiceRecorder.required', 'Record or upload a voice note.'),
+  invalidFile: t('voiceRecorder.invalidFile', 'Choose a valid audio file.'),
+  tooLarge: limit => t('voiceRecorder.tooLarge', 'The audio file is larger than {limit}. Choose a smaller one.', { limit }),
+  recordingFailed: t('voiceRecorder.recordingFailed', 'Nothing was recorded. Try again or upload an audio file.'),
+  finishFirst: t('voiceRecorder.finishFirst', 'Stop the recording first.'),
+  requesting: t('voiceRecorder.requesting', 'Requesting microphone access…'),
+  recording: t('voiceRecorder.recording', 'Recording…'),
+  paused: t('voiceRecorder.paused', 'Recording paused'),
+  recorded: t('voiceRecorder.recorded', 'Voice note recorded'),
+  uploaded: t('voiceRecorder.uploaded', 'Audio file selected'),
+  removed: t('voiceRecorder.removed', 'Voice note removed'),
+  maxDurationReached: t('voiceRecorder.maxDurationReached', 'Maximum recording time reached'),
+  errorInsecure: t('voiceRecorder.errorInsecure', 'Microphone access requires a secure (HTTPS) connection. Upload an audio file instead.'),
+  errorDenied: t('voiceRecorder.errorDenied', 'Microphone permission was denied. Allow access or upload an audio file instead.'),
+  errorNotFound: t('voiceRecorder.errorNotFound', 'No microphone was found on this device. Upload an audio file instead.'),
+  errorInUse: t('voiceRecorder.errorInUse', 'The microphone is already in use by another app. Upload an audio file instead.'),
+  errorUnsupported: t('voiceRecorder.errorUnsupported', 'Audio recording is not available in this browser. Upload an audio file instead.'),
+  errorUnknown: t('voiceRecorder.errorUnknown', 'Could not start recording. Upload an audio file instead.'),
+}))
 
 export function formatRecordingDuration(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0))
@@ -230,7 +234,8 @@ export class VoiceRecorderState {
   private recordedMs = 0
   private resumedAt: number | undefined
   private touched = false
-  private fileError = ''
+  /** Kept as a question to the labels, so that a new language changes the words of a message that is shown. */
+  private fileProblem: ((labels: VoiceRecorderLabels) => string) | undefined
   private deviceErrorReason: MediaDeviceErrorReason | null = null
   private status = ''
 
@@ -240,7 +245,8 @@ export class VoiceRecorderState {
     this.internalValue = options.defaultValue ?? null
   }
 
-  private get labels(): VoiceRecorderLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get fileError(): string { return this.fileProblem ? this.fileProblem(this.labels) : '' }
+  private get labels(): VoiceRecorderLabels { return voiceRecorderLabels(this.options.labels, this.options.i18n) }
   private get accept(): string { return this.options.accept || 'audio/*' }
   private get savedSrc(): string {
     const src = this.options.src
@@ -286,14 +292,14 @@ export class VoiceRecorderState {
   /** Replaces the uncontrolled voice note from code. */
   setValue(value: File | null): void {
     this.internalValue = value
-    this.fileError = ''
+    this.fileProblem = undefined
   }
 
   /** Asks for the microphone. Call it only from a press. `onEnded` runs when the microphone stops by itself. */
   async startRecording(onEnded?: () => void): Promise<void> {
     if (this.locked || this.activePhase) return
     const run = this.run = {}
-    this.fileError = ''
+    this.fileProblem = undefined
     this.deviceErrorReason = null
     this.recordedMs = 0
     this.resumedAt = undefined
@@ -340,7 +346,7 @@ export class VoiceRecorderState {
     const blob = await saved
     if (this.run !== run) return
     this.cancelRecording()
-    if (!blob?.size) return this.reject(this.labels.recordingFailed)
+    if (!blob?.size) return this.reject(labels => labels.recordingFailed)
     return this.keep(namedMediaFile(blob, 'voice-note', 'audio/webm'), announcement)
   }
 
@@ -362,7 +368,7 @@ export class VoiceRecorderState {
     if (this.locked) return
     this.cancelRecording()
     this.deviceErrorReason = null
-    if (mediaFileProblem(file, { accept: this.accept }) === 'type') return this.reject(this.labels.invalidFile)
+    if (mediaFileProblem(file, { accept: this.accept }) === 'type') return this.reject(labels => labels.invalidFile)
     return this.keep(file, this.labels.uploaded)
   }
 
@@ -370,7 +376,7 @@ export class VoiceRecorderState {
     if (this.locked || !this.hasAudio) return
     this.cancelRecording()
     this.recordedMs = 0
-    this.fileError = ''
+    this.fileProblem = undefined
     this.srcRemoved = true
     this.status = this.labels.removed
     if (this.options.value === undefined) this.internalValue = null
@@ -385,7 +391,7 @@ export class VoiceRecorderState {
     this.srcRemoved = false
     this.recordedMs = 0
     this.touched = false
-    this.fileError = ''
+    this.fileProblem = undefined
     this.deviceErrorReason = null
     this.status = ''
   }
@@ -400,15 +406,15 @@ export class VoiceRecorderState {
     if (reason !== 'aborted') this.deviceErrorReason = reason
   }
 
-  private reject(message: string): undefined {
-    this.fileError = message
+  private reject(problem: (labels: VoiceRecorderLabels) => string): undefined {
+    this.fileProblem = problem
     this.status = ''
   }
 
   private keep(file: File, announcement: string): File | undefined {
     const { maxSize } = this.options
-    if (maxSize !== undefined && file.size > maxSize) return this.reject(this.labels.tooLarge(formatFileSize(maxSize)))
-    this.fileError = ''
+    if (maxSize !== undefined && file.size > maxSize) return this.reject(labels => labels.tooLarge(formatFileSize(maxSize)))
+    this.fileProblem = undefined
     this.srcRemoved = true
     this.status = announcement
     if (this.options.value === undefined) this.internalValue = file

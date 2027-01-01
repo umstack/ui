@@ -14,6 +14,7 @@ import {
 } from '@angular/core'
 import { cls, PullToRefreshController } from '@umstack/core'
 import type { PullToRefreshOptions, PullToRefreshState } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { PullToRefreshOptions, PullToRefreshState }
 
@@ -47,6 +48,7 @@ export class UmPullToRefresh {
   readonly refresh = output<void>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly options = computed<PullToRefreshOptions>(() => ({
     threshold: this.threshold(),
@@ -64,6 +66,7 @@ export class UmPullToRefresh {
       this.refresh.emit()
       return this.refreshAction()?.()
     },
+    i18n: this.i18n(),
   }))
   private controller: PullToRefreshController | undefined
 

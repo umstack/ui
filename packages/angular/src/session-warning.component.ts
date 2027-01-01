@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { SessionWarningController } from '@umstack/core'
 import type { OverlayQueue, SessionWarningOptions } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { SessionWarningOptions }
 
@@ -49,6 +50,7 @@ export class UmSessionWarning {
   readonly signOut = output<void>()
   readonly expire = output<void>()
 
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly options = computed<SessionWarningOptions>(() => ({
     open: this.open(),
@@ -74,6 +76,7 @@ export class UmSessionWarning {
       return this.signOutAction()?.()
     },
     onExpire: () => this.expire.emit(),
+    i18n: this.i18n(),
   }))
   private controller: SessionWarningController | undefined
 

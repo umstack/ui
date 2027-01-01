@@ -2,13 +2,15 @@
 import { computed } from 'vue'
 import { resolveStatusDot } from '@umstack/core'
 import type { StatusDotProps } from './small-display-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/status-dot'
 
 const props = withDefaults(defineProps<StatusDotProps>(), {
   size: 'md',
 })
 
-const view = computed(() => resolveStatusDot(props))
+const i18n = useI18n()
+const view = computed(() => resolveStatusDot({ ...props, i18n: props.i18n ?? i18n.value }))
 </script>
 
 <template>

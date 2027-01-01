@@ -470,7 +470,10 @@ export class ChatMessageListController {
       if (!held.length) return
       this.held = []
       const messages = held.filter(({ message }) => message)
-      if (messages.length > 1) this.announce(chatMessageListLabels(this.options().labels).newMessages(messages.length))
+      if (messages.length > 1) {
+        const { labels, i18n } = this.options()
+        this.announce(chatMessageListLabels(labels, i18n).newMessages(messages.length))
+      }
       if (messages.length) {
         this.announce(messages.at(-1)!.line)
         this.startPause()

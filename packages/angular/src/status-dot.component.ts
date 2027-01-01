@@ -10,6 +10,7 @@ import {
   type StatusDotStatus,
   type StatusDotView,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { StatusDotLive, StatusDotOptions, StatusDotShape, StatusDotStatus, StatusDotView }
 
@@ -45,6 +46,7 @@ export class UmStatusDot {
   readonly class = input<string | undefined>(undefined)
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly view = computed(() => resolveStatusDot({
     status: this.status(),
     label: this.label(),
@@ -52,5 +54,6 @@ export class UmStatusDot {
     pulse: this.pulse(),
     live: this.live(),
     disableAnimation: this.disableAnimation(),
+    i18n: this.i18n(),
   }))
 }

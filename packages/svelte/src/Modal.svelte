@@ -56,7 +56,7 @@
     hideCloseButton = false,
     fullScreenOnMobile = false,
     movable = false,
-    moveLabel = 'Move window',
+    moveLabel,
     nonModal = false,
     disableAnimation = false,
     children,
@@ -64,6 +64,7 @@
   }: Props = $props()
 
   const i18n = useI18n()
+  const moveText = $derived(moveLabel ?? i18n.t('modal.moveWindow', 'Move window'))
   const bindDialog = attachDialog(bindingId, 'modal', () => ({
     open,
     initialFocus,
@@ -119,7 +120,7 @@
     </button>
   {/if}
   {#if movable}
-    <button type="button" class="modal-move-btn" aria-label={moveLabel} title={moveLabel} data-dialog-move>
+    <button type="button" class="modal-move-btn" aria-label={moveText} title={moveText} data-dialog-move>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={moveIcon} /></svg>
     </button>
   {/if}

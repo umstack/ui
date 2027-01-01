@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import '@umstack/core/css/app-frame'
 import { computed, onMounted, onUnmounted, onUpdated, ref, useSlots, watch } from 'vue'
-import { AppFrameController, resolveAppFrameLabels, type AppFrameLabels } from '@umstack/core'
+import { AppFrameController, resolveAppFrameLabels, type AppFrameLabels, type I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface AppFrameProps {
   label?: string
@@ -13,6 +14,8 @@ export interface AppFrameProps {
   mobileMenuOpen?: boolean
   defaultMobileMenuOpen?: boolean
   labels?: Partial<AppFrameLabels>
+  /** Texts and locale of this component. Default: the nearest locale provider. */
+  i18n?: I18nContextValue
   skipLink?: boolean
 }
 
@@ -34,7 +37,8 @@ const emit = defineEmits<{
 }>()
 
 const slots = useSlots()
-const names = computed(() => resolveAppFrameLabels(props.labels))
+const i18n = useI18n()
+const names = computed(() => resolveAppFrameLabels(props.labels, props.i18n ?? i18n.value))
 const internalCollapsed = ref(Boolean(props.defaultSidebarCollapsed))
 const resolvedCollapsed = computed(() => (props.sidebarCollapsed !== undefined ? props.sidebarCollapsed : internalCollapsed.value))
 const internalMobileOpen = ref(Boolean(props.defaultMobileMenuOpen))

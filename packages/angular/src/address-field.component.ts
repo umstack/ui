@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { AddressFieldState, cls, connectAddressField, syncAddressField } from '@umstack/core'
 import type { AddressFieldLabels, AddressFieldOptions, AddressValue, ValidationBehavior } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { AddressFieldLabels, AddressValue }
 
@@ -91,6 +92,7 @@ export class UmAddressField {
   readonly valueChange = output<AddressValue>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-address-field-${++nextAddressFieldId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -105,6 +107,7 @@ export class UmAddressField {
       autocompleteSection: this.autocompleteSection(),
       postcodePattern: this.postcodePattern(),
       labels: this.labels(),
+      i18n: this.i18n(),
       required: this.required(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),

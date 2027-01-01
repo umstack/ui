@@ -1,5 +1,6 @@
 import { UnsavedChangesBarController } from '@umstack/core'
 import type { UnsavedChangesBarOptions } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/unsaved-changes-bar'
 
 export type { UnsavedChangesBarOptions } from '@umstack/core'
@@ -12,6 +13,7 @@ export class UmUnsavedChangesBar extends HTMLElement {
 
   private root: HTMLDivElement | undefined
   private controller: UnsavedChangesBarController | undefined
+  private stopI18n: (() => void) | undefined
   private saveHandler: UnsavedChangesBarOptions['onSave']
   private discardHandler: UnsavedChangesBarOptions['onDiscard']
 
@@ -30,9 +32,15 @@ export class UmUnsavedChangesBar extends HTMLElement {
       this.controller = new UnsavedChangesBarController(this.root, () => this.options())
     }
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
   connectedMoveCallback() {
     // A state-preserving move keeps the open parts and focus.
   }
@@ -42,6 +50,7 @@ export class UmUnsavedChangesBar extends HTMLElement {
     const attr = (name: string) => this.getAttribute(name) ?? undefined
     const placement = attr('placement')
     return {
+      i18n: getElementI18n(this),
       dirty: this.hasAttribute('dirty'),
       saving: this.hasAttribute('saving'),
       disabled: this.hasAttribute('disabled'),

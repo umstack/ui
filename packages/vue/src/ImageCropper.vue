@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectImageCropper, ImageCropperState, syncImageCropper } from '@umstack/core'
 import type { ImageCropValue } from '@umstack/core'
 import type { ImageCropperProps } from './media-fields-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/image-cropper'
 
 const props = withDefaults(defineProps<ImageCropperProps>(), { variant: 'flat' })
@@ -14,11 +15,12 @@ const emit = defineEmits<{
 const id = `${useId()}-image-cropper`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new ImageCropperState(id, { ...props })
+const i18n = useI18n()
+const state = new ImageCropperState(id, { ...props, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 

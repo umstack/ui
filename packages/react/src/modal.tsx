@@ -46,13 +46,14 @@ export function Modal({
   hideCloseButton,
   fullScreenOnMobile,
   movable,
-  moveLabel = 'Move window',
+  moveLabel,
   nonModal,
   ref,
   onClose,
   ...props
 }: ModalProps) {
   const i18n = useI18n()
+  const moveText = moveLabel ?? i18n.t('modal.moveWindow', 'Move window')
   const setRef = useDialog('modal', props, {
     dismissable: props.dismissable ?? !noDismiss,
     keyboardDismissDisabled: props.keyboardDismissDisabled ?? noKeyboardDismiss ?? false,
@@ -88,7 +89,7 @@ export function Modal({
         </svg>
       </button>
       {movable && (
-        <button type="button" className="modal-move-btn" aria-label={moveLabel} title={moveLabel} data-dialog-move="">
+        <button type="button" className="modal-move-btn" aria-label={moveText} title={moveText} data-dialog-move="">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d={moveIcon} />
           </svg>

@@ -148,6 +148,14 @@ describe('plural rules and message formatting', () => {
 })
 
 describe('I18nContext priority, fallbacks, and nesting', () => {
+  it('gives an English fallback its English plural form on a page in another language', () => {
+    const forms = { one: '{count} new message', other: '{count} new messages' }
+    const page = defaultI18nContext('uk')
+    expect(page.t('chat.newMessages', forms, { count: 1 })).toBe('1 new message')
+    expect(page.t('chat.newMessages', forms, { count: 21 })).toBe('21 new messages')
+    expect(createI18nContext({ locale: 'uk', locales: uk }).t('chat.newMessages', forms, { count: 21 })).toBe('21 нове повідомлення')
+  })
+
   it('resolves uk-UA to built-in uk and unknown languages to English', () => {
     const ua = createI18nContext({ locale: 'uk-UA', locales: [uk] })
     expect(ua.locale).toBe('uk-UA')

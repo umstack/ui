@@ -3,22 +3,25 @@
   import { cls, connectMentionField, MentionFieldState, syncMentionField } from '@umstack/core'
   import type { MentionFieldOptions } from '@umstack/core'
   import type { MentionFieldProps } from './mention-field.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/mention-field'
 
   let {
     value, defaultValue, items, loadItems, trigger, triggers, maxSuggestions, allowSpaces, rows, locale,
     placeholder, required, disabled, readOnly, label, description, errorMessage,
-    validationBehavior, labels, variant = 'flat', size = 'md', radius, fullWidth = true,
+    validationBehavior, labels, i18n: propsI18n, variant = 'flat', size = 'md', radius, fullWidth = true,
     name, mentionsName, onValueChange, onSelect, class: className,
     'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, 'aria-describedby': ariaDescribedby,
   }: MentionFieldProps = $props()
 
   const componentId = $props.id()
   const id = `${componentId}-mention-field`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   const options = $derived<MentionFieldOptions>({
     value, defaultValue, items, loadItems, trigger, triggers, maxSuggestions, allowSpaces, rows, locale,
     placeholder, required, disabled, readOnly, label, description, errorMessage,
-    validationBehavior, labels, ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined,
+    validationBehavior, labels, i18n, ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined,
     ariaDescribedby: ariaDescribedby ?? undefined,
   })
 

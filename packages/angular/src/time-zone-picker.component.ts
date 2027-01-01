@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { timeZonePickerConfig } from '@umstack/core'
 import type { InputVariant, Radius, Size, TimeZonePickerLabels, TimeZonePickerOptions, ValidationBehavior } from '@umstack/core'
 import { UmCatalogPickerInternal } from './catalog-picker-internal.js'
+import { injectI18n } from './i18n.js'
 
 export type { TimeZoneInfo, TimeZonePickerItem, TimeZonePickerLabels } from '@umstack/core'
 
@@ -60,6 +61,7 @@ export class UmTimeZonePicker {
   readonly valueChange = output<string>()
   readonly openChange = output<boolean>()
 
+  private readonly i18n = injectI18n()
   protected readonly config = timeZonePickerConfig
   protected readonly options = computed<TimeZonePickerOptions>(() => ({
     value: this.value(),
@@ -82,6 +84,7 @@ export class UmTimeZonePicker {
     errorMessage: this.errorMessage(),
     validationBehavior: this.validationBehavior(),
     labels: this.labels(),
+    i18n: this.i18n(),
     ariaLabel: this.ariaLabel(),
     ariaLabelledby: this.ariaLabelledby(),
     ariaDescribedby: this.ariaDescribedby(),

@@ -3,6 +3,7 @@ import type { DateValue, CalendarIdentifier } from '@internationalized/date'
 import { currentDate, dateCalendar, dateLocale, dateValidation, parseDateValue } from './date.js'
 import type { DateConstraints } from './date.js'
 import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 
 export type DateGranularity = 'day' | 'hour' | 'minute' | 'second'
 export type DateSegmentType = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second' | 'dayPeriod'
@@ -29,6 +30,17 @@ export interface DateSegment {
   placeholder?: string
   valueText?: string
 }
+/** What an empty part of the date shows. */
+const segmentPlaceholders = /* @__PURE__ */ labelTable<Record<DateSegmentType, string>>(({ t }) => ({
+  year: t('date.placeholderYear', 'yyyy'),
+  month: t('date.placeholderMonth', 'mm'),
+  day: t('date.placeholderDay', 'dd'),
+  hour: t('date.placeholderHour', 'hh'),
+  minute: t('date.placeholderMinute', 'mm'),
+  second: t('date.placeholderSecond', 'ss'),
+  dayPeriod: 'aa',
+}))
+
 const numericParts: ReadonlySet<string> = /* @__PURE__ */ new Set(['year', 'month', 'day', 'hour', 'minute', 'second'])
 interface LocaleFormatting {
   locale: string
@@ -171,7 +183,7 @@ export class DateFieldState {
       let value = this.parts.get(type === 'dayPeriod' ? 'hour' : type)
       if (type === 'dayPeriod' && value !== undefined) value = value >= 12 ? 1 : 0
       else if (type === 'hour' && hour12 && !this.invalidHour && value !== undefined) value = value % 12 || 12
-      const placeholder = type === 'year' ? 'yyyy' : type === 'month' ? 'mm' : type === 'day' ? 'dd' : type === 'dayPeriod' ? 'aa' : type === 'hour' ? 'hh' : type === 'minute' ? 'mm' : 'ss'
+      const placeholder = segmentPlaceholders(undefined, this.options.i18n)[type]
       const text = value === undefined ? '' : type === 'dayPeriod' ? (periods ??= this.periodNames(formatter))[value ? 1 : 0] : type === 'year' ? integer.format(value) : padded.format(value)
       const emptyText = this.options.i18n?.t('date.empty', 'Empty') ?? 'Empty'
       return { type, text, value, editable: true, placeholder, label: labels.of(type), valueText: value === undefined ? emptyText : type === 'month' ? new DateFormatter(this.locale, { month: 'long', calendar: candidate.calendar.identifier, timeZone: this.zone(candidate) }).format(nativeDate) : text, ...this.range(type, false, hour12) }

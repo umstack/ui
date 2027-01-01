@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { liveChartView } from '@umstack/core'
 import type { ChartExportFormat, ChartSeries, ChartShapeLabels, ChartZoomOptions, ChartZoomViewport, LiveChartMemory } from '@umstack/core'
 import { UmChartShapeFrame, readSignals } from './chart-shape-frame.js'
+import { injectI18n } from './i18n.js'
 import '@umstack/core/css/live-chart'
 
 export type { LiveChartOptions } from '@umstack/core'
@@ -41,6 +42,7 @@ export class UmLiveChart {
   readonly pausedChange = output<boolean>()
   readonly chartExport = output<{ format: ChartExportFormat; filename: string }>()
 
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number, zoom?: ChartZoomViewport, memory?: LiveChartMemory, pausedHere?: boolean) =>
     liveChartView(readSignals({
       label: this.label,
@@ -49,6 +51,7 @@ export class UmLiveChart {
       locale: this.locale,
       formatValue: this.formatValue,
       labels: this.labels,
+      i18n: this.i18n,
       zoomable: this.zoomable,
       zoomOptions: this.zoomOptions,
       exportable: this.exportable,

@@ -2,6 +2,7 @@ import { createFilterGroup, FilterBuilderController, FilterBuilderState, parseFi
 import type { FilterBuilderOptions, FilterFieldDefinition, FilterGroup, ValidationBehavior } from '@umstack/core'
 import '@umstack/core/css/filter-builder'
 import { createElement } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export {
   addFilterGroup,
@@ -59,6 +60,7 @@ export class UmFilterBuilder extends HTMLElement {
   private fieldList: readonly FilterFieldDefinition[] | undefined
   private initialValue: FilterGroup | undefined
   private initialDefaultValue: FilterGroup | undefined
+  private stopI18n: (() => void) | undefined
   private customLabels: FilterBuilderOptions['labels']
 
   constructor() {
@@ -113,6 +115,7 @@ export class UmFilterBuilder extends HTMLElement {
       errorMessage: this.getAttribute('error-message') ?? undefined,
       validationBehavior,
       labels: this.customLabels,
+      i18n: getElementI18n(this),
     }
   }
 
@@ -151,9 +154,13 @@ export class UmFilterBuilder extends HTMLElement {
     }
     this.patch()
     this.controller?.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.syncView())
   }
 
   disconnectedCallback(): void {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.controller?.disconnect()
   }
 

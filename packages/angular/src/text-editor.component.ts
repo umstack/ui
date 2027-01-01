@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, connectTextEditor, syncTextEditor, TextEditorState } from '@umstack/core'
 import type { TextEditorFeature, TextEditorLabels, TextEditorOptions, ValidationBehavior } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { TextEditorFeature, TextEditorLabels }
 
@@ -149,6 +150,7 @@ export class UmTextEditor {
   readonly valueChange = output<string>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly id = `um-text-editor-${++nextTextEditorId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -173,6 +175,7 @@ export class UmTextEditor {
       errorMessage: this.errorMessage(),
       validationBehavior: this.validationBehavior(),
       labels: this.labels(),
+      i18n: this.i18n(),
     }
     this.state ??= new TextEditorState(this.id, options)
     this.state.sync(options)

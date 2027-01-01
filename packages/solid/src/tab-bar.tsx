@@ -15,6 +15,7 @@ import {
   type TabBarOverflowMode,
   type TabBarReorderEvent,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export { nextTabAfterClose, reorderTabBarItems }
 export type { TabBarItem, TabBarLabels, TabBarOptions, TabBarOverflowMode, TabBarReorderEvent }
@@ -41,10 +42,12 @@ const tabContent = (entry: () => TabBarItemView) => (
 )
 
 export function TabBar(props: TabBarProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
     'items', 'label', 'value', 'defaultValue', 'overflow', 'maxVisible',
-    'closable', 'addable', 'reorderable', 'labels', 'onSelect', 'onClose', 'onAdd', 'onReorder',
+    'closable', 'addable', 'reorderable', 'labels', 'i18n', 'onSelect', 'onClose', 'onAdd', 'onReorder',
     'class', 'aria-label',
   )
 
@@ -63,6 +66,7 @@ export function TabBar(props: TabBarProps) {
     addable: props.addable,
     reorderable: props.reorderable,
     labels: props.labels,
+    i18n: i18n(),
   })
 
   const view = createMemo(() =>
@@ -96,7 +100,7 @@ export function TabBar(props: TabBarProps) {
 
   createEffect(() => [view(), menuOpen()], () => { controller?.sync() })
 
-  const effectiveLabel = () => props['aria-label'] ?? props.label ?? 'Tabs'
+  const effectiveLabel = () => props['aria-label'] ?? props.label ?? i18n().t('tabBar.label', 'Tabs')
 
   const renderContent = () => (
     <>

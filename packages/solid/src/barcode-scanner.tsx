@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { BarcodeScannerState, connectBarcodeScanner, syncBarcodeScanner } from '@umstack/core'
-import type { BarcodeScannerOptions, BarcodeScannerVariant, BarcodeScanResult, Radius } from '@umstack/core'
+import type { BarcodeScanResult, BarcodeScannerOptions, BarcodeScannerVariant, I18nContextValue, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/barcode-scanner'
 
 export type { BarcodeDetectorFn, BarcodeFormat, BarcodeScannerLabels, BarcodeScannerVariant, BarcodeScanResult } from '@umstack/core'
@@ -19,7 +20,7 @@ export interface BarcodeScannerProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: BarcodeScannerProps): BarcodeScannerOptions => ({
+const fieldOptions = (props: BarcodeScannerProps, i18n: I18nContextValue): BarcodeScannerOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   formats: props.formats,
@@ -30,6 +31,7 @@ const fieldOptions = (props: BarcodeScannerProps): BarcodeScannerOptions => ({
   mediaProvider: props.mediaProvider,
   detect: props.detect,
   labels: props.labels,
+  i18n,
   required: props.required,
   disabled: props.disabled,
   readOnly: props.readOnly,
@@ -43,21 +45,23 @@ const fieldOptions = (props: BarcodeScannerProps): BarcodeScannerOptions => ({
 })
 
 export function BarcodeScanner(props: BarcodeScannerProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
     'value', 'defaultValue', 'formats', 'continuous', 'scanInterval', 'placeholder', 'pattern',
-    'mediaProvider', 'detect', 'labels', 'required', 'disabled', 'readOnly', 'label',
+    'mediaProvider', 'detect', 'labels', 'i18n', 'required', 'disabled', 'readOnly', 'label',
     'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby',
     'aria-describedby', 'variant', 'radius', 'name', 'onValueChange', 'onScan', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-barcode-scanner`
-  const state = untrack(() => new BarcodeScannerState(id, fieldOptions(props)))
+  const state = untrack(() => new BarcodeScannerState(id, fieldOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, i18n()))
     return state.view
   })
 

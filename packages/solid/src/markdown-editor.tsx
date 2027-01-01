@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectMarkdownEditor, MarkdownEditorState, syncMarkdownEditor } from '@umstack/core'
-import type { MarkdownEditorLabels, MarkdownEditorMode, MarkdownEditorOptions } from '@umstack/core'
+import type { I18nContextValue, MarkdownEditorLabels, MarkdownEditorMode, MarkdownEditorOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/markdown-editor'
 
 export type { MarkdownEditorLabels, MarkdownEditorMode }
@@ -17,7 +18,7 @@ export interface MarkdownEditorProps
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const editorOptions = (props: MarkdownEditorProps): MarkdownEditorOptions => ({
+const editorOptions = (props: MarkdownEditorProps, i18n: I18nContextValue): MarkdownEditorOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   mode: props.mode,
@@ -33,26 +34,29 @@ const editorOptions = (props: MarkdownEditorProps): MarkdownEditorOptions => ({
   errorMessage: props.errorMessage,
   validationBehavior: props.validationBehavior,
   labels: props.labels,
+  i18n,
   ariaLabel: text(props['aria-label']),
   ariaLabelledby: text(props['aria-labelledby']),
   ariaDescribedby: text(props['aria-describedby']),
 })
 
 export function MarkdownEditor(props: MarkdownEditorProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const rest = omit(
     props,
     'value', 'defaultValue', 'mode', 'defaultMode', 'placeholder', 'rows', 'maxLength', 'required', 'disabled',
-    'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels', 'name',
+    'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels', 'i18n', 'name',
     'onValueChange', 'onModeChange', 'aria-label', 'aria-labelledby', 'aria-describedby', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-markdown-editor`
-  const state = untrack(() => new MarkdownEditorState(id, editorOptions(props)))
+  const state = untrack(() => new MarkdownEditorState(id, editorOptions(props, i18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(editorOptions(props))
+    state.sync(editorOptions(props, i18n()))
     return state.view
   })
 

@@ -21,6 +21,7 @@ import {
   type RelativeTimeStyle,
   type TimestampInput,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type {
   RelativeTimeFormatOptions,
@@ -76,6 +77,7 @@ export class UmRelativeTime {
   readonly class = input<string | undefined>(undefined)
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   protected readonly tipId = `um-relative-time-tip-${++nextRelativeTimeId}`
   protected readonly dismissed = signal(false)
   private readonly liveSnapshot = signal<RelativeTimeSnapshot | null>(null)
@@ -93,6 +95,7 @@ export class UmRelativeTime {
     invalidLabel: this.invalidLabel(),
     live: this.live(),
     disableTooltip: this.disableTooltip(),
+    i18n: this.i18n(),
   }))
 
   protected readonly snapshot = computed<RelativeTimeSnapshot>(() => {

@@ -4,6 +4,7 @@ import {
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -22,6 +23,7 @@ import {
   type NavigationProgressSnapshot,
   type SemanticColor,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type {
   NavigationApiLike,
@@ -38,7 +40,7 @@ export type {
     <div
       role="progressbar"
       [class]="cls('navigation-progress', class())"
-      [attr.aria-label]="label()"
+      [attr.aria-label]="name()"
       aria-valuemin="0"
       aria-valuemax="100"
       [attr.aria-valuenow]="snapshot().value"
@@ -58,13 +60,15 @@ export class UmNavigationProgress {
   readonly delay = input(120)
   readonly position = input<NavigationProgressPosition>('fixed')
   readonly color = input<SemanticColor>('primary')
-  readonly label = input('Page loading')
+  readonly label = input<string | undefined>(undefined)
   readonly navigation = input<NavigationApiLike | null | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
   readonly progressChange = output<NavigationProgressSnapshot>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
+  protected readonly name = computed(() => this.label() ?? this.i18n().t('navigation.pageLoading', 'Page loading'))
   protected readonly snapshot = signal<NavigationProgressSnapshot>({ visible: false, active: false, value: 0 })
   private readonly barEl = viewChild.required<ElementRef<HTMLDivElement>>('barEl')
   private controller: NavigationProgressController | undefined
@@ -77,7 +81,7 @@ export class UmNavigationProgress {
       delay: this.delay(),
       position: this.position(),
       color: this.color(),
-      label: this.label(),
+      label: this.name(),
       navigation: this.navigation(),
     }
   }

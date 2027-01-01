@@ -15,6 +15,7 @@ import {
   type TabBarOverflowMode,
   type TabBarReorderEvent,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export { nextTabAfterClose, reorderTabBarItems }
 export type { TabBarItem, TabBarLabels, TabBarOptions, TabBarOverflowMode, TabBarReorderEvent }
@@ -44,6 +45,8 @@ function tabContent({ item }: TabBarItemView) {
 }
 
 export function TabBar(handle: Handle<TabBarProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let internalValue = handle.props.defaultValue
   let menuOpen = false
   let visibleCount: number | undefined
@@ -56,7 +59,7 @@ export function TabBar(handle: Handle<TabBarProps>) {
   const bindRoot = ref((node: HTMLElement, signal) => {
     const next = new TabBarController({
       root: node,
-      getOptions: () => handle.props,
+      getOptions: options,
       getValue: () => internalValue,
       setValue: value => { internalValue = value; update() },
       onVisibleCountChange: count => { visibleCount = count; update() },
@@ -77,8 +80,8 @@ export function TabBar(handle: Handle<TabBarProps>) {
   return () => {
     const props = handle.props
     const overflow = props.overflow ?? 'more'
-    const label = props.label ?? 'Tabs'
-    const view = buildTabBarView(props, resolveTabBarValue(props.items, props.value, internalValue), visibleCount)
+    const label = props.label ?? options().i18n.t('tabBar.label', 'Tabs')
+    const view = buildTabBarView(options(), resolveTabBarValue(props.items, props.value, internalValue), visibleCount)
     const current = view.current
     const mix = [bindRoot, ...(Array.isArray(props.mix) ? props.mix : props.mix ? [props.mix] : [])]
 

@@ -24,6 +24,7 @@ import {
   type MegaMenuLink,
   type MegaMenuOptions,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { MegaMenuColumn, MegaMenuFeatured, MegaMenuItem, MegaMenuLink, MegaMenuOptions }
 
@@ -34,7 +35,7 @@ let nextNgMegaId = 0
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav #navEl [class]="cls('mega-menu', class())" [attr.aria-label]="label()">
+    <nav #navEl [class]="cls('mega-menu', class())" [attr.aria-label]="label() ?? i18n().t('navigation.main', 'Main navigation')">
       <ul class="mega-menu-bar">
         @for (item of items(); track item.value) {
           <li class="mega-menu-item">
@@ -125,7 +126,7 @@ let nextNgMegaId = 0
 })
 export class UmMegaMenu {
   readonly items = input<readonly MegaMenuItem[]>([])
-  readonly label = input('Main navigation')
+  readonly label = input<string | undefined>(undefined)
   readonly openValue = input<string | null | undefined>(undefined)
   readonly defaultOpenValue = input<string | null>(null)
   readonly class = input<string | undefined>(undefined)
@@ -134,6 +135,7 @@ export class UmMegaMenu {
   readonly navigate = output<{ href: string; event: Event }>()
 
   protected readonly cls = cls
+  protected readonly i18n = injectI18n()
   protected readonly baseId = `um-mega-ng-${++nextNgMegaId}`
   private readonly navEl = viewChild.required<ElementRef<HTMLElement>>('navEl')
   private readonly internalOpen = signal<string | null | undefined>(undefined)

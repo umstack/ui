@@ -2,7 +2,8 @@ import '@umstack/core/css/choice-cards'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { ChoiceCardsState, cls, connectChoiceCards, syncChoiceCards } from '@umstack/core'
-import type { AccessibilityProps, ChoiceCardsOptions } from '@umstack/core'
+import type { AccessibilityProps, ChoiceCardsOptions, I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { ChoiceCardOption, ChoiceCardsLabels, ChoiceCardsMode } from '@umstack/core'
 
@@ -13,16 +14,18 @@ export interface ChoiceCardsProps
   mix?: MixValue<HTMLFieldSetElement>
 }
 
-const fieldOptions = (props: ChoiceCardsProps): ChoiceCardsOptions => ({
+const fieldOptions = (props: ChoiceCardsProps, contextI18n: I18nContextValue): ChoiceCardsOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function ChoiceCards(handle: Handle<ChoiceCardsProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-choice-cards`
-  const state = new ChoiceCardsState(id, fieldOptions(handle.props))
+  const state = new ChoiceCardsState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLFieldSetElement | undefined
   const bind = ref((node: HTMLFieldSetElement, signal) => {
     root = node
@@ -38,7 +41,7 @@ export function ChoiceCards(handle: Handle<ChoiceCardsProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncChoiceCards(root, view) })
     return (

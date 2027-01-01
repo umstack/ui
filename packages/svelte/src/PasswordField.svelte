@@ -3,6 +3,7 @@
   import { cls, connectPasswordField, PasswordFieldState, syncPasswordField } from '@umstack/core'
   import type { PasswordFieldOptions } from '@umstack/core'
   import type { PasswordFieldProps } from './password-field.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/password-field'
 
   let {
@@ -14,6 +15,7 @@
     minLength,
     maxLength,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -34,6 +36,8 @@
 
   const componentId = $props.id()
   const id = `${componentId}-password-field`
+  const contextI18n = useI18n()
+  const i18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): PasswordFieldOptions {
     return {
       value,
@@ -44,6 +48,7 @@
       minLength,
       maxLength,
       labels,
+      i18n,
       required,
       disabled,
       readOnly,

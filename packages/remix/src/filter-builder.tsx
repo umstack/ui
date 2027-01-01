@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, FilterBuilderController, FilterBuilderState } from '@umstack/core'
-import type { AccessibilityProps, FilterBuilderOptions, FilterGroup } from '@umstack/core'
+import type { AccessibilityProps, FilterBuilderOptions, FilterGroup, I18nContextValue } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/filter-builder'
 
 export {
@@ -40,16 +41,18 @@ export interface FilterBuilderProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const toOptions = (props: FilterBuilderProps): FilterBuilderOptions => ({
+const toOptions = (props: FilterBuilderProps, contextI18n: I18nContextValue): FilterBuilderOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function FilterBuilder(handle: Handle<FilterBuilderProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-filter-builder`
-  const state = new FilterBuilderState(id, toOptions(handle.props))
+  const state = new FilterBuilderState(id, toOptions(handle.props, contextI18n()))
   let controller: FilterBuilderController | undefined
 
   const bind = ref((node: HTMLDivElement, signal: AbortSignal) => {
@@ -66,7 +69,7 @@ export function FilterBuilder(handle: Handle<FilterBuilderProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(toOptions(props))
+    state.sync(toOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => controller?.sync())
 

@@ -11,6 +11,7 @@ import {
   type BottomNavOptions,
   type BottomNavPosition,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { BottomNavItem, BottomNavOptions, BottomNavPosition }
 
@@ -19,6 +20,7 @@ export interface BottomNavProps extends BottomNavOptions, Omit<JSX.HTMLAttribute
 }
 
 export function BottomNav(props: BottomNavProps) {
+  const i18n = useI18n()
   const rest = omit(props, 'items', 'label', 'value', 'defaultValue', 'position', 'onSelect', 'class', 'aria-label')
   const [internalValue, setInternalValue] = createSignal<string | undefined>(untrack(() => props.defaultValue))
   const activeValue = () => resolveBottomNavValue(props.items, props.value, internalValue())
@@ -33,7 +35,7 @@ export function BottomNav(props: BottomNavProps) {
     <nav
       {...rest}
       class={cls('bottom-nav', props.class)}
-      aria-label={props['aria-label'] ?? props.label ?? 'Bottom navigation'}
+      aria-label={props['aria-label'] ?? props.label ?? i18n().t('navigation.bottom', 'Bottom navigation')}
       data-position={props.position ?? 'sticky'}
       onKeyDown={event => handleBottomNavKeyDown(event, event.currentTarget)}
     >

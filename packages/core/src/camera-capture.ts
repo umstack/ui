@@ -1,5 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { createPictureCanvas, encodeCanvas, pictureScale, redrawPicture, scaledSize } from './media-canvas.js'
 import { attachMediaStream, createMediaDeviceSession, safeFieldUrl } from './media-device.js'
 import type { MediaDeviceErrorReason, MediaDeviceProvider, MediaDeviceSession } from './media-device.js'
@@ -70,6 +72,8 @@ export interface CameraCaptureOptions {
   /** Replaces taking a picture from the preview. Resolve to `null` when no picture is ready. */
   captureFrame?: (video: HTMLVideoElement) => Promise<Blob | null>
   labels?: Partial<CameraCaptureLabels>
+  /** Texts of the page's locale provider. `labels` and the text props win over it. */
+  i18n?: I18nContextValue
   required?: boolean
   disabled?: boolean
   readOnly?: boolean
@@ -111,36 +115,36 @@ export interface CameraCaptureView {
   status: string
 }
 
-const defaultLabels: CameraCaptureLabels = {
-  field: 'Photo',
-  openCamera: 'Open camera',
-  closeCamera: 'Close camera',
-  takePhoto: 'Take photo',
-  switchCamera: 'Switch camera',
-  retake: 'Retake',
-  uploadPhoto: 'Upload photo',
-  removePhoto: 'Remove',
-  empty: 'No photo taken yet. Open your camera or upload a photo.',
-  previewAlt: 'Captured photo preview',
-  livePreviewLabel: 'Live camera preview',
-  required: 'Take or upload a photo.',
-  invalidFile: 'Choose a valid image file.',
-  tooLarge: limit => `The photo is larger than ${limit}. Choose a smaller one.`,
-  captureFailed: 'The photo could not be taken. Try again.',
-  cameraOpening: 'Requesting camera access…',
-  cameraActive: 'Camera is active',
-  cameraClosed: 'Camera closed',
-  processing: 'Preparing the photo…',
-  photoCaptured: 'Photo captured',
-  photoUploaded: 'Photo selected',
-  photoRemoved: 'Photo removed',
-  errorInsecure: 'Camera access requires a secure (HTTPS) connection. Upload a photo instead.',
-  errorDenied: 'Camera permission was denied. Allow access or upload a photo instead.',
-  errorNotFound: 'No camera was found on this device. Upload a photo instead.',
-  errorInUse: 'The camera is already in use by another app. Upload a photo instead.',
-  errorUnsupported: 'Camera access is not available in this browser. Upload a photo instead.',
-  errorUnknown: 'Could not open the camera. Upload a photo instead.',
-}
+const cameraCaptureLabels = /* @__PURE__ */ labelTable<CameraCaptureLabels>(({ t }) => ({
+  field: t('cameraCapture.field', 'Photo'),
+  openCamera: t('cameraCapture.openCamera', 'Open camera'),
+  closeCamera: t('cameraCapture.closeCamera', 'Close camera'),
+  takePhoto: t('cameraCapture.takePhoto', 'Take photo'),
+  switchCamera: t('cameraCapture.switchCamera', 'Switch camera'),
+  retake: t('cameraCapture.retake', 'Retake'),
+  uploadPhoto: t('cameraCapture.uploadPhoto', 'Upload photo'),
+  removePhoto: t('cameraCapture.removePhoto', 'Remove'),
+  empty: t('cameraCapture.empty', 'No photo taken yet. Open your camera or upload a photo.'),
+  previewAlt: t('cameraCapture.previewAlt', 'Captured photo preview'),
+  livePreviewLabel: t('cameraCapture.livePreviewLabel', 'Live camera preview'),
+  required: t('cameraCapture.required', 'Take or upload a photo.'),
+  invalidFile: t('cameraCapture.invalidFile', 'Choose a valid image file.'),
+  tooLarge: limit => t('cameraCapture.tooLarge', 'The photo is larger than {limit}. Choose a smaller one.', { limit }),
+  captureFailed: t('cameraCapture.captureFailed', 'The photo could not be taken. Try again.'),
+  cameraOpening: t('cameraCapture.cameraOpening', 'Requesting camera access…'),
+  cameraActive: t('cameraCapture.cameraActive', 'Camera is active'),
+  cameraClosed: t('cameraCapture.cameraClosed', 'Camera closed'),
+  processing: t('cameraCapture.processing', 'Preparing the photo…'),
+  photoCaptured: t('cameraCapture.photoCaptured', 'Photo captured'),
+  photoUploaded: t('cameraCapture.photoUploaded', 'Photo selected'),
+  photoRemoved: t('cameraCapture.photoRemoved', 'Photo removed'),
+  errorInsecure: t('cameraCapture.errorInsecure', 'Camera access requires a secure (HTTPS) connection. Upload a photo instead.'),
+  errorDenied: t('cameraCapture.errorDenied', 'Camera permission was denied. Allow access or upload a photo instead.'),
+  errorNotFound: t('cameraCapture.errorNotFound', 'No camera was found on this device. Upload a photo instead.'),
+  errorInUse: t('cameraCapture.errorInUse', 'The camera is already in use by another app. Upload a photo instead.'),
+  errorUnsupported: t('cameraCapture.errorUnsupported', 'Camera access is not available in this browser. Upload a photo instead.'),
+  errorUnknown: t('cameraCapture.errorUnknown', 'Could not open the camera. Upload a photo instead.'),
+}))
 
 export function describeCameraError(reason: MediaDeviceErrorReason, labels: CameraCaptureLabels): string {
   switch (reason) {
@@ -180,7 +184,8 @@ export class CameraCaptureState {
   /** A file this browser cannot display, such as HEIC outside Safari. */
   private unreadable: File | undefined
   private touched = false
-  private fileError = ''
+  /** Kept as a question to the labels, so that a new language changes the words of a message that is shown. */
+  private fileProblem: ((labels: CameraCaptureLabels) => string) | undefined
   private deviceErrorReason: MediaDeviceErrorReason | null = null
   private status = ''
 
@@ -191,7 +196,8 @@ export class CameraCaptureState {
     this.internalValue = options.defaultValue ?? null
   }
 
-  private get labels(): CameraCaptureLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get fileError(): string { return this.fileProblem ? this.fileProblem(this.labels) : '' }
+  private get labels(): CameraCaptureLabels { return cameraCaptureLabels(this.options.labels, this.options.i18n) }
   private get accept(): string { return this.options.accept || 'image/*' }
   private get savedSrc(): string {
     const src = this.options.src
@@ -225,13 +231,13 @@ export class CameraCaptureState {
   /** Replaces the uncontrolled photo from code. */
   setValue(value: File | null): void {
     this.internalValue = value
-    this.fileError = ''
+    this.fileProblem = undefined
   }
 
   /** Asks for the camera. Call it only from a press. `onEnded` runs when the camera stops by itself. */
   async openCamera(onEnded?: () => void): Promise<void> {
     if (this.locked || this.job) return
-    this.fileError = ''
+    this.fileProblem = undefined
     this.deviceErrorReason = null
     this.status = this.labels.cameraOpening
     const result = await this.session.open(
@@ -274,7 +280,7 @@ export class CameraCaptureState {
     if (this.job !== job) return
     this.job = undefined
     if (!blob) {
-      this.fileError = this.labels.captureFailed
+      this.fileProblem = labels => labels.captureFailed
       return
     }
     this.session.stop()
@@ -287,7 +293,7 @@ export class CameraCaptureState {
     this.session.stop()
     this.job = undefined
     this.deviceErrorReason = null
-    if (mediaFileProblem(file, { accept: this.accept }) === 'type') return this.reject(this.labels.invalidFile)
+    if (mediaFileProblem(file, { accept: this.accept }) === 'type') return this.reject(labels => labels.invalidFile)
     const { maxDimension } = this.options
     if (!maxDimension) return this.keep(file, this.labels.photoUploaded)
     const job = this.job = {}
@@ -295,13 +301,13 @@ export class CameraCaptureState {
     const result = await redrawPicture(file, { maxDimension })
     if (this.job !== job) return
     this.job = undefined
-    return result.ok ? this.keep(result.file, this.labels.photoUploaded) : this.reject(this.labels.invalidFile)
+    return result.ok ? this.keep(result.file, this.labels.photoUploaded) : this.reject(labels => labels.invalidFile)
   }
 
   removePhoto(): null | undefined {
     if (this.locked || !this.view.hasPhoto) return
     this.job = undefined
-    this.fileError = ''
+    this.fileProblem = undefined
     this.srcRemoved = true
     this.status = this.labels.photoRemoved
     if (this.options.value === undefined) this.internalValue = null
@@ -321,20 +327,20 @@ export class CameraCaptureState {
     this.internalValue = this.options.defaultValue ?? null
     this.srcRemoved = false
     this.touched = false
-    this.fileError = ''
+    this.fileProblem = undefined
     this.deviceErrorReason = null
     this.status = ''
   }
 
-  private reject(message: string): undefined {
-    this.fileError = message
+  private reject(problem: (labels: CameraCaptureLabels) => string): undefined {
+    this.fileProblem = problem
     this.status = ''
   }
 
   private keep(file: File, announcement: string): File | undefined {
     const { maxSize } = this.options
-    if (maxSize !== undefined && file.size > maxSize) return this.reject(this.labels.tooLarge(formatFileSize(maxSize)))
-    this.fileError = ''
+    if (maxSize !== undefined && file.size > maxSize) return this.reject(labels => labels.tooLarge(formatFileSize(maxSize)))
+    this.fileProblem = undefined
     this.srcRemoved = true
     this.status = announcement
     if (this.options.value === undefined) this.internalValue = file

@@ -39,6 +39,7 @@ export type ModalFooterProps = ModalHeaderProps
 
 export function Modal(props: ModalProps) {
   const i18n = useI18n()
+  const moveText = () => props.moveLabel ?? i18n().t('modal.moveWindow', 'Move window')
   const rest = omit(props,
     ...dialogPropKeys, 'size', 'radius', 'placement', 'shadow', 'backdrop', 'scrollBehavior',
     'noDismiss', 'noKeyboardDismiss', 'hideCloseButton', 'fullScreenOnMobile', 'movable', 'moveLabel', 'nonModal', 'disableAnimation'
@@ -72,7 +73,7 @@ export function Modal(props: ModalProps) {
     >
       <DialogCloseButton class="modal-close-btn" hidden={props.hideCloseButton} />
       <Show when={props.movable}>
-        <button type="button" class="modal-move-btn" aria-label={props.moveLabel ?? 'Move window'} title={props.moveLabel ?? 'Move window'} data-dialog-move="">
+        <button type="button" class="modal-move-btn" aria-label={moveText()} title={moveText()} data-dialog-move="">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={moveIcon} /></svg>
         </button>
       </Show>

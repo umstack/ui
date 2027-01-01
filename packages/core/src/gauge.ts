@@ -1,6 +1,6 @@
 import { chartIdentities, ChartTextures, clamp, dimension, isValue, numberFormats, round, safeId, singleColor } from './chart.js'
 import type { ChartColor, ChartValue } from './chart.js'
-import { emptyShapePoint, resolveShapeLabels, shapeFrame } from './chart-shapes-base.js'
+import { emptyShapePoint, resolveShapeLabels, shapeFrame, shapeLocale } from './chart-shapes-base.js'
 import type { ChartShapeMark, ChartShapeOptions, ChartShapeText, ChartShapeView } from './chart-shapes-base.js'
 
 export interface GaugeZone {
@@ -57,8 +57,8 @@ function arcBand(cx: number, cy: number, outer: number, inner: number, startDeg:
 /** Arc gauge with optional named threshold zones, target tick, needle, native meter, and data table. */
 export function gaugeView(options: GaugeOptions, id: string): ChartShapeView {
   const labels = resolveShapeLabels(options)
-  const format = numberFormats(options).value
-  const percent = new Intl.NumberFormat(options.locale || 'en-US', { style: 'percent', maximumFractionDigits: 1 })
+  const format = numberFormats({ ...options, locale: shapeLocale(options) }).value
+  const percent = new Intl.NumberFormat(shapeLocale(options), { style: 'percent', maximumFractionDigits: 1 })
   const size = dimension(options.size, 240, 140)
   const height = round(size * 0.82)
   const cx = round(size / 2)
