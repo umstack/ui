@@ -932,6 +932,78 @@
       "drag": null,
       "reflowException": false
     },
+    "radar-chart": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "sankey-chart": {
+      "keyboard": [
+        "ArrowRight",
+        "ArrowLeft",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "+",
+        "=",
+        "-",
+        "0",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight",
+        "Shift + ArrowUp",
+        "Shift + ArrowDown",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "candlestick-chart": {
+      "keyboard": [
+        "+",
+        "=",
+        "-",
+        "0",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "sunburst-chart": {
+      "keyboard": [
+        "ArrowRight",
+        "ArrowLeft",
+        "ArrowDown",
+        "ArrowUp",
+        "Home",
+        "End",
+        "Ctrl + Home",
+        "Ctrl + End",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
     "file-viewer": {
       "keyboard": [
         "+",

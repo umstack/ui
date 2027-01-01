@@ -843,6 +843,26 @@
       "svelte": "./dist/treemap.js",
       "import": "./dist/treemap.js"
     },
+    "./radar-chart": {
+      "types": "./dist/radar-chart.d.ts",
+      "svelte": "./dist/radar-chart.js",
+      "import": "./dist/radar-chart.js"
+    },
+    "./sankey-chart": {
+      "types": "./dist/sankey-chart.d.ts",
+      "svelte": "./dist/sankey-chart.js",
+      "import": "./dist/sankey-chart.js"
+    },
+    "./candlestick-chart": {
+      "types": "./dist/candlestick-chart.d.ts",
+      "svelte": "./dist/candlestick-chart.js",
+      "import": "./dist/candlestick-chart.js"
+    },
+    "./sunburst-chart": {
+      "types": "./dist/sunburst-chart.d.ts",
+      "svelte": "./dist/sunburst-chart.js",
+      "import": "./dist/sunburst-chart.js"
+    },
     "./live-chart": {
       "types": "./dist/live-chart.d.ts",
       "svelte": "./dist/live-chart.js",

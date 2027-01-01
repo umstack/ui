@@ -168,6 +168,12 @@ const player = (...extra: KeyBinding[]) => rtlKeys(
 const plotFocus = tab('Move focus to the plot.', 'Перейти до графіка.')
 const hideValue = own(['Escape'], 'Hide the shown value.', 'Сховати показане значення.')
 
+const zoomKeys = [
+  own(['+', '='], 'Zoom in.', 'Збільшити.'),
+  own(['-'], 'Zoom out.', 'Зменшити.'),
+  own(['0'], 'Show the whole chart again.', 'Знову показати весь графік.'),
+]
+
 const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
   // ── Workflows and actions ──
   'umsystem-workflow': described(
@@ -498,6 +504,52 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
   'donut-chart': seriesChart,
   'area-chart': seriesChart,
   'combo-chart': seriesChart,
+  'radar-chart': described(
+    'The plot is one slider for the keyboard. The right arrow goes clockwise in every language.',
+    'Для клавіатури графік — це один повзунок. Стрілка праворуч веде за годинниковою стрілкою в будь-якій мові.',
+    keys(
+      tab('Move focus to the plot.', 'Перейти до графіка.'),
+      browser(['ArrowRight', 'ArrowLeft'], 'Move to the next or previous category.', 'Перейти до наступної або попередньої категорії.'),
+      browser(['Home', 'End'], 'Move to the first or last category.', 'Перейти до першої або останньої категорії.'),
+      hideValue,
+    ),
+  ),
+  'sankey-chart': described(
+    'The plot is always drawn from left to right, so the arrows never reverse. A zoomed chart moves along with the value that is read.',
+    'Графік завжди намальований зліва направо, тому стрілки не змінюють напрямок. Збільшений графік рухається за значенням, яке читають.',
+    keys(
+      plotFocus,
+      own(['ArrowRight'], 'Move from a node to its first flow, and from a flow to its target.', 'Перейти від вузла до його першого потоку, а від потоку до його кінця.'),
+      own(['ArrowLeft'], 'Move from a node to its first incoming flow, and from a flow to its source.', 'Перейти від вузла до першого вхідного потоку, а від потоку до його початку.'),
+      own(['ArrowUp', 'ArrowDown'], 'Move between the nodes of a column, or between the flows of one node.', 'Переходити між вузлами стовпця або між потоками одного вузла.'),
+      own(['Home', 'End'], 'Move to the first node or the last flow.', 'Перейти до першого вузла або останнього потоку.'),
+      ...zoomKeys,
+      own(['Shift + ArrowLeft', 'Shift + ArrowRight', 'Shift + ArrowUp', 'Shift + ArrowDown'], 'Move a zoomed chart.', 'Зсунути збільшений графік.'),
+      hideValue,
+    ),
+  ),
+  'candlestick-chart': described(
+    'The plot is one slider for the keyboard. It is always drawn from left to right, so the arrows never reverse.',
+    'Для клавіатури графік — це один повзунок. Він завжди намальований зліва направо, тому стрілки не змінюють напрямок.',
+    keys(
+      ...seriesChart.bindings.filter(({ keys: names }) => !names.includes('Escape')),
+      ...zoomKeys,
+      own(['Shift + ArrowLeft', 'Shift + ArrowRight'], 'Move a zoomed chart.', 'Зсунути збільшений графік.'),
+      hideValue,
+    ),
+  ),
+  'sunburst-chart': described(
+    'The rings run clockwise in every language.',
+    'Кільця йдуть за годинниковою стрілкою в будь-якій мові.',
+    keys(
+      plotFocus,
+      own(['ArrowRight', 'ArrowLeft'], 'Move to the next or previous part of the ring.', 'Перейти до наступної або попередньої частини кільця.'),
+      own(['ArrowDown', 'ArrowUp'], 'Move to the first part inside this one, or back to the part around it.', 'Перейти до першої вкладеної частини або назад до тієї, що її містить.'),
+      own(['Home', 'End'], 'Move to the first or last part of the ring.', 'Перейти до першої або останньої частини кільця.'),
+      own(['Ctrl + Home', 'Ctrl + End'], 'Move to the first or last part of the chart.', 'Перейти до першої або останньої частини діаграми.'),
+      hideValue,
+    ),
+  ),
   'small-multiples': described(
     'Each small chart is its own slider. It is always drawn from left to right, so the arrows never reverse.',
     'Кожен малий графік — окремий повзунок. Він завжди намальований зліва направо, тому стрілки не змінюють напрямок.',

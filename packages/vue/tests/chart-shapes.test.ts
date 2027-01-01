@@ -12,8 +12,13 @@ import { ScatterChart } from '../src/scatter-chart.js'
 import { Gauge } from '../src/gauge.js'
 import { FunnelChart } from '../src/funnel-chart.js'
 import { Treemap } from '../src/treemap.js'
+import { RadarChart } from '../src/radar-chart.js'
+import { SankeyChart } from '../src/sankey-chart.js'
+import { CandlestickChart } from '../src/candlestick-chart.js'
+import { SunburstChart } from '../src/sunburst-chart.js'
 import { LiveChart } from '../src/live-chart.js'
 import { InteractiveChart } from '../src/interactive-chart.js'
+import { I18nProvider } from '../src/i18n.js'
 
 const components = {
   histogram: Histogram,
@@ -21,11 +26,16 @@ const components = {
   gauge: Gauge,
   'funnel-chart': FunnelChart,
   treemap: Treemap,
+  'radar-chart': RadarChart,
+  'sankey-chart': SankeyChart,
+  'candlestick-chart': CandlestickChart,
+  'sunburst-chart': SunburstChart,
   'live-chart': LiveChart,
   'interactive-chart': InteractiveChart,
 }
 
-const node = ({ kind, ...options }: ChartShapeTestProps) => h(components[kind] as typeof Histogram, options as never)
+const chart = ({ kind, ...options }: ChartShapeTestProps) => h(components[kind] as typeof Histogram, options as never)
+const node = ({ language, ...props }: ChartShapeTestProps) => (language ? h(I18nProvider, language, () => chart(props)) : chart(props))
 
 chartShapesContract('Vue', async (initial, container) => {
   const props = shallowRef(initial)

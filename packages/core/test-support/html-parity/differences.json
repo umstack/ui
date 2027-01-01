@@ -1371,6 +1371,15 @@
       ]
     }
   },
+  "sunburst-chart": {
+    "web": {
+      "reason": "The cursor comes before the text in the middle of the ring, because the element adds that text later. There is one Tab stop either way.",
+      "lines": [
+        "+ <input aria-label=\"University spending. Explore values\" aria-valuetext=\"Teaching: 72, 75.8%\" class=\"chart-cursor\" form=\"\" max=\"3\" min=\"0\" step=\"1\" type=\"range\" value=\"0\">",
+        "- <input aria-label=\"University spending. Explore values\" aria-valuetext=\"Teaching: 72, 75.8%\" class=\"chart-cursor\" form=\"\" max=\"3\" min=\"0\" step=\"1\" type=\"range\" value=\"0\">"
+      ]
+    }
+  },
   "survey-grid": {
     "web": {
       "reason": "Wraps the text of a cell in a span without a role and without a style, so that a new text does not replace the input next to it.",

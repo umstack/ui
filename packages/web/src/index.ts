@@ -293,9 +293,17 @@ export { UmScatterChart } from './elements/um-scatter-chart.js'
 export { UmGauge } from './elements/um-gauge.js'
 export { UmFunnelChart } from './elements/um-funnel-chart.js'
 export { UmTreemap } from './elements/um-treemap.js'
+export { UmRadarChart } from './elements/um-radar-chart.js'
+export { UmSankeyChart } from './elements/um-sankey-chart.js'
+export { UmCandlestickChart } from './elements/um-candlestick-chart.js'
+export { UmSunburstChart } from './elements/um-sunburst-chart.js'
 export { UmLiveChart } from './elements/um-live-chart.js'
 export { UmInteractiveChart } from './elements/um-interactive-chart.js'
 export type {
+  CandlestickChartLabels,
+  CandlestickChartOptions,
+  CandlestickChartSummary,
+  CandlestickItem,
   ChartShapeLabels,
   ChartShapeOptions,
   ChartShapeSummary,
@@ -310,9 +318,21 @@ export type {
   HistogramBinRule,
   HistogramOptions,
   LiveChartOptions,
+  RadarChartLabels,
+  RadarChartOptions,
+  RadarChartSummary,
+  SankeyChartLabels,
+  SankeyChartOptions,
+  SankeyChartSummary,
+  SankeyLink,
+  SankeyNode,
   ScatterChartOptions,
   ScatterPoint,
   ScatterSeries,
+  SunburstChartLabels,
+  SunburstChartOptions,
+  SunburstChartSummary,
+  SunburstItem,
   TreemapItem,
   TreemapOptions,
 } from '@umstack/core'

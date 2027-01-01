@@ -96,6 +96,10 @@
 @import './gauge.css';
 @import './funnel-chart.css';
 @import './treemap.css';
+@import './radar-chart.css';
+@import './sankey-chart.css';
+@import './candlestick-chart.css';
+@import './sunburst-chart.css';
 @import './live-chart.css';
 @import './interactive-chart.css';
 @import './image-cropper.css';

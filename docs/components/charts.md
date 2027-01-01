@@ -83,7 +83,7 @@ A sparkline is one image named with its label and a summary (count, extremes, fi
 - Give rows that readers compare the same `min` and `max`.
 - CSS sizes it: set `--sparkline-width` (6rem) and `--sparkline-height` (1.5rem) on it or on a parent. It draws the same on a server and in the browser.
 
-## Histogram, scatter chart, gauge, funnel, tree map, and live chart
+## Histogram, scatter chart, gauge, funnel, tree map, live chart, and four more
 
 Each of these has its own subpath, such as `./histogram`, and its own stylesheet, so a page loads only the charts it shows.
 
@@ -94,13 +94,45 @@ Each of these has its own subpath, such as `./histogram`, and its own stylesheet
 | `Gauge` | `value`, `min`, `max`, `target`, `zones` | Contains a native `<meter>`. Zones have a texture and a name, not only a color. |
 | `FunnelChart` | `stages` | Shows the share of the first stage and of the stage before. |
 | `Treemap` | `items`, one level of `children` | Zero and missing items stay in the data table. |
+| `RadarChart` | `categories`, `series`, `min`, `max`, `hideArea` | One scale for all categories, from the center outward. |
+| `SankeyChart` | `links` with `{ source, target, value }`, `nodes` | Each flow is as wide as its value. Arrow keys follow the flows. |
+| `CandlestickChart` | `items` with `{ label, open, high, low, close }`, `risingColor`, `fallingColor` | Rising bodies are hollow and falling ones solid. The value axis does not start at zero. |
+| `SunburstChart` | `items` with any depth of `children`, `maxDepth`, `size`, `hideTotal` | An item with children is the sum of them. |
 | `LiveChart` | `categories`, `series`, `windowSize`, `paused` | The value axis grows at once and shrinks slowly, so the lines do not jump. |
 
 `LiveChartBuffer` from `@umstack/core` keeps the last samples and holds new ones while the chart is paused. When samples can arrive late or twice, pass their time as the third argument of `push`. Leave `paused` out to let the chart keep the pause itself. If you set it, change it in `onPausedChange`, because the button only asks for the change.
 
+### Data that a radar, Sankey, candlestick, or sunburst chart cannot draw
+
+Nothing disappears silently: whatever the drawing leaves out is still in the data table and in the CSV file.
+
+| Case | Radar | Sankey | Candlestick | Sunburst |
+| --- | --- | --- | --- | --- |
+| No values | “No data to display” and no Tab stop | The same | The same | The same |
+| One value | One marker on its spoke | One flow between two nodes | One candle | A full ring |
+| Zero | The marker is at the center | No flow | A candle at zero | No slice |
+| Negative value | The center moves below zero, and the ring of zero is marked | No flow | Drawn as it is | No slice and no share |
+| Missing value | The outline opens, and the series has no fill | No flow | A period without all four values leaves a gap | No slice |
+| Long names | Shortened, or left out where two would overlap | Shortened | The axis skips, then shortens them | Shortened, or left out in a thin slice |
+| Many items | The names are thinned out | Nodes get closer and thinner | Candles become thin lines; zoom in to see them | Thin slices stay reachable with the arrow keys |
+
+- **A radar chart with one or two categories** has no shape, so it shows round rings and no fill.
+- **A Sankey chart with a cycle** cannot be drawn in order. One flow of each circle, the one that leads back to an earlier node in the order of your data, is not drawn. The same goes for a flow from a node to itself. The legend and the summary say how many there are, and the table names each of them. Put the flow that starts the process first in `links`.
+- **A candlestick item whose `high` or `low` contradicts** the other two values keeps its texts, and its line covers all four values.
+- **A sunburst deeper than `maxDepth`** (5 by default, 8 at most) counts the deeper items in the ring above. An item that contains itself ends there.
+
+One Tab stop reads each of them. Radar and candlestick charts move like a line chart. The other two have keys of their own:
+
+| Key | Sankey | Sunburst |
+| --- | --- | --- |
+| Left, Right | Along the flow: node, flow, node | Previous, next part of the ring |
+| Up, Down | Previous, next node of the column, or flow of the same node | Around, inside |
+| Home, End | First node, last flow | First, last part of the ring |
+| Ctrl+Home, Ctrl+End | The same | First, last part of the chart |
+
 ## Zoom, move, and export
 
-`Histogram`, `ScatterChart`, `Treemap`, and `LiveChart` accept `zoomable`, and all of the six accept `exportable`.
+`Histogram`, `ScatterChart`, `Treemap`, `SankeyChart`, `CandlestickChart`, and `LiveChart` accept `zoomable`, and all of the ten accept `exportable`. A radar and a sunburst chart do not zoom.
 
 For a line, bar, area, combo, or donut chart, use `InteractiveChart` with its `type`. It takes the options of those charts. They stay without zoom and export, so they load less code. A donut and a gauge do not zoom, because all of their parts are visible at once. Heatmaps, sparklines, and small multiples have neither.
 
@@ -161,4 +193,4 @@ The plot is always left to right, also in a right-to-left page, so the arrow key
 
 The server draws at 640 pixels, and the browser redraws at the measured width after mounting. The height never changes, so the page does not shift. Numbers follow `locale`, which comes from the [localization provider](localization.md). `labels` replaces every built-in string, and `formatValue` the number format.
 
-In Web, `categories`, `series`, `items`, `targets`, `ranges`, `comparison`, and `panels` accept a JSON attribute or a property, and a property wins until it is set to `undefined`. `labels`, `formatValue`, and `formatSecondaryValue` are properties.
+In Web, `categories`, `series`, `items`, `links`, `nodes`, `targets`, `ranges`, `comparison`, and `panels` accept a JSON attribute or a property, and a property wins until it is set to `undefined`. `labels`, `formatValue`, and `formatSecondaryValue` are properties.

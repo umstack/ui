@@ -54,6 +54,10 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/candlestick-chart.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/card.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -398,6 +402,10 @@
       "server": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
     },
+    "packages/angular/src/radar-chart.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/radio-group.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -431,6 +439,10 @@
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/rich-select.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/sankey-chart.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
@@ -522,6 +534,10 @@
       "browser": 1,
       "server": 4,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/angular/src/sunburst-chart.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/swipe-actions.component.ts": {
       "browser": 1,

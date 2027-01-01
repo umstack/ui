@@ -1,13 +1,17 @@
 import { LiveChartBuffer, chartTableToCsv } from '@umstack/core'
 import type { ChartControlLabels, ChartShapeLabels, ChartShapeSummary } from '@umstack/core'
-import type { UmGauge, UmLiveChart } from '@umstack/web'
+import type { UmGauge, UmLiveChart, UmLocale } from '@umstack/web'
 import {
   admissionsFunnelData,
   apiLatencyLiveData,
+  applicantFlowData,
   budgetTreemapData,
   examScoresData,
   serverLoadGaugeData,
+  sharePriceData,
   studyScatterData,
+  supplierRadarData,
+  universitySpendingData,
   yearlyApplications,
 } from './catalog-example-data'
 import { count, ukLabels } from './charts-bars-previews'
@@ -250,6 +254,148 @@ export function treemapPreview(container: HTMLElement) {
     labels: ukrainianLabels,
   })
   return mountRemix(container, 'treemap')
+}
+
+/** Gives the Ukrainian demo its built-in texts. Only visitors of these pages load the pack. */
+function useUkrainianPack(container: HTMLElement) {
+  let disposed = false
+  void import('@umstack/core/locales/uk').then(({ uk }) => {
+    const provider = container.querySelector<UmLocale>('um-locale')
+    if (!disposed && provider) provider.locales = [uk]
+  })
+  return () => { disposed = true }
+}
+
+export function radarChartPreview(container: HTMLElement) {
+  container.innerHTML = showcase(
+    section('Two suppliers in six criteria', frame('<um-radar-chart id="radar-main"></um-radar-chart>')),
+    section('Lines without areas for more series', frame('<um-radar-chart id="radar-more"></um-radar-chart>')),
+    section('In Ukrainian, with the texts of the language pack', frame('<um-locale lang="uk"><um-radar-chart id="radar-uk" exportable></um-radar-chart></um-locale>')),
+    remixSection,
+  )
+  setOptions(container.querySelector('#radar-main')!, { ...supplierRadarData })
+  setOptions(container.querySelector('#radar-more')!, {
+    label: 'Skills of three teams',
+    description: 'Self-assessment from 1 to 5',
+    hideArea: true,
+    min: 1,
+    max: 5,
+    categories: ['Planning', 'Design', 'Development', 'Testing', 'Support'],
+    series: [
+      { name: 'Web', values: [3, 5, 4, 2, 3] },
+      { name: 'Mobile', values: [4, 3, 5, 3, 2] },
+      { name: 'Platform', values: [5, 2, 4, 5, 4] },
+    ],
+  })
+  setOptions(container.querySelector('#radar-uk')!, {
+    label: 'Оцінки постачальників',
+    description: 'Бали від 0 до 100 за п’ятьма критеріями.',
+    max: 100,
+    categories: ['Ціна', 'Якість', 'Доставка', 'Підтримка', 'Гарантія'],
+    series: [
+      { name: 'Нова', values: [82, 64, 91, 70, 58] },
+      { name: 'Оріон', values: [61, 88, 73, 79, 84] },
+    ],
+  })
+  const stop = useUkrainianPack(container)
+  const disposeRemix = mountRemix(container, 'radar-chart')
+  return () => { stop(); disposeRemix() }
+}
+
+export function sankeyChartPreview(container: HTMLElement) {
+  container.innerHTML = showcase(
+    section('Applicants from the first contact to enrolment', frame('<um-sankey-chart id="sankey-main"></um-sankey-chart>')),
+    section('Names and colors of the nodes', frame('<um-sankey-chart id="sankey-more"></um-sankey-chart>')),
+    section('In Ukrainian, with the texts of the language pack', frame('<um-locale lang="uk"><um-sankey-chart id="sankey-uk" zoomable exportable></um-sankey-chart></um-locale>')),
+    remixSection,
+  )
+  setOptions(container.querySelector('#sankey-main')!, { ...applicantFlowData })
+  setOptions(container.querySelector('#sankey-more')!, {
+    label: 'Energy of the campus',
+    description: 'Megawatt-hours a year',
+    nodes: [{ id: 'sun', label: 'Solar panels', color: 4 }, { id: 'grid', label: 'City grid', color: 1 }, { id: 'store', label: 'Battery', color: 3 }],
+    links: [
+      { source: 'sun', target: 'store', value: 180 },
+      { source: 'sun', target: 'Laboratories', value: 140 },
+      { source: 'grid', target: 'Laboratories', value: 310 },
+      { source: 'grid', target: 'Dormitories', value: 420 },
+      { source: 'store', target: 'Dormitories', value: 165 },
+      { source: 'store', target: 'Losses', value: 15 },
+    ],
+    height: 260,
+  })
+  setOptions(container.querySelector('#sankey-uk')!, {
+    label: 'Від першого контакту до зарахування',
+    description: 'Вступники осіннього набору.',
+    links: [
+      { source: 'Сайт', target: 'Заява', value: 420 },
+      { source: 'Візити до шкіл', target: 'Заява', value: 260 },
+      { source: 'Заява', target: 'Співбесіда', value: 440 },
+      { source: 'Заява', target: 'Відмова', value: 240 },
+      { source: 'Співбесіда', target: 'Зараховано', value: 330 },
+      { source: 'Співбесіда', target: 'Відмова', value: 110 },
+      { source: 'Співбесіда', target: 'Заява', value: 12 },
+    ],
+  })
+  const stop = useUkrainianPack(container)
+  const disposeRemix = mountRemix(container, 'sankey-chart')
+  return () => { stop(); disposeRemix() }
+}
+
+export function candlestickChartPreview(container: HTMLElement) {
+  container.innerHTML = showcase(
+    section('Share price for each trading day', frame('<um-candlestick-chart id="candlestick-main"></um-candlestick-chart>')),
+    section('In Ukrainian, with the texts of the language pack', frame('<um-locale lang="uk"><um-candlestick-chart id="candlestick-uk" zoomable exportable></um-candlestick-chart></um-locale>')),
+    remixSection,
+  )
+  setOptions(container.querySelector('#candlestick-main')!, { ...sharePriceData })
+  setOptions(container.querySelector('#candlestick-uk')!, {
+    label: 'Ціна акції',
+    description: 'Гривні за кожен торговий день.',
+    items: [
+      { label: '2 бер.', open: 142, high: 149, low: 140, close: 147 },
+      { label: '3 бер.', open: 147, high: 151, low: 145, close: 150 },
+      { label: '4 бер.', open: 150, high: 152, low: 143, close: 144 },
+      { label: '5 бер.', open: 144, high: 148, low: 141, close: 144 },
+      { label: '6 бер.', open: 145, high: 156, low: 144, close: 155 },
+      { label: '9 бер.', open: 155, high: 158, low: 149, close: 151 },
+    ],
+  })
+  const stop = useUkrainianPack(container)
+  const disposeRemix = mountRemix(container, 'candlestick-chart')
+  return () => { stop(); disposeRemix() }
+}
+
+export function sunburstChartPreview(container: HTMLElement) {
+  container.innerHTML = showcase(
+    section('University spending in three levels', frame('<um-sunburst-chart id="sunburst-main"></um-sunburst-chart>')),
+    section('Two levels in a small chart without a total', frame('<um-sunburst-chart id="sunburst-more"></um-sunburst-chart>')),
+    section('In Ukrainian, with the texts of the language pack', frame('<um-locale lang="uk"><um-sunburst-chart id="sunburst-uk" exportable></um-sunburst-chart></um-locale>')),
+    remixSection,
+  )
+  setOptions(container.querySelector('#sunburst-main')!, { ...universitySpendingData })
+  setOptions(container.querySelector('#sunburst-more')!, {
+    label: 'Time of a working week',
+    size: 240,
+    hideTotal: true,
+    items: [
+      { label: 'Meetings', children: [{ label: 'Team', value: 5 }, { label: 'Clients', value: 4 }] },
+      { label: 'Focus', children: [{ label: 'Code', value: 18 }, { label: 'Review', value: 6 }] },
+      { label: 'Email', value: 7 },
+    ],
+  })
+  setOptions(container.querySelector('#sunburst-uk')!, {
+    label: 'Витрати університету',
+    description: 'Мільйони гривень за напрямами та підрозділами.',
+    items: [
+      { label: 'Навчання', children: [{ label: 'Зарплати', value: 60 }, { label: 'Матеріали', value: 12 }] },
+      { label: 'Кампус', children: [{ label: 'Опалення', value: 14 }, { label: 'Ремонт', value: 9 }] },
+      { label: 'Наука', children: [{ label: 'Лабораторії', value: 20 }, { label: 'Поїздки', value: 5 }] },
+    ],
+  })
+  const stop = useUkrainianPack(container)
+  const disposeRemix = mountRemix(container, 'sunburst-chart')
+  return () => { stop(); disposeRemix() }
 }
 
 export function liveChartPreview(container: HTMLElement) {

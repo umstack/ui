@@ -2009,6 +2009,78 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 //   items='[{"label":"Engineering","children":[{"label":"Cluster","value":420},{"label":"Labs","value":210}]}]'></um-treemap>`,
   },
   {
+    name: 'RadarChart',
+    slug: 'radar-chart',
+    category: 'Data Display',
+    description: 'Compares a few series over the same three or more categories, one spoke for each, with a marker shape per series, a summary, and a data table.',
+    status: 'beta',
+    props: [
+      { name: 'categories / series', type: 'string[] / ChartSeries[]', description: 'Names of the spokes, clockwise from the top, and one value for each of them per series. All categories share one scale. Web accepts JSON attributes or properties.' },
+      { name: 'min / max', type: 'number', default: '0 / from the data', description: 'Values of the center and of the outer ring. Data outside them widens the scale.' },
+      { name: 'hide-area', type: 'boolean', default: 'false', description: 'Draw lines and markers without filled areas, for more than three series. Framework adapters: hideArea.' },
+      { name: 'height', type: 'number', default: '320', description: 'Height in pixels. The width follows the container.' },
+      ...chartExportProps.map(prop => (prop.name === 'labels' ? { ...prop, type: 'Partial<RadarChartLabels>' } : prop)),
+    ],
+    example: `import '@umstack/web'
+
+// <um-radar-chart label="Supplier scores" max="100" exportable
+//   categories='["Price","Quality","Delivery","Support"]'
+//   series='[{"name":"Nova","values":[82,64,91,70]},{"name":"Orion","values":[61,88,73,79]}]'></um-radar-chart>`,
+  },
+  {
+    name: 'SankeyChart',
+    slug: 'sankey-chart',
+    category: 'Data Display',
+    description: 'Shows how much flows from one node to the next, with arrow keys that follow the flows, zoom, and a data table. Flows that lead back are listed, not drawn.',
+    status: 'beta',
+    props: [
+      { name: 'links', type: 'SankeyLink[]', description: 'Flows as { source, target, value }. Zero, negative, and missing values, and flows that lead back to an earlier node, appear only in the data table.' },
+      { name: 'nodes', type: 'SankeyNode[]', description: 'Optional names, colors, and order as { id, label?, color? }. Nodes that only links name are added after them.' },
+      { name: 'height', type: 'number', default: '320', description: 'Height in pixels. The width follows the container.' },
+      ...chartShapeSharedProps.map(prop => (prop.name === 'labels' ? { ...prop, type: 'Partial<SankeyChartLabels>' } : prop)),
+    ],
+    example: `import '@umstack/web'
+
+// <um-sankey-chart label="Applicants" zoomable exportable
+//   links='[{"source":"Website","target":"Applied","value":420},{"source":"Applied","target":"Enrolled","value":250}]'></um-sankey-chart>`,
+  },
+  {
+    name: 'CandlestickChart',
+    slug: 'candlestick-chart',
+    category: 'Data Display',
+    description: 'Shows the opening, highest, lowest, and closing value of each period, with hollow rising and solid falling bodies, zoom along the periods, and a data table.',
+    status: 'beta',
+    props: [
+      { name: 'items', type: 'CandlestickItem[]', description: 'Periods in order as { label, open, high, low, close }. A period without all four values leaves a gap and stays in the data table.' },
+      { name: 'rising-color / falling-color', type: '1 | 2 | 3 | 4 | 5 | 6 | 7 | 8', default: '3 / 8', description: 'Palette slots of both directions. Framework adapters: risingColor / fallingColor.' },
+      { name: 'min / max', type: 'number', description: 'Widen the value axis, for example to share it between two charts.' },
+      { name: 'height', type: 'number', default: '320', description: 'Height in pixels. The width follows the container.' },
+      ...chartShapeSharedProps.map(prop => (prop.name === 'labels' ? { ...prop, type: 'Partial<CandlestickChartLabels>' } : prop)),
+    ],
+    example: `import '@umstack/web'
+
+// <um-candlestick-chart label="Share price" zoomable exportable
+//   items='[{"label":"Mon","open":142,"high":149,"low":140,"close":147},{"label":"Tue","open":147,"high":151,"low":143,"close":144}]'></um-candlestick-chart>`,
+  },
+  {
+    name: 'SunburstChart',
+    slug: 'sunburst-chart',
+    category: 'Data Display',
+    description: 'Shows parts of a whole in rings, where each ring splits the one inside it, with textures, arrow keys between the levels, and a data table.',
+    status: 'beta',
+    props: [
+      { name: 'items', type: 'SunburstItem[]', description: 'Nested items { label, value?, color?, children? }. An item with children is the sum of them, so its own value is ignored.' },
+      { name: 'max-depth', type: 'number', default: '5', description: 'Number of rings, 1 to 8. Deeper items count in the ring above and stay in the data table. Framework adapters: maxDepth.' },
+      { name: 'size', type: 'number', default: '320', description: 'Diameter in pixels. A narrow container makes the chart smaller.' },
+      { name: 'hide-total', type: 'boolean', default: 'false', description: 'Hide the total in the center. Framework adapters: hideTotal.' },
+      ...chartExportProps.map(prop => (prop.name === 'labels' ? { ...prop, type: 'Partial<SunburstChartLabels>' } : prop)),
+    ],
+    example: `import '@umstack/web'
+
+// <um-sunburst-chart label="Spending" exportable
+//   items='[{"label":"Teaching","children":[{"label":"Salaries","value":60},{"label":"Books","value":12}]},{"label":"Campus","value":23}]'></um-sunburst-chart>`,
+  },
+  {
     name: 'LiveChart',
     slug: 'live-chart',
     category: 'Data Display',

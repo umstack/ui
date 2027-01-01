@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chartShapesContract, type ChartShapeTestProps } from '../../../core/test-support/chart-shapes-contract.js'
+import type { UmLocale } from '../elements/um-locale.js'
 import '../register.js'
 
 const tagByKind: Record<ChartShapeTestProps['kind'], string> = {
@@ -8,6 +9,10 @@ const tagByKind: Record<ChartShapeTestProps['kind'], string> = {
   gauge: 'um-gauge',
   'funnel-chart': 'um-funnel-chart',
   treemap: 'um-treemap',
+  'radar-chart': 'um-radar-chart',
+  'sankey-chart': 'um-sankey-chart',
+  'candlestick-chart': 'um-candlestick-chart',
+  'sunburst-chart': 'um-sunburst-chart',
   'live-chart': 'um-live-chart',
   'interactive-chart': 'um-interactive-chart',
 }
@@ -69,6 +74,31 @@ function applyProps(element: HTMLElement, props: ChartShapeTestProps) {
       set('height', props.height)
       Object.assign(element, { items: props.items })
       break
+    case 'radar-chart':
+      set('min', props.min)
+      set('max', props.max)
+      set('hide-area', props.hideArea)
+      set('height', props.height)
+      Object.assign(element, { categories: props.categories, series: props.series })
+      break
+    case 'sankey-chart':
+      set('height', props.height)
+      Object.assign(element, { links: props.links, nodes: props.nodes })
+      break
+    case 'candlestick-chart':
+      set('rising-color', props.risingColor)
+      set('falling-color', props.fallingColor)
+      set('min', props.min)
+      set('max', props.max)
+      set('height', props.height)
+      Object.assign(element, { items: props.items })
+      break
+    case 'sunburst-chart':
+      set('max-depth', props.maxDepth)
+      set('size', props.size)
+      set('hide-total', props.hideTotal)
+      Object.assign(element, { items: props.items })
+      break
     case 'live-chart':
       set('window-size', props.windowSize)
       set('y-min', props.yMin)
@@ -120,7 +150,14 @@ chartShapesContract('web', (props, host) => {
     onExport?.(format, filename)
   })
   applyProps(element, props)
-  host.append(element)
+  const provider = props.language && document.createElement('um-locale') as UmLocale
+  const applyLanguage = ({ language }: ChartShapeTestProps) => {
+    if (!provider || !language) return
+    provider.locales = language.locales
+    provider.setAttribute('locale', language.locale ?? '')
+  }
+  applyLanguage(props)
+  if (provider) { provider.append(element); host.append(provider) } else host.append(element)
   const flush = () => new Promise<void>(resolve => queueMicrotask(resolve))
   return {
     container: host,
@@ -128,6 +165,7 @@ chartShapesContract('web', (props, host) => {
       onPausedChange = next.kind === 'live-chart' ? next.onPausedChange : undefined
       onExport = next.onExport
       applyProps(element, next)
+      applyLanguage(next)
     },
     flush,
     destroy: () => { element.remove() },
@@ -145,6 +183,25 @@ describe('web chart shapes JSON attribute parsing', () => {
     await new Promise<void>(resolve => queueMicrotask(resolve))
     expect(host.querySelectorAll('um-histogram tbody tr')).toHaveLength(2)
     expect(host.querySelector('um-funnel-chart .chart-empty')!.textContent).toBe('No data to display')
+    host.remove()
+  })
+  it('reads the data of the four newer charts from attributes', async () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    host.innerHTML = `
+      <um-radar-chart label="R" categories='["A", "B", "C"]' series='[{"name": "S", "values": [1, 2, 3]}]'></um-radar-chart>
+      <um-sankey-chart label="S" links='[{"source": "a", "target": "b", "value": 2}]' nodes='[{"id": "a", "label": "Start"}]'></um-sankey-chart>
+      <um-candlestick-chart label="C" items='[{"label": "Mon", "open": 1, "high": 3, "low": 1, "close": 2}]'></um-candlestick-chart>
+      <um-sunburst-chart label="P" items='[{"label": "A", "children": [{"label": "B", "value": 2}, 5]}]'></um-sunburst-chart>
+      <um-sunburst-chart label="Broken" items="{not-json"></um-sunburst-chart>
+    `
+    await new Promise<void>(resolve => queueMicrotask(resolve))
+    const rows = (tag: string) => [...host.querySelectorAll(`${tag} tbody tr`)].map(row => [...row.children].map(({ textContent }) => textContent))
+    expect(rows('um-radar-chart')).toEqual([['A', '1'], ['B', '2'], ['C', '3']])
+    expect(rows('um-sankey-chart')).toEqual([['Start', 'b', '2']])
+    expect(rows('um-candlestick-chart')[0]!.slice(0, 5)).toEqual(['Mon', '1', '3', '1', '2'])
+    expect(rows('um-sunburst-chart').map(([name]) => name)).toEqual(['A', 'A / B'])
+    expect(host.querySelector('um-sunburst-chart[label="Broken"] .chart-empty')).not.toBeNull()
     host.remove()
   })
 })

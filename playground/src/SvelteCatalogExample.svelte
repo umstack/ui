@@ -142,6 +142,10 @@
   import { Gauge } from '@umstack/svelte/gauge'
   import { FunnelChart } from '@umstack/svelte/funnel-chart'
   import { Treemap } from '@umstack/svelte/treemap'
+  import { RadarChart } from '@umstack/svelte/radar-chart'
+  import { SankeyChart } from '@umstack/svelte/sankey-chart'
+  import { CandlestickChart } from '@umstack/svelte/candlestick-chart'
+  import { SunburstChart } from '@umstack/svelte/sunburst-chart'
   import { LiveChart } from '@umstack/svelte/live-chart'
   import { InteractiveChart } from '@umstack/svelte/interactive-chart'
   import { FeatureHint, ProductTour } from '@umstack/svelte/product-tour'
@@ -213,6 +217,10 @@
     serverLoadGaugeData,
     admissionsFunnelData,
     budgetTreemapData,
+    supplierRadarData,
+    applicantFlowData,
+    sharePriceData,
+    universitySpendingData,
     apiLatencyLiveData,
     yearlyApplications,
     type CatalogKind,
@@ -747,6 +755,14 @@
   <FunnelChart {...admissionsFunnelData} />
 {:else if kind === 'treemap'}
   <Treemap {...budgetTreemapData} />
+{:else if kind === 'radar-chart'}
+  <RadarChart {...supplierRadarData} />
+{:else if kind === 'sankey-chart'}
+  <SankeyChart {...applicantFlowData} />
+{:else if kind === 'candlestick-chart'}
+  <CandlestickChart {...sharePriceData} />
+{:else if kind === 'sunburst-chart'}
+  <SunburstChart {...universitySpendingData} />
 {:else if kind === 'live-chart'}
   <LiveChart {...apiLatencyLiveData} />
 {:else if kind === 'interactive-chart'}

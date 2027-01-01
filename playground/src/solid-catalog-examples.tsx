@@ -159,6 +159,10 @@ import { ScatterChart } from '@umstack/solid/scatter-chart'
 import { Gauge } from '@umstack/solid/gauge'
 import { FunnelChart } from '@umstack/solid/funnel-chart'
 import { Treemap } from '@umstack/solid/treemap'
+import { RadarChart } from '@umstack/solid/radar-chart'
+import { SankeyChart } from '@umstack/solid/sankey-chart'
+import { CandlestickChart } from '@umstack/solid/candlestick-chart'
+import { SunburstChart } from '@umstack/solid/sunburst-chart'
 import { LiveChart } from '@umstack/solid/live-chart'
 import { InteractiveChart } from '@umstack/solid/interactive-chart'
 import { FeatureHint, ProductTour } from '@umstack/solid/product-tour'
@@ -238,6 +242,10 @@ import {
   serverLoadGaugeData,
   admissionsFunnelData,
   budgetTreemapData,
+  supplierRadarData,
+  applicantFlowData,
+  sharePriceData,
+  universitySpendingData,
   apiLatencyLiveData,
   yearlyApplications,
   type CatalogKind,
@@ -2254,6 +2262,10 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'gauge'}><Gauge {...serverLoadGaugeData} /></Match>
       <Match when={props.kind === 'funnel-chart'}><FunnelChart {...admissionsFunnelData} /></Match>
       <Match when={props.kind === 'treemap'}><Treemap {...budgetTreemapData} /></Match>
+      <Match when={props.kind === 'radar-chart'}><RadarChart {...supplierRadarData} /></Match>
+      <Match when={props.kind === 'sankey-chart'}><SankeyChart {...applicantFlowData} /></Match>
+      <Match when={props.kind === 'candlestick-chart'}><CandlestickChart {...sharePriceData} /></Match>
+      <Match when={props.kind === 'sunburst-chart'}><SunburstChart {...universitySpendingData} /></Match>
       <Match when={props.kind === 'live-chart'}><LiveChart {...apiLatencyLiveData} /></Match>
       <Match when={props.kind === 'interactive-chart'}><InteractiveChart {...yearlyApplications} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>

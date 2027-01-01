@@ -159,6 +159,10 @@ import { ScatterChart } from '@umstack/react/scatter-chart'
 import { Gauge } from '@umstack/react/gauge'
 import { FunnelChart } from '@umstack/react/funnel-chart'
 import { Treemap } from '@umstack/react/treemap'
+import { RadarChart } from '@umstack/react/radar-chart'
+import { SankeyChart } from '@umstack/react/sankey-chart'
+import { CandlestickChart } from '@umstack/react/candlestick-chart'
+import { SunburstChart } from '@umstack/react/sunburst-chart'
 import { LiveChart } from '@umstack/react/live-chart'
 import { InteractiveChart } from '@umstack/react/interactive-chart'
 import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
@@ -238,6 +242,10 @@ import {
   serverLoadGaugeData,
   admissionsFunnelData,
   budgetTreemapData,
+  supplierRadarData,
+  applicantFlowData,
+  sharePriceData,
+  universitySpendingData,
   apiLatencyLiveData,
   yearlyApplications,
   type CatalogKind,
@@ -2266,6 +2274,10 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'gauge': return <Gauge {...serverLoadGaugeData} />
     case 'funnel-chart': return <FunnelChart {...admissionsFunnelData} />
     case 'treemap': return <Treemap {...budgetTreemapData} />
+    case 'radar-chart': return <RadarChart {...supplierRadarData} />
+    case 'sankey-chart': return <SankeyChart {...applicantFlowData} />
+    case 'candlestick-chart': return <CandlestickChart {...sharePriceData} />
+    case 'sunburst-chart': return <SunburstChart {...universitySpendingData} />
     case 'live-chart': return <LiveChart {...apiLatencyLiveData} />
     case 'interactive-chart': return <InteractiveChart {...yearlyApplications} />
     case 'chat-message': return <ChatMessageDemo />

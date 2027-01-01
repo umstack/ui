@@ -5,8 +5,13 @@
   import { Gauge } from '../src/gauge.js'
   import { FunnelChart } from '../src/funnel-chart.js'
   import { Treemap } from '../src/treemap.js'
+  import { RadarChart } from '../src/radar-chart.js'
+  import { SankeyChart } from '../src/sankey-chart.js'
+  import { CandlestickChart } from '../src/candlestick-chart.js'
+  import { SunburstChart } from '../src/sunburst-chart.js'
   import { LiveChart } from '../src/live-chart.js'
   import { InteractiveChart } from '../src/interactive-chart.js'
+  import { I18nProvider } from '../src/i18n.js'
 
   let { initial }: { initial: ChartShapeTestProps } = $props()
   // svelte-ignore state_referenced_locally
@@ -14,18 +19,34 @@
   export function update(next: ChartShapeTestProps) { current = next }
 </script>
 
-{#if current.kind === 'histogram'}
-  <Histogram {...current} />
-{:else if current.kind === 'scatter-chart'}
-  <ScatterChart {...current} />
-{:else if current.kind === 'gauge'}
-  <Gauge {...current} />
-{:else if current.kind === 'funnel-chart'}
-  <FunnelChart {...current} />
-{:else if current.kind === 'treemap'}
-  <Treemap {...current} />
-{:else if current.kind === 'interactive-chart'}
-  <InteractiveChart {...current} />
+{#snippet example({ language, ...chart }: ChartShapeTestProps)}
+  {#if chart.kind === 'histogram'}
+    <Histogram {...chart} />
+  {:else if chart.kind === 'scatter-chart'}
+    <ScatterChart {...chart} />
+  {:else if chart.kind === 'gauge'}
+    <Gauge {...chart} />
+  {:else if chart.kind === 'funnel-chart'}
+    <FunnelChart {...chart} />
+  {:else if chart.kind === 'treemap'}
+    <Treemap {...chart} />
+  {:else if chart.kind === 'radar-chart'}
+    <RadarChart {...chart} />
+  {:else if chart.kind === 'sankey-chart'}
+    <SankeyChart {...chart} />
+  {:else if chart.kind === 'candlestick-chart'}
+    <CandlestickChart {...chart} />
+  {:else if chart.kind === 'sunburst-chart'}
+    <SunburstChart {...chart} />
+  {:else if chart.kind === 'interactive-chart'}
+    <InteractiveChart {...chart} />
+  {:else}
+    <LiveChart {...chart} />
+  {/if}
+{/snippet}
+
+{#if current.language}
+  <I18nProvider {...current.language}>{@render example(current)}</I18nProvider>
 {:else}
-  <LiveChart {...current} />
+  {@render example(current)}
 {/if}

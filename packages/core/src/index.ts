@@ -609,6 +609,7 @@ export {
 } from './chart-shapes-base.js'
 export type {
   ChartControlLabels,
+  ChartShapeCommonLabels,
   ChartExportFormat,
   ChartExportOptions,
   ChartShapeControllerCallbacks,
@@ -638,6 +639,16 @@ export { funnelChartView } from './funnel-chart.js'
 export type { FunnelChartOptions, FunnelStage } from './funnel-chart.js'
 export { squarifyTreemap, treemapView } from './treemap.js'
 export type { TreemapItem, TreemapLeaf, TreemapOptions, TreemapRect } from './treemap.js'
+export { radarChartView } from './radar-chart.js'
+export type { RadarChartLabels, RadarChartOptions, RadarChartOwnLabels, RadarChartSummary } from './radar-chart.js'
+export { sankeyChartView } from './sankey-chart.js'
+export type { SankeyChartLabels, SankeyChartOptions, SankeyChartOwnLabels, SankeyChartSummary, SankeyLink, SankeyNode } from './sankey-chart.js'
+export { candlestickChartView } from './candlestick-chart.js'
+export type {
+  CandlestickChartLabels, CandlestickChartOptions, CandlestickChartOwnLabels, CandlestickChartSummary, CandlestickItem,
+} from './candlestick-chart.js'
+export { sunburstChartView } from './sunburst-chart.js'
+export type { SunburstChartLabels, SunburstChartOptions, SunburstChartOwnLabels, SunburstChartSummary, SunburstItem } from './sunburst-chart.js'
 export { interactiveChartView } from './interactive-chart.js'
 export type { InteractiveChartLabels, InteractiveChartOptions, InteractiveChartType } from './interactive-chart.js'
 export { LiveChartBuffer, liveChartView, stabilizeLiveDomain } from './live-chart.js'

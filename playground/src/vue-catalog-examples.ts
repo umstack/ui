@@ -146,6 +146,10 @@ import { ScatterChart } from '@umstack/vue/scatter-chart'
 import { Gauge } from '@umstack/vue/gauge'
 import { FunnelChart } from '@umstack/vue/funnel-chart'
 import { Treemap } from '@umstack/vue/treemap'
+import { RadarChart } from '@umstack/vue/radar-chart'
+import { SankeyChart } from '@umstack/vue/sankey-chart'
+import { CandlestickChart } from '@umstack/vue/candlestick-chart'
+import { SunburstChart } from '@umstack/vue/sunburst-chart'
 import { LiveChart } from '@umstack/vue/live-chart'
 import { InteractiveChart } from '@umstack/vue/interactive-chart'
 import { FeatureHint, ProductTour, type TourEndDetails } from '@umstack/vue/product-tour'
@@ -225,6 +229,10 @@ import {
   serverLoadGaugeData,
   admissionsFunnelData,
   budgetTreemapData,
+  supplierRadarData,
+  applicantFlowData,
+  sharePriceData,
+  universitySpendingData,
   apiLatencyLiveData,
   yearlyApplications,
   type CatalogKind,
@@ -1013,6 +1021,10 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
       if (kind === 'gauge') return h(Gauge, serverLoadGaugeData)
       if (kind === 'funnel-chart') return h(FunnelChart, admissionsFunnelData)
       if (kind === 'treemap') return h(Treemap, budgetTreemapData)
+      if (kind === 'radar-chart') return h(RadarChart, supplierRadarData)
+      if (kind === 'sankey-chart') return h(SankeyChart, applicantFlowData)
+      if (kind === 'candlestick-chart') return h(CandlestickChart, sharePriceData)
+      if (kind === 'sunburst-chart') return h(SunburstChart, universitySpendingData)
       if (kind === 'live-chart') return h(LiveChart, apiLatencyLiveData)
       if (kind === 'interactive-chart') return h(InteractiveChart, yearlyApplications)
 

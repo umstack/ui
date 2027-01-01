@@ -1,0 +1,22 @@
+@import './chart-shapes.css';
+
+@layer components {
+  um-sankey-chart { display: block; }
+
+  .chart[data-type="sankey"] .chart-mark {
+    &[data-kind="node"] { fill: var(--chart-color); }
+    &[data-kind="flow"] { fill: var(--chart-color); fill-opacity: 0.3; }
+  }
+  /* Names stand on top of the flows. */
+  .chart-shape-label[data-role="node"] {
+    font-weight: 500;
+    stroke: var(--chart-surface);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+
+  @media (forced-colors: active) {
+    .chart[data-type="sankey"] .chart-mark:is([data-kind="node"], [data-kind="flow"]) { fill: CanvasText; }
+  }
+}

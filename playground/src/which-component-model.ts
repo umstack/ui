@@ -700,6 +700,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         next: {
           choices: [
             choice('bar-chart', 'People compare sizes.', 'Люди порівнюють величини.'),
+            choice('radar-chart', 'Two or three profiles are compared in several criteria with one scale.', 'Два-три профілі порівнюють за кількома критеріями з однією шкалою.'),
             choice('small-multiples', 'Each group needs its own small chart on the same scale.', 'Кожній групі потрібен власний малий графік на спільній шкалі.'),
           ],
         },
@@ -707,12 +708,33 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
       {
         id: 'parts',
         label: text('Parts of one whole', 'Частини одного цілого'),
-        hint: text('A budget, steps of an admission', 'Бюджет, кроки вступу'),
+        hint: text('A budget by area, students by level', 'Бюджет за напрямами, студенти за рівнями'),
         next: {
           choices: [
             choice('donut-chart', 'Two to six parts make one whole.', 'Від двох до шести частин складають ціле.'),
             choice('treemap', 'Many parts in groups make one whole.', 'Багато частин у групах складають ціле.'),
+            choice('sunburst-chart', 'The parts have parts of their own, in two or more levels.', 'Частини мають власні складові, на двох або більше рівнях.'),
+          ],
+        },
+      },
+      {
+        id: 'steps',
+        label: text('The way from step to step', 'Шлях від кроку до кроку'),
+        hint: text('Steps of an admission, money from source to purpose', 'Кроки вступу, гроші від джерела до мети'),
+        next: {
+          choices: [
             choice('funnel-chart', 'Fewer people reach each next step.', 'До кожного наступного кроку доходить менше людей.'),
+            choice('sankey-chart', 'The whole splits and joins on its way from one place to another.', 'Ціле розділяється і сходиться на шляху від одного місця до іншого.'),
+          ],
+        },
+      },
+      {
+        id: 'range',
+        label: text('A price with its range', 'Ціна та її діапазон'),
+        hint: text('A share or a currency for each day', 'Акція або валюта за кожен день'),
+        next: {
+          choices: [
+            choice('candlestick-chart', 'Each period has an opening, highest, lowest, and closing value, such as a price.', 'Кожен період має значення відкриття, максимум, мінімум і закриття, наприклад ціна.'),
           ],
         },
       },
