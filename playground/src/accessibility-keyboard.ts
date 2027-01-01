@@ -183,11 +183,12 @@ const pickOption = [
   browser(['ArrowUp', 'ArrowLeft'], 'Choose the previous option.', 'Вибрати попередній варіант.'),
 ] as const
 
-/** Keys of the zoom that a chart has when the page turns it on. Only a chart that zooms in both directions moves up and down. */
+/** Keys of the zoom, which a page turns on. Only a chart that zooms in both directions moves up and down. */
 const zoomKeys = (...upAndDown: readonly ('Shift + ArrowUp' | 'Shift + ArrowDown')[]) => [
-  own(['+', '=', '-'], 'Zoom in or out, when zoom is on.', 'Збільшити або зменшити масштаб, якщо масштабування ввімкнено.'),
-  own(['0'], 'Show the whole chart again after zooming in.', 'Знову показати весь графік після збільшення.'),
-  own(['Shift + ArrowLeft', 'Shift + ArrowRight', ...upAndDown], 'Move across an enlarged chart.', 'Рухатися збільшеним графіком.'),
+  own(['+', '='], 'Zoom in, when zoom is on.', 'Збільшити, якщо масштабування ввімкнено.'),
+  own(['-'], 'Zoom out.', 'Зменшити.'),
+  own(['0'], 'Show the whole chart again.', 'Знову показати весь графік.'),
+  own(['Shift + ArrowLeft', 'Shift + ArrowRight', ...upAndDown], 'Move a zoomed chart.', 'Зсунути збільшений графік.'),
 ]
 const chartButtons = press('Activate the focused button of the chart.', 'Натиснути кнопку графіка у фокусі.')
 /** The values of this chart are one native slider. */
@@ -789,6 +790,50 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
   'donut-chart': seriesChart,
   'area-chart': seriesChart,
   'combo-chart': seriesChart,
+  'radar-chart': described(
+    'The plot is one slider for the keyboard. The right arrow goes clockwise in every language.',
+    'Для клавіатури графік — це один повзунок. Стрілка праворуч веде за годинниковою стрілкою в будь-якій мові.',
+    keys(
+      tab('Move focus to the plot.', 'Перейти до графіка.'),
+      browser(['ArrowRight', 'ArrowLeft'], 'Move to the next or previous category.', 'Перейти до наступної або попередньої категорії.'),
+      browser(['Home', 'End'], 'Move to the first or last category.', 'Перейти до першої або останньої категорії.'),
+      hideValue,
+    ),
+  ),
+  'sankey-chart': described(
+    'The plot is always drawn from left to right, so the arrows never reverse. A zoomed chart moves along with the value that is read.',
+    'Графік завжди намальований зліва направо, тому стрілки не змінюють напрямок. Збільшений графік рухається за значенням, яке читають.',
+    keys(
+      plotFocus,
+      own(['ArrowRight'], 'Move from a node to its first flow, and from a flow to its target.', 'Перейти від вузла до його першого потоку, а від потоку до його кінця.'),
+      own(['ArrowLeft'], 'Move from a node to its first incoming flow, and from a flow to its source.', 'Перейти від вузла до першого вхідного потоку, а від потоку до його початку.'),
+      own(['ArrowUp', 'ArrowDown'], 'Move between the nodes of a column, or between the flows of one node.', 'Переходити між вузлами стовпця або між потоками одного вузла.'),
+      own(['Home', 'End'], 'Move to the first node or the last flow.', 'Перейти до першого вузла або останнього потоку.'),
+      ...zoomKeys('Shift + ArrowUp', 'Shift + ArrowDown'),
+      hideValue,
+    ),
+  ),
+  'candlestick-chart': described(
+    'The plot is one slider for the keyboard. It is always drawn from left to right, so the arrows never reverse.',
+    'Для клавіатури графік — це один повзунок. Він завжди намальований зліва направо, тому стрілки не змінюють напрямок.',
+    keys(
+      ...seriesChart.bindings.filter(({ keys: names }) => !names.includes('Escape')),
+      ...zoomKeys(),
+      hideValue,
+    ),
+  ),
+  'sunburst-chart': described(
+    'The rings run clockwise in every language.',
+    'Кільця йдуть за годинниковою стрілкою в будь-якій мові.',
+    keys(
+      plotFocus,
+      own(['ArrowRight', 'ArrowLeft'], 'Move to the next or previous part of the ring.', 'Перейти до наступної або попередньої частини кільця.'),
+      own(['ArrowDown', 'ArrowUp'], 'Move to the first part inside this one, or back to the part around it.', 'Перейти до першої вкладеної частини або назад до тієї, що її містить.'),
+      own(['Home', 'End'], 'Move to the first or last part of the ring.', 'Перейти до першої або останньої частини кільця.'),
+      own(['Ctrl + Home', 'Ctrl + End'], 'Move to the first or last part of the chart.', 'Перейти до першої або останньої частини діаграми.'),
+      hideValue,
+    ),
+  ),
   'small-multiples': described(
     'Each small chart is its own slider. It is always drawn from left to right, so the arrows never reverse.',
     'Кожен малий графік — окремий повзунок. Він завжди намальований зліва направо, тому стрілки не змінюють напрямок.',

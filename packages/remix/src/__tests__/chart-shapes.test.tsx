@@ -7,16 +7,27 @@ import { ScatterChart } from '../scatter-chart.js'
 import { Gauge } from '../gauge.js'
 import { FunnelChart } from '../funnel-chart.js'
 import { Treemap } from '../treemap.js'
+import { RadarChart } from '../radar-chart.js'
+import { SankeyChart } from '../sankey-chart.js'
+import { CandlestickChart } from '../candlestick-chart.js'
+import { SunburstChart } from '../sunburst-chart.js'
 import { LiveChart } from '../live-chart.js'
 import { InteractiveChart } from '../interactive-chart.js'
+import { I18nProvider } from '../i18n.js'
 
-const node = (props: ChartShapeTestProps) => {
+const node = ({ language, ...props }: ChartShapeTestProps) => (language ? <I18nProvider {...language}>{chart(props)}</I18nProvider> : chart(props))
+
+const chart = (props: ChartShapeTestProps) => {
   switch (props.kind) {
     case 'histogram': { const { kind, ...rest } = props; return <Histogram {...rest} /> }
     case 'scatter-chart': { const { kind, ...rest } = props; return <ScatterChart {...rest} /> }
     case 'gauge': { const { kind, ...rest } = props; return <Gauge {...rest} /> }
     case 'funnel-chart': { const { kind, ...rest } = props; return <FunnelChart {...rest} /> }
     case 'treemap': { const { kind, ...rest } = props; return <Treemap {...rest} /> }
+    case 'radar-chart': { const { kind, ...rest } = props; return <RadarChart {...rest} /> }
+    case 'sankey-chart': { const { kind, ...rest } = props; return <SankeyChart {...rest} /> }
+    case 'candlestick-chart': { const { kind, ...rest } = props; return <CandlestickChart {...rest} /> }
+    case 'sunburst-chart': { const { kind, ...rest } = props; return <SunburstChart {...rest} /> }
     case 'live-chart': { const { kind, ...rest } = props; return <LiveChart {...rest} /> }
     case 'interactive-chart': { const { kind, ...rest } = props; return <InteractiveChart {...rest} /> }
   }

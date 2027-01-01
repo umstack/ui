@@ -72,6 +72,11 @@ describe('UMSystem style parity: self-contained custom properties', () => {
   // (tooltip offset, toast lifetime, measured virtual row height).
   const adapterInlineProperties = new Set(['--tooltip-offset', '--toast-duration', '--autocomplete-item-height'])
 
+  const importsOf = (source: string): string[] => [...source.matchAll(/@import '\.\/([\w-]+\.css)'/g)].flatMap(([, name = '']) => {
+    const css = readCss(name)
+    return [css, ...importsOf(css)]
+  })
+
   it('resolves every fallback-free custom property inside core CSS', () => {
     const shared = new Set([...`${theme}\n${animations}`.matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1]))
     for (const property of adapterInlineProperties) shared.add(property)
@@ -79,7 +84,7 @@ describe('UMSystem style parity: self-contained custom properties', () => {
     for (const filename of componentFiles) {
       const source = readCss(filename)
       // A stylesheet that imports another one builds on its element.
-      const imported = [...source.matchAll(/@import '\.\/([\w-]+\.css)'/g)].map(match => readCss(match[1]!)).join('\n')
+      const imported = importsOf(source).join('\n')
       const local = new Set([...`${imported}\n${source}`.matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1]))
       for (const reference of source.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)) {
         if (!shared.has(reference[1]) && !local.has(reference[1])) missing.push(`${filename}: ${reference[1]}`)

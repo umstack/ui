@@ -44,8 +44,10 @@ function untranslated(container: Element, source: string): string[] {
   const code = source.replaceAll('\\n', ' ').replaceAll('\\"', '"')
   if (/\blocale(?:="| = ')en/.test(code)) return []
   const known = new Set(words(code))
+  // A chart shortens a long name of the example to "Teachi…".
+  const isCut = (text: string, word: string) => text.endsWith(`${word}…`) && [...known].some(name => name.startsWith(word))
   return [...new Set(readTexts(container).filter(text =>
-    !/\p{Script=Cyrillic}/u.test(text) && words(text).some(word => !known.has(word) && !SAME_IN_UKRAINIAN.test(word))))]
+    !/\p{Script=Cyrillic}/u.test(text) && words(text).some(word => !known.has(word) && !isCut(text, word) && !SAME_IN_UKRAINIAN.test(word))))]
 }
 
 /** Hidden live regions that speak while an example starts. What they said was spoken once, and nothing says it again. */

@@ -40,6 +40,45 @@
       "drag": null,
       "reflowException": false
     },
+    "settings-showcase": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "dashboard-showcase": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "data-workbench": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
     "button": {
       "keyboard": [],
       "structure": [
@@ -303,6 +342,77 @@
       "drag": null,
       "reflowException": false
     },
+    "month-picker": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "PageUp",
+        "PageDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "week-picker": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "PageUp",
+        "PageDown",
+        "Shift + PageUp",
+        "Shift + PageDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "duration-field": {
+      "keyboard": [
+        "ArrowUp",
+        "ArrowDown",
+        "PageUp",
+        "PageDown",
+        "ArrowLeft",
+        "ArrowRight"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "working-hours": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "repeat-rule": {
+      "keyboard": [],
+      "structure": [
+        "en"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
     "color-picker": {
       "keyboard": [],
       "structure": [
@@ -331,6 +441,78 @@
         "alternative": "A person can type the name instead of drawing it.",
         "alternativeUk": "Ім’я можна ввести текстом, а не малювати.",
         "test": "packages/core/src/__tests__/drag-alternatives.test.ts: SignaturePad allows completing a required signature by typing a name without drawing strokes"
+      },
+      "reflowException": false
+    },
+    "image-cropper": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight",
+        "Shift + ArrowUp",
+        "Shift + ArrowDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "A click on the picture moves the frame there, and sliders change its size.",
+        "alternativeUk": "Клацання на зображенні переносить туди рамку, а повзунки змінюють її розмір.",
+        "test": "packages/core/test-support/image-cropper-contract.ts: moves the frame to a click on the picture, for people who cannot drag"
+      },
+      "reflowException": false
+    },
+    "camera-capture": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "voice-recorder": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "barcode-scanner": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "image-annotator": {
+      "keyboard": [
+        "Enter",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight",
+        "Shift + ArrowUp",
+        "Shift + ArrowDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "A tap puts an arrow, a box or a note at that place.",
+        "alternativeUk": "Дотик ставить у цьому місці стрілку, рамку або нотатку.",
+        "test": "packages/core/test-support/image-annotator-contract.ts: puts a shape where the person taps, for people who cannot drag"
       },
       "reflowException": false
     },
@@ -407,6 +589,64 @@
         "en",
         "uk"
       ],
+      "drag": null,
+      "reflowException": false
+    },
+    "text-editor": {
+      "keyboard": [
+        "toolbar:ArrowLeft",
+        "toolbar:ArrowRight",
+        "toolbar:Home",
+        "toolbar:End",
+        "Ctrl/Cmd + B",
+        "Ctrl/Cmd + I",
+        "Ctrl/Cmd + K",
+        "Ctrl/Cmd + Shift + 8",
+        "Ctrl/Cmd + Shift + 7",
+        "Ctrl/Cmd + Z",
+        "Ctrl/Cmd + Shift + Z",
+        "Ctrl/Cmd + Y",
+        "link:Enter",
+        "link:Escape"
+      ],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "markdown-editor": {
+      "keyboard": [
+        "toolbar:ArrowLeft",
+        "toolbar:ArrowRight",
+        "toolbar:Home",
+        "toolbar:End",
+        "Ctrl/Cmd + B",
+        "Ctrl/Cmd + I",
+        "Ctrl/Cmd + K"
+      ],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "code-field": {
+      "keyboard": [
+        "F8",
+        "Shift + F8",
+        "indent:Tab",
+        "indent:Shift + Tab",
+        "indent:Escape"
+      ],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "form-wizard": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "structure": [],
       "drag": null,
       "reflowException": false
     },
@@ -920,6 +1160,253 @@
       "drag": null,
       "reflowException": false
     },
+    "histogram": {
+      "keyboard": [
+        "Escape",
+        "+",
+        "=",
+        "-",
+        "0",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "scatter-chart": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "+",
+        "=",
+        "-",
+        "0",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight",
+        "Shift + ArrowUp",
+        "Shift + ArrowDown",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "gauge": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "funnel-chart": {
+      "keyboard": [
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowDown",
+        "ArrowRight",
+        "Home",
+        "End",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "treemap": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "+",
+        "=",
+        "-",
+        "0",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight",
+        "Shift + ArrowUp",
+        "Shift + ArrowDown",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "radar-chart": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "sankey-chart": {
+      "keyboard": [
+        "ArrowRight",
+        "ArrowLeft",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "+",
+        "=",
+        "-",
+        "0",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight",
+        "Shift + ArrowUp",
+        "Shift + ArrowDown",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "candlestick-chart": {
+      "keyboard": [
+        "+",
+        "=",
+        "-",
+        "0",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "sunburst-chart": {
+      "keyboard": [
+        "ArrowRight",
+        "ArrowLeft",
+        "ArrowDown",
+        "ArrowUp",
+        "Home",
+        "End",
+        "Ctrl + Home",
+        "Ctrl + End",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "live-chart": {
+      "keyboard": [
+        "Escape",
+        "+",
+        "=",
+        "-",
+        "0",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "interactive-chart": {
+      "keyboard": [
+        "Escape",
+        "+",
+        "=",
+        "-",
+        "0",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "chart-zoom": {
+      "keyboard": [
+        "+",
+        "=",
+        "-",
+        "0",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight",
+        "Shift + ArrowUp",
+        "Shift + ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "The zoom buttons zoom around the chosen point, so a click on a point and a button reach every part.",
+        "alternativeUk": "Кнопки масштабу наближають обрану точку, тож до будь-якої частини можна дістатися без перетягування.",
+        "test": "packages/core/src/__tests__/chart-shape-controller.test.ts: zooms around the point that is being read and keeps it"
+      },
+      "reflowException": false
+    },
+    "chart-export": {
+      "keyboard": [
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowDown",
+        "ArrowRight",
+        "Home",
+        "End",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
     "file-viewer": {
       "keyboard": [
         "+",
@@ -936,6 +1423,106 @@
         "alternativeUk": "Кнопки масштабують і повертають сторінку, а смуги прокручування рухають її.",
         "test": "packages/core/src/__tests__/drag-alternatives.test.ts: FileViewer exposes zoom, rotate, and navigation tools as single-click buttons without mouse drag"
       },
+      "reflowException": false
+    },
+    "relative-time": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "countdown": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "count-up": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "meter": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "status-dot": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "reaction-bar": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End",
+        "picker:ArrowLeft",
+        "picker:ArrowRight",
+        "picker:Home",
+        "picker:End",
+        "picker:Escape",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "result-page": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "error-page": {
+      "keyboard": [],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "settings-list": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "watermark": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
       "reflowException": false
     },
     "qr-code": {
@@ -1031,12 +1618,287 @@
       "drag": null,
       "reflowException": false
     },
+    "org-chart": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "ArrowRight",
+        "ArrowLeft",
+        "Home",
+        "End",
+        "Enter",
+        "Space",
+        "*",
+        "A–Z"
+      ],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "flow-diagram": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End"
+      ],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "comparison-table": {
+      "keyboard": [],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "pivot-table": {
+      "keyboard": [],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
     "virtual-table": {
       "keyboard": [],
       "structure": [
         "en",
         "uk"
       ],
+      "drag": null,
+      "reflowException": false
+    },
+    "comment-thread": {
+      "keyboard": [
+        "Ctrl/Cmd + Enter",
+        "Escape"
+      ],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "activity-feed": {
+      "keyboard": [],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "seat-map": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "+",
+        "=",
+        "-",
+        "0"
+      ],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "json-viewer": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "ArrowRight",
+        "ArrowLeft",
+        "Home",
+        "End",
+        "Enter",
+        "Space",
+        "*",
+        "A–Z"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "log-viewer": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "code-block": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "markdown-viewer": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "formula-viewer": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "expandable-text": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "event-calendar": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End",
+        "handle:Enter",
+        "handle:Space",
+        "lifted:ArrowLeft",
+        "lifted:ArrowRight",
+        "lifted:ArrowUp",
+        "lifted:ArrowDown",
+        "lifted:Shift + ArrowUp",
+        "lifted:Shift + ArrowDown",
+        "lifted:Enter",
+        "lifted:Space",
+        "lifted:Escape",
+        "menu:ArrowDown",
+        "menu:ArrowUp",
+        "menu:Home",
+        "menu:End",
+        "menu:A–Z",
+        "menu:Escape",
+        "menu:Tab"
+      ],
+      "structure": [],
+      "drag": {
+        "alternative": "The menu button of an event lists the moves, such as later or to the next day.",
+        "alternativeUk": "Кнопка меню події пропонує переміщення, наприклад пізніше або на наступний день.",
+        "test": "packages/core/test-support/event-calendar-contract.ts: supports rescheduling via both keyboard lift/arrows/drop and action menu buttons"
+      },
+      "reflowException": false
+    },
+    "timetable": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End",
+        "handle:Enter",
+        "handle:Space",
+        "lifted:ArrowLeft",
+        "lifted:ArrowRight",
+        "lifted:ArrowUp",
+        "lifted:ArrowDown",
+        "lifted:Enter",
+        "lifted:Space",
+        "lifted:Escape",
+        "menu:ArrowDown",
+        "menu:ArrowUp",
+        "menu:Home",
+        "menu:End",
+        "menu:A–Z",
+        "menu:Escape",
+        "menu:Tab"
+      ],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "agenda-list": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "gantt-chart": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "Home",
+        "End",
+        "handle:Enter",
+        "handle:Space",
+        "lifted:ArrowLeft",
+        "lifted:ArrowRight",
+        "lifted:Shift + ArrowLeft",
+        "lifted:Shift + ArrowRight",
+        "lifted:Enter",
+        "lifted:Space",
+        "lifted:Escape",
+        "menu:ArrowDown",
+        "menu:ArrowUp",
+        "menu:Home",
+        "menu:End",
+        "menu:A–Z",
+        "menu:Escape",
+        "menu:Tab"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "resource-planner": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "handle:Enter",
+        "handle:Space",
+        "lifted:ArrowLeft",
+        "lifted:ArrowRight",
+        "lifted:ArrowUp",
+        "lifted:ArrowDown",
+        "lifted:Enter",
+        "lifted:Space",
+        "lifted:Escape",
+        "menu:ArrowDown",
+        "menu:ArrowUp",
+        "menu:Home",
+        "menu:End",
+        "menu:A–Z",
+        "menu:Escape",
+        "menu:Tab"
+      ],
+      "structure": [],
       "drag": null,
       "reflowException": false
     },
@@ -1247,6 +2109,129 @@
       "drag": null,
       "reflowException": false
     },
+    "app-frame": {
+      "keyboard": [
+        "menu:Tab",
+        "menu:Shift + Tab",
+        "menu:Escape",
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "bottom-nav": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "tab-bar": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End",
+        "Delete",
+        "Backspace",
+        "Alt + ArrowLeft",
+        "Alt + ArrowRight",
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "menu:ArrowDown",
+        "menu:ArrowUp",
+        "menu:Home",
+        "menu:End",
+        "menu:Delete",
+        "menu:Backspace",
+        "menu:Escape",
+        "menu:Tab"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "Two buttons move the current tab earlier or later.",
+        "alternativeUk": "Дві кнопки пересувають поточну вкладку ближче до початку або до кінця.",
+        "test": "packages/core/test-support/tab-bar-contract.ts: moves the current tab with two buttons, and not past the pinned tabs or the end"
+      },
+      "reflowException": false
+    },
+    "table-of-contents": {
+      "keyboard": [],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "page-header": {
+      "keyboard": [],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "account-switcher": {
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "search:ArrowDown",
+        "list:ArrowDown",
+        "list:ArrowUp",
+        "list:Home",
+        "list:End",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "navigation-progress": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "mega-menu": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End",
+        "ArrowDown",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "help-panel": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
     "modal": {
       "keyboard": [
         "Tab",
@@ -1438,6 +2423,141 @@
       "drag": null,
       "reflowException": false
     },
+    "notification-center": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "selection-bar": {
+      "keyboard": [
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "unsaved-changes-bar": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "confirm-popover": {
+      "keyboard": [
+        "Tab",
+        "Shift + Tab",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "swipe-actions": {
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "menu:ArrowDown",
+        "menu:ArrowUp",
+        "menu:Home",
+        "menu:End",
+        "menu:A–Z",
+        "menu:Enter",
+        "menu:Space",
+        "menu:Escape",
+        "menu:Tab",
+        "swiped:Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "A button opens a menu with the same actions.",
+        "alternativeUk": "Кнопка відкриває меню з тими самими діями.",
+        "test": "packages/core/src/__tests__/swipe-actions.test.ts: offers the same actions in a menu with a name, and gives focus back after one"
+      },
+      "reflowException": false
+    },
+    "pull-to-refresh": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "The refresh button does the same as the pull.",
+        "alternativeUk": "Кнопка оновлення робить те саме, що й потягування.",
+        "test": "packages/core/src/__tests__/pull-to-refresh.test.ts: offers a button that keeps focus while it works"
+      },
+      "reflowException": false
+    },
+    "shortcut-sheet": {
+      "keyboard": [
+        "?",
+        "Tab",
+        "Shift + Tab",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "connection-bar": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "session-warning": {
+      "keyboard": [
+        "Tab",
+        "Shift + Tab"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "cookie-consent": {
+      "keyboard": [
+        "Tab",
+        "Shift + Tab",
+        "Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
     "hooks": {
       "keyboard": [
         "Ctrl/Cmd + K",
@@ -1477,6 +2597,28 @@
       "drag": null,
       "reflowException": false
     },
+    "locale": {
+      "keyboard": [
+        "pages:ArrowLeft",
+        "pages:ArrowRight",
+        "pages:Home",
+        "pages:End",
+        "date:ArrowLeft",
+        "date:ArrowRight",
+        "date:ArrowUp",
+        "date:ArrowDown",
+        "date:Home",
+        "date:End",
+        "date:0–9",
+        "date:Backspace",
+        "date:Delete"
+      ],
+      "structure": [
+        "en"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
     "languages": {
       "keyboard": [
         "ArrowDown",
@@ -1494,6 +2636,119 @@
       "reflowException": false
     },
     "browser-features": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "tag-input": {
+      "keyboard": [
+        "Enter",
+        "Backspace",
+        "ArrowLeft",
+        "tag:ArrowLeft",
+        "tag:ArrowRight",
+        "tag:Backspace",
+        "tag:Delete"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "repeatable-rows": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "cascading-select": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "password-field": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "choice-cards": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "survey-grid": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "rating": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "unit-field": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "ukrainian-name-field": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "address-field": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "consent-field": {
+      "keyboard": [],
+      "structure": [],
+      "drag": null,
+      "reflowException": false
+    },
+    "slug-field": {
       "keyboard": [],
       "structure": [
         "en",
@@ -1907,6 +3162,176 @@
     },
     "screen-shop": {
       "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "testing-helpers": {
+      "keyboard": [
+        "tabs:ArrowLeft",
+        "tabs:ArrowRight",
+        "tabs:Home",
+        "tabs:End",
+        "calendar:ArrowLeft",
+        "calendar:ArrowRight",
+        "calendar:ArrowUp",
+        "calendar:ArrowDown",
+        "calendar:Home",
+        "calendar:End",
+        "calendar:PageUp",
+        "calendar:PageDown",
+        "calendar:Shift + PageUp",
+        "calendar:Shift + PageDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "list-benchmark": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "mention-field": {
+      "keyboard": [
+        "ArrowDown",
+        "ArrowUp",
+        "Enter",
+        "Tab",
+        "Escape",
+        "Backspace",
+        "Delete"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "filter-builder": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "country-picker": {
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "search:ArrowDown",
+        "search:ArrowUp",
+        "search:PageDown",
+        "search:PageUp",
+        "search:Home",
+        "search:End",
+        "search:Enter",
+        "search:Escape",
+        "search:Tab"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "language-picker": {
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "search:ArrowDown",
+        "search:ArrowUp",
+        "search:PageDown",
+        "search:PageUp",
+        "search:Home",
+        "search:End",
+        "search:Enter",
+        "search:Escape",
+        "search:Tab"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "time-zone-picker": {
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "search:ArrowDown",
+        "search:ArrowUp",
+        "search:PageDown",
+        "search:PageUp",
+        "search:Home",
+        "search:End",
+        "search:Enter",
+        "search:Escape",
+        "search:Tab"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "currency-picker": {
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "search:ArrowDown",
+        "search:ArrowUp",
+        "search:PageDown",
+        "search:PageUp",
+        "search:Home",
+        "search:End",
+        "search:Enter",
+        "search:Escape",
+        "search:Tab"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "emoji-picker": {
+      "keyboard": [
+        "button:ArrowDown",
+        "button:ArrowUp",
+        "search:ArrowDown",
+        "search:Enter",
+        "category:ArrowLeft",
+        "category:ArrowRight",
+        "category:Home",
+        "category:End",
+        "grid:ArrowLeft",
+        "grid:ArrowRight",
+        "grid:ArrowUp",
+        "grid:ArrowDown",
+        "grid:Home",
+        "grid:End",
+        "grid:Ctrl + Home",
+        "grid:Ctrl + End",
+        "Escape"
+      ],
       "structure": [
         "en",
         "uk"

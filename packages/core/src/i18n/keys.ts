@@ -98,6 +98,36 @@ export interface LocalizedMessages {
   readonly 'chart.unitSeries': PluralMessage
   readonly 'chart.unitCategory': PluralMessage
 
+  // RadarChart, SankeyChart, CandlestickChart & SunburstChart
+  readonly 'radarChart.summary': string
+  readonly 'sankeyChart.from': string
+  readonly 'sankeyChart.to': string
+  readonly 'sankeyChart.note': string
+  readonly 'sankeyChart.incoming': string
+  readonly 'sankeyChart.outgoing': string
+  readonly 'sankeyChart.loop': string
+  readonly 'sankeyChart.loops': PluralMessage
+  readonly 'sankeyChart.flow': string
+  readonly 'sankeyChart.shareOf': string
+  readonly 'sankeyChart.nodes': PluralMessage
+  readonly 'sankeyChart.flows': PluralMessage
+  readonly 'sankeyChart.summary': string
+  readonly 'candlestickChart.period': string
+  readonly 'candlestickChart.open': string
+  readonly 'candlestickChart.high': string
+  readonly 'candlestickChart.low': string
+  readonly 'candlestickChart.close': string
+  readonly 'candlestickChart.rising': string
+  readonly 'candlestickChart.falling': string
+  readonly 'candlestickChart.unchanged': string
+  readonly 'candlestickChart.periods': PluralMessage
+  readonly 'candlestickChart.summary': string
+  readonly 'sunburstChart.shareOfParent': string
+  readonly 'sunburstChart.shareOf': string
+  readonly 'sunburstChart.levels': PluralMessage
+  readonly 'sunburstChart.summary': string
+  readonly 'sunburstChart.summaryTotal': string
+
   // ChatMessage & ChatMessageList
   readonly 'chat.sending': string
   readonly 'chat.sent': string

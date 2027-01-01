@@ -59,15 +59,39 @@ test.describe('Chart shapes, zoom, export, and live data', () => {
     await expect(gauge.locator('.chart-shape-label[data-role="gauge-sub"]')).toContainText('Elevated')
   })
 
-  test('funnel chart and treemap stay contained without horizontal overflow', async ({ page }) => {
+  test('funnel, tree map, radar, Sankey, candlestick, and sunburst charts stay contained without horizontal overflow', async ({ page }) => {
     const preview = new ComponentPreview(page)
-    for (const slug of ['funnel-chart', 'treemap'] as const) {
+    for (const slug of ['funnel-chart', 'treemap', 'radar-chart', 'sankey-chart', 'candlestick-chart', 'sunburst-chart'] as const) {
       await preview.open(slug)
       const svg = preview.mount.locator('svg.chart-image').first()
       await expect(svg).toBeVisible()
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
       expect(overflow).toBe(false)
     }
+  })
+
+  test('sankey chart reads the flow under the pointer and follows the flows with the keyboard', async ({ page }) => {
+    const preview = new ComponentPreview(page)
+    await preview.open('sankey-chart')
+    const chart = preview.mount.locator('um-sankey-chart#sankey-main')
+    await expect(chart.locator('.chart-legend')).toContainText('leads back and is not drawn')
+    await chart.locator('.chart-mark[data-kind="node"]').first().hover()
+    await expect(chart.locator('.chart-tooltip')).toBeVisible()
+    await chart.locator('input.chart-cursor').focus()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('ArrowRight')
+    await expect(chart.locator('.chart-tooltip-title')).toHaveText('From Website to Applied')
+  })
+
+  test('sunburst chart moves into a part and shows its total in the center', async ({ page }) => {
+    const preview = new ComponentPreview(page)
+    await preview.open('sunburst-chart')
+    const chart = preview.mount.locator('um-sunburst-chart#sunburst-main')
+    await expect(chart.locator('.chart-center-value')).toHaveText('120')
+    const cursor = chart.locator('input.chart-cursor')
+    await cursor.focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(cursor).toHaveAttribute('aria-valuetext', /^Teaching \/ Salaries/)
   })
 
   test('live chart pauses incoming samples and keeps Y-axis gutter stable', async ({ page }) => {

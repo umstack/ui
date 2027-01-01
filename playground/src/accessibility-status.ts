@@ -153,6 +153,8 @@ const sharedDrag: Readonly<Record<string, string>> = {
   treemap: 'ChartZoom',
   'live-chart': 'ChartZoom',
   'interactive-chart': 'ChartZoom',
+  'sankey-chart': 'ChartZoom',
+  'candlestick-chart': 'ChartZoom',
 }
 
 function dragResult(slug: string, entry: ComponentEvidenceEntry | undefined): Result {

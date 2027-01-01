@@ -652,6 +652,78 @@ export const examples = [
     },
   },
   {
+    components: ['radar-chart'],
+    notes: 'Compares two or three series over the same criteria on one scale that starts at the center. Give at least three categories: fewer make no shape and show only lines. A missing value opens the outline and leaves the series without a fill. Negative values move the center below zero and mark the ring of zero. Set hideArea (hide-area in Web) for more series. See the [chart contract](../charts.md).',
+    markup: `<RadarChart
+  label="Supplier scores"
+  max={100}
+  exportable
+  categories={['Price', 'Quality', 'Delivery', 'Support']}
+  series={[{ name: 'Nova', values: [82, 64, 91, 70] }, { name: 'Orion', values: [61, 88, 73, 79] }]}
+/>`,
+    variants: {
+      web: `<RadarChart
+  label="Supplier scores"
+  max="100"
+  exportable
+  categories='["Price","Quality","Delivery","Support"]'
+  series='[{"name":"Nova","values":[82,64,91,70]},{"name":"Orion","values":[61,88,73,79]}]'
+></RadarChart>`,
+    },
+  },
+  {
+    components: ['sankey-chart'],
+    notes: 'Draws each flow as wide as its value. Nodes come from the links; pass nodes for other names, colors, or an order. A Sankey cannot show a circle: a flow that leads back to an earlier node is not drawn, and the legend, the summary, and the data table say so. Zero, negative, and missing values are only in the table. Left and right arrows follow the flows. See the [chart contract](../charts.md).',
+    markup: `<SankeyChart
+  label="Applicants"
+  zoomable
+  exportable
+  links={[{ source: 'Website', target: 'Applied', value: 420 }, { source: 'School visits', target: 'Applied', value: 260 }, { source: 'Applied', target: 'Enrolled', value: 390 }, { source: 'Applied', target: 'Rejected', value: 290 }]}
+/>`,
+    variants: {
+      web: `<SankeyChart
+  label="Applicants"
+  zoomable
+  exportable
+  links='[{"source":"Website","target":"Applied","value":420},{"source":"School visits","target":"Applied","value":260},{"source":"Applied","target":"Enrolled","value":390},{"source":"Applied","target":"Rejected","value":290}]'
+></SankeyChart>`,
+    },
+  },
+  {
+    components: ['candlestick-chart'],
+    notes: 'Shows the opening, highest, lowest, and closing value of each period. A rising body is hollow and a falling one is solid, so the direction never depends on color alone; risingColor and fallingColor (rising-color and falling-color in Web) set the palette slots, because some markets read red as rising. A period without all four values leaves a gap. The value axis does not start at zero. See the [chart contract](../charts.md).',
+    markup: `<CandlestickChart
+  label="Share price"
+  zoomable
+  exportable
+  items={[{ label: '2 Mar', open: 142, high: 149, low: 140, close: 147 }, { label: '3 Mar', open: 147, high: 151, low: 143, close: 144 }]}
+/>`,
+    variants: {
+      web: `<CandlestickChart
+  label="Share price"
+  zoomable
+  exportable
+  items='[{"label":"2 Mar","open":142,"high":149,"low":140,"close":147},{"label":"3 Mar","open":147,"high":151,"low":143,"close":144}]'
+></CandlestickChart>`,
+    },
+  },
+  {
+    components: ['sunburst-chart'],
+    notes: 'Shows nested parts of a whole in rings. Give values to the items without children: an item with children is the sum of them. Zero, negative, and missing values have no part of the ring and stay in the data table. maxDepth (max-depth in Web) limits the rings, and deeper items count in the ring above. Up and down arrows move between the levels. See the [chart contract](../charts.md).',
+    markup: `<SunburstChart
+  label="University spending"
+  exportable
+  items={[{ label: 'Teaching', children: [{ label: 'Salaries', value: 60 }, { label: 'Materials', value: 12 }] }, { label: 'Campus', value: 23 }]}
+/>`,
+    variants: {
+      web: `<SunburstChart
+  label="University spending"
+  exportable
+  items='[{"label":"Teaching","children":[{"label":"Salaries","value":60},{"label":"Materials","value":12}]},{"label":"Campus","value":23}]'
+></SunburstChart>`,
+    },
+  },
+  {
     components: ['live-chart'],
     notes: 'Streams rolling samples without jumping: Y-axis bounds stabilize with expansion headroom and gentle shrink damping, a minimum gutter prevents horizontal shifts, and a Pause/Resume button stops the picture while the reader looks. Leave paused out to let the chart keep that state, or control it with paused and onPausedChange. LiveChartBuffer from @umstack/core keeps a rolling window; pass the time of a sample to push() when samples can arrive late or twice.',
     markup: `<LiveChart

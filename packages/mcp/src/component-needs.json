@@ -278,6 +278,22 @@
     "en": ["read-only record details", "label and value pairs", "order summary", "properties of an object", "metadata", "personal data overview", "contract number, date and parties", "order details", "technical characteristics"],
     "uk": ["дані запису лише для читання", "пари назва і значення", "підсумок замовлення", "властивості об’єкта", "метадані", "реквізити", "номер договору, дата і сторони", "деталі замовлення", "технічні характеристики"]
   },
+  "radar-chart": {
+    "en": ["spider chart", "compare profiles in several criteria", "strengths and weaknesses of two candidates", "skills of a team", "web-shaped graph"],
+    "uk": ["діаграма павутина", "пелюсткова діаграма", "порівняти профілі за кількома критеріями", "сильні та слабкі сторони", "навички команди"]
+  },
+  "sankey-chart": {
+    "en": ["how money or people flow from one place to another", "where the budget goes step by step", "energy flow", "paths of visitors through the site", "streams that split and join"],
+    "uk": ["потоки грошей або людей", "куди йде бюджет крок за кроком", "рух енергії", "шляхи відвідувачів на сайті", "потоки, що розділяються і сходяться"]
+  },
+  "candlestick-chart": {
+    "en": ["stock price chart", "open high low close", "exchange rate for each day with its range", "trading chart", "OHLC"],
+    "uk": ["графік акцій", "свічковий графік", "курс валют із максимумом і мінімумом за день", "біржовий графік", "ціна відкриття та закриття"]
+  },
+  "sunburst-chart": {
+    "en": ["pie chart with several levels", "nested rings", "parts of parts of a budget", "hierarchy as a circle", "disk usage by folder"],
+    "uk": ["кругова діаграма з кількома рівнями", "вкладені кільця", "частини бюджету та їхні складові", "ієрархія у вигляді кола", "місце на диску за теками"]
+  },
   "line-chart": {
     "en": ["change over time", "trend by month", "growth graph", "time series", "temperature, rate or visits per day", "is the average going up or down"],
     "uk": ["зміна з часом", "динаміка за місяцями", "графік зростання", "лінійний графік", "температура, курс або відвідування за днями", "середній бал зростає чи падає", "як змінювалося"]

@@ -53,7 +53,7 @@ the Web Components and framework adapters.
   `src/chart-controller.ts` (pointer, keyboard, and size). `src/heatmap.ts` and
   `src/sparkline.ts` build on the same helpers. Adapters only render them.
 - `src/histogram.ts`, `src/scatter-chart.ts`, `src/gauge.ts`, `src/funnel-chart.ts`, `src/treemap.ts`,
-  `src/live-chart.ts`, and `src/interactive-chart.ts`: pure `ChartShapeView` functions. `src/chart-shapes-base.ts`
+  `src/radar-chart.ts`, `src/sankey-chart.ts`, `src/candlestick-chart.ts`, `src/sunburst-chart.ts`, `src/live-chart.ts`, and `src/interactive-chart.ts`: pure `ChartShapeView` functions. `src/chart-shapes-base.ts`
   holds their toolbar, labels, and controller, `src/chart-zoom.ts` the zoom math and gestures, and
   `src/chart-export.ts` the CSV and picture files. Treat names in a CSV as untrusted: a spreadsheet runs formulas.
 - `src/i18n/` (`@umstack/core/i18n`) and `src/locales/{en,uk,pl,de}.ts`: message keys, language context, cached `Intl`

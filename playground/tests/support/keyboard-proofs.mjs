@@ -201,7 +201,7 @@ async function suggestionKeys(keys) {
 async function hidesValue(keys, cursor) {
   cursor.focus()
   await settle()
-  await keys.sets('Escape', cursor, () => Boolean(cursor.closest('.chart').querySelector('.chart-highlight, [data-kind="outline"]')), false)
+  await keys.sets('Escape', cursor, () => Boolean(cursor.closest('.chart').querySelector('.chart-highlight, .chart-tooltip')), false)
 }
 
 /** `path` lists keys from the first value on, each with the value it must reach. */
@@ -210,6 +210,27 @@ async function gridChartKeys(keys, path) {
   press(cursor, 'Ctrl + Home')
   for (const [id, expected] of path) await keys.sets(id, cursor, () => cursor.getAttribute('aria-valuetext').split(':').slice(0, -1).join(':'), expected)
   await hidesValue(keys, cursor)
+}
+
+/** `cursor` belongs to a chart with zoom on. A chart that only zooms from side to side ignores the up and down keys. */
+async function zoomKeys(keys, cursor, both = false) {
+  const chart = cursor.closest('.chart')
+  const zoom = () => chart.querySelector('.chart-badge')?.textContent ?? '100%'
+  // The shown value follows the part in view, so the marks of that value are left out.
+  const shown = ':not(.chart-highlight, [data-kind="outline"], [data-kind="marker"])'
+  const picture = () => keys.all(`.chart-image :is(path, text)${shown}`, chart).map(mark => mark.outerHTML).join()
+  await keys.sets('+', cursor, zoom, '150%')
+  await keys.sets('-', cursor, zoom, '100%')
+  await keys.sets('=', cursor, zoom, '150%')
+  for (const [there, back] of [['ArrowRight', 'ArrowLeft'], ...(both ? [['ArrowDown', 'ArrowUp']] : [])]) {
+    // From the edge, one step there and one step back end at the same picture.
+    for (let step = 0; step < 8; step++) press(cursor, `Shift + ${back}`)
+    await settle()
+    const edge = picture()
+    await keys.sets(`Shift + ${there}`, cursor, () => picture() === edge, false)
+    await keys.sets(`Shift + ${back}`, cursor, () => picture() === edge, true)
+  }
+  await keys.sets('0', cursor, zoom, '100%')
 }
 
 async function playerKeys(keys, kind) {
@@ -304,27 +325,6 @@ async function catalogPickerKeys(keys) {
   button.click()
   await settle()
   await keys.sets('search:Tab', search, () => isOpen(popup), false)
-}
-
-/** `chart` turned zoom on. A chart that only zooms from side to side ignores the up and down keys. */
-async function zoomKeys(keys, chart, both = false) {
-  const cursor = keys.one('.chart-cursor', chart)
-  const whole = () => keys.one('.chart-action[aria-label="Zoom out"]', chart).getAttribute('aria-disabled') === 'true'
-  // The shown value follows the part in view, so the marks of that value are left out.
-  const shown = ':not(.chart-highlight, [data-kind="outline"], [data-kind="marker"])'
-  const picture = () => keys.all(`.chart-image :is(path, text)${shown}`, chart).map(mark => mark.outerHTML).join()
-  await keys.sets('+', cursor, whole, false)
-  await keys.sets('-', cursor, whole, true)
-  await keys.sets('=', cursor, whole, false)
-  for (const [there, back] of [['ArrowRight', 'ArrowLeft'], ...(both ? [['ArrowDown', 'ArrowUp']] : [])]) {
-    // From the edge, one step there and one step back end at the same picture.
-    for (let step = 0; step < 8; step++) press(cursor, `Shift + ${back}`)
-    await settle()
-    const edge = picture()
-    await keys.sets(`Shift + ${there}`, cursor, () => picture() === edge, false)
-    await keys.sets(`Shift + ${back}`, cursor, () => picture() === edge, true)
-  }
-  await keys.sets('0', cursor, whole, true)
 }
 
 /** Charts whose arrows do not simply count up. `path` starts at the first value and names the number of the next one. */
@@ -750,6 +750,28 @@ export const keyboardProofs = {
   'area-chart': seriesChartKeys,
   'combo-chart': seriesChartKeys,
   'small-multiples': seriesChartKeys,
+  'radar-chart': seriesChartKeys,
+  async 'candlestick-chart'(keys) {
+    await zoomKeys(keys, keys.one('.chart-cursor'))
+    await seriesChartKeys(keys)
+  },
+  async 'sankey-chart'(keys) {
+    const cursor = keys.one('.chart-cursor')
+    press(cursor, 'End')
+    await settle()
+    const at = () => cursor.getAttribute('aria-valuetext').split(':')[0]
+    for (const [id, expected] of [
+      ['Home', 'Website'], ['ArrowDown', 'School visits'], ['ArrowUp', 'Website'], ['ArrowRight', 'From Website to Applied'],
+      ['ArrowRight', 'Applied'], ['ArrowLeft', 'From Website to Applied'], ['End', 'From Interview to Rejected'],
+    ]) await keys.sets(id, cursor, at, expected)
+    await zoomKeys(keys, cursor, true)
+    await hidesValue(keys, cursor)
+  },
+  'sunburst-chart': keys => gridChartKeys(keys, [
+    ['ArrowDown', 'Teaching / Salaries'], ['ArrowRight', 'Teaching / Materials'], ['ArrowLeft', 'Teaching / Salaries'],
+    ['End', 'Research / Travel'], ['Home', 'Teaching / Salaries'],
+    ['ArrowUp', 'Teaching'], ['Ctrl + End', 'Research / Travel'], ['Ctrl + Home', 'Teaching'],
+  ]),
   'chart-colorblind': seriesChartKeys,
 
   heatmap: keys => gridChartKeys(keys, [
@@ -1377,16 +1399,16 @@ export const keyboardProofs = {
     }
   },
 
-  async histogram(keys) { await zoomKeys(keys, keys.one('#hist-main')); await seriesChartKeys(keys) },
-  async 'live-chart'(keys) { await zoomKeys(keys, keys.one('#live-main')); await seriesChartKeys(keys) },
-  async 'interactive-chart'(keys) { await zoomKeys(keys, keys.one('#interactive-main')); await seriesChartKeys(keys) },
+  async histogram(keys) { await zoomKeys(keys, keys.one('#hist-main .chart-cursor')); await seriesChartKeys(keys) },
+  async 'live-chart'(keys) { await zoomKeys(keys, keys.one('#live-main .chart-cursor')); await seriesChartKeys(keys) },
+  async 'interactive-chart'(keys) { await zoomKeys(keys, keys.one('#interactive-main .chart-cursor')); await seriesChartKeys(keys) },
   gauge: seriesChartKeys,
-  async 'scatter-chart'(keys) { await zoomKeys(keys, keys.one('#scatter-main'), true); await plotKeys(keys, scatterPath) },
-  async 'chart-zoom'(keys) { await zoomKeys(keys, keys.one('#zoom-scatter'), true); await plotKeys(keys, scatterPath) },
+  async 'scatter-chart'(keys) { await zoomKeys(keys, keys.one('#scatter-main .chart-cursor'), true); await plotKeys(keys, scatterPath) },
+  async 'chart-zoom'(keys) { await zoomKeys(keys, keys.one('#zoom-scatter .chart-cursor'), true); await plotKeys(keys, scatterPath) },
   'funnel-chart': keys => plotKeys(keys, funnelPath),
   'chart-export': keys => plotKeys(keys, funnelPath),
   async treemap(keys) {
-    await zoomKeys(keys, keys.one('#treemap-main'), true)
+    await zoomKeys(keys, keys.one('#treemap-main .chart-cursor'), true)
     await plotKeys(keys, [['ArrowRight', 3], ['ArrowRight', 6], ['ArrowDown', 7], ['ArrowUp', 6], ['ArrowLeft', 3], ['End', 7], ['Home', 0]])
   },
 

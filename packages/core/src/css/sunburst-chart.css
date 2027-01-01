@@ -1,0 +1,19 @@
+@import './chart-shapes.css';
+
+@layer components {
+  um-sunburst-chart { display: block; }
+
+  .chart[data-type="sunburst"] {
+    & .chart-plot { align-self: center; max-inline-size: 100%; }
+    & .chart-image { inline-size: auto; max-inline-size: 100%; block-size: auto; }
+    & .chart-legend { justify-content: center; }
+    & .chart-mark[data-kind="slice"] { fill: color-mix(in oklab, var(--chart-color) var(--chart-step, 100%), var(--chart-surface)); }
+    /* The hole is a third of the drawing. */
+    & .chart-center { inline-size: 27%; }
+    & .chart-center-value { font-size: var(--um-font-size-medium); }
+  }
+
+  @media (forced-colors: active) {
+    .chart[data-type="sunburst"] .chart-mark[data-kind="slice"] { fill: CanvasText; }
+  }
+}

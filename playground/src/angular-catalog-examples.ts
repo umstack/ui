@@ -32,6 +32,10 @@ import { UmScatterChart } from '@umstack/angular/scatter-chart'
 import { UmGauge } from '@umstack/angular/gauge'
 import { UmFunnelChart } from '@umstack/angular/funnel-chart'
 import { UmTreemap } from '@umstack/angular/treemap'
+import { UmRadarChart } from '@umstack/angular/radar-chart'
+import { UmSankeyChart } from '@umstack/angular/sankey-chart'
+import { UmCandlestickChart } from '@umstack/angular/candlestick-chart'
+import { UmSunburstChart } from '@umstack/angular/sunburst-chart'
 import { UmLiveChart } from '@umstack/angular/live-chart'
 import { UmInteractiveChart } from '@umstack/angular/interactive-chart'
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
@@ -243,6 +247,10 @@ import {
   serverLoadGaugeData,
   admissionsFunnelData,
   budgetTreemapData,
+  supplierRadarData,
+  applicantFlowData,
+  sharePriceData,
+  universitySpendingData,
   apiLatencyLiveData,
   yearlyApplications,
 } from './catalog-example-data'
@@ -3182,6 +3190,10 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   gauge: UmGauge,
   'funnel-chart': UmFunnelChart,
   treemap: UmTreemap,
+  'radar-chart': UmRadarChart,
+  'sankey-chart': UmSankeyChart,
+  'candlestick-chart': UmCandlestickChart,
+  'sunburst-chart': UmSunburstChart,
   'live-chart': UmLiveChart,
   'interactive-chart': UmInteractiveChart,
   'chat-message': ChatMessageHost,
@@ -3287,6 +3299,10 @@ const chartInputs: Partial<Record<CatalogKind, object>> = {
   gauge: serverLoadGaugeData,
   'funnel-chart': admissionsFunnelData,
   treemap: budgetTreemapData,
+  'radar-chart': supplierRadarData,
+  'sankey-chart': applicantFlowData,
+  'candlestick-chart': sharePriceData,
+  'sunburst-chart': universitySpendingData,
   'live-chart': apiLatencyLiveData,
   'interactive-chart': yearlyApplications,
 }

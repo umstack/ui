@@ -633,6 +633,22 @@
       "types": "./dist/elements/um-treemap.d.ts",
       "import": "./dist/elements/um-treemap.js"
     },
+    "./radar-chart": {
+      "types": "./dist/elements/um-radar-chart.d.ts",
+      "import": "./dist/elements/um-radar-chart.js"
+    },
+    "./sankey-chart": {
+      "types": "./dist/elements/um-sankey-chart.d.ts",
+      "import": "./dist/elements/um-sankey-chart.js"
+    },
+    "./candlestick-chart": {
+      "types": "./dist/elements/um-candlestick-chart.d.ts",
+      "import": "./dist/elements/um-candlestick-chart.js"
+    },
+    "./sunburst-chart": {
+      "types": "./dist/elements/um-sunburst-chart.d.ts",
+      "import": "./dist/elements/um-sunburst-chart.js"
+    },
     "./live-chart": {
       "types": "./dist/elements/um-live-chart.d.ts",
       "import": "./dist/elements/um-live-chart.js"

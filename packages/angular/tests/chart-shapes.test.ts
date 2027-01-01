@@ -1,5 +1,5 @@
 import '@angular/compiler'
-import { createComponent, provideZonelessChangeDetection } from '@angular/core'
+import { createComponent, provideZonelessChangeDetection, signal } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
 import { chartShapesContract, type ChartShapeTestProps } from '../../core/test-support/chart-shapes-contract.js'
 import { UmHistogram } from '../dist/histogram.js'
@@ -7,8 +7,13 @@ import { UmScatterChart } from '../dist/scatter-chart.js'
 import { UmGauge } from '../dist/gauge.js'
 import { UmFunnelChart } from '../dist/funnel-chart.js'
 import { UmTreemap } from '../dist/treemap.js'
+import { UmRadarChart } from '../dist/radar-chart.js'
+import { UmSankeyChart } from '../dist/sankey-chart.js'
+import { UmCandlestickChart } from '../dist/candlestick-chart.js'
+import { UmSunburstChart } from '../dist/sunburst-chart.js'
 import { UmLiveChart } from '../dist/live-chart.js'
 import { UmInteractiveChart } from '../dist/interactive-chart.js'
+import { provideUmI18n } from '../dist/i18n.js'
 
 const baseInputs = ['label', 'description', 'hideLabel', 'locale', 'formatValue', 'labels', 'exportable', 'exportFilename']
 const zoomInputs = ['zoomable', 'zoomOptions']
@@ -18,6 +23,10 @@ const inputsByKind: Record<ChartShapeTestProps['kind'], string[]> = {
   gauge: [...baseInputs, 'value', 'min', 'max', 'unit', 'target', 'targetLabel', 'zones', 'color', 'size', 'startAngle', 'endAngle'],
   'funnel-chart': [...baseInputs, 'stages', 'height', 'showPercentages'],
   treemap: [...baseInputs, ...zoomInputs, 'items', 'height'],
+  'radar-chart': [...baseInputs, 'categories', 'series', 'min', 'max', 'hideArea', 'height'],
+  'sankey-chart': [...baseInputs, ...zoomInputs, 'links', 'nodes', 'height'],
+  'candlestick-chart': [...baseInputs, ...zoomInputs, 'items', 'risingColor', 'fallingColor', 'min', 'max', 'height'],
+  'sunburst-chart': [...baseInputs, 'items', 'maxDepth', 'size', 'hideTotal'],
   'live-chart': [...baseInputs, ...zoomInputs, 'categories', 'series', 'windowSize', 'yMin', 'yMax', 'domainPadding', 'shrinkRate', 'zeroBaseline', 'paused', 'pendingCount', 'gutterWidth', 'height'],
   'interactive-chart': [
     ...baseInputs, ...zoomInputs,
@@ -26,7 +35,7 @@ const inputsByKind: Record<ChartShapeTestProps['kind'], string[]> = {
     'targets', 'ranges', 'comparison', 'hideLegend',
   ],
 }
-const booleanInputs = new Set(['hideLabel', 'zoomable', 'exportable', 'density', 'stacked', 'hideTotal', 'hideLegend'])
+const booleanInputs = new Set(['hideLabel', 'zoomable', 'exportable', 'density', 'stacked', 'hideTotal', 'hideLegend', 'hideArea'])
 const trueDefaultInputs = new Set(['showPercentages', 'secondaryZeroBaseline'])
 
 const components = {
@@ -35,12 +44,19 @@ const components = {
   gauge: UmGauge,
   'funnel-chart': UmFunnelChart,
   treemap: UmTreemap,
+  'radar-chart': UmRadarChart,
+  'sankey-chart': UmSankeyChart,
+  'candlestick-chart': UmCandlestickChart,
+  'sunburst-chart': UmSunburstChart,
   'live-chart': UmLiveChart,
   'interactive-chart': UmInteractiveChart,
 }
 
 chartShapesContract('Angular', async (initial, container) => {
-  const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
+  const language = signal(initial.language ?? {})
+  const app = await createApplication({
+    providers: [provideZonelessChangeDetection(), ...(initial.language ? [provideUmI18n(language)] : [])],
+  })
   const ref = createComponent(components[initial.kind] as typeof UmHistogram, {
     environmentInjector: app.injector,
     hostElement: container,
@@ -54,6 +70,7 @@ chartShapesContract('Angular', async (initial, container) => {
   const update = (props: ChartShapeTestProps) => {
     onPausedChange = props.kind === 'live-chart' ? props.onPausedChange : undefined
     onExport = props.onExport
+    if (props.language) language.set(props.language)
     for (const name of inputsByKind[props.kind]) {
       const value: unknown = Reflect.get(props, name)
       const fallback = booleanInputs.has(name) ? false
