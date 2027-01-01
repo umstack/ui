@@ -1,6 +1,7 @@
 import '@umstack/core/css/date-picker'
 import {
   addDatePickerMonths,
+  connectDatePickerField,
   datePickerKeyAction,
   cls,
   formatDatePickerValue,
@@ -105,8 +106,24 @@ export function DatePicker({
   const selectedDate = parseDatePickerValue(resolvedValue)
   const minDate = parseDatePickerValue(min)
   const maxDate = parseDatePickerValue(max)
-  const isInvalid = errorMessage != null && errorMessage !== ''
+  const [showRequired, setShowRequired] = useState(false)
+  const error = errorMessage || (showRequired && required && !disabled && !resolvedValue ? i18n.t('date.required', 'Please select a date.') : '')
   const isInside = labelPlacement === 'inside'
+
+  const startValue = controlledValue ?? defaultValue ?? ''
+  const startValueRef = useRef(startValue)
+  useEffect(() => { startValueRef.current = startValue })
+  useEffect(() => {
+    if (!wrapperRef.current) return
+    return connectDatePickerField(wrapperRef.current, {
+      invalid: () => setShowRequired(true),
+      reset: () => {
+        setShowRequired(false)
+        setInternalValue(startValueRef.current)
+        return startValueRef.current
+      },
+    })
+  }, [])
 
   // Sync popover
   useEffect(() => {
@@ -185,7 +202,7 @@ export function DatePicker({
       data-open={isOpen ? 'true' : undefined}
       data-disabled={disabled ? 'true' : undefined}
       data-required={required ? 'true' : undefined}
-      data-invalid={isInvalid ? 'true' : undefined}
+      data-invalid={error ? 'true' : undefined}
       data-has-value={resolvedValue ? 'true' : undefined}
       data-full-width={fullWidth ? 'true' : undefined}
       onKeyDown={handleKeyDown}
@@ -212,8 +229,8 @@ export function DatePicker({
               autoComplete="off"
               aria-label={ariaLabel}
               aria-labelledby={ariaLabelledby}
-              aria-describedby={mergeAriaIds(ariaDescribedby, (errorMessage || description) ? helperId : undefined)}
-              aria-invalid={isInvalid || undefined}
+              aria-describedby={mergeAriaIds(ariaDescribedby, (error || description) ? helperId : undefined)}
+              aria-invalid={error ? true : undefined}
               onClick={toggleOpen}
             />
             {clearable && !disabled && (
@@ -247,6 +264,9 @@ export function DatePicker({
             </button>
           </div>
         </div>
+        {required && (
+          <input type="text" className="date-picker-proxy" tabIndex={-1} aria-hidden="true" autoComplete="off" value={resolvedValue} disabled={disabled} required onChange={() => {}} />
+        )}
 
         <div
           ref={popoverRef}
@@ -309,13 +329,10 @@ export function DatePicker({
           </div>
         </div>
 
-        {(errorMessage || description) && (
+        {(required || error || description) && (
           <div className="date-picker-helper" id={helperId}>
-            {errorMessage ? (
-              <span className="date-picker-error">{errorMessage}</span>
-            ) : description ? (
-              <span className="date-picker-description">{description}</span>
-            ) : null}
+            {(required || error) && <span className="date-picker-error" aria-live="polite" hidden={!error}>{error}</span>}
+            {!error && description && <span className="date-picker-description">{description}</span>}
           </div>
         )}
       </div>

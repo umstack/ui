@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import '@umstack/core/css/date-picker'
-import { ref, computed, useId } from 'vue'
+import { ref, computed, onMounted, onUnmounted, useId } from 'vue'
 import {
   addDatePickerMonths,
+  connectDatePickerField,
   datePickerKeyAction,
   formatDatePickerValue,
   getDatePickerDays,
@@ -66,15 +67,32 @@ const displayedMonth = ref(getMonthStart(parseDatePickerValue(value.value) ?? ne
 if (props.defaultValue && !value.value) {
   value.value = props.defaultValue
 }
+const startValue = value.value || props.defaultValue || ''
 
 const selectedDate = computed(() => parseDatePickerValue(value.value))
 const minDate = computed(() => parseDatePickerValue(props.min))
 const maxDate = computed(() => parseDatePickerValue(props.max))
-const isInvalid = computed(() => props.errorMessage != null && props.errorMessage !== '')
+const showRequired = ref(false)
+const error = computed(() => props.errorMessage
+  || (showRequired.value && props.required && !props.disabled && !value.value ? i18n.value.t('date.required', 'Please select a date.') : ''))
 const isInside = computed(() => props.labelPlacement === 'inside')
 const resolvedLocale = computed(() => props.locale ?? i18n.value.locale)
 const weekdayLabels = computed(() => isOpen.value ? getDatePickerWeekdayLabels(resolvedLocale.value) : [])
 const calendarDays = computed(() => isOpen.value ? getDatePickerDays(displayedMonth.value, selectedDate.value, minDate.value, maxDate.value, resolvedLocale.value) : [])
+
+let disconnect = () => {}
+onMounted(() => {
+  if (!wrapperRef.value) return
+  disconnect = connectDatePickerField(wrapperRef.value, {
+    invalid: () => { showRequired.value = true },
+    reset: () => {
+      showRequired.value = false
+      value.value = startValue
+      return startValue
+    },
+  })
+})
+onUnmounted(() => disconnect())
 
 function syncPopover(show: boolean) {
   const el = popoverRef.value
@@ -146,7 +164,7 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
     :data-open="isOpen ? 'true' : undefined"
     :data-disabled="disabled ? 'true' : undefined"
     :data-required="required ? 'true' : undefined"
-    :data-invalid="isInvalid ? 'true' : undefined"
+    :data-invalid="error ? 'true' : undefined"
     :data-has-value="value ? 'true' : undefined"
     :data-full-width="fullWidth ? 'true' : undefined"
     @focusout="handleFocusOut"
@@ -171,8 +189,8 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
             autocomplete="off"
             :aria-label="ariaLabel"
             :aria-labelledby="ariaLabelledby"
-            :aria-describedby="mergeAriaIds(ariaDescribedby, (errorMessage || description) ? helperId : undefined)"
-            :aria-invalid="isInvalid || undefined"
+            :aria-describedby="mergeAriaIds(ariaDescribedby, (error || description) ? helperId : undefined)"
+            :aria-invalid="error ? 'true' : undefined"
             @click="toggleOpen"
           />
           <span v-if="clearable && !disabled" data-slot="clearButton">
@@ -209,6 +227,7 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
           </button>
         </div>
       </div>
+      <input v-if="required" type="text" class="date-picker-proxy" tabindex="-1" aria-hidden="true" autocomplete="off" :value="value" :disabled="disabled" required />
 
       <div
         ref="popoverRef"
@@ -251,9 +270,9 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
         </div>
       </div>
 
-      <div v-if="errorMessage || description" :id="helperId" class="date-picker-helper">
-        <span v-if="errorMessage" class="date-picker-error">{{ errorMessage }}</span>
-        <span v-else-if="description" class="date-picker-description">{{ description }}</span>
+      <div v-if="required || error || description" :id="helperId" class="date-picker-helper">
+        <span v-if="required || error" class="date-picker-error" aria-live="polite" :hidden="!error">{{ error }}</span>
+        <span v-if="!error && description" class="date-picker-description">{{ description }}</span>
       </div>
     </div>
   </div>

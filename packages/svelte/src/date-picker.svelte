@@ -3,6 +3,7 @@
   import '@umstack/core/css/date-picker'
   import {
     addDatePickerMonths,
+    connectDatePickerField,
     datePickerKeyAction,
     formatDatePickerValue,
     getDatePickerDays,
@@ -85,14 +86,28 @@
   untrack(() => {
     if (defaultValue && !value) value = defaultValue
   })
+  const startValue = untrack(() => value)
 
   let selectedDate = $derived(parseDatePickerValue(value))
   let minDate = $derived(parseDatePickerValue(min))
   let maxDate = $derived(parseDatePickerValue(max))
-  let isInvalid = $derived(errorMessage != null && errorMessage !== '')
+  let showRequired = $state(false)
+  let error = $derived(errorMessage || (showRequired && required && !disabled && !value ? i18n.t('date.required', 'Please select a date.') : ''))
   let isInside = $derived(labelPlacement === 'inside')
   let weekdayLabels = $derived(isOpen ? getDatePickerWeekdayLabels(resolvedLocale) : [])
   let calendarDays = $derived(isOpen ? getDatePickerDays(displayedMonth, selectedDate, minDate, maxDate, resolvedLocale) : [])
+
+  $effect(() => {
+    if (!wrapperRef) return
+    return connectDatePickerField(wrapperRef, {
+      invalid: () => { showRequired = true },
+      reset: () => {
+        showRequired = false
+        value = startValue
+        return startValue
+      },
+    })
+  })
 
   function syncPopover(show: boolean) {
     if (!popoverRef) return
@@ -163,7 +178,7 @@
   data-open={isOpen ? 'true' : undefined}
   data-disabled={disabled ? 'true' : undefined}
   data-required={required ? 'true' : undefined}
-  data-invalid={isInvalid ? 'true' : undefined}
+  data-invalid={error ? 'true' : undefined}
   data-has-value={value ? 'true' : undefined}
   data-full-width={fullWidth ? 'true' : undefined}
   onfocusout={handleFocusOut}
@@ -186,7 +201,7 @@
           {id}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledby}
-          aria-describedby={mergeAriaIds(ariaDescribedby, (errorMessage || description) ? `${id}-helper` : undefined)}
+          aria-describedby={mergeAriaIds(ariaDescribedby, (error || description) ? `${id}-helper` : undefined)}
           type="text"
           {value}
           placeholder={placeholder ?? i18n.t('date.placeholderIso', 'YYYY-MM-DD')}
@@ -194,7 +209,7 @@
           readonly
           required={required}
           autocomplete="off"
-          aria-invalid={isInvalid || undefined}
+          aria-invalid={error ? 'true' : undefined}
           onclick={toggleOpen}
         />
         {#if clearable && !disabled}
@@ -229,6 +244,9 @@
         </button>
       </div>
     </div>
+    {#if required}
+      <input type="text" class="date-picker-proxy" tabindex={-1} aria-hidden="true" autocomplete="off" {value} {disabled} required />
+    {/if}
 
     <div
       bind:this={popoverRef}
@@ -273,11 +291,12 @@
       </div>
     </div>
 
-    {#if errorMessage || description}
+    {#if required || error || description}
       <div class="date-picker-helper" id={`${id}-helper`}>
-        {#if errorMessage}
-          <span class="date-picker-error">{errorMessage}</span>
-        {:else if description}
+        {#if required || error}
+          <span class="date-picker-error" aria-live="polite" hidden={!error}>{error}</span>
+        {/if}
+        {#if !error && description}
           <span class="date-picker-description">{description}</span>
         {/if}
       </div>

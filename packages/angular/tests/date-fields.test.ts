@@ -3,12 +3,14 @@ import { Component, createComponent, provideZonelessChangeDetection, signal, typ
 import { createApplication } from '@angular/platform-browser'
 import { parseIsoDuration, type WorkingHoursSchedule } from '@umstack/core'
 import { calendarMultiContract, type CalendarMultiContractProps } from '../../core/test-support/calendar-multi-contract.js'
+import { datePickerContract, type DatePickerContractProps } from '../../core/test-support/date-picker-contract.js'
 import { durationFieldContract, type DurationFieldContractProps } from '../../core/test-support/duration-field-contract.js'
 import { monthPickerContract, type MonthPickerContractProps } from '../../core/test-support/month-picker-contract.js'
 import { repeatRuleContract, type RepeatRuleContractProps } from '../../core/test-support/repeat-rule-contract.js'
 import { weekPickerContract, type WeekPickerContractProps } from '../../core/test-support/week-picker-contract.js'
 import { workingHoursContract, type WorkingHoursContractProps } from '../../core/test-support/working-hours-contract.js'
 import { UmCalendar } from '../dist/calendar.js'
+import { UmDatePicker } from '../dist/date-picker.js'
 import { UmDurationField } from '../dist/duration-field.js'
 import { UmMonthPicker } from '../dist/month-picker.js'
 import { UmRepeatRule } from '../dist/repeat-rule.js'
@@ -245,3 +247,29 @@ weekPickerContract('Angular', makeMount(WeekPickerHost))
 durationFieldContract('Angular', makeMount(DurationFieldHost))
 workingHoursContract('Angular', makeMount(WorkingHoursHost))
 repeatRuleContract('Angular', makeMount(RepeatRuleHost))
+
+class DatePickerHost {
+  readonly props = signal<DatePickerContractProps>({})
+  onValueChange(value: string) { this.props().onValueChange?.(value) }
+}
+Component({
+  standalone: true,
+  imports: [UmDatePicker],
+  template: `
+    <form>
+      <um-date-picker
+        [name]="props().name"
+        [label]="props().label"
+        [value]="props().value ?? ''"
+        [defaultValue]="props().defaultValue"
+        [description]="props().description"
+        [errorMessage]="props().errorMessage"
+        [disabled]="!!props().disabled"
+        [required]="!!props().required"
+        [clearable]="!!props().clearable"
+        (valueChange)="onValueChange($event)"
+      />
+    </form>
+  `,
+})(DatePickerHost)
+datePickerContract('Angular', makeMount<DatePickerContractProps>(DatePickerHost))

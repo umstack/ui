@@ -237,7 +237,7 @@ export const examples = [
   },
   {
     components: ['date-picker'],
-    notes: 'Use ISO strings for dates and bounds. Give the field a persistent label and preserve the calendar’s keyboard dismissal and focus behavior. Check the adapter before using Web and Remix segmented-field features in another framework.',
+    notes: 'Use ISO strings for dates and bounds. Give the field a persistent label and preserve the calendar’s keyboard dismissal and focus behavior. An empty `required` field stops the form, takes the focus and shows a message; `errorMessage` replaces that text. Check the adapter before using Web and Remix segmented-field features in another framework.',
     markup: '<DatePicker label="Booking date" name="booking" min="2026-09-10" max="2026-10-20" required></DatePicker>',
   },
   {

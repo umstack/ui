@@ -529,6 +529,9 @@
     &.date-picker-label {
       padding-bottom: 0.125rem;
     }
+    &.date-picker-proxy {
+      padding: 0 0;
+    }
     &.date-picker-field-wrapper {
       .date-picker-wrapper[data-size="sm"] & {
         min-height: max(1.5rem, 2rem * var(--um-density-control-scale));

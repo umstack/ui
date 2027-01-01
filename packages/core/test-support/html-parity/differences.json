@@ -317,6 +317,7 @@
         "+ <span class=\"date-input-end\">",
         "+ <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Open calendar\" class=\"date-picker-selector-button\" type=\"button\">",
         "+ </span>",
+        "- <input aria-hidden=\"true\" autocomplete=\"off\" class=\"date-picker-proxy\" required tabindex=\"-1\" type=\"text\">",
         "- <div aria-label=\"Booking date calendar\" class=\"date-picker-popover\" id=\"id-3\" popover=\"manual\" role=\"dialog\" style=\"position-anchor: --anchor-2\">",
         "- <div class=\"date-picker-calendar\">",
         "- <div class=\"date-picker-calendar-content\">",
@@ -553,6 +554,7 @@
         "+ </tr>",
         "+ </tbody>",
         "+ </table>",
+        "- <div class=\"date-picker-helper\"></div>",
         "+ <button class=\"date-picker-close-calendar\" type=\"button\">",
         "+ Close calendar",
         "+ </button>"
@@ -583,6 +585,7 @@
         "+ <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Open calendar\" class=\"date-picker-selector-button\" type=\"button\">",
         "- </div>",
         "+ </span>",
+        "- <input aria-hidden=\"true\" autocomplete=\"off\" class=\"date-picker-proxy\" required tabindex=\"-1\" type=\"text\">",
         "- <div aria-label=\"Booking date calendar\" class=\"date-picker-popover\" id=\"id-3\" popover=\"manual\" role=\"dialog\" style=\"position-anchor: --anchor-2\">",
         "- <div class=\"date-picker-calendar\">",
         "- <div class=\"date-picker-calendar-content\">",
@@ -819,6 +822,7 @@
         "+ </tr>",
         "+ </tbody>",
         "+ </table>",
+        "- <div class=\"date-picker-helper\"></div>",
         "+ <button class=\"date-picker-close-calendar\" type=\"button\">",
         "+ Close calendar",
         "+ </button>"

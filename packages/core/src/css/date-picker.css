@@ -66,6 +66,21 @@
 		color: var(--um-danger-700);
 	}
 
+	.date-picker-main-wrapper {
+		position: relative;
+	}
+
+	/* Carries the validity of the read-only field. Passes its focus on, so nobody sees it. */
+	.date-picker-proxy {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		opacity: 0;
+		padding: 0;
+		border: 0;
+		pointer-events: none;
+	}
+
 	.date-picker-field-wrapper {
 		display: flex;
 		align-items: center;

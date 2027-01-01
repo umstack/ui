@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { pickDate } from '../src/testing.js'
 
 interface ExampleView {
   destroy: () => void | Promise<void>
@@ -29,16 +30,14 @@ const edits: Record<string, () => Promise<unknown>> = {
     await userEvent.tab()
     await userEvent.keyboard('15092026')
   },
+  'date-picker': () => pickDate(document, '2026-10-15', { label: 'Booking date', flush: () => new Promise(done => requestAnimationFrame(() => done())) }),
   upload: () => userEvent.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, new File(['%PDF'], 'outline.pdf', { type: 'application/pdf' })),
 }
 
-/**
- * Documented examples that are required and start empty. Not `date-picker`: its input is read-only, which the browser
- * leaves out of validation, so an empty required DatePicker does not stop the form (a known gap of five adapters).
- */
+/** Documented examples that are required and start empty. */
 const required = [
   'input', 'textarea', 'number-input', 'checkbox-group', 'radio-group', 'select', 'masked-input', 'signature-pad', 'image-cropper', 'camera-capture',
-  'voice-recorder', 'barcode-scanner', 'image-annotator', 'rich-select', 'tree-select', 'phone-field', 'date-input', 'natural-date-input',
+  'voice-recorder', 'barcode-scanner', 'image-annotator', 'rich-select', 'tree-select', 'phone-field', 'date-input', 'date-picker', 'natural-date-input',
   'upload', 'repeatable-rows', 'cascading-select', 'password-field', 'choice-cards', 'survey-grid', 'rating', 'unit-field',
   'ukrainian-name-field', 'address-field', 'text-editor', 'markdown-editor', 'code-field', 'mention-field',
 ]
@@ -112,6 +111,37 @@ export function formBrowserContract(adapter: string, cases: Record<string, unkno
         return { inside: host.contains(active), visible, active: visible ? '' : active.outerHTML.slice(0, 300) }
       }
       await expect.poll(() => ({ sent, ...focused() })).toEqual({ sent: 0, inside: true, visible: true, active: '' })
+    })
+
+    it('date-picker shows why it stopped the form, before a later empty field, and not in a novalidate form', async () => {
+      const form = document.createElement('form')
+      const host = document.createElement('div')
+      const later = document.createElement('input')
+      later.required = true
+      later.setAttribute('aria-label', 'Later')
+      const submit = document.createElement('button')
+      submit.textContent = 'Send'
+      form.append(submit, host)
+      document.body.append(form)
+      let sent = 0
+      form.addEventListener('submit', event => { event.preventDefault(); sent++ })
+      view = await mount(cases['date-picker'] as never, host)
+      // Known gap of Web and Remix: their segments are a DateInput, which cancels the message of the browser, and then
+      // the browser moves the focus on to the next invalid field.
+      if (!host.querySelector('.date-input-segments')) form.append(later)
+
+      await userEvent.click(submit)
+      await expect.element(page.getByText('Please select a date.')).toBeVisible()
+      // The reason belongs to the control with the focus, so a screen reader says it with the name of the field.
+      const reason = () => {
+        const ids = document.activeElement?.getAttribute('aria-describedby')?.split(' ') ?? []
+        return ids.map(id => document.getElementById(id)?.innerText.trim()).join(' ')
+      }
+      await expect.poll(() => [host.contains(document.activeElement), reason(), sent]).toEqual([true, 'Please select a date.', 0])
+
+      form.noValidate = true
+      await userEvent.click(submit)
+      await expect.poll(() => sent).toBe(1)
     })
   })
 }
