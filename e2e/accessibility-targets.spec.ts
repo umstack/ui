@@ -54,6 +54,14 @@ for (const { slug, name } of catalog) {
         const rect = node.getBoundingClientRect()
         if (rect.width <= 1 && rect.height <= 1 && style.clipPath.includes('50%')) continue
         if (rect.width === 0 && rect.height === 0) continue
+        // Scrolled out of its own scroll area, where nobody can press it. Its place is then over some other control.
+        let isOut = false
+        for (let area = node.parentElement; area !== null && area !== root; area = area.parentElement) {
+          if (getComputedStyle(area).overflowY === 'visible') continue
+          const view = area.getBoundingClientRect()
+          if (rect.bottom <= view.top || rect.top >= view.bottom) isOut = true
+        }
+        if (isOut) continue
 
         const tag = node.tagName.toLowerCase()
         const parent = node.parentElement

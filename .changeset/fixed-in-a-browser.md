@@ -17,6 +17,7 @@ Fix faults that only a real browser shows:
 - **FilterBuilder (Web):** shows a `defaultValue` that is set while the element is on the page.
 - **Breadcrumbs (Web):** screen readers announce a correct list.
 - **StickySection:** a field that gets the focus is no longer hidden behind a footer with padding.
-- **Carousel, ImageGallery with `columns`, RepeatRule:** no sideways scroll on a phone.
+- **Carousel, ImageGallery with `columns`, RepeatRule, RelativeTime:** no sideways scroll on a phone.
 - **Autocomplete and charts:** the small buttons have a press area of at least 24 pixels.
 - **SeatMap, ImageGallery and FormWizard:** the spoken name of a control contains its visible text.
+- **Breadcrumbs:** `aria-label` names the navigation in every framework. Remix, Svelte and Angular ignored it, and Solid put it on the list.

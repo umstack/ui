@@ -251,7 +251,7 @@ function BreadcrumbOverflowExample(handle: Handle) {
   let maxItems = 3
   return () => (
     <div style={{ display: 'grid', gap: '0.5rem', inlineSize: '100%' }}>
-      <Breadcrumbs maxItems={maxItems}>
+      <Breadcrumbs aria-label="Remix: shortened path" maxItems={maxItems}>
         {sampleBreadcrumbTrail.map(crumb => (
           <BreadcrumbItem key={crumb.label} href={crumb.href} isCurrent={crumb.current}>{crumb.label}</BreadcrumbItem>
         ))}

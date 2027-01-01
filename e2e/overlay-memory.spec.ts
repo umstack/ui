@@ -91,6 +91,14 @@ test.describe('overlays opened and closed 100 times', () => {
       await page.goto(`/#${slug}`)
       await page.locator('.preview__mount').locator(triggers[slug]!).first().waitFor()
 
+      // 110 turns with the usual wait of a hover card take longer than the time limit of a test.
+      if (slug === 'hover-card') {
+        await page.locator('.preview__mount um-hover-card').first().evaluate(card => {
+          card.setAttribute('open-delay', '0')
+          card.setAttribute('close-delay', '0')
+        })
+      }
+
       // The first uses compile code and load styles.
       for (let turn = 0; turn < 10; turn++) await cycle(page, slug)
       const before = await readMemorySnapshot(page)

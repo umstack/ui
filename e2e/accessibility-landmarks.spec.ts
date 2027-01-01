@@ -21,6 +21,7 @@ for (const { slug, name } of catalog) {
   test(`${name} (#${slug}) page has valid headings and page regions`, async ({ page }) => {
     await page.goto(`/#${slug}`)
     await expect(page.locator('#main h1')).toBeVisible()
+    await page.waitForLoadState('networkidle') // The examples of the other adapters load later.
     const issues = await auditPageStructure(page)
     expect(issues, `Heading/landmark issues on #${slug}`).toEqual([])
   })
