@@ -68,6 +68,8 @@ that your application already has (`vue`, `svelte` or `@angular/compiler`). This
   `template`, the finding marks the element itself.
 - To turn a rule off for a template, put the disable comment above the marked line of the script.
 - Templates get no editor suggestions and no automatic fixes.
+- The compiler is loaded from the project that you lint, so its code runs, as the plugins in an Oxlint config do. Lint only
+  projects that you trust.
 - A `.vue` or `.svelte` file without a script, and a template in Pug, is not checked.
 
 The rules look only at `um-*` elements and at components imported directly from an umstack package, including
