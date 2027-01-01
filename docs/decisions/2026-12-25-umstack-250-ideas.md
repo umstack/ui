@@ -116,7 +116,7 @@ a real policy yet.
   limit is now 90 kB. A dialog is about 8 kB (was 2.6 kB) and breadcrumbs about 6 kB (was 0.8 kB). About 3.5 kB of each is
   the shared language support, which an application downloads once.
 - **Language keys.** 93 files of components that were written next to the localization group still have English texts only.
-  Applications replace them through label props. `scripts/localization-to-write.json` lists them.
+  Applications replace them through label props. Done on 2027-01-01: [texts of every component](2027-01-01-translatable-texts.md).
 - **Keyboard tables.** Components that came before the accessibility pages are listed in
   `playground/tests/support/keyboard-tables-to-write.mjs`. Their pages say that the keys are not documented yet.
 - Both lists may only get shorter; the checks refuse a new entry that is not needed.
