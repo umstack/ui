@@ -114,10 +114,6 @@
       "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
     },
     {
-      "target": "packages/core/src/form-wizard.ts:X errors",
-      "reason": "A count next to the name of a step, not a message. Each error of the step has its own text."
-    },
-    {
       "target": "packages/core/src/repeat-rule.ts:This rule cannot be edited here and is kept as it is:",
       "reason": "Label before a rule that the editor keeps unchanged. Nothing is wrong, so there is nothing to correct."
     },
@@ -176,6 +172,30 @@
     {
       "target": "packages/core/src/locales/uk.ts:Це правило не можна змінити тут, воно зберігається без змін:",
       "reason": "Label before a rule that the editor keeps unchanged. Nothing is wrong, so there is nothing to correct."
+    },
+    {
+      "target": "packages/core/src/locales/en.ts:Invalid deadline",
+      "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
+    },
+    {
+      "target": "packages/core/src/locales/uk.ts:Неправильна кінцева дата",
+      "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
+    },
+    {
+      "target": "packages/core/src/locales/en.ts:Invalid date",
+      "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
+    },
+    {
+      "target": "packages/core/src/locales/uk.ts:Неправильна дата",
+      "reason": "Shown in place of content in a read-only view. The reader cannot correct the data; its author gets the details."
+    },
+    {
+      "target": "packages/core/src/locales/en.ts:Something went wrong",
+      "reason": "Title of a page or screen. The description below it says what to do."
+    },
+    {
+      "target": "packages/core/src/locales/uk.ts:Сталася помилка",
+      "reason": "Title of a page or screen. The description below it says what to do."
     }
   ],
   "headingsAndRegions": []
