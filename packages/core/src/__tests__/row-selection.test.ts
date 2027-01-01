@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { RowSelection } from '../row-selection.js'
+import { forAll } from './property-test.js'
 
 describe('RowSelection', () => {
   it('handles empty and single-row collections without errors', () => {
@@ -130,5 +131,46 @@ describe('RowSelection', () => {
     const sel = new RowSelection({ keys: ['a', 'b'], selectedKeys: ['a'].values() })
     expect(sel.snapshot.selectedKeys).toEqual(['a'])
     expect(sel.toggle('b')).toEqual(['a', 'b'])
+  })
+
+  it('keeps a row that became disabled during a Shift range as it is', () => {
+    const keys = ['a', 'b', 'c']
+    const selection = new RowSelection({ keys, defaultSelectedKeys: keys })
+    selection.toggle('a')
+    expect(selection.toggle('c', { shiftKey: true })).toEqual([])
+    selection.sync({ keys, disabledKeys: ['c'] })
+    expect(selection.toggle('b', { shiftKey: true })).toEqual([])
+  })
+
+  it('never changes a disabled row, whatever a user does while rows come, go and lock', () => {
+    const rows = ['a', 'b', 'c', 'd', 'e', 'f']
+    const actions = ['toggle', 'shift', 'shift', 'range', 'toggleAll', 'selectAll', 'clear', 'rows'] as const
+    forAll('disabled rows keep their selection', rng => ({
+      preserveHiddenSelection: rng.bool(),
+      steps: Array.from({ length: 12 }, () => ({
+        action: rng.pick(actions),
+        row: rng.pick(rows),
+        to: rng.pick(rows),
+        keys: rows.filter(() => rng.bool(0.8)).sort(() => rng.next() - 0.5),
+        disabledKeys: rows.filter(() => rng.bool(0.25)),
+      })),
+    }), ({ preserveHiddenSelection, steps }) => {
+      let options = { keys: rows, disabledKeys: ['b'], defaultSelectedKeys: ['a', 'b'], preserveHiddenSelection }
+      const selection = new RowSelection(options)
+      for (const { action, row, to, keys, disabledKeys } of steps) {
+        if (action === 'rows') {
+          options = { ...options, keys, disabledKeys }
+          selection.sync(options)
+          continue
+        }
+        const before = selection.snapshot.selectedSet
+        if (action === 'toggle') selection.toggle(row)
+        else if (action === 'shift') selection.toggle(row, { shiftKey: true })
+        else if (action === 'range') selection.selectRange(row, to)
+        else selection[action]()
+        const locked = (set: ReadonlySet<string>) => options.disabledKeys.filter(key => set.has(key))
+        expect(locked(selection.snapshot.selectedSet), `${action} ${row} ${to}`).toEqual(locked(before))
+      }
+    }, { iterations: 500 })
   })
 })

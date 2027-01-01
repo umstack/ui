@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { AutocompleteState, autocompleteContains } from '../autocomplete.js'
+import { forAll } from './property-test.js'
 
 const items = [
   { value: 'cafe', label: 'Café', section: 'Drinks' },
@@ -276,4 +277,47 @@ it('keeps controlled form state until selection and input owners accept the requ
   const state = new AutocompleteState(options)
   state.select('cake')
   expect(seen).toEqual([['cafe'], ['cake']])
+})
+
+it('never changes a locked tag or points at a disabled suggestion, also when the owner rejects changes', () => {
+  const values = ['kyiv', 'lviv', 'odesa', 'dnipro', 'kharkiv']
+  const actions = ['select', 'remove', 'clear', 'input', 'next', 'previous', 'first', 'last', 'close', 'results'] as const
+  forAll('tags and active suggestion', rng => ({
+    rejects: rng.bool(0.3),
+    steps: Array.from({ length: 15 }, () => ({
+      action: rng.pick(actions),
+      value: rng.pick(values),
+      query: rng.pick(['', 'k', 'iv', 'zzz']),
+      results: values.filter(() => rng.bool(0.7)),
+      disabledKeys: values.filter(() => rng.bool(0.3)),
+    })),
+  }), ({ rejects, steps }) => {
+    const tags = ['kyiv', 'lviv']
+    const toItems = (keys: string[]) => keys.map(value => ({ value, label: value }))
+    let options = {
+      items: toItems(values),
+      disabledKeys: ['kyiv'],
+      selectionMode: 'multiple' as const,
+      ...rejects ? { selectedKeys: tags } : { defaultSelectedKeys: tags },
+    }
+    const state = new AutocompleteState(options)
+    for (const { action, value, query, results, disabledKeys } of steps) {
+      const before = state.selectedKeys
+      if (action === 'select' || action === 'remove') state[action](value)
+      else if (action === 'clear') state.clear()
+      else if (action === 'input') state.input(query)
+      else if (action === 'next') state.navigate(1)
+      else if (action === 'previous') state.navigate(-1)
+      else if (action === 'close') state.requestOpen(false)
+      else if (action === 'results') state.sync(options = { ...options, items: toItems(results), disabledKeys })
+      else state.navigate(action)
+
+      const locked = (keys: readonly string[]) => options.disabledKeys.filter(key => keys.includes(key))
+      expect(locked(state.selectedKeys), action).toEqual(locked(before))
+      if (rejects) expect(state.selectedKeys).toEqual(tags)
+      const choices = state.filteredItems.map(item => item.value).filter(key => !options.disabledKeys.includes(key))
+      expect([undefined, ...choices], action).toContain(state.activeKey)
+      if (!state.isOpen) expect(state.activeKey).toBeUndefined()
+    }
+  }, { iterations: 500 })
 })

@@ -231,6 +231,12 @@ export class RowSelection<K extends string | number = string> {
       if (action === 'select') next.add(rowKey)
       else next.delete(rowKey)
     }
+    // A row may have become disabled after the first click of this range: it keeps what it has now.
+    const current = this.currentSet()
+    for (const key of this.disabled) {
+      if (current.has(key)) next.add(key)
+      else next.delete(key)
+    }
     this.range = { baseline, result: next }
     return this.commit(next)
   }
