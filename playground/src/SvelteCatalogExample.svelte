@@ -62,6 +62,7 @@
   import { HoverCard } from '@umstack/svelte/hover-card'
   import { Menubar } from '@umstack/svelte/menubar'
   import { RangeSlider } from '@umstack/svelte/range-slider'
+  import { EditableText } from '@umstack/svelte/editable-text'
   import { Splitter } from '@umstack/svelte/splitter'
   import { RichSelect } from '@umstack/svelte/rich-select'
   import { VirtualTable } from '@umstack/svelte/virtual-table'
@@ -238,7 +239,7 @@
     removeComment,
     seatMapData,
   } from './diagrams-and-tables-data'
-  import { areaControlsData } from './area-controls-data'
+  import { areaControlsData, saveCourseName } from './area-controls-data'
   import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
   import { overlayDemoData } from './overlays-example-data'
 
@@ -932,6 +933,8 @@
   <Menubar {...areaDemo.menubar} />
 {:else if kind === 'range-slider'}
   <RangeSlider {...areaDemo.range} max={5000} step={100} defaultValue={[1000, 3000]} showValue />
+{:else if kind === 'editable-text'}
+  <EditableText label={areaDemo.editable.label} description={areaDemo.editable.description} defaultValue={areaDemo.editable.value} required onSave={value => saveCourseName(locale, value)} />
 {:else if kind === 'splitter'}
   <Splitter label={areaDemo.splitter.label} defaultSize={35} collapsible>
     {#snippet start()}<strong>{areaDemo.splitter.courses.join(', ')}</strong>{/snippet}

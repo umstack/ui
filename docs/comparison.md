@@ -96,11 +96,10 @@ gzip -9 -c out/file.js | wc -c
 
 ## What umstack does not have
 
-Found by comparing the lists above with the umstack exports. Context menu, menubar, splitter, preview card, and the slider with two handles were on this list too and are now in umstack.
+Found by comparing the lists above with the umstack exports. Context menu, menubar, splitter, preview card, the slider with two handles, and text that turns into a field were on this list too and are now in umstack.
 
 | Missing | Who has it |
 | --- | --- |
-| Text that turns into a field when pressed | Ark UI |
 | Floating window that can be moved | Ark UI, Mantine |
 | Radar, Sankey, candlestick and sunburst charts | Mantine; Web Awesome Pro has radar |
 

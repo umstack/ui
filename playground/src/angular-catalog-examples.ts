@@ -71,6 +71,7 @@ import { UmContextMenu } from '@umstack/angular/context-menu'
 import { UmHoverCard } from '@umstack/angular/hover-card'
 import { UmMenubar } from '@umstack/angular/menubar'
 import { UmRangeSlider } from '@umstack/angular/range-slider'
+import { UmEditableText } from '@umstack/angular/editable-text'
 import { UmSplitter } from '@umstack/angular/splitter'
 import { UmRichSelect } from '@umstack/angular/rich-select'
 import { UmVirtualTable } from '@umstack/angular/virtual-table'
@@ -268,7 +269,7 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
-import { areaControlsData } from './area-controls-data'
+import { areaControlsData, saveCourseName } from './area-controls-data'
 import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
 import { overlayDemoData } from './overlays-example-data'
 
@@ -881,6 +882,12 @@ Component({ standalone: true, imports: [UmVirtualTable], template: `<um-virtual-
 
 class RangeSliderHost { readonly d = areaControlsData[getContentLocale()].range }
 Component({ standalone: true, imports: [UmRangeSlider], template: `<um-range-slider [label]="d.label" [description]="d.description" [max]="5000" [step]="100" [defaultValue]="[1000, 3000]" [showValue]="true" />` })(RangeSliderHost)
+
+class EditableTextHost {
+  readonly d = areaControlsData[getContentLocale()].editable
+  readonly save = (value: string) => saveCourseName(getContentLocale(), value)
+}
+Component({ standalone: true, imports: [UmEditableText], template: `<um-editable-text [label]="d.label" [description]="d.description" [defaultValue]="d.value" [required]="true" [saveAction]="save" />` })(EditableTextHost)
 
 class SplitterHost { readonly d = areaControlsData[getContentLocale()].splitter }
 Component({ standalone: true, imports: [UmSplitter], template: `<um-splitter [label]="d.label" [defaultSize]="35" [collapsible]="true"><strong start>{{ d.courses.join(', ') }}</strong><p end>{{ d.text }}</p></um-splitter>` })(SplitterHost)
@@ -3228,6 +3235,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   menubar: MenubarHost,
   'hover-card': HoverCardHost,
   'range-slider': RangeSliderHost,
+  'editable-text': EditableTextHost,
   splitter: SplitterHost,
   'rich-select': RichSelectHost,
   'comment-thread': CommentThreadHost,

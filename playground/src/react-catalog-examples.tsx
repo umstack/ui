@@ -77,6 +77,7 @@ import { ContextMenu } from '@umstack/react/context-menu'
 import { HoverCard } from '@umstack/react/hover-card'
 import { Menubar } from '@umstack/react/menubar'
 import { RangeSlider } from '@umstack/react/range-slider'
+import { EditableText } from '@umstack/react/editable-text'
 import { Splitter } from '@umstack/react/splitter'
 import { RichSelect } from '@umstack/react/rich-select'
 import { VirtualTable } from '@umstack/react/virtual-table'
@@ -266,7 +267,7 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
-import { areaControlsData } from './area-controls-data'
+import { areaControlsData, saveCourseName } from './area-controls-data'
 import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
 import { overlayDemoData } from './overlays-example-data'
 
@@ -2379,6 +2380,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'hover-card': { const d = areaControlsData[getContentLocale()]; return <p>{d.card.before} <HoverCard label={d.card.label} content={<span>{d.card.role}. {d.card.place}.</span>}><a href="#hover-card">{d.card.name}</a></HoverCard></p> }
     case 'menubar': return <Menubar {...areaControlsData[getContentLocale()].menubar} />
     case 'range-slider': { const d = areaControlsData[getContentLocale()]; return <RangeSlider {...d.range} max={5000} step={100} defaultValue={[1000, 3000]} showValue /> }
+    case 'editable-text': { const d = areaControlsData[getContentLocale()].editable; return <EditableText label={d.label} description={d.description} defaultValue={d.value} required onSave={value => saveCourseName(getContentLocale(), value)} /> }
     case 'splitter': { const d = areaControlsData[getContentLocale()]; return <Splitter label={d.splitter.label} defaultSize={35} collapsible start={<strong>{d.splitter.courses.join(', ')}</strong>} end={<p>{d.splitter.text}</p>} /> }
     case 'rich-select': { const d = richSelectData[getContentLocale()]; return <RichSelect label={d.label} description={d.description} placeholder={d.placeholder} options={d.options} searchable clearable /> }
     case 'comment-thread': return <CommentExample />

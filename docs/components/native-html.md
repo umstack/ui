@@ -58,6 +58,7 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | JsonViewer, LogViewer | Native buttons, search fields, and a scroll container. HTML has no tree or log control; core adds the ARIA tree pattern, filters, and following the end. |
 | CodeBlock, MarkdownViewer | Native `pre`, `code`, headings, lists, and tables, built from text. |
 | FormulaViewer | Native MathML. HTML has no formula language; core reads a part of LaTeX. |
+| EditableText | Native button, text input, and buttons. HTML has no text that is edited in place (`contenteditable` has no value, no `required`, and accepts formatting); core adds the switch, saving, and focus. |
 | ExpandableText | Text and a button. `details` cannot show the first lines of its content, so core adds the state, and `hidden="until-found"` keeps the rest findable. |
 | FileViewer | The browser's PDF viewer in an `iframe`, `img`, `pre`, buttons, and a download link. Panning is native scrolling. Core adds loading, zoom, rotation, and safe object URLs. See [FileViewer](file-viewer.md). |
 | Stepper, StepperItem | Native navigation/list/buttons plus current-step state. |

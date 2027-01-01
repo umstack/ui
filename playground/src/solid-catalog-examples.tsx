@@ -79,6 +79,7 @@ import { ContextMenu } from '@umstack/solid/context-menu'
 import { HoverCard } from '@umstack/solid/hover-card'
 import { Menubar } from '@umstack/solid/menubar'
 import { RangeSlider } from '@umstack/solid/range-slider'
+import { EditableText } from '@umstack/solid/editable-text'
 import { Splitter } from '@umstack/solid/splitter'
 import { RichSelect } from '@umstack/solid/rich-select'
 import { VirtualTable } from '@umstack/solid/virtual-table'
@@ -265,7 +266,7 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
-import { areaControlsData } from './area-controls-data'
+import { areaControlsData, saveCourseName } from './area-controls-data'
 import { richSelectData, virtualTableData } from './rich-select-and-virtual-table-data'
 import { overlayDemoData } from './overlays-example-data'
 
@@ -2351,6 +2352,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'hover-card'}><p>{areaControlsData[getContentLocale()].card.before} <HoverCard label={areaControlsData[getContentLocale()].card.label} content={<span>{areaControlsData[getContentLocale()].card.role}. {areaControlsData[getContentLocale()].card.place}.</span>}><a href="#hover-card">{areaControlsData[getContentLocale()].card.name}</a></HoverCard></p></Match>
       <Match when={props.kind === 'menubar'}><Menubar {...areaControlsData[getContentLocale()].menubar} /></Match>
       <Match when={props.kind === 'range-slider'}><RangeSlider {...areaControlsData[getContentLocale()].range} max={5000} step={100} defaultValue={[1000, 3000]} showValue /></Match>
+      <Match when={props.kind === 'editable-text'}><EditableText label={areaControlsData[getContentLocale()].editable.label} description={areaControlsData[getContentLocale()].editable.description} defaultValue={areaControlsData[getContentLocale()].editable.value} required onSave={value => saveCourseName(getContentLocale(), value)} /></Match>
       <Match when={props.kind === 'splitter'}><Splitter label={areaControlsData[getContentLocale()].splitter.label} defaultSize={35} collapsible start={<strong>{areaControlsData[getContentLocale()].splitter.courses.join(', ')}</strong>} end={<p>{areaControlsData[getContentLocale()].splitter.text}</p>} /></Match>
       <Match when={props.kind === 'rich-select'}><RichSelect label={richSelectData[getContentLocale()].label} description={richSelectData[getContentLocale()].description} placeholder={richSelectData[getContentLocale()].placeholder} options={richSelectData[getContentLocale()].options} searchable clearable /></Match>
       <Match when={props.kind === 'comment-thread'}><CommentExample /></Match>

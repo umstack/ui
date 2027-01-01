@@ -165,6 +165,18 @@
       },
       "reflowException": false
     },
+    "editable-text": {
+      "keyboard": [
+        "input:Enter",
+        "input:Escape"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
     "checkbox-group": {
       "keyboard": [],
       "structure": [

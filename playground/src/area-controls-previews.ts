@@ -1,13 +1,13 @@
 import type { ContextMenuAction } from '@umstack/core'
-import type { UmContextMenu, UmMenubar, UmRangeSlider } from '@umstack/web'
-import { areaControlsData } from './area-controls-data'
+import type { UmContextMenu, UmEditableText, UmMenubar, UmRangeSlider } from '@umstack/web'
+import { areaControlsData, saveCourseName } from './area-controls-data'
 import { getContentLocale } from './i18n'
 import type { AreaControl } from './remix-area-controls'
 import { section, showcase } from './showcase'
 
 const titles = {
-  en: { price: 'Fee with currency', distance: 'At least two hours apart', hours: 'Quiet hours', disabled: 'Disabled', rtl: 'RTL', columns: 'Side by side', rows: 'One above the other', close: 'A list that can be closed', text: 'In a sentence', above: 'Above, without a delay', files: 'Files', editor: 'Above an editor' },
-  uk: { price: 'Вартість із валютою', distance: 'Щонайменше дві години між ними', hours: 'Тихі години', disabled: 'Вимкнено', rtl: 'Справа наліво', columns: 'Поруч', rows: 'Одна над одною', close: 'Список, який можна закрити', text: 'У реченні', above: 'Зверху, без затримки', files: 'Файли', editor: 'Над редактором' },
+  en: { price: 'Fee with currency', distance: 'At least two hours apart', hours: 'Quiet hours', disabled: 'Disabled', rtl: 'RTL', columns: 'Side by side', rows: 'One above the other', close: 'A list that can be closed', text: 'In a sentence', above: 'Above, without a delay', files: 'Files', editor: 'Above an editor', heading: 'In a heading', server: 'Saved by a server. “Geometry” is taken', failing: 'A save that fails', optional: 'May be empty', room: 'Room', addRoom: 'Add a room', readOnly: 'Read only' },
+  uk: { price: 'Вартість із валютою', distance: 'Щонайменше дві години між ними', hours: 'Тихі години', disabled: 'Вимкнено', rtl: 'Справа наліво', columns: 'Поруч', rows: 'Одна над одною', close: 'Список, який можна закрити', text: 'У реченні', above: 'Зверху, без затримки', files: 'Файли', editor: 'Над редактором', heading: 'У заголовку', server: 'Зберігає сервер. Назва «Геометрія» зайнята', failing: 'Збереження, яке не вдається', optional: 'Може бути порожнім', room: 'Аудиторія', addRoom: 'Додати аудиторію', readOnly: 'Лише читання' },
 }
 const slot = (name: string, attributes = '') => `<div data-slot="${name}" ${attributes} style="inline-size:100%"></div>`
 const full = (html: string, attributes = '') => `<div ${attributes} style="inline-size:100%">${html}</div>`
@@ -111,4 +111,27 @@ export function menubarPreview(c: HTMLElement) {
     })
   }
   return mountRemix(c, 'menubar')
+}
+
+export function editableTextPreview(c: HTMLElement) {
+  const locale = getContentLocale()
+  const h = titles[locale]
+  const { editable } = areaControlsData[locale]
+  const text = (attributes: string) => `<um-editable-text label="${editable.label}" default-value="${editable.value}" ${attributes}></um-editable-text>`
+  c.innerHTML = showcase(
+    section(h.heading, full(`<h3><um-editable-text aria-label="${editable.label}" default-value="${editable.value}" required></um-editable-text></h3>`)),
+    section(h.server, full(text(`description="${editable.description}" required data-save="server"`))),
+    section(h.failing, full(text('data-save="failing"'))),
+    section(h.optional, full(`<um-editable-text label="${h.room}" placeholder="${h.addRoom}"></um-editable-text>`)),
+    section(h.disabled, full(text('disabled'))),
+    section(h.readOnly, full(text('read-only'))),
+    section(h.rtl, full(text(''), 'dir="rtl"')),
+    section('Remix', slot('remix')),
+  )
+  for (const element of c.querySelectorAll<UmEditableText>('[data-save]')) {
+    element.onSave = element.dataset.save === 'server'
+      ? value => saveCourseName(locale, value)
+      : () => saveCourseName(locale, '').then(() => Promise.reject(new Error('offline')))
+  }
+  return mountRemix(c, 'editable-text')
 }

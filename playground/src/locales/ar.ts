@@ -806,6 +806,16 @@ export const arMessages: LocalizedMessages = {
   'durationField.zero': 'أدخل مدة أكبر من صفر.',
   'durationField.min': 'الحد الأدنى للمدة: {min}.',
   'durationField.max': 'الحد الأقصى للمدة: {max}.',
+  'editableText.field': 'النص',
+  'editableText.edit': '{value}، تعديل',
+  'editableText.editNamed': '{value}، تعديل: {label}',
+  'editableText.save': 'حفظ',
+  'editableText.cancel': 'إلغاء',
+  'editableText.empty': 'فارغ',
+  'editableText.saving': 'جارٍ الحفظ…',
+  'editableText.saved': 'تم الحفظ',
+  'editableText.failed': 'لم يتم الحفظ. حاول مرة أخرى.',
+  'editableText.required': 'أدخل نصًا.',
 
   // Event calendar
   'eventCalendar.previous': 'الفترة السابقة',

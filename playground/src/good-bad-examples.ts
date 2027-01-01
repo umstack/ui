@@ -172,6 +172,16 @@ export const goodBadExamples: Readonly<Record<string, GoodBadExample>> = {
     'Nobody hits minute 437 with a finger. Two number or time fields are faster.', 'Пальцем не влучити у 437-му хвилину. Два поля для чисел або часу швидші.',
     `<um-range-slider label="Minutes of the day" max="1440" default-value="[437,1012]"></um-range-slider>`,
   ),
+  'editable-text': pair(
+    'Change one value where people read it', 'Змінюйте одне значення там, де його читають',
+    'A new name takes one press, and the page stays as it is.', 'Нова назва потребує одного натискання, а сторінка залишається такою самою.',
+    `<um-editable-text label="Course name" default-value="Linear Algebra" required></um-editable-text>`,
+    'Build a form from it', 'Складати з нього форму',
+    'People cannot see what they may fill in, and every value is saved on its own. Use plain fields and one button.', 'Не видно, що можна заповнити, і кожне значення зберігається окремо. Візьміть звичайні поля та одну кнопку.',
+    `<um-editable-text label="First name" placeholder="Empty"></um-editable-text>
+<um-editable-text label="Last name" placeholder="Empty"></um-editable-text>
+<um-editable-text label="City" placeholder="Empty"></um-editable-text>`,
+  ),
   'rich-select': pair(
     'Help people tell similar options apart', 'Допоможіть розрізнити схожі варіанти',
     'Two teachers can have the same name. A second line and a picture show who is who.', 'Двоє викладачів можуть мати однакове ім’я. Другий рядок і фото показують, хто є хто.',
