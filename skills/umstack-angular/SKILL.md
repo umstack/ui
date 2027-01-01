@@ -26,4 +26,4 @@ Read [references/angular-patterns.md](references/angular-patterns.md) for a stan
 
 ## Verify
 
-Run the MCP `check_code` tool with `framework: "angular"` on your component templates, then run the host project's Angular build, typecheck, and unit tests.
+Run the MCP `check_code` tool with `framework: "angular"` on your component templates, then run the host project's Angular build, typecheck, and unit tests. If the app uses Oxlint, suggest `@umstack/oxlint-plugin`; it also reads templates.

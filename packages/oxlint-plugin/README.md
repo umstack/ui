@@ -41,23 +41,39 @@ Oxlint still marks as alpha.
 
 ## What is covered
 
-| Rule | React | Remix 3 | Solid 2 |
-| --- | --- | --- | --- |
-| [`button-accessible-name`](#button-accessible-name) | Yes | Yes | Yes |
-| [`dialog-accessible-name`](#dialog-accessible-name) | Yes | Yes | Yes |
-| [`dialog-open-change`](#dialog-open-change) | Yes | Yes | Yes |
-| [`field-accessible-name`](#field-accessible-name) | Yes | Yes | Yes |
-| [`form-submit-button`](#form-submit-button) | Yes | Yes | Yes |
-| [`no-deprecated-props`](#no-deprecated-props) | Yes | Yes | Yes |
-| [`no-nested-interactive`](#no-nested-interactive) | Yes | Yes | Yes |
-| [`no-raw-colors`](#no-raw-colors) | Yes | Yes | Yes |
-| [`no-react-in-remix`](#no-react-in-remix) | – | Yes | – |
-| [`remix-static-setup`](#remix-static-setup) | – | Yes | – |
+| Rule | React | Remix 3 | Solid 2 | Vue | Svelte | Angular | `um-*` elements |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [`button-accessible-name`](#button-accessible-name) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| [`dialog-accessible-name`](#dialog-accessible-name) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| [`dialog-open-change`](#dialog-open-change) | Yes | Yes | Yes | Yes | Yes | Yes | – |
+| [`field-accessible-name`](#field-accessible-name) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| [`form-submit-button`](#form-submit-button) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| [`no-deprecated-props`](#no-deprecated-props) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| [`no-nested-interactive`](#no-nested-interactive) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| [`no-raw-colors`](#no-raw-colors) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| [`no-react-in-remix`](#no-react-in-remix) | – | Yes | – | – | – | – | – |
+| [`remix-static-setup`](#remix-static-setup) | – | Yes | – | – | – | – | – |
 
-Vue, Svelte and Angular templates and `um-*` elements are not checked.
+`um-*` elements are checked in JSX and in Vue and Svelte templates, not in plain HTML files: Oxlint does not open
+them. A `um-*` dialog changes its own `open` attribute, so `dialog-open-change` does not apply to it.
 
-The rules look only at components imported directly from `@umstack/react`, `@umstack/remix` or
-`@umstack/solid`, including subpaths, renamed imports and namespace imports. A component that your
+### Vue, Svelte and Angular templates
+
+Oxlint gives a plugin only the script of a file. The plugin therefore reads the template itself, with the compiler
+that your application already has (`vue`, `svelte` or `@angular/compiler`). This has some effects:
+
+- The file is read from disk, so an editor shows new findings after you save.
+- A finding in a `.vue` or `.svelte` file, or in the file of a `templateUrl`, marks the import of the component or the
+  `templateUrl`. The message ends with the real place, for example `(Template: line 12.)`. In an inline Angular
+  `template`, the finding marks the element itself.
+- To turn a rule off for a template, put the disable comment above the marked line of the script.
+- Templates get no editor suggestions and no automatic fixes.
+- The compiler is loaded from the project that you lint, so its code runs, as the plugins in an Oxlint config do. Lint only
+  projects that you trust.
+- A `.vue` or `.svelte` file without a script, and a template in Pug, is not checked.
+
+The rules look only at `um-*` elements and at components imported directly from an umstack package, including
+subpaths, renamed imports and namespace imports. A component that your
 application wraps and exports again is not recognized. When a rule cannot see enough, for example
 because props are spread or a child is your own component, it stays silent.
 
@@ -103,6 +119,16 @@ exception is `Drawer` in React and Solid, where `onClose` is a close request.
 <Modal open={open} onClose={() => setOpen(false)}>…</Modal> // reported
 <Modal open={open} onOpenChange={setOpen}>…</Modal>
 ```
+
+Vue, Svelte and Angular dialogs close themselves. When `open` goes only in, your own value stays true, and the dialog
+does not open a second time. Connect it in both directions, or handle the change:
+
+```vue
+<Modal :open="open">…</Modal> <!-- reported -->
+<Modal v-model:open="open">…</Modal>
+```
+
+In Svelte write `bind:open`, in Angular `[(open)]="open"`.
 
 The rule is silent when Escape is turned off. When `onClose` ignores its arguments, a suggestion renames
 it to `onOpenChange`.

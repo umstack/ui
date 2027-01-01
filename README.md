@@ -46,7 +46,7 @@ the playground; `pnpm dev` alone does not build them.
 | `@umstack/icons` | 24x24 icon set for every framework, with recorded licenses | [Icons](packages/icons/README.md) |
 | `@umstack/cli` | Copies the `counter` and `toggle` starter templates for your framework and migrates application code | [CLI](packages/cli/AGENTS.md) |
 | `@umstack/mcp` | Read-only component discovery, source, and integration guidance for agents | [MCP](packages/mcp/README.md) |
-| `@umstack/oxlint-plugin` | Oxlint rules for umstack mistakes TypeScript accepts, in React, Remix and Solid | [Oxlint plugin](packages/oxlint-plugin/README.md) |
+| `@umstack/oxlint-plugin` | Oxlint rules for umstack mistakes TypeScript accepts, in all seven adapters | [Oxlint plugin](packages/oxlint-plugin/README.md) |
 | `playground` | Interactive component catalog and usage guide | [Playground](playground/AGENTS.md) |
 
 ## Use components in an application
@@ -188,8 +188,8 @@ and all available tools. The server supplies guidance and does not modify apps.
 ## Oxlint plugin
 
 `@umstack/oxlint-plugin` reports mistakes that TypeScript accepts, such as an icon-only
-button without a name or a dialog that cannot be closed. It checks React, Remix and
-Solid files. See the [rule list and setup](packages/oxlint-plugin/README.md).
+button without a name or a dialog that cannot be closed. It checks JSX, Vue and
+Svelte files and Angular templates. See the [rule list and setup](packages/oxlint-plugin/README.md).
 
 ## Development and verification
 
