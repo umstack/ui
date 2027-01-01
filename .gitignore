@@ -41,3 +41,6 @@ yarn-error.log*
 
 # Angular compiler intermediate output
 .angular-build/
+
+# Cloudflare local state
+.wrangler/
