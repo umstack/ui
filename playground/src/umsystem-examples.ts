@@ -130,7 +130,7 @@ export function stepperPreview(container: HTMLElement) {
     <um-stepper-item value="students" title="Students" description="Enroll your group"><span slot="icon">${peopleIcon}</span><strong slot="title">Students</strong><span slot="description">Enroll your <strong>group</strong></span></um-stepper-item>
     <um-stepper-item value="review" title="Review" description="Check and publish"></um-stepper-item>`
   container.innerHTML = showcase(
-    section('Interactive course setup', `<um-stepper data-demo="stepper" label="Course setup" active-step="details">${steps}</um-stepper>
+    section('Interactive course setup', `<um-stepper data-demo="stepper" label="Interactive course setup" active-step="details">${steps}</um-stepper>
       <output data-result aria-live="polite">Current step: Course details</output>
       <div class="showcase__row"><um-button data-action="previous-step" color="default" variant="flat">Previous</um-button>
       <um-button data-action="next-step" color="primary" variant="flat">Next</um-button></div>`),

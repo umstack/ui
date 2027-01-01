@@ -96,6 +96,7 @@ export function sidebarNavCollapseContract(
 }
 
 export interface BreadcrumbsCollapseContractProps {
+  'aria-label'?: string
   maxItems?: number
   itemsBeforeCollapse?: number
   itemsAfterCollapse?: number
@@ -116,6 +117,14 @@ export function breadcrumbsCollapseContract(
   })
 
   describe(`Breadcrumbs short path menu (${adapter})`, () => {
+    it('names the navigation with aria-label, so that a page can have two paths', async () => {
+      view = await mount({ 'aria-label': 'Course path' })
+      await view.flush()
+      const nav = view.container.querySelector('nav')!
+      expect(nav.getAttribute('aria-label')).toBe('Course path')
+      expect(nav.querySelector('ol')!.hasAttribute('aria-label')).toBe(false)
+    })
+
     it('collapses middle items into a real-link menu with keyboard navigation and Escape focus return', async () => {
       view = await mount({
         maxItems: 3,

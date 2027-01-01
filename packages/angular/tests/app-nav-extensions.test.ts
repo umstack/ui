@@ -39,6 +39,7 @@ Component({
   imports: [UmBreadcrumbs, UmBreadcrumbItem],
   template: `
     <um-breadcrumbs
+      [aria-label]="props()['aria-label']"
       [maxItems]="props().maxItems"
       [itemsBeforeCollapse]="props().itemsBeforeCollapse"
       [itemsAfterCollapse]="props().itemsAfterCollapse"

@@ -31,9 +31,14 @@ test.describe('the example editor', () => {
   })
 
   test('runs changed code without access to the site or the network', async ({ page }) => {
-    const requests: string[] = []
+    const sent: string[] = []
     page.on('request', request => {
-      if (request.url().includes('outside.example')) requests.push(request.url())
+      if (request.url().includes('outside.example')) sent.push(request.url())
+    })
+    // The browser also reports a request that it stops before sending.
+    page.on('requestfailed', request => {
+      const failure = request.failure()
+      if (failure !== null && failure.errorText === 'csp') sent.splice(sent.indexOf(request.url()), 1)
     })
     expect((await page.locator(frame).getAttribute('sandbox'))?.split(' ')).not.toContain('allow-same-origin')
     await page.locator(editor).fill(`<um-button id="changed" color="danger">My text</um-button>
@@ -51,7 +56,7 @@ test.describe('the example editor', () => {
     await expect(changed).toContainText('My text')
     await expect(changed).toHaveAttribute('data-denied', '{"storage":true,"cookie":true,"page":true}')
     await expect(page.locator('.live-sandbox__error')).toContainText('no network access')
-    expect(requests).toEqual([])
+    expect(sent).toEqual([])
   })
 
   test('stops an endless loop and names its line', async ({ page }) => {
@@ -108,7 +113,7 @@ test('the same form works in all seven frameworks', async ({ page }) => {
     await expect(form).not.toContainText('Olena Koval')
     await expect(form.getByLabel('Student name')).toHaveValue('')
     await expect(form.getByLabel('Study track')).toHaveValue('web')
-    await expect(form.locator('[name="reminders"]')).toBeChecked()
+    await expect(form.locator('input[name="reminders"]')).toBeChecked()
   }
 
   await page.getByRole('button', { name: 'Two side by side' }).click()

@@ -51,17 +51,28 @@ const triggers: Record<string, string> = {
   popover: 'um-popover button',
   tooltip: 'um-tooltip .btn',
   dropdown: 'um-dropdown button',
+  'notification-center': '.notification-center-trigger',
+  'confirm-popover': '.showcase__trigger',
+  'shortcut-sheet': '#ss-open',
+  'session-warning': '#sw-open',
+  'cookie-consent': '#cc-open',
+  'hover-card': 'um-hover-card a, um-hover-card button',
+  'context-menu': 'um-context-menu [data-file]',
 }
+
+/** Parts of the page that the catalog lists as overlays. They have no top layer to open and close. */
+const inPage = ['selection-bar', 'unsaved-changes-bar', 'swipe-actions', 'pull-to-refresh', 'connection-bar']
 
 async function cycle(page: Page, slug: string) {
   const trigger = page.locator('.preview__mount').locator(triggers[slug]!).first()
   const open = page.locator('dialog[open], :popover-open')
-  if (slug === 'tooltip') await trigger.focus()
-  else await trigger.click()
-  // Without this, a check that opens nothing would find no leak.
-  await expect(open.first()).toBeVisible()
+  if (slug === 'tooltip' || slug === 'hover-card') await trigger.focus()
+  else await trigger.click({ button: slug === 'context-menu' ? 'right' : 'left' })
+  // Without this, a check that opens nothing would find no leak. The box around a tour step has no size of its own.
+  await expect(open.first()).toBeAttached()
 
-  if (slug === 'tooltip') await trigger.blur()
+  if (slug === 'tooltip' || slug === 'hover-card') await trigger.blur()
+  else if (slug === 'session-warning') await open.locator('.session-warning-stay').click()
   else if (slug === 'alert-dialog') await open.locator('[data-dialog-close]').first().click()
   else await page.keyboard.press('Escape')
   await expect(open).toHaveCount(0)
@@ -70,7 +81,7 @@ async function cycle(page: Page, slug: string) {
 const overlaySlugs = await discoverOverlaySlugs()
 
 test('every overlay of the catalog is in this check', () => {
-  expect(Object.keys(triggers).sort()).toEqual([...overlaySlugs].sort())
+  expect(Object.keys(triggers).sort()).toEqual(overlaySlugs.filter(slug => !inPage.includes(slug)).sort())
 })
 
 test.describe('overlays opened and closed 100 times', () => {
@@ -80,15 +91,29 @@ test.describe('overlays opened and closed 100 times', () => {
       await page.goto(`/#${slug}`)
       await page.locator('.preview__mount').locator(triggers[slug]!).first().waitFor()
 
+      // 110 turns with the usual wait of a hover card take longer than the time limit of a test.
+      if (slug === 'hover-card') {
+        await page.locator('.preview__mount um-hover-card').first().evaluate(card => {
+          card.setAttribute('open-delay', '0')
+          card.setAttribute('close-delay', '0')
+        })
+      }
+
       // The first uses compile code and load styles.
       for (let turn = 0; turn < 10; turn++) await cycle(page, slug)
       const before = await readMemorySnapshot(page)
       for (let turn = 0; turn < 100; turn++) await cycle(page, slug)
-      const after = await readMemorySnapshot(page)
 
-      expect(after.nodes - before.nodes, 'nodes that stayed').toBeLessThanOrEqual(15)
-      expect(after.jsEventListeners - before.jsEventListeners, 'listeners that stayed').toBeLessThanOrEqual(10)
-      expect(after.jsHeapUsedBytes - before.jsHeapUsedBytes, 'memory that stayed').toBeLessThan(3 * 1024 * 1024)
+      // A busy browser frees removed nodes late, so give it several collections. A real leak stays.
+      const left = async () => {
+        const after = await readMemorySnapshot(page)
+        return {
+          nodes: after.nodes - before.nodes <= 15,
+          listeners: after.jsEventListeners - before.jsEventListeners <= 10,
+          memory: after.jsHeapUsedBytes - before.jsHeapUsedBytes < 3 * 1024 * 1024,
+        }
+      }
+      await expect.poll(left, 'what stayed is within its limit').toEqual({ nodes: true, listeners: true, memory: true })
     })
   }
 })

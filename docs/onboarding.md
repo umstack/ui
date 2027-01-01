@@ -19,7 +19,7 @@ How the packages fit together:
 @umstack/icons     icon set for every framework, no umstack dependency
 @umstack/mcp       read-only component catalog for coding agents
 @umstack/cli       copies two starter templates for any of the seven targets
-@umstack/oxlint-plugin     lint rules for applications that use the React, Remix or Solid adapter
+@umstack/oxlint-plugin     lint rules for applications that use any adapter
 ```
 
 The styles follow the look of `umsystem-ui`. Sibling web applications are possible users, but nothing

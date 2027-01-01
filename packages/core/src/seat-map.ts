@@ -455,7 +455,7 @@ export class SeatMapController extends ContentController<SeatMapOptions> {
         h('div', { class: 'seat-map-controls' },
           (options.showZoom ?? true) && [
             tool('out', labels.zoomOut, '−', zoom <= MIN_ZOOM),
-            tool('reset', labels.zoomReset, `${zoom}%`),
+            tool('reset', `${labels.zoomReset}, ${zoom}%`, `${zoom}%`),
             tool('in', labels.zoomIn, '+', zoom >= MAX_ZOOM),
           ],
           interactive && mode !== 'none' && selected.length > 0

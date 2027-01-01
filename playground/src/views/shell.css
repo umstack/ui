@@ -231,6 +231,17 @@
     min-height: 44px;
   }
 
+  /* One row for the brand, search and menu, so a zoomed page keeps room for its content. */
+  .topbar { column-gap: 8px; }
+  .topbar__search-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .playground-theme-control .playground-setting__select {
     inline-size: auto;
     min-inline-size: 0;

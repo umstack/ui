@@ -24,4 +24,4 @@ Read [references/svelte-patterns.md](references/svelte-patterns.md) for a Svelte
 
 ## Verify
 
-Run the MCP `check_code` tool with `framework: "svelte"`, then run `svelte-check`, the host project's build, and tests.
+Run the MCP `check_code` tool with `framework: "svelte"`, then run `svelte-check`, the host project's build, and tests. If the app uses Oxlint, suggest `@umstack/oxlint-plugin`; it also reads templates.

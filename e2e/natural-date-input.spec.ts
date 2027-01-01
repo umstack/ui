@@ -38,7 +38,7 @@ test.describe('NaturalDateInput and language helpers', () => {
 
     const langSelect = page.locator('#playground-language')
     await langSelect.selectOption('pseudo')
-    await expect(page.locator('html')).toHaveAttribute('lang', 'qps-ploc')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-XA')
     await expect(page.locator('#playground-settings')).toContainText('⟪')
   })
 })

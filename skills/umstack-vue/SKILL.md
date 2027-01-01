@@ -25,4 +25,4 @@ Read [references/vue-patterns.md](references/vue-patterns.md) for a Vue `<script
 
 ## Verify
 
-Run the MCP `check_code` tool with `framework: "vue"` on your templates, then run the host project's `vue-tsc` typecheck, build, and tests.
+Run the MCP `check_code` tool with `framework: "vue"` on your templates, then run the host project's `vue-tsc` typecheck, build, and tests. If the app uses Oxlint, suggest `@umstack/oxlint-plugin`; it also reads templates.

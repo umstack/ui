@@ -76,7 +76,7 @@ export function contextMenuPreview(c: HTMLElement) {
   const locale = getContentLocale()
   const h = titles[locale]
   const { menu } = areaControlsData[locale]
-  const list = `<p>${menu.hint}</p><ul>${menu.files.map(file => `<li><button type="button" data-file="${file}">${file}</button></li>`).join('')}</ul>`
+  const list = `<p>${menu.hint}</p><ul style="margin:0;padding-inline-start:1.25rem">${menu.files.map(file => `<li><button type="button" data-file="${file}">${file}</button></li>`).join('')}</ul>`
   c.innerHTML = showcase(
     section(h.files, full(`<um-context-menu label="${menu.label}">${list}</um-context-menu><p role="status">${menu.done}: <output></output></p>`)),
     section(h.rtl, full(`<um-context-menu label="${menu.label}">${list}</um-context-menu>`, 'dir="rtl"')),

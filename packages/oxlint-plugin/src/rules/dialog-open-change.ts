@@ -28,11 +28,18 @@ export const dialogOpenChange: Rule = {
         'This {{component}} ignores Escape, the backdrop and its close button, because `open` is controlled and nothing handles close requests. Add `onOpenChange`.',
       closedCallback:
         '`onClose` runs only after this {{component}} has closed, so it cannot close it. Update `open` in `onOpenChange`.',
+      staysOpen:
+        'This {{component}} can open only once. It closes itself, but your `open` stays true, so setting it to true again changes nothing. {{fix}}',
       rename: 'Rename `onClose` to `onOpenChange`.',
     },
   },
   create(context) {
     const { sourceCode } = context
+
+    /** How these adapters connect `open` in both directions. */
+    const bindings: Partial<Record<Framework, string>> = {
+      vue: 'Use `v-model:open`.', svelte: 'Use `bind:open`.', angular: 'Use `[(open)]`.',
+    }
 
     function mayIgnoreEscape(element: ESTree.JSXElement, framework: Framework, component: string): boolean {
       const flags = ['noKeyboardDismiss', 'keyboardDismissDisabled']
@@ -62,6 +69,14 @@ export const dialogOpenChange: Rule = {
         // `open` without a value is usually a story, a test or a dialog its parent unmounts.
         if (!onClose && open.known) return
         if (mayIgnoreEscape(node, framework, component)) return
+        // `um-*` dialogs change their own attribute.
+        if (framework === 'web') return
+        const fix = bindings[framework]
+        if (fix !== undefined) {
+          // Any handler may set `open` back.
+          if (!onClose) context.report({ node: node.openingElement, messageId: 'staysOpen', data: { component, fix } })
+          return
+        }
 
         context.report({
           node: onClose ?? node.openingElement,

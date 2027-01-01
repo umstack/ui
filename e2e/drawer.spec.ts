@@ -22,7 +22,7 @@ test.describe('Drawer', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     for (const placement of ['right', 'left']) {
       await page.getByRole('button', { name: `${placement} drawer` }).click()
-      const panel = page.locator(`um-drawer[placement="${placement}"] > dialog`)
+      const panel = page.locator(`um-drawer[placement="${placement}"] > dialog[open]`)
       await expect(panel).toBeVisible()
       const distance = await panel.evaluate((node, edge) => {
         const bounds = node.getBoundingClientRect()

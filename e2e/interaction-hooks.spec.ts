@@ -138,11 +138,12 @@ test.describe('Interaction hooks (#hooks)', () => {
     await expect(notice).toHaveAttribute('data-state', 'open')
     await notice.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)))
 
-    const played = page.evaluate(() => new Promise<string>(resolve => {
-      document.addEventListener('animationend', event => resolve(`${event.animationName} ${(event.target as Element).isConnected}`), { once: true })
-    }))
-    await toggle.click()
-    expect(await played).toBe('um-appearance-out true')
+    // `finished` is rejected when the notice leaves the page before the animation ends.
+    const closing = await notice.evaluateHandle((node, button) => {
+      (button as HTMLElement).click()
+      return { finished: Promise.all(node.getAnimations().map(async animation => `${(await animation.finished as CSSAnimation).animationName}`)) }
+    }, await toggle.elementHandle())
+    expect(await closing.evaluate(({ finished }) => finished)).toEqual(['um-appearance-out'])
     await expect(notice).toHaveCount(0)
   })
 

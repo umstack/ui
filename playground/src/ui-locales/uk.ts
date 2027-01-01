@@ -191,6 +191,7 @@ export const uiLocale: PlaygroundUiBundle<'one' | 'few' | 'many' | 'other'> = {
     },
   },
   categories: {
+    Icons: 'Іконки',
     Actions: 'Дії',
     Forms: 'Форми',
     Layout: 'Компонування',

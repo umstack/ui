@@ -51,10 +51,12 @@ test('adds a break, copies hours, and flags overnight overlap in WorkingHours', 
   const preview = new ComponentPreview(page, 'working-hours')
   await preview.goto()
   const section = preview.section('Seven-day schedule editor')
+  await expect(section.locator('.working-hours-day[data-day="fri"] [data-overnight="true"]')).toBeVisible()
   await section.locator('[data-wh-copy-open="mon"]').click()
   await section.locator('[data-wh-copy-preset="weekdays"]').click()
   await expect(section.locator('.working-hours-day[data-day="tue"] .working-hours-break')).toBeVisible()
-  await expect(section.locator('.working-hours-day[data-day="fri"] [data-overnight="true"]')).toBeVisible()
+  // Friday is a weekday, so the copy replaces its night shift.
+  await expect(section.locator('.working-hours-day[data-day="fri"] [data-overnight="true"]')).toHaveCount(0)
 })
 
 test('updates RRULE and 5-date preview in RepeatRule', async ({ page }) => {

@@ -273,7 +273,7 @@ test('every current catalog and prop description has a Ukrainian translation', (
 test('the test language stretches texts, keeps placeholders and sets its own page language', async () => {
   const locale = await open()
   await locale.setLocale('pseudo')
-  assert.deepEqual(page(), ['qps-ploc', 'ltr'])
+  assert.deepEqual(page(), ['en-XA', 'ltr'])
   const title = locale.t('page.codeExample', { name: 'Input' })
   assert.ok(title.startsWith('⟪') && title.endsWith('⟫'))
   assert.ok(title.includes('Input'))

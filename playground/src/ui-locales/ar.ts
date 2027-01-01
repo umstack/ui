@@ -194,6 +194,7 @@ export const uiLocale: PlaygroundUiBundle<'zero' | 'one' | 'two' | 'few' | 'many
     },
   },
   categories: {
+    Icons: 'الأيقونات',
     Actions: 'الإجراءات',
     Forms: 'النماذج',
     Layout: 'التخطيط',

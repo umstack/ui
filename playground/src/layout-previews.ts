@@ -1,6 +1,6 @@
 import { item, section, showcase } from './showcase'
 
-const tileStyle = 'padding:0.625rem 0.875rem;border-radius:var(--um-radius-medium, 8px);border:1px solid var(--um-default-200, #e4e4e7);background:var(--um-content1, #ffffff);font-size:0.875rem'
+const tileStyle = 'padding:0.625rem 0.875rem;border-radius:var(--um-radius-medium, 8px);border:1px solid var(--um-default-200, #e4e4e7);background:var(--um-content1, #ffffff);font-size:0.875rem;overflow-wrap:anywhere'
 const frameStyle = 'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem;background:var(--um-default-50, transparent)'
 const fabStageStyle = 'position:relative;contain:layout;transform:translateZ(0);min-block-size:10.5rem;inline-size:100%;max-inline-size:26rem;border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-large, 12px);padding:1rem;background:var(--um-content1, #ffffff);overflow:hidden'
 

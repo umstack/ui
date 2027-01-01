@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "0.2.0",
-  "stats": {"componentCount":256,"frameworkCount":7,"propCount":24648,"sharedTypeCount":215},
+  "stats": {"componentCount":256,"frameworkCount":7,"propCount":24652,"sharedTypeCount":215},
   "frameworks": {
     "web": {"packageName":"@umstack/web","version":"0.2.0"},
     "remix": {"packageName":"@umstack/remix","version":"0.2.0"},
@@ -4116,6 +4116,7 @@
           "importPath": "@umstack/remix/breadcrumbs",
           "sourceFile": "packages/remix/src/breadcrumbs.tsx",
           "props": [
+            {"name":"aria-label","type":"string","required":false,"stage":"render"},
             {"name":"children","type":"RemixNode","required":false,"stage":"render"},
             {"name":"class","type":"string","required":false,"stage":"render"},
             {"name":"collapsedMenuLabel","type":"string","required":false,"stage":"render"},
@@ -4178,6 +4179,7 @@
           "sourceFile": "packages/svelte/src/Breadcrumbs.svelte",
           "slots": ["children"],
           "props": [
+            {"name":"aria-label","type":"string","required":false},
             {"name":"collapsedMenuLabel","type":"string","required":false},
             {"name":"color","type":"string","required":false},
             {"name":"disabled","type":"boolean","required":false},
@@ -4196,6 +4198,7 @@
           "importPath": "@umstack/solid/breadcrumbs",
           "sourceFile": "packages/solid/src/breadcrumbs.tsx",
           "props": [
+            {"name":"aria-label","type":"string","required":false},
             {"name":"children","type":"SolidElement","required":false,"native":true},
             {"name":"class","type":"string","required":false},
             {"name":"collapsedMenuLabel","type":"string","required":false},
@@ -4218,6 +4221,7 @@
           "tagName": "um-breadcrumbs",
           "slots": ["default"],
           "props": [
+            {"name":"aria-label","type":"string","required":false},
             {"name":"collapsedMenuLabel","type":"string","required":false},
             {"name":"color","type":"SemanticColor | 'foreground'","required":false,"values":["default","primary","secondary","success","warning","danger","foreground"]},
             {"name":"disabled","type":"boolean","required":false,"defaultValue":"false"},

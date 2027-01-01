@@ -9,16 +9,17 @@ import { noNestedInteractive } from './rules/no-nested-interactive.js'
 import { noRawColors } from './rules/no-raw-colors.js'
 import { noReactInRemix } from './rules/no-react-in-remix.js'
 import { remixStaticSetup } from './rules/remix-static-setup.js'
+import { withTemplates } from './templates/with-templates.js'
 
 const rules: Record<string, Rule> = {
-  'button-accessible-name': buttonAccessibleName,
-  'dialog-accessible-name': dialogAccessibleName,
-  'dialog-open-change': dialogOpenChange,
-  'field-accessible-name': fieldAccessibleName,
-  'form-submit-button': formSubmitButton,
-  'no-deprecated-props': noDeprecatedProps,
-  'no-nested-interactive': noNestedInteractive,
-  'no-raw-colors': noRawColors,
+  'button-accessible-name': withTemplates(buttonAccessibleName),
+  'dialog-accessible-name': withTemplates(dialogAccessibleName),
+  'dialog-open-change': withTemplates(dialogOpenChange),
+  'field-accessible-name': withTemplates(fieldAccessibleName),
+  'form-submit-button': withTemplates(formSubmitButton),
+  'no-deprecated-props': withTemplates(noDeprecatedProps),
+  'no-nested-interactive': withTemplates(noNestedInteractive),
+  'no-raw-colors': withTemplates(noRawColors),
   'no-react-in-remix': noReactInRemix,
   'remix-static-setup': remixStaticSetup,
 }

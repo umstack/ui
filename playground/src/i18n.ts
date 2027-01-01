@@ -23,7 +23,7 @@ export const SUPPORTED_LOCALES: readonly LocaleOption[] = [
   { code: 'fr', label: 'Français', htmlLang: 'fr', dir: 'ltr', source: 'app' },
   { code: 'es', label: 'Español', htmlLang: 'es', dir: 'ltr', source: 'app' },
   { code: 'ar', label: 'العربية', htmlLang: 'ar', dir: 'rtl', source: 'app' },
-  { code: 'pseudo', label: 'Long test (Pseudo)', htmlLang: 'qps-ploc', dir: 'ltr', source: 'pseudo' },
+  { code: 'pseudo', label: 'Long test (Pseudo)', htmlLang: 'en-XA', dir: 'ltr', source: 'pseudo' },
 ] as const
 
 const LOCALE_BY_CODE = new Map<Locale, LocaleOption>(SUPPORTED_LOCALES.map(item => [item.code, item]))

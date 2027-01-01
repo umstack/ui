@@ -105,6 +105,7 @@
   }
 
   .repeat-rule-summary {
+    overflow-wrap: anywhere; /* A rule that the field cannot edit is shown as one long word. */
     padding: 0.5rem 0.625rem;
     border-radius: var(--um-radius-medium);
     background: var(--um-default-100);

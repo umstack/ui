@@ -13,6 +13,8 @@ export interface BreadcrumbsSetup {
 }
 
 export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions {
+  /** Name of the navigation for screen readers. Set it when a page has more than one path. Default: "Breadcrumb". */
+  'aria-label'?: string
   disabled?: boolean
   class?: string
   children?: RemixNode
@@ -61,10 +63,10 @@ export function Breadcrumbs(handle: Handle<BreadcrumbsProps & { setup?: Breadcru
   })
 
   return () => {
-    const { disabled, class: className, children } = handle.props
+    const { 'aria-label': ariaLabel, disabled, class: className, children } = handle.props
     handle.queueTask(syncCollapse)
     return (
-      <nav aria-label={i18n().t('breadcrumbs.label', 'Breadcrumb')}>
+      <nav aria-label={ariaLabel ?? i18n().t('breadcrumbs.label', 'Breadcrumb')}>
         <ol
           class={cls('breadcrumbs', className)}
           data-size={size}

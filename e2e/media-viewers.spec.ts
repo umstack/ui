@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test.describe('Media viewers (items 555-559)', () => {
   test('QrCode renders scannable SVG and updates live from input', async ({ page }) => {
-    await page.goto('/#component/qr-code')
+    await page.goto('/#qr-code')
     const svg = page.locator('#qr-live svg.qr-code-svg')
     await expect(svg).toBeVisible()
     const box = await svg.boundingBox()
@@ -17,7 +17,7 @@ test.describe('Media viewers (items 555-559)', () => {
   })
 
   test('ImageGallery opens native modal dialog in top layer, navigates, zooms, and restores focus', async ({ page }) => {
-    await page.goto('/#component/image-gallery')
+    await page.goto('/#image-gallery')
     const gallery = page.locator('#gallery-main')
     const secondThumb = gallery.locator('.image-gallery-thumb').nth(1)
     await secondThumb.click()
@@ -38,7 +38,7 @@ test.describe('Media viewers (items 555-559)', () => {
   })
 
   test('ImageCompare drags with pointer and moves divider smoothly in LTR and RTL', async ({ page }) => {
-    await page.goto('/#component/image-compare')
+    await page.goto('/#image-compare')
     const compare = page.locator('#compare-main .image-compare')
     const stage = compare.locator('.image-compare-stage')
     const box = await stage.boundingBox()
@@ -51,7 +51,7 @@ test.describe('Media viewers (items 555-559)', () => {
   })
 
   test('AudioPlayer changes speed and jumps between time marks', async ({ page }) => {
-    await page.goto('/#component/audio-player')
+    await page.goto('/#audio-player')
     const player = page.locator('#audio-main')
     const speed = player.locator('select.audio-player-speed')
     await speed.selectOption('1.5')
@@ -63,7 +63,7 @@ test.describe('Media viewers (items 555-559)', () => {
   })
 
   test('VideoPlayer switches caption tracks and toggles captions off/on', async ({ page }) => {
-    await page.goto('/#component/video-player')
+    await page.goto('/#video-player')
     const player = page.locator('#video-main .video-player')
     await expect(player).toHaveAttribute('data-captions', 'on')
     await expect(player).toHaveAttribute('data-active-track', 'en')

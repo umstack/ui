@@ -1,6 +1,7 @@
 import type { ESTree, Scope, SourceCode, Variable } from '@oxlint/plugins'
+import { webTags } from './catalog.js'
 
-export type Framework = 'react' | 'remix' | 'solid'
+export type Framework = 'react' | 'remix' | 'solid' | 'vue' | 'svelte' | 'angular' | 'web'
 
 /** What a JSX tag refers to. `foreign` covers everything whose output this file cannot show. */
 export type ElementKind =
@@ -19,7 +20,9 @@ export type Content =
 
 type Child = ESTree.JSXText | ESTree.JSXExpressionContainer | ESTree.JSXSpreadChild | ESTree.JSXElement | ESTree.JSXFragment
 
-const adapterSource = /^@umstack\/(react|remix|solid)(?:\/|$)/
+export const adapterSource = /^@umstack\/(react|remix|solid|vue|svelte|angular)(?:\/|$)/
+/** Elements of templates know what they are, because their tags are not bound in a scope. */
+const templateKinds = new WeakMap<ESTree.JSXElement, ElementKind>()
 const unknownValue: StaticValue = { known: false }
 
 /** The parent, or `undefined` for the program itself. */
@@ -52,7 +55,19 @@ function importOf(sourceCode: SourceCode, node: ESTree.Node, name: string) {
   return { source, imported: imported.type === 'Identifier' ? imported.name : String(imported.value) }
 }
 
+export function setElementKind(element: ESTree.JSXElement, kind: ElementKind): void {
+  templateKinds.set(element, kind)
+}
+
+/** A custom element of `@umstack/web`. Its tag is enough, because no other library may define it. */
+export function webElement(tag: string): ElementKind | undefined {
+  const name = webTags.get(tag)
+  return name === undefined ? undefined : { type: 'umstack', framework: 'web', name }
+}
+
 export function elementKind(sourceCode: SourceCode, element: ESTree.JSXElement): ElementKind {
+  const known = templateKinds.get(element)
+  if (known !== undefined) return known
   const tag = element.openingElement.name
   if (tag.type === 'JSXNamespacedName') return { type: 'native', name: `${tag.namespace.name}:${tag.name.name}` }
 
@@ -60,9 +75,9 @@ export function elementKind(sourceCode: SourceCode, element: ESTree.JSXElement):
   let member: string | undefined
   if (tag.type === 'JSXIdentifier') {
     local = tag.name
-    // Custom elements render on their own, so their output is as unknown as a foreign component's.
+    // Other custom elements render on their own, so their output is as unknown as a foreign component's.
     if (/^[a-z]/.test(local)) {
-      return local.includes('-') ? { type: 'foreign', name: local, source: undefined } : { type: 'native', name: local }
+      return webElement(local) ?? (local.includes('-') ? { type: 'foreign', name: local, source: undefined } : { type: 'native', name: local })
     }
   } else {
     member = tag.property.name
@@ -105,8 +120,13 @@ export function hasSpread(element: ESTree.JSXElement): boolean {
 }
 
 export function attributeName(attribute: ESTree.JSXAttribute): string {
-  const { name } = attribute
-  return name.type === 'JSXIdentifier' ? name.name : `${name.namespace.name}:${name.name.name}`
+  const { name, parent } = attribute
+  if (name.type !== 'JSXIdentifier') return `${name.namespace.name}:${name.name.name}`
+  // `um-*` elements have attributes such as `icon-only`. The rules know them as `iconOnly`.
+  const isWeb = parent.type === 'JSXOpeningElement' && parent.name.type === 'JSXIdentifier' && webTags.has(parent.name.name)
+  return isWeb && !/^(?:aria|data)-/.test(name.name)
+    ? name.name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
+    : name.name
 }
 
 export function findAttribute(element: ESTree.JSXElement, name: string): ESTree.JSXAttribute | undefined {

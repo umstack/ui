@@ -461,9 +461,10 @@ export class ImageGalleryController {
     this.stage.style.setProperty('--image-gallery-zoom', String(this.zoom))
     setAttribute(this.stage, 'data-zoomed', this.zoom > 1 ? 'true' : undefined)
     setName(this.zoomOutButton, labels.zoomOut)
-    setName(this.zoomResetButton, labels.resetZoom)
+    const percent = `${Math.round(this.zoom * 100)}%`
+    setName(this.zoomResetButton, `${labels.resetZoom}, ${percent}`)
     setName(this.zoomInButton, labels.zoomIn)
-    setText(this.zoomResetButton, `${Math.round(this.zoom * 100)}%`)
+    setText(this.zoomResetButton, percent)
     // Not `disabled`: a disabled button drops focus, and with it every key of the viewer.
     setAttribute(this.zoomOutButton, 'aria-disabled', this.failed || this.zoom <= 1 ? 'true' : undefined)
     setAttribute(this.zoomResetButton, 'aria-disabled', this.failed || this.zoom === 1 ? 'true' : undefined)

@@ -23,7 +23,7 @@ import { injectI18n } from './i18n.js'
     style: 'display: contents',
   },
   template: `
-    <nav [attr.aria-label]="i18n().t('breadcrumbs.label', 'Breadcrumb')">
+    <nav [attr.aria-label]="ariaLabel() ?? i18n().t('breadcrumbs.label', 'Breadcrumb')">
       <ol
         #listEl
         class="breadcrumbs"
@@ -40,6 +40,8 @@ import { injectI18n } from './i18n.js'
 })
 export class UmBreadcrumbs {
   protected readonly i18n = injectI18n()
+  /** Name of the navigation for screen readers. Set it when a page has more than one path. Default: "Breadcrumb". */
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' })
   readonly size = input<Size | undefined>(undefined)
   readonly radius = input<Radius | undefined>(undefined)
   readonly color = input<SemanticColor | 'foreground' | undefined>(undefined)

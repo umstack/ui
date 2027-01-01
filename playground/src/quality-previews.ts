@@ -485,7 +485,8 @@ export function listBenchmarkPreview(container: HTMLElement): () => void {
       controls,
       statusEl,
       stage,
-      el('div', { style: 'display: grid; gap: 0.5rem;' }, el('strong', null, copy.resultsTitle), table),
+      el('div', { style: 'display: grid; gap: 0.5rem;' }, el('strong', null, copy.resultsTitle),
+        el('div', { style: 'overflow-x: auto;', tabindex: '0', role: 'group', 'aria-label': copy.resultsTitle }, table)),
       jsonPre,
     ),
   )

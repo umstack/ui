@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 test.use({ locale: 'en-US', reducedMotion: 'reduce' })
 
-function search(page: Page, name = 'Search components') {
+function search(page: Page, name = 'Search components & guides') {
   const dialog = page.getByRole('dialog', { name, exact: true })
   return { dialog, input: dialog.getByRole('combobox', { name, exact: true }), options: dialog.getByRole('option') }
 }
@@ -10,6 +10,7 @@ function search(page: Page, name = 'Search components') {
 test.describe('Playground search palette', () => {
   test('the shortcut opens ranked results, and Enter moves focus to the chosen page', async ({ page }) => {
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     const { dialog, input, options } = search(page)
     await page.keyboard.press('ControlOrMeta+K')
     await expect(input).toBeFocused()
@@ -29,12 +30,13 @@ test.describe('Playground search palette', () => {
 
   test('closing returns focus, and the next opening starts empty', async ({ page }) => {
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     const { dialog, input, options } = search(page)
     const trigger = page.locator('#search-trigger')
     await trigger.click()
     await input.fill('no-component-matches-this-query')
     await expect(options).toHaveCount(0)
-    await expect(dialog.getByRole('status')).toContainText('No components match “no-component-matches-this-query”.')
+    await expect(dialog.getByRole('status')).toContainText('No components or guides match “no-component-matches-this-query”.')
     await page.keyboard.press('Enter')
     await expect(dialog).toBeVisible()
     await page.keyboard.press('Escape')
@@ -52,6 +54,7 @@ test.describe('Playground search palette', () => {
 
   test('arrow keys keep the active result inside the scrolled list', async ({ page }) => {
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     const { dialog, input } = search(page)
     await page.keyboard.press('ControlOrMeta+K')
     await expect(input).toBeFocused()
@@ -71,8 +74,9 @@ test.describe('Playground search palette', () => {
 
   test('Ukrainian text finds components and a language change updates the palette', async ({ page }) => {
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('uk')
-    const { dialog, input, options } = search(page, 'Пошук компонентів')
+    const { dialog, input, options } = search(page, 'Пошук компонентів і посібників')
     await page.locator('#search-trigger').click()
     await input.fill('накладки')
     await expect(options.filter({ hasText: 'Modal' }).first()).toContainText('Накладки ·')
@@ -93,6 +97,7 @@ test.describe('Playground search palette', () => {
   test('opening from the mobile catalog closes it and returns focus to its toggle', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/#button')
+    await expect(page.getByRole('heading', { name: 'Button', exact: true, level: 1 })).toBeVisible() // Shortcuts work from here on.
     const toggle = page.getByRole('button', { name: 'Components', exact: true })
     await toggle.click()
     await expect(page.locator('#sidebar').getByRole('searchbox')).toBeFocused()
