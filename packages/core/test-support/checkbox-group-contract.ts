@@ -2,9 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CheckboxGroupConfiguration } from '../src/checkbox-group.js'
 import { resetForm } from './reset-form.js'
 
-/** Fields reset in a new task, after the browser has reset the form. */
-const afterReset = () => vi.isFakeTimers() ? vi.advanceTimersByTimeAsync(0) : new Promise(resolve => setTimeout(resolve))
-
 export interface CheckboxTestItem {
   value: string
   label?: string

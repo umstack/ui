@@ -4,7 +4,6 @@ import { resetForm } from '../../test-support/reset-form.js'
 
 const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta', disabled: true }, { value: 'c', label: 'Gamma' }]
 afterEach(() => document.body.replaceChildren())
-const afterReset = () => new Promise(resolve => setTimeout(resolve))
 function setup(controlled?: string) {
   const form = document.createElement('form')
   const select = document.createElement('select')

@@ -11,7 +11,6 @@
 
 Fix faults that only a real browser shows:
 
-- **Form reset:** a click on a Reset button brings Select, Slider, Switch, Checkbox, InputOTP and other fields back to their first value. Before, a Select could end up empty.
 - **SettingsList:** a click on the switch changes the setting.
 - **Card:** keeps its width inside a flex row. It no longer is a CSS size container, so a container query inside a Card now measures the nearest container that your app defines.
 - **FilterBuilder (Web):** shows a `defaultValue` that is set while the element is on the page.
