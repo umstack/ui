@@ -577,6 +577,10 @@
       "types": "./dist/range-slider.component.d.ts",
       "import": "./dist/range-slider.js"
     },
+    "./editable-text": {
+      "types": "./dist/editable-text.component.d.ts",
+      "import": "./dist/editable-text.js"
+    },
     "./rich-select": {
       "types": "./dist/rich-select.component.d.ts",
       "import": "./dist/rich-select.js"

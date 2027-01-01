@@ -21,6 +21,7 @@ import { PivotTable } from '../src/pivot-table.js'
 import { ResourcePlanner } from '../src/resource-planner.js'
 import { Menubar } from '../src/menubar.js'
 import { RangeSlider } from '../src/range-slider.js'
+import { EditableText } from '../src/editable-text.js'
 import { RichSelect } from '../src/rich-select.js'
 import { SeatMap } from '../src/seat-map.js'
 import { Timetable } from '../src/timetable.js'
@@ -28,7 +29,7 @@ import { VirtualTable } from '../src/virtual-table.js'
 
 const components = {
   ActivityFeed, AgendaList, CodeBlock, CommentThread, ComparisonTable, EventCalendar, ExpandableText, FlowDiagram, FormulaViewer,
-  GanttChart, JsonViewer, LogViewer, MarkdownViewer, Menubar, OrgChart, PivotTable, ResourcePlanner, RangeSlider, RichSelect, SeatMap, Timetable, VirtualTable,
+  GanttChart, JsonViewer, LogViewer, MarkdownViewer, Menubar, OrgChart, PivotTable, ResourcePlanner, EditableText, RangeSlider, RichSelect, SeatMap, Timetable, VirtualTable,
 }
 const app = (name: keyof typeof components, props: object) => {
   const View = components[name] as (props: object) => React.JSX.Element

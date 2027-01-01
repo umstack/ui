@@ -188,6 +188,21 @@ const fieldScenarios: FieldScenario[] = [
     disabledMarkup: '<um-slider name="volume" value="40" disabled></um-slider>',
   },
   {
+    tag: 'um-editable-text',
+    markup: '<um-editable-text name="course" label="Курс" default-value="Алгебра"></um-editable-text>',
+    expectedInitial: { course: 'Алгебра' },
+    edit(form) {
+      form.querySelector<HTMLElement>('.editable-text-display')!.click()
+      setNativeValue(form.querySelector<HTMLInputElement>('.editable-text-input')!, 'Геометрія')
+      form.querySelector<HTMLElement>('.editable-text-save')!.click()
+    },
+    expectedAfterEdit: { course: 'Геометрія' },
+    requiredEmptyMarkup: '<um-editable-text name="course" label="Курс" required></um-editable-text>',
+    errorMarkup: '<um-editable-text name="course" label="Курс" error-message="Такий курс уже є."></um-editable-text>',
+    expectedErrorText: 'Такий курс уже є.',
+    disabledMarkup: '<um-editable-text name="course" default-value="Алгебра" disabled></um-editable-text>',
+  },
+  {
     tag: 'um-range-slider',
     markup: '<um-range-slider start-name="from" end-name="to" label="Ціна" default-value="[20,80]"></um-range-slider>',
     expectedInitial: { from: '20', to: '80' },
@@ -934,8 +949,8 @@ describe('plain HTML <form> participation for um-* fields', () => {
     it.runIf(scenario.errorMarkup)('shows an error text and connects it to the invalid control', () => {
       const form = mountForm(scenario.errorMarkup!)
       // ARIA does not allow `aria-invalid` on a group, so a field of several controls has only the description.
-      // A `<fieldset>` is a group without the attribute.
-      const invalid = [...form.querySelectorAll('[aria-invalid="true"], fieldset[data-invalid="true"], [role="group"][data-invalid="true"], [data-invalid="true"] [role="group"]')]
+      // A `<fieldset>` is a group without the attribute. A plain button, which shows the text of an editable text, has none either.
+      const invalid = [...form.querySelectorAll('[aria-invalid="true"], fieldset[data-invalid="true"], [role="group"][data-invalid="true"], [data-invalid="true"] [role="group"], [data-invalid="true"] > .editable-text-display')]
       expect(invalid.length).toBeGreaterThan(0)
       const descriptions = invalid.flatMap(control => (control.getAttribute('aria-describedby') ?? '').split(' '))
       const described = descriptions.map(id => document.getElementById(id)?.textContent ?? '').join(' ')

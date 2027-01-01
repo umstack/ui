@@ -708,6 +708,11 @@
       "svelte": "./dist/range-slider.js",
       "import": "./dist/range-slider.js"
     },
+    "./editable-text": {
+      "types": "./dist/editable-text.d.ts",
+      "svelte": "./dist/editable-text.js",
+      "import": "./dist/editable-text.js"
+    },
     "./rich-select": {
       "types": "./dist/rich-select.d.ts",
       "svelte": "./dist/rich-select.js",
